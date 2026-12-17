@@ -45,6 +45,15 @@ describe('check-cut-layer-fill', () => {
     expect(doLayersContainsVector([layer])).toBe(true);
   });
 
+  test('only attributes temporarily selected vectors to their source layer', () => {
+    const layer = setup('', '<title>Cut 1/8"</title><image/>');
+
+    layer.insertAdjacentHTML('afterend', '<g data-tempgroup="true"><rect fill="none" data-original-layer="B" /></g>');
+    expect(doLayersContainsVector([layer])).toBe(false);
+    document.querySelector('rect')!.setAttribute('data-original-layer', 'Cut 1/8"');
+    expect(doLayersContainsVector([layer])).toBe(true);
+  });
+
   test('canvas shapes', () => {
     expect(doesLayerContainFill(setup('', '<rect fill="none" /><path fill="#333" fill-opacity="0" />'))).toBe(false);
     expect(doesLayerContainFill(setup('', '<rect fill="none" /><path fill="#333" />'))).toBe(true);

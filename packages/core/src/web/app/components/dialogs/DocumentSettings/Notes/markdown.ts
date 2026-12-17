@@ -83,6 +83,7 @@ const appendInline = (root: HTMLElement, source: string, images: FileNotes['imag
 export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragment => {
   const fragment = document.createDocumentFragment();
   let paragraph: string[] = [];
+  let blanks = 0;
   let list: HTMLElement | null = null;
   const flushParagraph = () => {
     if (!paragraph.length) return;
@@ -94,8 +95,13 @@ export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragmen
     paragraph = [];
   };
 
-  for (const line of markdown.replace(/\r\n?/g, '\n').split('\n')) {
+  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
     const item = line.match(/^(-|\d+\.) (.*)$/);
+
+    if (line !== '') blanks = 0;
 
     if (item) {
       flushParagraph();
@@ -109,7 +115,12 @@ export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragmen
 
       const li = document.createElement('li');
 
-      appendInline(li, item[2], images);
+      const indent = ' '.repeat(item[1].length + 1);
+      let text = item[2];
+
+      while (lines[i + 1]?.startsWith(indent)) text += '\n' + lines[++i].slice(indent.length);
+
+      appendInline(li, text, images);
       list.append(li);
     } else {
       list = null;
@@ -123,6 +134,14 @@ export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragmen
         fragment.append(heading);
       } else if (line === '') {
         flushParagraph();
+        blanks += 1;
+
+        if (blanks % 2 === 0) {
+          const empty = document.createElement('p');
+
+          empty.append(document.createElement('br'));
+          fragment.append(empty);
+        }
       } else {
         paragraph.push(line);
       }
@@ -137,6 +156,13 @@ const blockTags = new Set(['p', 'div', 'h2', 'ul', 'ol']);
 
 export const readEditor = (root: HTMLElement, assets: FileNotes['images']): FileNotes => {
   const images: FileNotes['images'] = Object.create(null);
+
+  // Delimiters must balance on each line when heading blocks are serialized separately.
+  const mark = (text: string, marker: string) =>
+    text
+      .split('\n')
+      .map((line) => (line ? marker + line + marker : ''))
+      .join('\n');
 
   const inline = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) return escapeText((node.textContent ?? '').replace(/\u00A0/g, ' '));
@@ -164,19 +190,25 @@ export const readEditor = (root: HTMLElement, assets: FileNotes['images']): File
 
     if (tag === 'span') {
       const { fontStyle, fontWeight } = node.style;
-      const styled = fontStyle === 'italic' ? `_${content}_` : content;
+      const styled = fontStyle === 'italic' ? mark(content, '_') : content;
 
-      return fontWeight === 'bold' || Number(fontWeight) >= 600 ? `**${styled}**` : styled;
+      return fontWeight === 'bold' || Number(fontWeight) >= 600 ? mark(styled, '**') : styled;
     }
 
-    if (tag === 'b' || tag === 'strong') return `**${content}**`;
+    if (tag === 'b' || tag === 'strong') return mark(content, '**');
 
-    if (tag === 'i' || tag === 'em') return `_${content}_`;
+    if (tag === 'i' || tag === 'em') return mark(content, '_');
 
     if (tag === 'a') {
       const href = node.getAttribute('href') ?? '';
 
-      if (safeLink(href)) return `[${content}](${escapeDestination(href)})`;
+      if (safeLink(href)) {
+        // The inline grammar ends at a line break. Keep each line independently clickable.
+        return content
+          .split('\n')
+          .map((line) => (line ? `[${line}](${escapeDestination(href)})` : ''))
+          .join('\n');
+      }
     }
 
     return content;
@@ -208,16 +240,20 @@ export const readEditor = (root: HTMLElement, assets: FileNotes['images']): File
             .filter((child) => !(child instanceof HTMLElement && ['ol', 'ul'].includes(child.localName)))
             .map(inline)
             .join('')
-            .replace(/\n/g, ' ');
+            .replace(/\n+$/, '');
+          const prefix = node.localName === 'ol' ? `${i + 1}. ` : '- ';
 
-          return `${node.localName === 'ol' ? `${i + 1}.` : '-'} ${text}`;
+          return prefix + text.replaceAll('\n', '\n' + ' '.repeat(prefix.length));
         });
 
         parts.push(lines.join('\n'));
       } else {
         const body = blocks(node);
 
-        if (body) {
+        if (!body && node.childNodes.length === 1 && node.firstChild?.nodeName === 'BR') {
+          // An empty paragraph between two ordinary paragraphs adds another pair of newlines.
+          parts.push('');
+        } else if (body) {
           parts.push(
             node.localName === 'h2'
               ? body

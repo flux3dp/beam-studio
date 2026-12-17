@@ -1,37 +1,36 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { Flex } from 'antd';
+import { Flex, Spin } from 'antd';
 import type Konva from 'konva';
 import { Circle, Group, Layer, Line, Stage } from 'react-konva';
 import { match } from 'ts-pattern';
+import useImage from 'use-image';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
-import progressCaller from '@core/app/actions/progress-caller';
 import { redoShortcut } from '@core/app/constants/menuItems';
 import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
 import useKonvaCanvas from '@core/helpers/hooks/konva/useKonvaCanvas';
 import { useKeyDown } from '@core/helpers/hooks/useKeyDown';
 import { useMouseDown } from '@core/helpers/hooks/useMouseDown';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
-import calculateBase64 from '@core/helpers/image-edit-panel/calculate-base64';
+import { encodeCanvas } from '@core/helpers/image-edit-panel/encodeCanvas';
 import handleFinish from '@core/helpers/image-edit-panel/handle-finish';
-import { preprocessByUrl } from '@core/helpers/image-edit-panel/preprocess';
 import { reportImageEditError, useImageEditTask } from '@core/helpers/image-edit-panel/useImageEditTask';
 import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 
-import type { KonvaImageRef } from './components/KonvaImage';
 import KonvaImage from './components/KonvaImage';
 import type { Mode } from './components/Sider';
 import Sider from './components/Sider';
 import TopBar from './components/TopBar';
+import WandOverlay from './components/WandOverlay';
 import styles from './index.module.scss';
 import type { LineItem } from './store';
 import { getBrushSize, useImageEditPanelStore } from './store';
-import { brushProps, strokeChangesImage } from './utils/brushMask';
+import { brushProps, readWandSource, strokeChangesImage } from './utils/brushMask';
 import { generateCursorSvg } from './utils/generateCursorSvg';
-import { getMagicWandFilter } from './utils/getMagicWandFilter';
+import { getMagicWandFilter, sampleWand } from './utils/getMagicWandFilter';
 
 interface Props {
   image: SVGImageElement;
@@ -41,6 +40,14 @@ interface Props {
 
 const IMAGE_PADDING = 30;
 
+const hasImageEdits = () => {
+  const { cornerRadius, currentLine, history } = useImageEditPanelStore.getState();
+
+  // The radius and an in-progress brush stroke affect the visible image
+  // before the input blurs or pointer release records an undo step.
+  return history.index > 0 || cornerRadius !== 0 || currentLine !== null;
+};
+
 const BrushStroke = memo(function BrushStroke({ line }: { line: LineItem }) {
   const props = brushProps(line);
 
@@ -49,7 +56,6 @@ const BrushStroke = memo(function BrushStroke({ line }: { line: LineItem }) {
 
 function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   const {
-    beambox: { photo_edit_panel: langPhoto },
     image_edit_panel: lang,
     object_list: { layer_locked: layerLocked },
   } = useI18n();
@@ -66,8 +72,10 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     lineStart,
     redo,
     resetState,
-    tolerance,
+    setWandPreview,
+    shapeMask,
     undo,
+    wandPreview,
   } = useImageEditPanelStore();
   const brushSize = useImageEditPanelStore(getBrushSize);
 
@@ -79,25 +87,33 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     }),
     [image],
   );
-  const [imageSize, setImageSize] = useState({ height: 0, width: 0 });
+  // Use the same decoded original for fit, masking and capture. No full-size PNG round trip.
+  const [displayImage, imageStatus] = useImage(src, 'anonymous');
+  const imageSize = useMemo(
+    () => ({ height: displayImage?.naturalHeight ?? 0, width: displayImage?.naturalWidth ?? 0 }),
+    [displayImage],
+  );
   const [mode, setMode] = useState<Mode>('eraser');
-  const [displayImage, setDisplayImage] = useState('');
   const { run } = useImageEditTask(image, src);
   // only for display percentage, not for calculation
   const [zoomScale, setZoomScale] = useState(1);
-  const [fitScreenDimension, setFitScreenDimension] = useState({ scale: 1, x: 0, y: 0 });
   const divRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage | null>(null);
   const maskRef = useRef<Konva.Group>(null);
-  const imageRef = useRef<KonvaImageRef>(null);
-  const imageData = useRef<ImageData | null>(null);
+  const imageRef = useRef<Konva.Image>(null);
 
   // eslint-disable-next-line hooks/exhaustive-deps
   useEffect(() => () => resetState(), []);
 
   // Leaving without OK throws the edits away, so ask first when there is anything to lose
   const handleClose = useCallback(() => {
-    if (useImageEditPanelStore.getState().history.index === 0) {
+    if (useImageEditPanelStore.getState().wandPreview) {
+      setWandPreview(null);
+
+      return;
+    }
+
+    if (!hasImageEdits()) {
       onClose();
 
       return;
@@ -112,9 +128,9 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
       onClose: () => {},
       primaryButtonIndex: 1,
     });
-  }, [lang, onClose]);
+  }, [lang, onClose, setWandPreview]);
 
-  const { handleWheel, handleZoom, handleZoomByScale, isDragging } = useKonvaCanvas(stageRef as any, {
+  const { handleWheel, handleZoomByScale, isDragging } = useKonvaCanvas(stageRef as any, {
     onScaleChanged: setZoomScale,
   });
 
@@ -170,29 +186,38 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     return { x: (x - stageX) / scale, y: (y - stageY) / scale };
   }, []);
 
-  const getImageData = useCallback(async () => {
-    if (imageData.current) return imageData.current;
+  const handleWand = useCallback(
+    (x: number, y: number) => {
+      const source = imageRef.current;
+      const mask = maskRef.current;
+      const { tolerance, wandPreview: preview } = useImageEditPanelStore.getState();
 
-    if (imageRef.current?.isCached()) {
-      imageData.current = imageRef.current
-        ._getCachedSceneCanvas()
-        .context._context.getImageData(0, 0, imageSize.width, imageSize.height);
+      if (!source?.isCached() || !mask) return;
 
-      return imageData.current!;
-    }
+      try {
+        const data = preview?.selection?.source ?? readWandSource(mask, source._getCachedSceneCanvas()._canvas);
 
-    // wait for the image to be loaded, seldom happens but can occur if the image is not cached
-    await new Promise((resolve) => setTimeout(resolve, 500));
+        if (preview) {
+          if (preview.selection && preview.selection.tolerance !== tolerance) return;
 
-    return getImageData();
-  }, [imageSize]);
+          const next = sampleWand(data, { x, y }, tolerance, preview);
 
-  useEffect(() => {
-    imageData.current = null;
-  }, [imageSize, displayImage]);
+          if (next) setWandPreview(next);
+          else MessageCaller.openMessage({ content: lang.magic_wand.sample_hint, level: MessageLevel.WARNING });
+        } else {
+          const filter = getMagicWandFilter(data, { tolerance, x, y });
+
+          if (filter) addFilter(filter);
+        }
+      } catch (error) {
+        reportImageEditError(error);
+      }
+    },
+    [addFilter, lang.magic_wand.sample_hint, setWandPreview],
+  );
 
   const handleMouseDown = useCallback(
-    async ({ evt, target }: Konva.KonvaEventObject<MouseEvent>) => {
+    ({ evt, target }: Konva.KonvaEventObject<MouseEvent>) => {
       const stage = target.getStage();
 
       if (isDragging || evt.button !== 0 || !stage) {
@@ -207,13 +232,10 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
         lineStart({ points: [x, y, x, y], strokeWidth: brushSize / scale });
       } else if (mode === 'magicWand') {
-        const data = await getImageData();
-        const filter = getMagicWandFilter(data, { tolerance, x, y });
-
-        addFilter(filter);
+        handleWand(x, y);
       }
     },
-    [lineStart, addFilter, isDragging, getPointerPositionFromStage, mode, brushSize, tolerance, getImageData],
+    [lineStart, isDragging, getPointerPositionFromStage, mode, brushSize, handleWand],
   );
 
   const handleMouseMove = useCallback(
@@ -229,14 +251,9 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     [isDragging, getPointerPositionFromStage, lineMove],
   );
 
-  const handleReset = useCallback(() => {
-    const stage = stageRef.current!;
-
-    handleZoom(fitScreenDimension.scale);
-    stage.position(fitScreenDimension);
-  }, [fitScreenDimension, handleZoom]);
-
   const handleComplete = useCallback(() => {
+    if (useImageEditPanelStore.getState().wandPreview) return;
+
     const isLocked = () => {
       if (!image.closest('[data-lock="true"]')) return false;
 
@@ -245,7 +262,14 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
       return true;
     };
 
-    if (isLocked()) return;
+    if (isLocked() || !displayImage) return;
+
+    // Avoid re-encoding and detaching a shared instance after Undo All.
+    if (!hasImageEdits()) {
+      onClose();
+
+      return;
+    }
 
     run(
       async (isCurrent) => {
@@ -255,7 +279,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
         const scale = stage.scale();
         const position = stage.position();
-        let url: string;
+        let canvas: HTMLCanvasElement;
 
         try {
           stage.scale({ x: 1, y: 1 });
@@ -271,7 +295,16 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
           if (!isCurrent()) return;
 
-          url = stage.toDataURL(imageSize);
+          if (shapeMask) {
+            const { applyShapeMask } = await import('./shapeMask/commit');
+            const valid = () => isCurrent() && !isLocked() && useImageEditPanelStore.getState().shapeMask === shapeMask;
+
+            if (valid() && (await applyShapeMask(shapeMask, valid, stage.toCanvas(imageSize)))) onClose();
+
+            return;
+          }
+
+          canvas = stage.toCanvas(imageSize);
         } finally {
           if (stageRef.current === stage) {
             stage.scale(scale);
@@ -279,90 +312,64 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
           }
         }
 
-        const display = await calculateBase64(url, isShading, threshold, isFullColor);
+        const { display, original } = await encodeCanvas(canvas, isShading, threshold, isFullColor);
 
         if (!isCurrent() || isLocked()) return;
 
-        handleFinish(image, url, display);
+        handleFinish(image, original, display);
         onClose();
       },
       { id: 'image-editing' },
     );
-  }, [image, imageSize, isFullColor, isShading, layerLocked, onClose, run, threshold]);
+  }, [displayImage, image, imageSize, isFullColor, isShading, layerLocked, onClose, run, shapeMask, threshold]);
 
   useEffect(() => {
-    let active = true;
-    const initialize = async () => {
-      try {
-        const { clientHeight, clientWidth } = divRef.current!;
-        const {
-          blobUrl,
-          originalHeight: height,
-          originalWidth: width,
-        } = await preprocessByUrl(src, { isFullResolution: true });
-        const fullColorImage = await calculateBase64(blobUrl, true, 255, true);
+    if (imageStatus === 'failed') {
+      reportImageEditError(new Error('Could not decode image'));
+      onClose();
+    }
+  }, [imageStatus, onClose]);
 
-        if (!active) return;
-
-        const initScale = Math.min(
-          1,
-          (clientWidth - IMAGE_PADDING * 2) / width,
-          (clientHeight - IMAGE_PADDING * 2) / height,
-        );
-
-        const imageX = Math.max(IMAGE_PADDING, (clientWidth - width * initScale) / 2);
-        const imageY = Math.max(IMAGE_PADDING, (clientHeight - height * initScale) / 2);
-
-        setFitScreenDimension({ scale: initScale, x: imageX, y: imageY });
-        setZoomScale(initScale);
-
-        stageRef.current!.position({ x: imageX, y: imageY });
-        stageRef.current!.scale({ x: initScale, y: initScale });
-
-        setImageSize({ height, width });
-        setDisplayImage(fullColorImage);
-      } catch (error) {
-        if (active) {
-          reportImageEditError(error);
-          onClose();
-        }
-      } finally {
-        if (active) progressCaller.popById('image-editing-init');
-
-        active = false;
-      }
-    };
-
-    progressCaller.openNonstopProgress({ id: 'image-editing-init', message: langPhoto.processing });
-
-    const timer = setTimeout(initialize, 1000);
-
-    // update stage dimensions according parent div
+  useLayoutEffect(() => {
     const stage = stageRef.current;
-    const observer = new ResizeObserver((elements) => {
-      if (!stage) {
-        return;
-      }
+    const host = divRef.current;
 
-      elements.forEach(({ contentRect: { height, width } }) => {
-        stage.width(width);
-        stage.height(height);
-        stage.batchDraw();
-      });
-    });
+    if (!host || !stage) return;
 
-    observer.observe(divRef.current!);
-
-    return () => {
-      clearTimeout(timer);
-
-      if (active) progressCaller.popById('image-editing-init');
-
-      active = false;
-      observer.disconnect();
+    const resize = () => {
+      stage.size({ height: host.clientHeight, width: host.clientWidth });
+      stage.batchDraw();
     };
-    // eslint-disable-next-line hooks/exhaustive-deps
+    const observer = new ResizeObserver(resize);
+
+    resize();
+    observer.observe(host);
+
+    return () => observer.disconnect();
   }, []);
+
+  const handleReset = useCallback(() => {
+    const stage = stageRef.current;
+    const host = divRef.current;
+    const { height, width } = imageSize;
+
+    if (!stage || !host || !width || !height) return;
+
+    const { clientHeight, clientWidth } = host;
+    const scale = Math.min(
+      1,
+      Math.max(1, clientWidth - IMAGE_PADDING * 2) / width,
+      Math.max(1, clientHeight - IMAGE_PADDING * 2) / height,
+    );
+    const x = Math.max(IMAGE_PADDING, (clientWidth - width * scale) / 2);
+    const y = Math.max(IMAGE_PADDING, (clientHeight - height * scale) / 2);
+
+    setZoomScale(scale);
+    stage.position({ x, y });
+    stage.scale({ x: scale, y: scale });
+  }, [imageSize]);
+
+  useLayoutEffect(handleReset, [handleReset]);
 
   useNewShortcutsScope();
   useEffect(() => {
@@ -391,11 +398,14 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
       onClose={handleClose}
       renderContents={() => (
         <>
-          <Sider handleComplete={handleComplete} mode={mode} onClose={handleClose} setMode={setMode} />
+          <Sider handleComplete={handleComplete} image={image} mode={mode} onClose={handleClose} setMode={setMode} />
           <Flex className={styles['w-100']} vertical>
             <TopBar handleReset={handleReset} handleZoomByScale={handleZoomByScale} zoomScale={zoomScale} />
             <div className={styles['outer-container']}>
               <div className={styles.container} ref={divRef} style={cursorStyle}>
+                {imageStatus === 'loading' && (
+                  <Spin delay={300} style={{ left: '50%', position: 'absolute', top: '50%' }} />
+                )}
                 <Stage
                   draggable={isDragging}
                   onMouseDown={handleMouseDown}
@@ -419,10 +429,12 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
                     <KonvaImage
                       cornerRadius={displayCornerRadius}
                       filters={filters}
+                      image={displayImage}
                       ref={imageRef}
-                      src={displayImage}
+                      shapeMask={shapeMask}
                     />
                   </Layer>
+                  {wandPreview && <WandOverlay {...wandPreview} />}
                 </Stage>
               </div>
             </div>

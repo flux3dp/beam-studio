@@ -10,6 +10,7 @@ import { removePerpendicularLineIfExist } from './removePerpendicularLineIfExist
  */
 type CutPathOptions = {
   gap: number;
+  source: string;
   width?: number;
 };
 
@@ -33,78 +34,28 @@ function createDash(path: paper.Path, start: number, end: number): null | paper.
   return validStart > tolerance ? cloned.splitAt(validStart) : cloned;
 }
 
-/**
- * Appends dash segments to the parent of a given path, replacing the original path.
- *
- * @param path - The original path to create dashes from.
- * @param gap - The desired length of the dash segments.
- * @param width - The desired length of the space between dashes.
- * @param minSegmentLength - The minimum length a dash segment must have to be created, *unless* it's the final segment reaching the end.
- * @returns True if dashing was attempted, false otherwise.
- */
-function appendDashSegments(path: paper.Path, gap: number, width: number, minSegmentLength: number): boolean {
-  const totalLength = path.length;
-  const tolerance = 1e-9; // Small tolerance for floating point comparisons
-  let currentPosition = -gap; // Initialize to -gap to start the first dash at 0
-  let segmentCreated = false; // Flag to track if any segment was added
+function processPath(path: paper.Path, gap: number, width: number) {
+  const length = path.length;
 
-  // Cannot dash a zero-length path or with zero/negative gap length
-  if (totalLength <= tolerance || gap <= tolerance) return segmentCreated;
+  if (!(gap > 0 && width > 0 && length > width)) return;
 
-  while (currentPosition < totalLength - tolerance) {
-    const dashEnd = Math.min(currentPosition + gap, totalLength);
-    let segmentLength = dashEnd - currentPosition;
+  const source = path.clone({ insert: false });
 
-    // Avoid issues with tiny negative lengths due to float precision near the end
-    if (segmentLength < tolerance) segmentLength = 0;
+  if (source.closed) source.splitAt(0);
 
-    // Determine if this segment reaches the very end of the path
-    const isLastPotentialSegment = Math.abs(dashEnd - totalLength) < tolerance;
+  // Width is the bridge, not a lower bound on the length of the cut.
+  // Keep every complete interval and the shorter final interval if present.
+  const dashes: paper.Path[] = [];
 
-    // Create the dash if:
-    // 1. Its length is >= minSegmentLength OR
-    // 2. It's the very last segment reaching the end (and has some length)
-    if (segmentLength >= minSegmentLength || (isLastPotentialSegment && segmentLength > tolerance)) {
-      // Ensure createDash can handle start/end precisely (use the corrected version)
-      const dash = createDash(path, currentPosition, dashEnd);
+  for (let start = width; start < length; start += gap + width) {
+    const dash = createDash(source, start, Math.min(start + gap, length));
 
-      // Add the dash only if it's valid and has a length greater than the tolerance
-      if (dash && dash.length > tolerance) {
-        path.parent?.addChild(dash);
-        segmentCreated = true;
-      } else {
-        // Clean up null/empty dash object
-        dash?.remove();
-      }
-    }
-
-    // Update position for the start of the next dash
-    currentPosition = dashEnd + width;
-
-    // Safety break for zero/negative width to prevent infinite loop if no progress
-    if (width <= tolerance && segmentLength <= tolerance) {
-      console.warn('Potential infinite loop detected: gap and width might be too small or zero.');
-      break;
-    }
+    if (dash && dash.length > 1e-9) dashes.push(dash);
   }
 
-  // Only remove if dashes were actually added
-  if (segmentCreated) {
+  if (dashes.length) {
+    path.parent.addChildren(dashes);
     path.remove();
-  }
-
-  // Return true if at least one dash was made
-  return segmentCreated;
-}
-
-function processPath(path: paper.Path, gap: number, width: number, minSegmentLength: number) {
-  try {
-    // if the path is closed, split it at the start to ensure we can cut it
-    if (path.closed) path.splitAt(0);
-
-    appendDashSegments(path, gap, width, minSegmentLength);
-  } catch (error) {
-    console.error('Error processing path:', error);
   }
 }
 
@@ -117,18 +68,16 @@ function processPath(path: paper.Path, gap: number, width: number, minSegmentLen
  */
 export function cutPathByGap(options: CutPathOptions): paper.CompoundPath {
   const { gap, width = gap } = options;
-  const minSegmentLength = gap * 0.1 + width;
   const compound = paper.project.getItem({ name: TARGET_PATH_NAME }) as paper.CompoundPath;
 
   if (!compound) throw new Error(`No compound path found with name ${TARGET_PATH_NAME}`);
 
   removePerpendicularLineIfExist();
+  compound.pathData = options.source;
 
   const childrenToProcess = [...compound.children];
 
-  childrenToProcess
-    .filter((child) => child instanceof paper.Path)
-    .forEach((path) => processPath(path, gap, width, minSegmentLength));
+  childrenToProcess.filter((child) => child instanceof paper.Path).forEach((path) => processPath(path, gap, width));
 
   return compound;
 }

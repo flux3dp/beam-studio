@@ -1,8 +1,10 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
 import beamFileHelper from '@core/helpers/beam-file-helper';
+import { cancelDiscardIntent, getDocumentGeneration } from '@core/helpers/browserCopies/signals';
 import { applyProject } from '@core/helpers/file/applyProject';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { checkIsAtEditor } from '@core/helpers/hashHelper';
@@ -11,6 +13,7 @@ import { loadExampleFile } from '@core/helpers/menubar/exampleFiles';
 
 import { gunzip, isGzip, readBundledAsset, sha256Hex } from './assets';
 import { resolveLaunchRequest } from './catalog';
+import { prepareHexaRfTemplate } from './hexaRf';
 import { loadAssembly } from './loadAssembly';
 import { prepareTemplateLayers } from './scoreLayers';
 import { getTemplateTitle } from './text';
@@ -82,10 +85,18 @@ const readAuthoredVariant = async (
     }
   }
 
+  const rf = variant.workarea === 'fhx2rf' && drawing !== null ? await prepareHexaRfTemplate(drawing) : undefined;
+
+  if (rf === null) {
+    cancelDiscardIntent();
+
+    return;
+  }
+
   const result = await applyProject(revision, variant.workarea, () =>
     drawing === null
       ? beamFileHelper.readBeam(new File([scene], variant.scene.split('/').pop()!))
-      : importBvgString(drawing),
+      : importBvgString(rf?.drawing ?? drawing),
   );
 
   if (result !== 'loaded') {
@@ -98,6 +109,13 @@ const readAuthoredVariant = async (
   currentFileManager.clear();
   currentFileManager.setFileName(getTemplateTitle(item));
   currentFileManager.setHasUnsavedChanges(false);
+
+  if (rf) {
+    useCanvasStore.setState({
+      rfTemplateDevice: rf.uuid ? { generation: getDocumentGeneration(), uuid: rf.uuid } : undefined,
+      watt: rf.watt,
+    });
+  }
 };
 
 /**

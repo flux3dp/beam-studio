@@ -2,7 +2,6 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 
 import { Flex } from 'antd';
 import paper from 'paper';
-import { pipe, tap } from 'remeda';
 import { match } from 'ts-pattern';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
@@ -35,7 +34,7 @@ interface Props {
 
 const PADDING = 30;
 
-function UnmemorizedTabPanel({ bbox, command, element, onClose }: Props): React.JSX.Element {
+function UnmemorizedTabPanel({ command, element, onClose }: Props): React.JSX.Element {
   const { tab_panel: lang } = useI18n();
   const { history, push, redo, set, undo } = useHistory({ index: 0, items: [{ pathData: [] }] });
   const [mode, setMode] = useState<'auto' | 'manual'>('manual');
@@ -87,25 +86,31 @@ function UnmemorizedTabPanel({ bbox, command, element, onClose }: Props): React.
     },
     [command, onClose],
   );
-  const handleComplete = useCallback(
-    () =>
-      pipe(
-        paper.project.getItem({ name: TARGET_PATH_NAME }) as paper.CompoundPath,
-        tap((item) => item.fitBounds(bbox)),
-        ({ pathData: d }) =>
-          handleChangePathDataCommand({ d, element: element as unknown as SVGPathElement, subCommand: command }),
-        () => handleOnClose(true),
-      ),
-    [bbox, command, element, handleOnClose],
-  );
+  const handleComplete = useCallback(() => {
+    const d = pathData.at(-1);
+
+    if (!d) return;
+
+    handleChangePathDataCommand({ d, element: element as SVGPathElement, originalD: pathData[0], subCommand: command });
+    handleOnClose(true);
+  }, [command, element, handleOnClose, pathData]);
 
   const handleCutPathByGap = useCallback(() => {
-    const newCompoundPath = cutPathByGap({ gap: gap * dpmm, width: width * dpmm });
-    const newPathData = pathData.concat(newCompoundPath.pathData);
+    // Recompute successive automatic passes from the last manual edit. Undo
+    // and redo restore the same source alongside the visible path.
+    const autoSource = history.items[history.index].autoSource ?? pathData.at(-1);
+
+    if (!autoSource) return;
+
+    const result = cutPathByGap({ gap: gap * dpmm, source: autoSource, width: width * dpmm });
+
+    if (result.pathData === pathData.at(-1)) return;
+
+    const newPathData = pathData.concat(result.pathData);
 
     setPathData(newPathData);
-    push({ pathData: newPathData });
-  }, [gap, pathData, push, width]);
+    push({ autoSource, pathData: newPathData });
+  }, [gap, history, pathData, push, width]);
 
   const handleMouseDown = useCallback(
     (event: paper.ToolEvent) => {
@@ -178,12 +183,13 @@ function UnmemorizedTabPanel({ bbox, command, element, onClose }: Props): React.
         bounds: { height, width },
       } = targetPath;
       const scale = Math.min(1, (clientWidth - PADDING * 2) / width, (clientHeight - PADDING * 2) / height);
-      const newCenter = new paper.Point(Math.max(PADDING, width * scale), Math.max(PADDING, height * scale));
+      // Move the camera, not the path. Re-fitting a trimmed contour stretches
+      // its tab widths and produces non-finite coordinates for straight lines.
+      const newCenter = targetPath.bounds.center;
 
       setFitScreenDimension({ scale, x: newCenter.x, y: newCenter.y });
       setZoomScale(scale);
 
-      targetPath.position = newCenter;
       targetPath.strokeColor = new paper.Color('black');
       targetPath.strokeWidth = 1;
       targetPath.name = TARGET_PATH_NAME;

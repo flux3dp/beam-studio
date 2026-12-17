@@ -58,13 +58,23 @@ const ElementLibraryProvider = ({ children, insertAsset }: ElementLibraryProvide
     if (!choosing) return undefined;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !(e.target instanceof Element)) return;
+      if (!(e.target instanceof Element) || !e.target.closest(`#${getSectionPanelId(ICONS_SECTION_KEY)}`)) return;
 
-      if (!e.target.closest(`#${getSectionPanelId(ICONS_SECTION_KEY)}`)) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        // Preserve native deletion in the search field.
+        if (e.target.closest('button')) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
 
-      e.preventDefault();
-      e.stopPropagation();
-      setChoosing(false);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setChoosing(false);
+      }
     };
 
     document.addEventListener('keydown', onKeyDown, true);

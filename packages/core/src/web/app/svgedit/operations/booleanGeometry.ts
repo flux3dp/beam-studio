@@ -1,0 +1,98 @@
+import paper from 'paper';
+
+import { getObjectLayer } from '@core/helpers/layer/layer-helper';
+import type { BooleanMode, Operand, Request } from '@core/helpers/swiftray-boolean/engine';
+
+import { elementMatrix, shapePath } from '../dashes/geometry';
+
+import { getArrangeSelection } from './arrangeSelection';
+
+// Mirror ungroupTempGroup's last-to-first reinsertion and SelectionManager's
+// document order. A shift-click can put the back object last in the temp group.
+function stackingOrder(group: SVGElement): SVGElement[] {
+  const members = getArrangeSelection(group) as SVGElement[];
+  const layers = new Map<SVGGElement, SVGElement[]>();
+
+  for (const member of members) {
+    const layer = getObjectLayer(member)?.elem;
+
+    if (!layer) return members;
+
+    if (!layers.has(layer)) layers.set(layer, []);
+
+    layers.get(layer)!.push(member);
+  }
+
+  const ordered = [...layers.keys()].sort((a, b) =>
+    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+  );
+
+  return ordered.flatMap((layer) => {
+    const selected = layers.get(layer)!;
+
+    if (selected.length === 1) return selected;
+
+    // Link nodes by predecessor. This keeps repeated insert-before operations
+    // linear even in a drawing with thousands of selected shapes.
+    const tail = layer as Element;
+    const before = new Map<Element, Element>();
+    const children = Array.from(layer.children);
+    const byId = new Map(children.map((child) => [child.id, child]));
+    let last: Element | undefined;
+
+    for (const child of [...children, tail]) {
+      if (last) before.set(child, last);
+
+      last = child;
+    }
+
+    const selectedSet = new Set<Element>(selected);
+
+    for (const item of selected.reverse()) {
+      const next = item.getAttribute('data-next-sibling');
+      const target = (next && byId.get(next)) || tail;
+      const previous = before.get(target);
+
+      if (previous) before.set(item, previous);
+
+      before.set(target, item);
+      byId.set(item.id, item);
+    }
+
+    const order: SVGElement[] = [];
+
+    for (let el = before.get(tail); el; el = before.get(el)) {
+      if (selectedSet.has(el)) order.push(el as SVGElement);
+    }
+
+    return order.reverse();
+  });
+}
+
+export function captureBoolean(group: SVGElement, mode: BooleanMode) {
+  if (!group.matches('g[data-tempgroup="true"]') || group.style.transform) return null;
+
+  const elements = stackingOrder(group);
+
+  if (elements.length < 2 || (mode === 'diff' && elements.length !== 2)) return null;
+
+  const parent = elementMatrix(group, new paper.Matrix());
+  const operands: Operand[] = [];
+
+  for (const element of [elements[0], ...elements.slice(1).reverse()]) {
+    if (!element.matches('path,rect,polygon,ellipse,circle,polyline') || element.style.transform) return null;
+
+    const d = shapePath(element);
+
+    if (!d) return null;
+
+    const { a, b, c, d: sy, tx, ty } = elementMatrix(element, parent);
+    const rule = element.style.fillRule || element.getAttribute('fill-rule') || getComputedStyle(element).fillRule;
+
+    operands.push({ d, evenOdd: rule === 'evenodd', matrix: [a, b, c, sy, tx, ty] });
+  }
+
+  const request: Request = { mode, operands };
+
+  return { elements, request };
+}

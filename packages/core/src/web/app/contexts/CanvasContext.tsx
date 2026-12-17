@@ -3,8 +3,10 @@ import React, { createContext, useCallback, useEffect, useState } from 'react';
 
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { getPassThrough } from '@core/helpers/addOn';
 import { discoverManager } from '@core/helpers/api/discover';
+import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
 import { getHexa2RfWatt } from '@core/helpers/device/deviceStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import isWeb from '@core/helpers/is-web';
@@ -92,10 +94,34 @@ const CanvasProvider = (props: React.PropsWithChildren<Record<string, unknown>>)
       selectedUuid ? { source: selectedSource, uuid: selectedUuid } : null,
     );
   }, [selectedUuid, selectedSource]);
+  useEffect(
+    () =>
+      useDocumentStore.subscribe(
+        (state) => state.workarea,
+        () => {
+          if (useCanvasStore.getState().rfTemplateDevice) useCanvasStore.setState({ rfTemplateDevice: undefined });
+        },
+      ),
+    [],
+  );
   useEffect(() => {
-    if (selectedDevice?.model !== 'fhx2rf') return;
+    const { rfTemplateDevice } = useCanvasStore.getState();
 
-    useCanvasStore.setState({ watt: getHexa2RfWatt(selectedDevice.uuid) });
+    if (rfTemplateDevice) {
+      // Discovery can finish after a template has opened. Never replace a chosen wattage
+      // with the device fallback when restoring that same machine.
+      if (
+        selectedDevice?.model === 'fhx2rf' &&
+        selectedDevice.uuid === rfTemplateDevice.uuid &&
+        getDocumentGeneration() === rfTemplateDevice.generation
+      ) {
+        return;
+      }
+
+      useCanvasStore.setState({ rfTemplateDevice: undefined });
+    }
+
+    if (selectedDevice?.model === 'fhx2rf') useCanvasStore.setState({ watt: getHexa2RfWatt(selectedDevice.uuid) });
   }, [selectedDevice]);
 
   const updateCanvasContext = useCallback(() => {

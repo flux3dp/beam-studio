@@ -44,7 +44,7 @@ beforeAll(() => {
 });
 afterAll(() => Reflect.deleteProperty(SVGElement.prototype, 'transform'));
 
-it('round trips the layer setting and editable geometry through the project sanitizer', () => {
+it('round trips the layer setting and editable geometry through the project sanitizer', async () => {
   const lib = path.resolve(__dirname, '../../../../../public/js/lib');
   const edit = {
     browser: { isGecko: () => false },
@@ -64,7 +64,7 @@ it('round trips the layer setting and editable geometry through the project sani
     require(path.join(lib, 'svgeditor/sanitize.js'));
     edit.sanitize.sanitizeSvg(opened.documentElement);
     expect(opened.querySelector('g')!.getAttribute('data-common-line')).toBe('1');
-    expect(travel(prepareCutScene(opened.documentElement))).toBe(10);
+    expect(travel(await prepareCutScene(opened.documentElement))).toBe(10);
     expect(opened.querySelectorAll('line')).toHaveLength(2);
   } finally {
     Reflect.deleteProperty(globalThis, '$');
@@ -72,7 +72,7 @@ it('round trips the layer setting and editable geometry through the project sani
   }
 });
 
-it('cuts the 66 dividers of a 4 × 10 grid once per pass without changing the 40 originals', () => {
+it('cuts the 66 dividers of a 4 × 10 grid once per pass without changing the 40 originals', async () => {
   const rectangles = Array.from(
     { length: 40 },
     (_, i) =>
@@ -84,15 +84,15 @@ it('cuts the 66 dividers of a 4 × 10 grid once per pass without changing the 40
   ).join('');
   const source = svg(layer(rectangles, 'data-repeat="2" data-module="15" data-speed="10" data-strength="55"'));
   const original = source.outerHTML;
-  const job = prepareCutScene(source, undefined, 'fbm1');
+  const job = await prepareCutScene(source, undefined, 'fbm1');
 
   expect(travel(source)).toBeCloseTo(7200);
   expect(travel(job)).toBeCloseTo(4080);
   expect(job.querySelector('g[data-repeat="2"][data-speed="10"][data-strength="55"]')).not.toBeNull();
   expect(source.outerHTML).toBe(original);
-  expect(prepareCutScene(job)).toBe(job);
+  expect(await prepareCutScene(job)).toBe(job);
   source.firstElementChild!.removeAttribute('data-common-line');
-  expect(prepareCutScene(source)).toBe(source);
+  expect(await prepareCutScene(source)).toBe(source);
   expect(travel(source)).toBeCloseTo(7200);
 });
 
@@ -232,12 +232,12 @@ it('preserves excluded workareas, inner engraving and disabled layers', () => {
   expect(commonLineJobScene(root)).toBe(root);
 });
 
-it('preserves serializer precision markers and processes kerf and dashes independently', () => {
+it('preserves serializer precision markers and processes kerf and dashes independently', async () => {
   const root = svg(
     layer(line + '<line id="part" x1="20" x2="120"/><line id="dash" x2="100" stroke-dasharray="10 10"/>') +
       layer('<rect id="kerf" width="100" height="50"/>', 'data-kerf="0.2"'),
   );
-  const output = prepareCutScene(root);
+  const output = await prepareCutScene(root);
 
   expect(isCommonLineJobPath(output.querySelector('#part')!)).toBe(true);
   expect(isSegmentedJobPath(output.querySelector('#dash')!)).toBe(true);
@@ -257,3 +257,12 @@ it('processes dense coincident lines and abandons an over-budget layer before ma
   expect(job.querySelector('path')!.getAttribute('d')).toBe('M0 0L100 0');
   expect(job.lastElementChild!.innerHTML).toBe(root.lastElementChild!.innerHTML);
 });
+
+it.each(['display=" none "', 'visibility=" HIDDEN "', 'stroke-width="calc(0px)"'])(
+  'an invisible stroke with %s cannot suppress a real cut',
+  (attrs) => {
+    const source = svg(layer(`<line x2="100" ${attrs}/><line id="real" x2="100"/>`));
+
+    expect(commonLineJobScene(source).querySelector('#real')).not.toBeNull();
+  },
+);

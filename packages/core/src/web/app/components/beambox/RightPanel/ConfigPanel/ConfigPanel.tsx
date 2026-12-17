@@ -9,6 +9,8 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import dialogCaller from '@core/app/actions/dialog-caller';
+import { CraftEntry } from '@core/app/components/CraftTools/entry';
+import CompareSamples from '@core/app/components/dialogs/MaterialTestGeneratorPanel/samples/CompareSamples';
 import GeneratorArtwork from '@core/app/components/Generators/GeneratorArtwork';
 import showMaterialTestGenerator from '@core/app/components/Generators/showMaterialTestGenerator';
 import tutorialController from '@core/app/components/tutorials/tutorialController';
@@ -90,7 +92,7 @@ import { useIsPromarkUV } from './usePromarkLimit';
 import UVLightConfigs from './UVConfigs/UVLightConfigs';
 import UVPrintingConfigs from './UVConfigs/UVPrintingConfigs';
 
-const PARAMETERS_CONSTANT = 'parameters';
+const PARAMETERS_CONSTANT = '';
 
 let svgCanvas: ISVGCanvas;
 
@@ -491,6 +493,13 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                       <span>{fullLang.generators.material_test_generator}</span>
                     </button>
                   )}
+                  {isAllLaser && !isInnerEngraving && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap' }}>
+                      <CraftEntry className={styles['generator-link']} tool="inspect" />
+                      <CraftEntry className={styles['generator-link']} tool="slots" />
+                    </div>
+                  )}
+                  {isAllLaser && workarea === 'fbm1' && <CompareSamples className={styles['generator-link']} />}
                 </div>
                 {commonContent}
               </div>

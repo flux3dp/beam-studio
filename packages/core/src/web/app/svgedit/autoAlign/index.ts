@@ -43,6 +43,10 @@ type Edge = Record<'x1' | 'x2' | 'y1' | 'y2', number>;
 
 type Matched = Record<'farthest' | 'nearest', Record<'x' | 'y', IPoint | null>>;
 
+const hidden = (element: SVGElement) =>
+  (element.style.display || element.getAttribute('display')) === 'none' ||
+  ['collapse', 'hidden'].includes(element.style.visibility || element.getAttribute('visibility') || '');
+
 /** 8 bbox points (3×3 grid minus centre) for unrotated visible elements. */
 const getElemAlignPoints = (elem: SVGGraphicsElement): IPoint[] => {
   if (!CanvasElements.visibleElems.includes(elem.tagName) || getRotationAngle(elem)) return [];
@@ -103,8 +107,17 @@ export class AutoAlignManager {
     return !value;
   };
 
+  // History clears guides after every subcommand. Keep the actual nodes so an empty clear never scans the drawing.
+  private readonly guides: SVGElement[] = [];
+
+  private appendGuide = (parent: Element, guide: SVGElement): void => {
+    this.guides.push(parent.appendChild(guide));
+  };
+
   clearAlignLines = (): void => {
-    document.querySelectorAll('[id^="align_line"], [id^="align_text"]').forEach((el) => el.remove());
+    for (const guide of this.guides) guide.remove();
+
+    this.guides.length = 0;
   };
 
   private batching = false;
@@ -141,14 +154,14 @@ export class AutoAlignManager {
     const points: IPoint[] = [];
     const edges: Edge[] = [];
 
-    for (const layer of document.querySelectorAll('#svgcontent > g.layer')) {
+    for (const layer of document.querySelectorAll<SVGGElement>('#svgcontent > g.layer')) {
       // another canvas of the document is not drawn, so it offers nothing to snap to
-      if (layer.getAttribute('display') === 'none' || !isLayerOnCanvas(layer)) continue;
+      if (hidden(layer) || !isLayerOnCanvas(layer)) continue;
 
       for (let child = layer.firstElementChild; child; child = child.nextElementSibling) {
         const element = child as SVGGraphicsElement;
 
-        if (selected.has(element)) continue;
+        if (selected.has(element) || hidden(element)) continue;
 
         const anchors = getElemAlignPoints(element);
 
@@ -189,8 +202,6 @@ export class AutoAlignManager {
     const workareaXs = this.workareaPoints.map((p) => p.x);
     const workareaYs = this.workareaPoints.map((p) => p.y);
     const detectIfLineCoincide = (line: Edge) => {
-      if (!line.x1 || !line.x2 || !line.y1 || !line.y2) return false;
-
       return this.alignEdges.some((line2) => isLineCoincide(line, line2));
     };
 
@@ -207,8 +218,8 @@ export class AutoAlignManager {
       const alignText = document.createElementNS(NS.SVG, 'text');
       const svgcontent = document.getElementById('svgcontent')!;
 
-      svgcontent.appendChild(alignLine);
-      svgcontent.appendChild(alignText);
+      this.appendGuide(svgcontent, alignLine);
+      this.appendGuide(svgcontent, alignText);
 
       // Guides never take the pointer: a press that landed on one made the removed guide the
       // event target, and the pen tool then failed to add its point
@@ -269,7 +280,11 @@ export class AutoAlignManager {
     let dy = current.y - start.y;
 
     if (this.isEnabled()) {
-      ({ x: dx, y: dy } = getMatchedDiffFromBBox(this.currentBoundingBox, current, start));
+      if (axisLocked && !dx && !dy) return { x: 0, y: 0 };
+
+      const locked = axisLocked ? (Math.abs(dx) > Math.abs(dy) ? 'y' : 'x') : undefined;
+
+      ({ x: dx, y: dy } = getMatchedDiffFromBBox(this.currentBoundingBox, current, start, locked));
     }
 
     if (!axisLocked && imageContourDetection.isEnabled() && this.selectionCenter) {
@@ -383,16 +398,13 @@ export class AutoAlignManager {
         'stroke-width': '1',
         'vector-effect': 'non-scaling-stroke',
       });
-      svgcontent.appendChild(line);
+      this.appendGuide(svgcontent, line);
     }
 
     return best.angle;
   };
 
-  /**
-   * Cross through the object's centre, styled like the other align lines (same id prefix, so clearAlignLines
-   * removes it).
-   */
+  /** Cross through the object's centre, styled like the other align lines. */
   drawObjectCenterGuides = ({ bbox: [x, y, w, h], center: [cx, cy], rect }: ImageContour): void => {
     const svgcontent = document.getElementById('svgcontent');
 
@@ -422,7 +434,7 @@ export class AutoAlignManager {
         'stroke-width': '1',
         'vector-effect': 'non-scaling-stroke',
       });
-      svgcontent.appendChild(line);
+      this.appendGuide(svgcontent, line);
     }
   };
 

@@ -221,20 +221,80 @@ describe('Edit Image panel (bitmap image editing window)', () => {
     });
   });
 
-  it('Magic Wand: adjusting tolerance and clicking selects a region (history recorded)', () => {
-    uploadAndSelect();
+  it('Magic Wand: only visible pixels form a region, and previewing exclusions does not change history', () => {
+    // Three islands of the same colour, with a transparent gap between each pair.
+    const bitmap = document.createElement('canvas');
+
+    bitmap.width = 240;
+    bitmap.height = 120;
+    const ctx = bitmap.getContext('2d')!;
+
+    ctx.fillStyle = '#173f67';
+    for (const x of [0, 90, 180]) ctx.fillRect(x, 0, 60, 120);
+
+    const contents = Cypress.Buffer.from(bitmap.toDataURL().split(',')[1], 'base64');
+
+    cy.get('input[data-file-input="import_image"]')
+      .first()
+      .selectFile({ contents, fileName: 'regions.png', mimeType: 'image/png' }, { force: true });
+    cy.waitForImageProcessing();
+    cy.get('#svg_1').click({ force: true });
+    cy.showPanel('objects');
     openImageEditPanel();
     selectTab('magicWand');
-
-    // Adjust tolerance.
     activeInput().clear().type('80').blur();
     activeInput().should('have.value', '80');
 
-    // Click on the image to select adjacent colors; a magicWand op is pushed to history.
+    const clickAt = (x: number) => {
+      stage().then(($stage) => {
+        const bounds = $stage[0].getBoundingClientRect();
+        const point: [number, number] = [bounds.left + bounds.width / 2 + x, bounds.top + bounds.height / 2];
+
+        strokeStage(point, point);
+      });
+    };
+    const assertPixels = (...expected: number[]) => {
+      stage()
+        .find('canvas')
+        .first()
+        .should(($canvas) => {
+          const canvas = $canvas[0] as HTMLCanvasElement;
+          const scale = canvas.width / canvas.clientWidth;
+          const alpha = [-90, -45, 0, 90].map(
+            (x) => canvas.getContext('2d')!.getImageData(canvas.width / 2 + x * scale, canvas.height / 2, 1, 1).data[3],
+          );
+
+          expect(alpha).to.deep.equal(expected);
+        });
+    };
+
+    assertPixels(255, 0, 255, 255);
+    clickAt(-45);
     undoBtn().should('be.disabled');
-    strokeStage([880, 380], [880, 380]);
-    cy.waitForProgress(15000);
-    undoBtn().should('not.be.disabled');
+    clickAt(-90);
+    assertPixels(0, 0, 255, 255);
+    undoBtn().should('not.be.disabled').click();
+    assertPixels(255, 0, 255, 255);
+
+    cy.get('#wand-preview').click();
+    cy.contains('#wand-scope label', 'All matches').click();
+    clickAt(-90);
+    cy.get('#wand-apply').should('be.disabled');
+    clickAt(90);
+    cy.get('#wand-apply').should('contain', '2').and('not.be.disabled');
+    assertPixels(255, 0, 255, 255);
+    cy.get('#wand-cancel').click();
+    undoBtn().should('be.disabled');
+    assertPixels(255, 0, 255, 255);
+
+    cy.get('#wand-preview').click();
+    cy.contains('#wand-scope label', 'All matches').click();
+    clickAt(-90);
+    clickAt(90);
+    cy.get('#wand-apply').should('contain', '2').click();
+    assertPixels(0, 0, 0, 255);
+    undoBtn().click();
+    assertPixels(255, 0, 255, 255);
   });
 
   it('Rounded Corner: changing radius records history and can be undone', () => {

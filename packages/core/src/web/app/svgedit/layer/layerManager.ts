@@ -639,6 +639,11 @@ export class LayerManager {
     const currentGroup = groupOf(currentLayerName);
     const selectedGroups = selectedLayers.map(groupOf);
     const { canvases, layers } = this.buildDocumentFromDom(repairEmptyCanvases);
+
+    // A fresh document can add canvases via resync before its first identifyLayers.
+    // Export cleanup must recognize that same root and keep the chosen canvas.
+    this.identifiedRoot = this.svgContent;
+
     const nameNow = (group: Element | undefined, name: string) =>
       (group && layers.find((layer) => layer.getGroup() === group)?.getName()) ?? name;
     const exists = (id?: string) => Boolean(id && canvases.some((canvas) => canvas.id === id));
@@ -702,30 +707,35 @@ export class LayerManager {
   };
 
   /**
-   * Creates a new top-level layer on the active canvas. `name` is the display name wanted (a logical
+   * Creates a new top-level layer on the active canvas by default. Rebuilding a symbol can target
+   * its own canvas without switching the editor or changing the active selection. `name` is the display name wanted (a logical
    * name is read as its display name); one already used on this canvas, or none, gets the next free
    * "<name> N". Another canvas may have a layer of the same display name.
    * @returns the layer; its `getName()` is the logical name to use as its key
    */
-  public createLayer = (name?: string, options?: HistoryActionOptions): Layer | null => {
-    const { activeCanvasId } = this.getCanvasesState();
-    const taken = this.getCanvasDisplayNames(activeCanvasId);
-    let displayName = normalizeDisplayLayerName(name ?? '', activeCanvasId);
+  public createLayer = (name?: string, options?: HistoryActionOptions & { canvasId?: string }): Layer | null => {
+    const { activeCanvasId, canvases } = this.getCanvasesState();
+    const canvasId = options?.canvasId ?? activeCanvasId;
+
+    if (canvasId !== activeCanvasId && !canvases.some(({ id }) => id === canvasId)) return null;
+
+    const taken = this.getCanvasDisplayNames(canvasId);
+    let displayName = normalizeDisplayLayerName(name ?? '', canvasId);
 
     if (!displayName || taken.includes(displayName)) {
       displayName = this.getNewLayerName(taken, displayName || 'Layer');
     }
 
-    name = toLogicalLayerName(displayName, activeCanvasId);
+    name = toLogicalLayerName(displayName, canvasId);
 
-    // Create new layer and add to DOM as last layer, the top of the active canvas's stack
+    // Create new layer and add to DOM as last layer, the top of the requested canvas's stack
     const layer = new Layer(name, null, this.svgContent);
     const group = layer.getGroup();
 
     if (!group) return null;
 
-    if (this.isMultiCanvas() && activeCanvasId !== this.getFirstCanvasId()) {
-      group.setAttribute(CANVAS_ID_ATTR, activeCanvasId);
+    if (this.isMultiCanvas() && canvasId !== this.getFirstCanvasId()) {
+      group.setAttribute(CANVAS_ID_ATTR, canvasId);
     }
 
     if (name !== displayName) group.setAttribute(LAYER_VERBAL_NAME_ATTR, displayName);
@@ -735,7 +745,7 @@ export class LayerManager {
     // Add to history
     handleHistoryActionOptions(cmd, options);
 
-    this.publish([...this.getDocumentLayers(), layer], { currentLayerName: name });
+    this.publish([...this.getDocumentLayers(), layer], canvasId === activeCanvasId ? { currentLayerName: name } : {});
 
     return layer;
   };

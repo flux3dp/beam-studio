@@ -22,6 +22,8 @@ export interface OutOfRangeInfo {
 export interface UnitInputProps extends InputNumberProps<number> {
   /** True enables scalar arithmetic in the displayed unit. A custom evaluator returns the internal value (e.g. mm) or NaN. */
   allowExpression?: ((input: string) => number) | boolean;
+  /** Blur and discard a pending edit on Escape, for controlled fields that commit on blur. */
+  cancelOnEscape?: boolean;
   clipValue?: boolean;
   containerClassName?: string;
   /** Fixed decimal places in the displayed unit while the field is idle. */
@@ -62,6 +64,7 @@ const NUMBER_WITH_SUFFIX = /^[-+]?(\d+\.?\d*|\.\d+)\s*[a-z°"'′″]*$/i;
  */
 const UnitInput = ({
   allowExpression = false,
+  cancelOnEscape = false,
   clipValue = true,
   containerClassName,
   displayFractionDigits,
@@ -88,6 +91,7 @@ const UnitInput = ({
   const valueRef = useRef<number | undefined>(undefined); // for onChange
   // range feedback is opt-in: with neither prop given, the input behaves as it always has
   const checksRange = outOfRange !== undefined || onOutOfRange !== undefined;
+  const cancelBlur = useRef(false);
   const editedRef = useRef(false); // typed or pasted into since the last commit
 
   useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(outerRef, () => {
@@ -130,6 +134,15 @@ const UnitInput = ({
       if (typeof allowExpression === 'function') return allowExpression(input);
 
       const normalized = input.trim().replaceAll(',', '.');
+
+      if (checksRange && !allowExpression && !PLAIN_NUMBER.test(normalized)) {
+        const suffix = unit?.trim();
+
+        if (!suffix || !normalized.toLowerCase().endsWith(suffix.toLowerCase())) return Number.NaN;
+
+        if (!PLAIN_NUMBER.test(normalized.slice(0, -suffix.length).trim())) return Number.NaN;
+      }
+
       let typed =
         allowExpression && !PLAIN_NUMBER.test(normalized)
           ? evaluateExpression(normalized)
@@ -139,7 +152,7 @@ const UnitInput = ({
 
       return typed * (isInch ? 25.4 : 1);
     },
-    [allowExpression, isInch],
+    [allowExpression, checksRange, isInch, unit],
   );
 
   const parser = useCallback(
@@ -247,7 +260,8 @@ const UnitInput = ({
 
   const handleBlur = useCallback(
     (e: FocusEvent<HTMLInputElement>) => {
-      commitInput();
+      if (!cancelBlur.current) commitInput();
+
       onBlur?.(e);
     },
     [commitInput, onBlur],
@@ -266,12 +280,23 @@ const UnitInput = ({
     [appliesOverMixed, handleValueChange],
   );
 
+  // InputNumber stores millimetres internally. Its default ARIA values bypass the formatter.
+  const shownInches = (mm: number) => Number((mm / 25.4).toFixed(displayFractionDigits ?? precision));
+  const inchRange = isInch
+    ? {
+        'aria-valuemax': max === Number.MAX_SAFE_INTEGER ? undefined : shownInches(max),
+        'aria-valuemin': min === Number.MIN_SAFE_INTEGER ? undefined : shownInches(min),
+        'aria-valuenow': !displayMultiValue && typeof props.value === 'number' ? shownInches(props.value) : undefined,
+      }
+    : {};
+
   return (
     <div className={classNames(styles.input, { [styles.underline]: underline }, containerClassName)}>
       <ConfigProvider theme={theme}>
         <InputNumber
           onPressEnter={commitInput}
           ref={inputRef}
+          {...inchRange}
           {...props}
           formatter={formatter}
           max={max}
@@ -279,6 +304,22 @@ const UnitInput = ({
           onBlur={handleBlur}
           onChange={fireOnChange ? onChange : undefined}
           onInput={checksRange || displayFractionDigits !== undefined ? handleInput : onInput}
+          onKeyDown={
+            cancelOnEscape
+              ? (event) => {
+                  props.onKeyDown?.(event);
+
+                  if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;
+
+                  event.preventDefault();
+                  event.stopPropagation();
+                  editedRef.current = false;
+                  cancelBlur.current = true;
+                  event.currentTarget.blur();
+                  cancelBlur.current = false;
+                }
+              : props.onKeyDown
+          }
           onStep={handleStep}
           parser={parser}
         />

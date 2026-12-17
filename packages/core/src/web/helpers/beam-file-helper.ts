@@ -532,13 +532,18 @@ const readBlocks = (buf: Buffer) => {
 
 // Decode into the detached SVG, one image at a time to bound peak canvas memory.
 // The original source URL is restored after SVG sanitization for further editing.
-const prepareImages = async (project: Document, sources: BinarySources, urls: Map<SVGImageElement, string>) => {
+const prepareImages = async (
+  project: Document,
+  sources: BinarySources,
+  urls: Map<SVGImageElement, string>,
+  sourceUrl = (bytes: Buffer) => URL.createObjectURL(new Blob([new Uint8Array(bytes)])),
+) => {
   for (const [id, bytes] of sources) {
     const image = project.getElementById(id) as Element | null;
 
     if (image?.localName !== 'image') throw new Error('Missing BEAM image');
 
-    const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)]));
+    const url = sourceUrl(bytes);
 
     urls.set(image as SVGImageElement, url);
     image.setAttribute('origImage', url);
@@ -678,6 +683,37 @@ const readFileBytes = async (file: File): Promise<Buffer> => {
   });
 
   return Buffer.from(data);
+};
+
+/**
+ * Decode artwork without installing a project or publishing history. A batch may be cancelled
+ * before any item is mounted, so each original is self-contained instead of owning a blob URL.
+ * Only these verified sources may be put back after the editor sanitizes the detached document.
+ */
+export const readBeamArtwork = async (file: File) => {
+  const { depths, images, meshes, points, project } = readBlocks(await readFileBytes(file));
+  const root = project.documentElement;
+
+  if (
+    meshes.size ||
+    points.size ||
+    depths.size ||
+    root.getAttribute('data-inner-engraving') === 'true' ||
+    root.querySelector(`[${STL_ATTR.marker}], [${PHOTO_3D_ATTR.marker}]`)
+  ) {
+    throw new Error('A 3D project cannot be imported as 2D artwork');
+  }
+
+  const originals = new Map<SVGImageElement, string>();
+
+  await prepareImages(
+    project,
+    images,
+    originals,
+    (bytes) => `data:application/octet-stream;base64,${bytes.toString('base64')}`,
+  );
+
+  return { originals, project };
 };
 
 /** Apply a prepared scene as one history step, rolling back the unpublished batch on failure. */

@@ -20,6 +20,7 @@ const mockReset = jest.fn();
 const mockStoreState = {
   boxData: mockDefaultBoxData,
   exportOptions: mockDefaultExportOptions,
+  otherBox: undefined as undefined | { width: number },
   reset: () => mockReset(),
   setBoxData: jest.fn(),
 };
@@ -27,6 +28,7 @@ const mockStoreState = {
 jest.mock('@core/app/stores/boxgenStore', () => ({
   DEFAULT_EXPORT_OPTIONS: mockDefaultExportOptions,
   getInitialBoxData: () => mockDefaultBoxData,
+  getInitialPrismData: () => ({ width: 40 }),
   useBoxgenStore: jest.fn((selector?: (state: unknown) => unknown) =>
     selector ? selector(mockStoreState) : mockStoreState,
   ),
@@ -64,6 +66,7 @@ describe('test Boxgen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockStoreState.boxData = mockDefaultBoxData;
+    mockStoreState.otherBox = undefined;
     mockStoreState.exportOptions = mockDefaultExportOptions;
   });
 
@@ -99,6 +102,14 @@ describe('test Boxgen', () => {
     const { getByText } = render(<Boxgen onClose={mockOnClose} />);
 
     expect(getByText('Reset to default').closest('button')).toBeDisabled();
+  });
+
+  test('keeps reset available when the hidden prism has edits', () => {
+    mockStoreState.otherBox = { width: 31 };
+
+    const { getByText } = render(<Boxgen onClose={mockOnClose} />);
+
+    expect(getByText('Reset to default').closest('button')).toBeEnabled();
   });
 
   test('resets the box and the layout choices after confirmation', () => {

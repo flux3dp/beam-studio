@@ -32,6 +32,53 @@ describe('file notes Markdown', () => {
     expect(readEditor(root, images).images).toEqual({});
   });
 
+  it('retains intentional blank paragraphs between instructions', () => {
+    const root = document.createElement('div');
+
+    root.innerHTML = 'Cut<div><br></div><div>Part</div><div>End</div>';
+
+    const notes = readEditor(root, {});
+    const reopened = render(notes.markdown);
+
+    expect(reopened.innerHTML).toBe('<p>Cut</p><p><br></p><p>Part</p><p>End</p>');
+    expect(readEditor(reopened, {})).toEqual(notes);
+  });
+
+  it('keeps emphasis balanced in multi-line headings', () => {
+    const root = document.createElement('div');
+
+    root.innerHTML = '<h2><i>A<br></i><i>B</i></h2>';
+    expect(readEditor(root, {}).markdown).toBe('## _A_\n\n## _B_');
+  });
+
+  it.each(['ol', 'ul'])('preserves soft breaks inside %s items', (tag) => {
+    const root = document.createElement('div');
+
+    root.innerHTML = `<${tag}><li>A<br>B</li><li>C</li></${tag}>`;
+
+    const notes = readEditor(root, {});
+    const reopened = render(notes.markdown);
+
+    expect(reopened.innerHTML).toBe(root.innerHTML);
+    expect(readEditor(reopened, {})).toEqual(notes);
+  });
+
+  it('retains both lines of a link across a soft break', () => {
+    const root = document.createElement('div');
+
+    root.innerHTML = '<a href="https://example.com/design">Project A<br>Plans</a>';
+
+    const notes = readEditor(root, {});
+    const reopened = render(notes.markdown);
+
+    expect(Array.from(reopened.querySelectorAll('a'), (a) => [a.textContent, a.href])).toEqual([
+      ['Project A', 'https://example.com/design'],
+      ['Plans', 'https://example.com/design'],
+    ]);
+    expect(reopened.querySelector('br')).not.toBeNull();
+    expect(readEditor(reopened, {})).toEqual(notes);
+  });
+
   it('round-trips a linked picture and browser-generated inline style spans', () => {
     const linked = '[![Photo](notes:photo)](https://example.com)';
     const root = render(linked);

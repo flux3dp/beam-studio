@@ -201,6 +201,7 @@
   }
 }
 
+.padding,
 .profiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -253,6 +254,23 @@
     margin: 0;
     cursor: inherit;
     opacity: 0;
+  }
+}
+
+.padding {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0;
+
+  label {
+    flex-direction: row;
+    justify-content: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 6px;
+
+    svg {
+      flex-shrink: 0;
+    }
   }
 }
 

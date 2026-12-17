@@ -1,0 +1,171 @@
+@use '@core/styles/variables' as variables;
+
+.picker :global(.ant-modal-content) {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 80px);
+  max-height: calc(100dvh - 80px);
+
+  :global(.ant-modal-body) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  :global(.ant-modal-footer) {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 0 12px;
+}
+
+.count,
+.machine {
+  font-size: 13px;
+  color: variables.$tertiary-gray;
+}
+
+.machine {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+
+  > span {
+    margin-inline-end: 6px;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  gap: 12px;
+  padding: 3px;
+  margin: -3px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.grid .tile:only-child {
+  grid-column: 1 / -1;
+}
+
+.grid .tile {
+  display: block;
+  position: relative;
+  padding: 6px;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 10px;
+  background: #fff;
+
+  // The inline checkbox spacer would otherwise leave an empty line below every tile.
+  &::after {
+    display: none;
+  }
+
+  > :global(.ant-checkbox) {
+    position: absolute;
+    top: 10px;
+    inset-inline-start: 10px;
+  }
+
+  > :global(.ant-checkbox) + span {
+    display: block;
+    padding: 0;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:global(.ant-checkbox-wrapper-disabled), :global(.ant-checkbox-wrapper-checked)) {
+      border-color: variables.$secondary-gray;
+    }
+  }
+
+  &:global(.ant-checkbox-wrapper-checked) {
+    border-color: variables.$primary-blue;
+    background: variables.$light-blue;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 1px;
+  }
+
+  &:global(.ant-checkbox-wrapper-disabled) {
+    background: variables.$backgroundColor;
+  }
+}
+
+.current {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 10px;
+  max-width: calc(100% - 44px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: clamp(76px, 12vh, 112px);
+  margin-top: 25px;
+  border-radius: 5px;
+  background: #fff;
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  > :global(.anticon) {
+    font-size: 20px;
+  }
+}
+
+.name {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 4px 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+@media (max-width: 520px) {
+  .picker :global(.ant-modal-content) {
+    padding: 16px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .preview {
+    height: 80px;
+  }
+}

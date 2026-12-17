@@ -99,6 +99,23 @@ describe('group', () => {
   });
 
   describe('groupSelectedElements', () => {
+    test('groups in paint order below the unselected neighbour on creation and redo', () => {
+      const layer = el('layerA');
+      const front = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+
+      layer.appendChild(front);
+      mockGetSelectedElements.mockReturnValue([el('a2'), el('a1')]);
+
+      const { command, group } = groupSelectedElements()!;
+
+      expect(group.nextElementSibling).toBe(front);
+      expect(Array.from(group.children, (e) => e.id)).toEqual(['a1', 'a2']);
+      command.unapply(null);
+      expect(Array.from(layer.children, (e) => e.id)).toEqual(['a1', 'a2', '']);
+      command.apply(null);
+      expect(group.nextElementSibling).toBe(front);
+    });
+
     test('same layer: wraps the elements in a <g>', () => {
       mockGetSelectedElements.mockReturnValue([el('a1'), el('a2')]);
 

@@ -75,7 +75,7 @@ const importGradientBitmap = (sizeMm: number) => {
 /** Open Document Settings, pick a DPI option by label, save. Same select idiom as changeWorkarea. */
 const setEngraveDpi = (optionLabel: string) => {
   cy.getMenuItem(['Edit'], 'Document Settings').click();
-  cy.get('#dpi-select', { timeout: 10000 }).closest('.ant-select').as('dpiSelect');
+  cy.get('#document-dpi-select', { timeout: 10000 }).closest('.ant-select').as('dpiSelect');
   cy.get('@dpiSelect').find('.ant-select-selection-item').click();
   cy.get('@dpiSelect').should('have.class', 'ant-select-open');
   cy.get('.ant-select-item-option-content').contains(optionLabel).click({ force: true });

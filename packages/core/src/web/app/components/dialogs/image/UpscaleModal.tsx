@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 
 import { Alert } from 'antd';
 import { sprintf } from 'sprintf-js';
@@ -48,36 +48,56 @@ const UpscaleModal = ({ element, imageSize, onClose, requiredScale }: Props) => 
   const insufficient = balance < UPSCALE_COST;
   const sizeText = (factor: number) => `${imageSize.width * factor}px × ${imageSize.height * factor}px`;
 
+  const starting = useRef(false);
+  const [running, setRunning] = useState(false);
+
   const start = async () => {
-    if (!fitRecommendedOutput(scale)) {
-      const proceed = await new Promise<boolean>((resolve) =>
-        alertCaller.popUp({
-          buttonType: alertConstants.CONFIRM_CANCEL,
-          message: sprintf(t.oversize_warning, sizeText(scale), RECOMMENDED_OUTPUT_SIZE, RECOMMENDED_OUTPUT_SIZE),
-          onCancel: () => resolve(false),
-          onConfirm: () => resolve(true),
-          type: alertConstants.SHOW_POPUP_WARNING,
-        }),
-      );
+    if (starting.current || insufficient) return;
 
-      if (!proceed) return;
-    }
+    starting.current = true;
 
-    if (await imageEdit.upscaleImage(element, scale, imageSize)) {
-      MessageCaller.openMessage({ content: t.done, level: MessageLevel.SUCCESS });
-      onClose();
-    } else {
+    try {
+      if (!fitRecommendedOutput(scale)) {
+        const proceed = await new Promise<boolean>((resolve) =>
+          alertCaller.popUp({
+            buttonType: alertConstants.CONFIRM_CANCEL,
+            message: sprintf(t.oversize_warning, sizeText(scale), RECOMMENDED_OUTPUT_SIZE, RECOMMENDED_OUTPUT_SIZE),
+            onCancel: () => resolve(false),
+            onClose: () => resolve(false),
+            onConfirm: () => resolve(true),
+            type: alertConstants.SHOW_POPUP_WARNING,
+          }),
+        );
+
+        if (!proceed) return;
+      }
+
+      setRunning(true);
+
+      if (await imageEdit.upscaleImage(element, scale, imageSize)) {
+        MessageCaller.openMessage({ content: t.done, level: MessageLevel.SUCCESS });
+        onClose();
+      } else {
+        setFailed(true);
+      }
+    } catch {
       setFailed(true);
+    } finally {
+      starting.current = false;
+      setRunning(false);
     }
   };
 
   return (
     <DraggableModal
+      cancelButtonProps={{ disabled: running }}
       cancelText={lang.global.cancel}
+      closable={!running}
+      keyboard={!running}
       maskClosable={false}
-      okButtonProps={{ disabled: insufficient }}
+      okButtonProps={{ disabled: insufficient || running }}
       okText={failed ? t.retry : t.start}
-      onCancel={onClose}
+      onCancel={running ? undefined : onClose}
       onOk={start}
       open
       title={lang.beambox.right_panel.object_panel.actions_panel.ai_upscale}
@@ -90,6 +110,7 @@ const UpscaleModal = ({ element, imageSize, onClose, requiredScale }: Props) => 
         <div className={styles.label}>{lang.beambox.photo_edit_panel.scale}</div>
         <Select
           className={styles.select}
+          disabled={running}
           onChange={setScale}
           optionRender={({ label, value }) => (
             <div className={styles.option}>

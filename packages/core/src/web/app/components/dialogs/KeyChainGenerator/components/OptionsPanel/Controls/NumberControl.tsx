@@ -49,10 +49,7 @@ const NumberControl = ({
   const displayInch = useMemo(() => isInch && unit === 'mm', [isInch, unit]);
   const displayUnit = useMemo(() => (displayInch ? 'in' : unit), [displayInch, unit]);
   const step = useMemo(() => (displayInch ? propStep * 2.54 : propStep), [propStep, displayInch]);
-  const precision = useMemo(
-    () => Math.max(0, Math.ceil(-Math.log10(displayInch ? step / 25.4 : step))),
-    [step, displayInch],
-  );
+  const precision = useMemo(() => (unit === 'mm' ? 4 : Math.max(0, Math.ceil(-Math.log10(step)))), [step, unit]);
 
   return (
     <div className={styles.container}>
@@ -75,7 +72,9 @@ const NumberControl = ({
             isInch={displayInch}
             max={max}
             min={min}
-            onChange={(val) => val !== null && onChange(val)}
+            onChange={(val) => {
+              if (val !== null) onChange(unit === 'mm' && !displayInch ? Math.round(val * 10000) / 10000 : val);
+            }}
             precision={precision}
             step={step}
             value={value}

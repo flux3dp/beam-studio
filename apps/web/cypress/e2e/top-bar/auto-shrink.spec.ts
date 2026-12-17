@@ -76,7 +76,7 @@ const setWorkarea = (label: string) => {
 
 /** Pick a DPI option by label inside an already-open Document Settings dialog. */
 const setDpi = (label: string) => {
-  cy.get('#dpi-select', { timeout: 10000 }).closest('.ant-select').as('dpiSelect');
+  cy.get('#document-dpi-select', { timeout: 10000 }).closest('.ant-select').as('dpiSelect');
   cy.get('@dpiSelect').find('.ant-select-selection-item').click();
   cy.get('@dpiSelect').should('have.class', 'ant-select-open');
   cy.get('.ant-select-item-option-content').contains(label).click({ force: true });

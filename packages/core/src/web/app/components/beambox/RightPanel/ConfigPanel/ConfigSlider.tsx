@@ -207,6 +207,14 @@ const ConfigSlider = ({
       })}
       id={id}
       onKeyDownCapture={(event) => {
+        // Single-value handles cannot be removed. rc-slider calls a missing onDelete for them.
+        if (event.key === 'Delete' || event.key === 'Backspace') {
+          event.preventDefault();
+          event.stopPropagation();
+
+          return;
+        }
+
         if (
           ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'].includes(event.key)
         ) {

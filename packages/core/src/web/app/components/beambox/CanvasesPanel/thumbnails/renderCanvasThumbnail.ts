@@ -1,15 +1,15 @@
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import NS from '@core/app/constants/namespaces';
-import layerManager from '@core/app/svgedit/layer/layerManager';
-import { withTempGroupsUngrouped } from '@core/app/svgedit/selection/tempGroupFreeScene';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 
+import { getShownCanvasGroups } from '../getShownCanvasGroups';
+
 /** Long side of a row picture: twice the 56 px tile, so it stays crisp on a high-density screen */
 export const THUMBNAIL_SIZE = 112;
 
-const drawableSelector = CanvasElements.visibleElems.join(', ');
+const drawableSelector = [...CanvasElements.visibleElems, 'circle', 'polyline'].join(', ');
 
 export interface CanvasThumbnailSource {
   height: number;
@@ -19,29 +19,6 @@ export interface CanvasThumbnailSource {
   svg: string;
   width: number;
 }
-
-/**
- * The user-shown layer groups of a canvas, bottom to top. Multi-selected objects (a cross-layer group
- * too) sit outside their layers while they are selected, which only happens on the active canvas: its
- * groups then come from a copy of the scene that has them back in their layers.
- */
-const getShownGroups = (canvasId: string): Element[] => {
-  const layers = layerManager.getCanvasLayers(canvasId).filter((layer) => layer.isVisible());
-  const groups = layers.map((layer) => layer.getGroup());
-  const svgcontent = document.getElementById('svgcontent');
-
-  if (!svgcontent || canvasId !== layerManager.getActiveCanvasId()) return groups;
-
-  const scene = withTempGroupsUngrouped(svgcontent, layerManager.getCurrentLayerName());
-
-  if (scene === svgcontent) return groups;
-
-  // the copy keeps the layers in their order, so a layer is found by its place among them
-  const liveLayers = Array.from(svgcontent.querySelectorAll(':scope > g.layer'));
-  const copiedLayers = Array.from(scene.querySelectorAll(':scope > g.layer'));
-
-  return groups.map((group) => copiedLayers[liveLayers.indexOf(group)] ?? group);
-};
 
 /**
  * The SVG text of one canvas as its row picture shows it: the user-shown layers of that canvas only
@@ -54,12 +31,14 @@ export const buildCanvasThumbnailSource = (canvasId: string, size = THUMBNAIL_SI
   const scale = size / Math.max(bedWidth, bedHeight);
   const width = Math.max(1, Math.round(bedWidth * scale));
   const height = Math.max(1, Math.round(bedHeight * scale));
-  const groups = getShownGroups(canvasId);
+  const groups = getShownCanvasGroups(canvasId);
 
   if (!groups.some((group) => group.querySelector(drawableSelector))) return { height, isEmpty: true, svg: '', width };
 
+  // outerHTML may emit HTML-only entities such as &nbsp;, which invalidate an SVG image.
+  const serializer = new XMLSerializer();
   const parts = groups.map((group) => {
-    if (!group.querySelector('use')) return group.outerHTML;
+    if (!group.querySelector('use')) return serializer.serializeToString(group);
 
     // imported SVGs show a raster preview symbol whose blob url an isolated picture cannot load:
     // draw their vector symbol instead, as the file cover does
@@ -67,9 +46,10 @@ export const buildCanvasThumbnailSource = (canvasId: string, size = THUMBNAIL_SI
 
     clone.querySelectorAll('use').forEach((use) => SymbolMaker.switchImageSymbol(use, false));
 
-    return clone.outerHTML;
+    return serializer.serializeToString(clone);
   });
-  const defs = findDefs()?.outerHTML ?? '';
+  const definitions = findDefs();
+  const defs = definitions ? serializer.serializeToString(definitions) : '';
   const svg = [
     `<svg xmlns="${NS.SVG}" xmlns:xlink="${NS.XLINK}" width="${width}" height="${height}"`,
     ` viewBox="0 ${minY} ${bedWidth} ${bedHeight}">`,
@@ -94,9 +74,7 @@ const loadImage = (url: string): Promise<HTMLImageElement> =>
  * Rasterize a canvas's picture into a PNG object URL (white bed, transparent never), or null when
  * the canvas shows nothing. The caller owns the URL and revokes it.
  */
-export const renderCanvasThumbnail = async (canvasId: string): Promise<null | string> => {
-  const source = buildCanvasThumbnailSource(canvasId);
-
+export const renderThumbnailSource = async (source: CanvasThumbnailSource): Promise<null | string> => {
   if (source.isEmpty) return null;
 
   const svgUrl = URL.createObjectURL(new Blob([source.svg], { type: 'image/svg+xml' }));
@@ -123,3 +101,6 @@ export const renderCanvasThumbnail = async (canvasId: string): Promise<null | st
     URL.revokeObjectURL(svgUrl);
   }
 };
+
+export const renderCanvasThumbnail = async (canvasId: string): Promise<null | string> =>
+  renderThumbnailSource(buildCanvasThumbnailSource(canvasId));

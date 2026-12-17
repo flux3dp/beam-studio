@@ -44,6 +44,25 @@ describe('should render correctly', () => {
     expect(updateDimensionValues).toHaveBeenNthCalledWith(1, { rx: 100 });
   });
 
+  test('uses a circular radius that fits the shorter side', () => {
+    const elem = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    elem.setAttribute('width', '300');
+    elem.setAttribute('height', '120');
+
+    const { container } = render(
+      <ObjectPanelContext.Provider
+        value={{ dimensionValuesRef: { current: { rx: 0 } }, updateDimensionValues: jest.fn() } as any}
+      >
+        <RectOptions elem={elem} />
+      </ObjectPanelContext.Provider>,
+    );
+
+    fireEvent.change(container.querySelector('input')!, { target: { value: 9 } });
+    fireEvent.blur(container.querySelector('input')!);
+    expect(changeSelectedAttribute).toHaveBeenCalledWith('rx', 60, [elem]);
+  });
+
   test('delegates rounded corner changes for an editable 3D source', () => {
     const onChange = jest.fn();
     const { container } = render(

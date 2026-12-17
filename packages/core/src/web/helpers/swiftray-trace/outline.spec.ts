@@ -60,3 +60,23 @@ it('keeps the legacy 254 cutoff on flattened background-removed images', () => {
   expect(prepareOutline(input, true)).toEqual([1]);
   expect(input.data).toEqual(image(gray(255, 0), gray(255, 0), gray(0), gray(0)).data);
 });
+
+it('explicitly traces white subjects at alpha 128 without a cutout flag and preserves disconnected parts', () => {
+  const source = image(gray(255, 127), gray(255, 128), gray(255, 0), gray(255));
+
+  expect(prepareOutline(source, 'alpha')).toEqual([127]);
+  expect(source.data).toEqual(image(gray(0, 127), gray(0, 128), gray(0, 0), gray(0)).data);
+});
+
+it('rejects opaque, below-threshold and interior-only transparency without a brightness fallback', () => {
+  const dark = gray(0);
+  const clear = gray(0, 0);
+  const source = { ...image(dark, dark, dark, dark, clear, dark, dark, dark, dark), height: 3, width: 3 };
+
+  expect(prepareOutline(image(dark, gray(255)), 'alpha')).toEqual([]);
+  expect(prepareOutline(image(clear, clear), 'alpha')).toEqual([]);
+  expect(prepareOutline(image(clear, gray(0, 127)), 'alpha')).toEqual([]);
+  expect(prepareOutline(source, 'alpha')).toEqual([]);
+  source.data[5 * 4 + 3] = 127;
+  expect(prepareOutline(source, 'alpha')).toEqual([127]);
+});

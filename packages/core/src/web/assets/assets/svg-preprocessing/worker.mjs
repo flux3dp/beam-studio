@@ -65,12 +65,25 @@ async function print(module, { printing, xml, speed }) {
 }
 
 const maxRecords = 1800000; // 9 doubles per move, less than 128 MiB per job
-async function simulate(module, layers, ga) {
+async function simulate(module, layers, ga, reportProgress) {
   // The desktop and WebAssembly builds share contour planning and scanline
   // geometry. This adapter only expands their results into playback records.
   const prepared = [];
   let count = 1;
-  for (const layer of layers) {
+  let reported = 0;
+  let lastReport = -Infinity;
+  const report = (index, fraction = 0) => {
+    const percentage = Math.min(99, Math.floor((index + fraction) * 100 / layers.length));
+    if (percentage <= reported) return;
+    const now = performance.now();
+    // Preserve layer boundaries. Limit intermediate updates to 25 per second.
+    if (fraction && now - lastReport < 40) return;
+    reported = percentage;
+    lastReport = now;
+    self.postMessage({ kind: 'progress', percentage });
+  };
+  for (const [index, layer] of layers.entries()) {
+    if (reportProgress) report(index);
     const { xml, repeat, speed, travel, dpmm = 10, loopMm = 0, speedLimit = 0, engraving } = layer;
     if (!Number.isInteger(repeat) || repeat < 1 || repeat > 1000 || !(travel > 0 && Number.isFinite(travel))) {
       return { ok: false, reason: 'layer-settings' };
@@ -91,9 +104,16 @@ async function simulate(module, layers, ga) {
     }
     const flags = (engraving?.oneWay ? 1 : 0) | (engraving?.reverseX ? 2 : 0) |
       (engraving?.reverseY ? 4 : 0) | (engraving?.segment === false ? 0 : 8);
-    const result = invoke(module, module._planLayer, xml, ga, dpmm, loopMm, speed, speedLimit,
-      flags, engraving?.acceleration ?? 4000, engraving?.minimum ?? 0,
-      engraving?.backlash ?? 0, engraving?.pwmScale ?? 1, engraving?.pwmLimit ?? 0);
+    // _planLayer is synchronous. Never retain a job callback on the shared module.
+    let result;
+    if (reportProgress && ga) module.onSortProgress = (fraction) => report(index, fraction);
+    try {
+      result = invoke(module, module._planLayer, xml, ga, dpmm, loopMm, speed, speedLimit,
+        flags, engraving?.acceleration ?? 4000, engraving?.minimum ?? 0,
+        engraving?.backlash ?? 0, engraving?.pwmScale ?? 1, engraving?.pwmLimit ?? 0);
+    } finally {
+      module.onSortProgress = undefined;
+    }
     if (!result.ok) return result;
     const { moves, sweeps = [] } = result;
     if (moves.length % 3 || !moves.every(Number.isFinite)) throw Error('Invalid planner response');
@@ -175,7 +195,7 @@ self.onmessage = async ({ data }) => {
     const result =
       data.kind === 'divide'
         ? invoke(module, module._divide, data.xml, Number(data.byLayer) | (data.editableText ? 2 : 0))
-        : await simulate(module, data.layers, data.ga);
+        : await simulate(module, data.layers, data.ga, data.reportProgress);
     // WASM linear memory never shrinks. Reclaim a large decode as soon as its output is copied.
     if (data.kind === 'divide' && module.HEAPU8.byteLength > 256 * 1024 * 1024) result.releaseWorker = true;
     self.postMessage(result, result.records ? [result.records.buffer] : []);

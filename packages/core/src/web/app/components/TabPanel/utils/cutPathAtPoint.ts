@@ -27,10 +27,26 @@ export function cutPathAtPoint(path: paper.Path, point: paper.Point, width: numb
 
   const compound = path.parent;
 
-  // if the path is closed, split it at the start to ensure we can cut it
-  if (path.closed) path.splitAt(0);
-
   const [offsetStart, offsetEnd] = getCuttingRange(path, point, width);
+
+  if (offsetStart === offsetEnd) return null;
+
+  if (path.closed) {
+    // Open a copy exactly at the start of the bridge, so both sides of
+    // the original seam are treated like any other part of the contour.
+    const opened = path.clone({ insert: false });
+
+    opened.splitAt(offsetStart);
+
+    const remaining = opened.splitAt(width);
+
+    if (!remaining) return null;
+
+    compound.addChild(remaining);
+    path.remove();
+
+    return compound;
+  }
 
   // warn if the offsets are invalid
   if (offsetStart >= offsetEnd) {

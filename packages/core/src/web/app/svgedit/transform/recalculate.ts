@@ -64,6 +64,39 @@ const insertRotation = (tlist: SVGTransformList, rot: SVGTransform): void => {
   }
 };
 
+// Only a rotation needs a pivot. Measuring every unrotated child between SVG writes
+// forces synchronous layout repeatedly when moving or duplicating a selection.
+const extractRotation = (selected: SVGElement, tlist: SVGTransformList) => {
+  const angle = getRotationAngle(selected);
+
+  if (!angle) return null;
+
+  const box = getBBox(selected, { ignoreTransform: true });
+  let oldCenter = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const transformedCenter = () =>
+    svgedit.math.transformPoint(oldCenter.x, oldCenter.y, svgedit.math.transformListToTransform(tlist).matrix);
+  const newCenterWithRotate = transformedCenter();
+  let oldRotateMatrix: DOMMatrix | undefined;
+
+  for (let i = 0; i < tlist.numberOfItems; ++i) {
+    const xform = tlist.getItem(i);
+
+    if (xform.type === 4) {
+      oldRotateMatrix = xform.matrix;
+      tlist.removeItem(i);
+      break;
+    }
+  }
+
+  const newCenter = transformedCenter();
+  const last = tlist.numberOfItems ? tlist.getItem(tlist.numberOfItems - 1) : null;
+
+  // In Beam Studio the original pivot includes the trailing matrix, if present.
+  if (last?.type === 1) oldCenter = svgedit.math.transformPoint(oldCenter.x, oldCenter.y, last.matrix);
+
+  return { angle, newCenter, newCenterWithRotate, oldCenter, oldRotateMatrix };
+};
+
 // Helper: remap tspan children for text elements
 const remapTspanChildren = (
   selected: Element,
@@ -819,48 +852,8 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
     }
   } else {
     // NON-GROUP ELEMENT HANDLING
-    const box = getBBox(selected as SVGElement, { ignoreTransform: true });
-    let oldRotateMatrix: DOMMatrix | undefined;
-
-    if (!box && selected.tagName !== 'path') return null;
-
     let m = svgroot.createSVGMatrix();
-    const angle = getRotationAngle(selected as SVGElement);
-
-    let oldcenter = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    let newCenter = { ...oldcenter };
-    let newCenterWithRotate = { ...oldcenter };
-
-    if (angle) {
-      newCenterWithRotate = svgedit.math.transformPoint(
-        box.x + box.width / 2,
-        box.y + box.height / 2,
-        svgedit.math.transformListToTransform(tlist).matrix,
-      );
-      for (let i = 0; i < tlist.numberOfItems; ++i) {
-        const xform = tlist.getItem(i);
-
-        if (xform.type === 4) {
-          oldRotateMatrix = xform.matrix;
-          tlist.removeItem(i);
-          break;
-        }
-      }
-      newCenter = svgedit.math.transformPoint(
-        box.x + box.width / 2,
-        box.y + box.height / 2,
-        svgedit.math.transformListToTransform(tlist).matrix,
-      );
-
-      // Hack: in beam studio the center is defined by bbox and the last M matrix
-      if (tlist.numberOfItems > 0) {
-        const lastM = tlist.getItem(tlist.numberOfItems - 1);
-
-        if (lastM.type === 1) {
-          oldcenter = svgedit.math.transformPoint(oldcenter.x, oldcenter.y, lastM.matrix);
-        }
-      }
-    }
+    const rotation = extractRotation(selected as SVGElement, tlist);
 
     // Operation classification: 2=translate, 3=scale, 4=rotate, 1=matrix absorption
     let operation = 0;
@@ -968,7 +961,8 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
     if (operation === 0) {
       operation = 4;
 
-      if (angle) {
+      if (rotation) {
+        const { angle, newCenterWithRotate, oldRotateMatrix } = rotation;
         const newRot = svgroot.createSVGTransform();
 
         if (selected.tagName === 'text') {
@@ -1014,14 +1008,12 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
 
     // Post-processing: re-insert rotation at the correct center
     if (operation === 2) {
-      if (angle) {
-        if (!svgedit.math.hasMatrixTransform(tlist) && selected.tagName !== 'text') {
-          newCenter = {
-            x: oldcenter.x + m.e,
-            y: oldcenter.y + m.f,
-          };
-        }
-
+      if (rotation) {
+        const { angle, oldCenter } = rotation;
+        const newCenter =
+          !svgedit.math.hasMatrixTransform(tlist) && selected.tagName !== 'text'
+            ? { x: oldCenter.x + m.e, y: oldCenter.y + m.f }
+            : rotation.newCenter;
         const newRot = svgroot.createSVGTransform();
 
         newRot.setRotate(angle, newCenter.x, newCenter.y);
@@ -1032,14 +1024,15 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       if (selected.tagName === 'text') {
         remapTspanChildren(selected, m, batchCmd);
       }
-    } else if (operation === 1 && angle) {
+    } else if (operation === 1 && rotation) {
       // Point-based element with rotation: absorb M, re-insert R at new center
+      const { angle, newCenterWithRotate, oldCenter, oldRotateMatrix } = rotation;
       const rold =
         oldRotateMatrix ||
         (() => {
           const roldt = svgroot.createSVGTransform();
 
-          roldt.setRotate(angle, oldcenter.x, oldcenter.y);
+          roldt.setRotate(angle, oldCenter.x, oldCenter.y);
 
           return roldt.matrix;
         })();
@@ -1051,12 +1044,13 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
 
       remapElement(selected, changes, extrat);
       insertRotation(tlist, rnew);
-    } else if (operation === 3 && angle) {
+    } else if (operation === 3 && rotation) {
       // Scale with rotation: [Rold][M][T][S][-T] → [Rnew][M][Tr]
+      const { angle, newCenterWithRotate, oldCenter, oldRotateMatrix } = rotation;
       const curM = svgedit.math.transformListToTransform(tlist).matrix;
       const roldt = svgroot.createSVGTransform();
 
-      roldt.setRotate(angle, oldcenter.x, oldcenter.y);
+      roldt.setRotate(angle, oldCenter.x, oldCenter.y);
 
       const rold = oldRotateMatrix || roldt.matrix;
       const rnew = svgroot.createSVGTransform();
@@ -1072,10 +1066,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       }
 
       remapElement(selected, changes, extrat);
-
-      if (angle) {
-        insertRotation(tlist, rnew);
-      }
+      insertRotation(tlist, rnew);
     }
   }
 

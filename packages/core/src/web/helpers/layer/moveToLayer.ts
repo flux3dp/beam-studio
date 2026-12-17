@@ -75,12 +75,16 @@ const getNestedInstancesLeaving = (elems: Element[], layerName: string): Map<Ele
       .filter(([, nested]) => nested.length > 0),
   );
 
-export const moveSelectedToLayer = async (layerName: string): Promise<void> => {
-  const selectedElements = selectionManager.getSelectedElements(true);
+// Resolve the user's symbol policy before creating a destination layer or moving any artwork.
+export const moveWithSymbols = async (
+  selectedElements: SVGElement[],
+  layerName: string,
+  batchCmd: IBatchCommand,
+  prepareDestination?: () => string,
+): Promise<null | { elements: SVGElement[]; layerName: string }> => {
   const leaving = getInstancesLeaving(selectedElements, layerName);
   // an instance inside a group goes where the group goes, so the group is asked about as well
   const nestedLeaving = getNestedInstancesLeaving(selectedElements, layerName);
-  const batchCmd = HistoryCommandFactory.createBatchCommand('Move Elements to Layer');
   let elements: SVGElement[] = selectedElements;
   let staying: Element[] = [];
   let isRewriting = false;
@@ -90,7 +94,7 @@ export const moveSelectedToLayer = async (layerName: string): Promise<void> => {
   if (leaving.length || nestedLeaving.size) {
     const choice = await askMoveInstances(layerName);
 
-    if (choice === 'cancel') return;
+    if (choice === 'cancel') return null;
 
     isRewriting = choice === 'rewrite';
     staying = isRewriting ? [] : Array.from(nestedLeaving.keys());
@@ -98,28 +102,42 @@ export const moveSelectedToLayer = async (layerName: string): Promise<void> => {
     elements = selectedElements.filter((elem) => !leaving.includes(elem as SVGGElement) && !staying.includes(elem));
   }
 
-  const moveCmd = moveElementsToLayer(layerName, elements);
+  if (!isRewriting && !elements.length) return null;
+
+  const destination = prepareDestination?.() ?? layerName;
+  const moveCmd = moveElementsToLayer(destination, elements);
 
   if (moveCmd && !moveCmd.isEmpty()) batchCmd.addSubCommand(moveCmd);
 
   // after the move: an instance inside a moved group is then on the layer already and is rebuilt
   // where it is, inside its group
   if (isRewriting) {
-    await rewriteSymbolLayer([...leaving, ...Array.from(nestedLeaving.values()).flat()], layerName, batchCmd);
-  }
-
-  if (!batchCmd.isEmpty()) {
-    undoManager.addCommandToHistory(batchCmd);
+    await rewriteSymbolLayer([...leaving, ...Array.from(nestedLeaving.values()).flat()], destination, batchCmd);
   }
 
   // rebuilt instances are new elements: the selection takes the current parts of the instances
   const instanceIds = new Set(leaving.map((elem) => elem.getAttribute(SymbolAttr.instance)!));
 
-  selectionManager.multiSelect([
-    ...elements,
-    ...staying,
-    ...Array.from(instanceIds).flatMap((id) => getGroupsOfInstance(id)),
-  ] as SVGElement[]);
+  return {
+    elements: [
+      ...elements,
+      ...staying,
+      ...Array.from(instanceIds).flatMap((id) => getGroupsOfInstance(id)),
+    ] as SVGElement[],
+    layerName: destination,
+  };
+};
+
+export const moveSelectedToLayer = async (layerName: string): Promise<boolean> => {
+  const selected = selectionManager.getSelectedElements(true);
+  const batchCmd = HistoryCommandFactory.createBatchCommand('Move Elements to Layer');
+  const result = await moveWithSymbols(selected, layerName, batchCmd);
+
+  if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
+
+  selectionManager.multiSelect(result?.elements ?? selected);
+
+  return !!result;
 };
 
 export default moveElementsToLayer;

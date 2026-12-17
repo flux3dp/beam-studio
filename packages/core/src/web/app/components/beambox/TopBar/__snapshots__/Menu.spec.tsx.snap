@@ -1229,6 +1229,13 @@ exports[`should render correctly test checkbox menu item 2`] = `
         Show Rulers
       </li>
       <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Measure Two Points
+      </li>
+      <li
         aria-checked="false"
         class="szh-menu__item szh-menu__item--type-checkbox"
         role="menuitemcheckbox"
@@ -1560,6 +1567,13 @@ exports[`should render correctly test checkbox menu item 3`] = `
         tabindex="-1"
       >
         Show Rulers
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Measure Two Points
       </li>
       <li
         aria-checked="false"

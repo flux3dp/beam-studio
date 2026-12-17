@@ -1,6 +1,7 @@
-import React, { lazy, Suspense, useMemo } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 
-import { Button, Switch } from 'antd';
+import { CaretDownOutlined } from '@ant-design/icons';
+import { Button, Dropdown, Space, Switch } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
@@ -10,8 +11,10 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import workareaManager from '@core/app/svgedit/workarea';
 import { getOS } from '@core/helpers/getOS';
 import isWeb from '@core/helpers/is-web';
+import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 
+import type { Destination, Scope } from './jobOutput';
 import type { PathLegendContent } from './pathLegend';
 import type { SendState } from './sendState';
 import { isSendEnabled } from './sendState';
@@ -41,15 +44,19 @@ interface Props {
   legend?: PathLegendContent;
   lightTime: string;
   localOnly?: boolean;
+  onOutput?: (destination: Destination, scope: Scope) => void;
   onPrepareTask?: () => void;
   onToggleInvert: () => void;
   onToggleTraversal: () => void;
+  onUploadCanvases?: (scope: 'all' | 'current') => void;
   rapidDist: string;
   rapidTime: string;
   /** Timeline clock (m:ss) the job would be sent from, for the `from` hint. */
   sendElapsed: string;
   /** While sending: whether the job was sent whole or from `sendElapsed`. */
   sendingAs?: 'from' | 'whole';
+  sendingTo?: Destination;
+  sendPercent?: number;
   sendState: SendState;
   showTraversal: boolean;
   size: string;
@@ -65,13 +72,17 @@ function SidePanel({
   legend,
   lightTime,
   localOnly,
+  onOutput,
   onPrepareTask,
   onToggleInvert,
   onToggleTraversal,
+  onUploadCanvases,
   rapidDist,
   rapidTime,
   sendElapsed,
   sendingAs = 'whole',
+  sendingTo = 'start',
+  sendPercent,
   sendState,
   showTraversal,
   size,
@@ -104,7 +115,65 @@ function SidePanel({
   );
 
   const isStartHereHidden = galvoModels.has(workareaManager.model);
-  const isSendable = isSendEnabled(sendState);
+  const isSendable = isLoaded && isSendEnabled(sendState);
+  const showPosition = isLoaded && sendState !== 'empty' && (sendPercent ?? 100) < 100;
+  const percentLabel = sendPercent && sendPercent < 1 ? '<1%' : sendPercent + '%';
+  const canSlice = isSendable && sendState === 'from' && !localOnly && !isStartHereHidden && Boolean(onOutput);
+  const [openMenu, setOpenMenu] = useState<Destination | null>(null);
+
+  const canQueue = Boolean(onUploadCanvases) && isSendable && !localOnly && !isStartHereHidden;
+
+  if (openMenu && !canSlice && !(openMenu === 'upload' && canQueue)) setOpenMenu(null);
+
+  // Escape dismisses a remainder menu before the canvas shortcut can exit Preview.
+  useEffect(() => (openMenu ? shortcuts.enterScope() : undefined), [openMenu]);
+
+  const from = sprintf(LANG.from_time, sendElapsed);
+  const outputButton = (destination: 'export' | 'upload', label: string) => {
+    const items = [
+      ...(canSlice ? [{ key: 'from', label: from }] : []),
+      ...(destination === 'upload' && canQueue
+        ? [
+            { key: 'current', label: lang.production_queue.upload_current },
+            { key: 'all', label: lang.production_queue.upload_all },
+          ]
+        : []),
+    ];
+
+    return (
+      <Space.Compact block className={styles.split}>
+        <Button
+          className={styles.btn}
+          disabled={!isSendable}
+          loading={sendState === 'sending' && sendingTo === destination}
+          onClick={() => onOutput?.(destination, 'whole')}
+        >
+          {label}
+        </Button>
+        <Dropdown
+          disabled={!items.length}
+          menu={{
+            items,
+            onClick: ({ key }) => {
+              if (key === 'current' || key === 'all') onUploadCanvases?.(key);
+              else onOutput?.(destination, 'from');
+            },
+          }}
+          onOpenChange={(open) => setOpenMenu(open ? destination : null)}
+          open={openMenu === destination}
+          placement="bottomRight"
+          trigger={['click']}
+        >
+          <Button
+            aria-label={label + ' · ' + (items[0]?.label ?? from)}
+            className={styles.arrow}
+            disabled={!items.length}
+            icon={<CaretDownOutlined />}
+          />
+        </Dropdown>
+      </Space.Compact>
+    );
+  };
   const wholeOrFromHint = (kind: 'from' | 'whole') =>
     kind === 'whole' ? LANG.send_whole_hint : sprintf(LANG.send_from_hint, sendElapsed);
   const sendHint = match(sendState)
@@ -113,7 +182,13 @@ function SidePanel({
     .with('playing', () => LANG.send_playing_hint)
     .with('end', () => LANG.send_end_hint)
     .with('whole', 'from', (kind) => wholeOrFromHint(kind))
-    .with('sending', () => wholeOrFromHint(sendingAs))
+    .with('sending', () =>
+      sendingTo === 'start'
+        ? wholeOrFromHint(sendingAs)
+        : sendingTo === 'upload'
+          ? lang.beambox.popup.progress.uploading
+          : LANG.preparing_preview,
+    )
     .exhaustive();
 
   const renderLegendEntry = (swatchClass: string, label: string): React.JSX.Element => (
@@ -179,17 +254,22 @@ function SidePanel({
             <Button
               aria-describedby="path-preview-send-hint"
               className={classNames(styles.btn, styles['send-btn'])}
-              color="default"
               disabled={!isSendable}
-              loading={sendState === 'sending'}
+              loading={sendState === 'sending' && sendingTo === 'start'}
               onClick={isSendable ? handleStartHere : undefined}
-              variant="outlined"
+              type="primary"
             >
-              {LANG.start_here}
+              {showPosition ? sprintf(LANG.start_from, percentLabel) : LANG.start_here}
             </Button>
             <div className={styles.hint} id="path-preview-send-hint">
               {sendHint}
             </div>
+          </div>
+        )}
+        {!localOnly && !isStartHereHidden && onOutput && (
+          <div className={styles.outputs}>
+            {outputButton('upload', LANG.upload_job)}
+            {outputButton('export', LANG.export_job + ' (.fc)')}
           </div>
         )}
         <Button className={styles.btn} color="default" onClick={togglePathPreview} variant="outlined">

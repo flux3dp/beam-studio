@@ -44,6 +44,7 @@ jobs:
         run: |
           node tools/svg-preprocessing/sync.mjs --check apps/web/dist/assets/svg-preprocessing
           node tools/swiftray-trace/sync.mjs --check apps/web/dist/assets/swiftray-trace
+          node tools/swiftray-boolean/sync.mjs --check apps/web/dist/assets/swiftray-boolean
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7

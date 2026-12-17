@@ -4,6 +4,7 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import { bitmapSource, href, isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import selectionManager from '@core/app/svgedit/selection';
+import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
 import grayscale from '@core/helpers/grayscale';
 import i18n from '@core/helpers/i18n';
@@ -108,7 +109,9 @@ const drawBitmap = async (file: Blob, frame?: { height: number; width: number })
 
     if (!ctx) throw new Error('Could not create bitmap surface');
 
-    ctx.drawImage(bitmap, (width - w) / 2, (height - h) / 2);
+    // With an odd margin, drawing on a half pixel resamples the entire
+    // native image and blurs even one-pixel details.
+    ctx.drawImage(bitmap, Math.floor((width - w) / 2), Math.floor((height - h) / 2));
 
     return { canvas, ctx };
   } finally {
@@ -138,9 +141,12 @@ export const replaceImageToFit = async (elem: SVGElement, pick: () => Promise<Bl
     processing = true;
     progressCaller.openNonstopProgress({ id, message: i18n.lang.beambox.popup.loading_image, showTips: true });
 
+    const { a, b, c, d } = matrixToCanvas(elem);
+    const scaleX = Math.hypot(a, b);
+    const scaleY = Math.hypot(c, d);
     const { canvas, ctx } = await drawBitmap(file, {
-      height: Number(elem.getAttribute('height')),
-      width: Number(elem.getAttribute('width')),
+      height: Number(elem.getAttribute('height')) * scaleY,
+      width: Number(elem.getAttribute('width')) * scaleX,
     });
     const original = await pngBlob(canvas);
 
@@ -163,7 +169,12 @@ export const replaceImageToFit = async (elem: SVGElement, pick: () => Promise<Bl
     const url = URL.createObjectURL(original);
 
     try {
-      const changes: Record<string, string> = { origImage: url };
+      const changes: Record<string, string | undefined> = { origImage: url };
+
+      // The padding already compensates for an anisotropic frame transform.
+      if (Math.abs(scaleX - scaleY) > 1e-8 && !isBitmapUse(elem)) changes.preserveAspectRatio = 'none';
+
+      if (elem.hasAttribute('data-no-bg')) changes['data-no-bg'] = undefined;
 
       if (isBitmapUse(elem) || elem.hasAttribute('xlink:href')) changes['xlink:href'] = display;
 

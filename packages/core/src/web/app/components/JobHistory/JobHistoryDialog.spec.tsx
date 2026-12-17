@@ -15,6 +15,8 @@ jest.mock('@core/app/widgets/DraggableModal', () => ({ children, title }: any) =
   </div>
 ));
 
+jest.mock('./QueuePanel', () => () => <div>Remote job list</div>);
+
 const mockIsWeb = jest.fn();
 
 jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
@@ -98,6 +100,21 @@ describe('JobHistoryDialog', () => {
     expect(await screen.findByText('No jobs sent from this computer yet.')).toBeInTheDocument();
     expect(screen.getByText('Jobs appear here after you send them.')).toBeInTheDocument();
     expect(screen.getByText('Saved on this computer · 0/30')).toBeInTheDocument();
+  });
+
+  test('shows saved artwork in sent jobs and switches to the queue on demand', async () => {
+    URL.createObjectURL = jest.fn(() => 'blob:saved');
+    URL.revokeObjectURL = jest.fn();
+
+    const ref = { digest: 'thumb', size: 3, type: 'image/png' };
+
+    await putRecord(makeRecord({ thumbnail: ref }), { assets: [{ blob: new Blob(['png']), ref }] });
+    render(<JobHistoryDialog onClose={onClose} />);
+    expect(await screen.findByRole('img', { name: 'Job' })).toHaveAttribute('src', 'blob:saved');
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Sent jobs');
+    expect(screen.queryByText('Remote job list')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { selected: false }));
+    expect(await screen.findByText('Remote job list')).toBeVisible();
   });
 
   test('the browser has its own wording', async () => {

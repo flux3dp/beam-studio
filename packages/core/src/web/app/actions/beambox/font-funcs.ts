@@ -4,6 +4,7 @@ import { match, P } from 'ts-pattern';
 import Alert from '@core/app/actions/alert-caller';
 import Progress from '@core/app/actions/progress-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
+import NS from '@core/app/constants/namespaces';
 import { openMachineSetup } from '@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useGoogleFontStore } from '@core/app/stores/googleFontStore';
@@ -27,7 +28,7 @@ import { CLOSE_GAP_RATIO, isSingleLineFont, pathToOpenSvg } from '@core/helpers/
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
-import weldPath from '@core/helpers/path/weldPath';
+import weldPath, { weldGlyphGroups } from '@core/helpers/path/weldPath';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import localFontHelper from '@core/implementations/localFontHelper';
 import storage from '@core/implementations/storage';
@@ -44,11 +45,9 @@ import {
 } from './missingGlyphs';
 
 let svgCanvas: ISVGCanvas;
-let svgedit: any;
 
-getSVGAsync(({ Canvas, Edit }) => {
+getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
-  svgedit = Edit;
 });
 
 const svgWebSocket = SvgLaserParser({ type: 'svgeditor' });
@@ -64,8 +63,14 @@ export const ConvertResult = { CANCEL_OPERATION: 0, CONTINUE: 2, UNSUPPORT: 1 } 
 export type ConvertResultType = (typeof ConvertResult)[keyof typeof ConvertResult];
 
 export type ConvertToTextPathResult =
-  | { command: IBatchCommand; path: SVGPathElement; status: ConvertResultType }
-  | { command: null; path: null; status: ConvertResultType };
+  | {
+      command: IBatchCommand;
+      frame?: SVGGElement;
+      path: SVGPathElement;
+      paths: SVGPathElement[];
+      status: ConvertResultType;
+    }
+  | { command: null; frame?: undefined; path: null; paths?: undefined; status: ConvertResultType };
 
 type IConvertInfo = null | {
   d: string | string[];
@@ -761,7 +766,7 @@ const setTextPostscriptNameIfNeeded = (textElement: Element) => {
 };
 
 const createPathElement = (d: string, textAttr: AttributeMap) => {
-  const path = document.createElementNS(svgedit.NS.SVG, 'path') as unknown as SVGPathElement;
+  const path = document.createElementNS(NS.SVG, 'path');
 
   setAttributes(path, {
     ...textAttr,
@@ -779,7 +784,7 @@ const createPathElement = (d: string, textAttr: AttributeMap) => {
 
 const convertTextToPath = async (
   textElement: Element,
-  opts?: { isSubCommand?: boolean; pathPerChar?: boolean; weldingTexts?: boolean },
+  opts?: { isSubCommand?: boolean; pathPerChar?: boolean; splitText?: boolean; weldingTexts?: boolean },
 ): Promise<ConvertToTextPathResult> => {
   const LANG = i18n.lang.beambox.object_panels;
 
@@ -791,16 +796,14 @@ const convertTextToPath = async (
 
   await Progress.openNonstopProgress({ id: 'parsing-font', message: LANG.wait_for_parsing_font });
 
-  let newPathElement: SVGPathElement;
+  const batchCmd = new history.BatchCommand('Text to Path');
 
   try {
-    const { isSubCommand = false, pathPerChar = false, weldingTexts = false } = opts || {};
+    const { isSubCommand = false, pathPerChar = false, splitText = false, weldingTexts = false } = opts || {};
     const globalPreference = useGlobalPreferenceStore.getState();
 
     setTextPostscriptNameIfNeeded(textElement);
 
-    // Create a batch command for the undo/redo manager. Groups all changes into one undo step.
-    const batchCmd = new history.BatchCommand('Text to Path');
     const origFontPostscriptName = textElement.getAttribute('font-postscript')!;
     // Get the Font object based on the PostScript name.
     let font = getFontOfPostscriptName(origFontPostscriptName);
@@ -840,6 +843,13 @@ const convertTextToPath = async (
     }
 
     const textAttr = getAttributes(textElement, ['data-ratiofixed', 'fill', 'fill-opacity', 'stroke', 'stroke-width']);
+
+    if (splitText) {
+      for (const key of ['opacity', 'data-object-name']) {
+        if (textElement.hasAttribute(key)) textAttr[key] = textElement.getAttribute(key)!;
+      }
+    }
+
     const isFilled = calculateFilled(textElement); // for ghost
 
     // Ensure fonts are loaded before calling getStartPositionOfChar/getEndPositionOfChar
@@ -848,8 +858,9 @@ const convertTextToPath = async (
     let res: IConvertInfo = null;
     const isSingleLine = isSingleLineFont(textElement);
     const decorated = /\b(?:underline|overline|line-through)\b/.test(textElement.getAttribute('text-decoration') ?? '');
-    // FluxSVG closes open strokes and its text payload lacks decoration geometry.
-    let preferGhost = !decorated && !pathPerChar && !isSingleLine && globalPreference['font-convert'] === '1.0';
+    // FluxSVG closes open strokes and lacks both decoration and glyph boundaries.
+    let preferGhost =
+      !decorated && !pathPerChar && !isSingleLine && !splitText && globalPreference['font-convert'] === '1.0';
 
     if (preferGhost && fontObj) {
       try {
@@ -890,42 +901,50 @@ const convertTextToPath = async (
         (await convertTextToPathByGhost(textElement, isFilled, font));
     }
 
+    const paths: SVGPathElement[] = [];
+    let frame: SVGGElement | undefined;
+
     if (res) {
       const { moveElement, transform } = res;
-      let { d } = res;
+      const { d, glyphs } = res;
+
+      if (splitText && typeof d === 'string' && !d.trim()) throw new Error(LANG.text_to_path.retry);
 
       if (transform) {
         textAttr.transform = transform;
       }
 
-      if (typeof d === 'string') {
+      if (splitText && glyphs) {
+        const parts = isSingleLine ? glyphs.filter((part) => part.trim()) : weldGlyphGroups(glyphs);
+
+        for (const part of parts) paths.push(createPathElement(part, textAttr));
+      } else if (typeof d === 'string') {
         // Welding unites filled areas; open strokes have none and would come out closed.
-        if (weldingTexts && !isSingleLine) {
-          d = weldPath(d, res.glyphs);
+        paths.push(createPathElement(weldingTexts && !isSingleLine ? weldPath(d, glyphs) : d, textAttr));
+      } else {
+        // Hull framing's pathPerChar result is a transient wrapper.
+        frame = document.createElementNS(NS.SVG, 'g');
+        for (const part of d) paths.push(frame.appendChild(createPathElement(part, textAttr)));
+      }
+
+      // Each insert records the same stable next sibling, including on redo.
+      const anchor = textElement.nextSibling;
+
+      for (const path of frame ? [frame] : paths) {
+        textElement.parentNode!.insertBefore(path, anchor);
+        batchCmd.addSubCommand(new history.InsertElementCommand(path));
+        updateElementColor(path);
+
+        if (moveElement) {
+          // output of fluxsvg will locate at (0,0), so move it.
+          moveElements([moveElement.x], [moveElement.y], [path], false);
         }
 
-        newPathElement = createPathElement(d, textAttr);
-      } else {
-        const group = document.createElementNS(svgedit.NS.SVG, 'g');
-
-        d.forEach((dStr) => {
-          group.appendChild(createPathElement(dStr, textAttr));
-        });
-        //@ts-ignore newPathElement is not used when pathPerChar is true, ignore type mismatch
-        newPathElement = group;
+        recalculateDimensions(path);
       }
-
-      textElement.parentNode!.insertBefore(newPathElement, textElement.nextSibling);
-      batchCmd.addSubCommand(new history.InsertElementCommand(newPathElement));
-      updateElementColor(newPathElement);
-
-      if (moveElement) {
-        // output of fluxsvg will locate at (0,0), so move it.
-        moveElements([moveElement.x], [moveElement.y], [newPathElement], false);
-      }
-
-      recalculateDimensions(newPathElement!);
     } else {
+      if (!batchCmd.isEmpty()) batchCmd.unapply();
+
       Alert.popUp({
         caption: `#846 ${LANG.text_to_path.error_when_parsing_text}`,
         message: LANG.text_to_path.retry,
@@ -947,11 +966,13 @@ const convertTextToPath = async (
 
     const finalStatus = hasUnsupportedFont ? ConvertResult.UNSUPPORT : ConvertResult.CONTINUE;
 
-    return { command: batchCmd, path: newPathElement, status: finalStatus };
+    return { command: batchCmd, frame, path: paths[0], paths, status: finalStatus };
   } catch (err) {
+    if (!batchCmd.isEmpty()) batchCmd.unapply();
+
     Alert.popUp({
       caption: `#846 ${LANG.text_to_path.error_when_parsing_text}`,
-      message: err as string,
+      message: err instanceof Error ? err.message : String(err),
       type: AlertConstants.SHOW_POPUP_ERROR,
     });
 

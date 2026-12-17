@@ -1,5 +1,6 @@
 import { SVGPathData } from 'svg-pathdata';
 
+import { prepareFlatPath } from '../../../utils/preparedPath';
 import { cornerAttribute } from '../../../vertexCorners/model';
 
 type Matrix = Pick<DOMMatrix, 'a' | 'b' | 'c' | 'd' | 'e' | 'f'>;
@@ -102,7 +103,19 @@ export async function prepareDividedPaths(
   let deadline = performance.now() + 16;
 
   for (const path of paths) {
-    if (!normalize(path, transformPoint)) fallback(path);
+    // Only large, untransformed paths warrant interrupting work mid-path.
+    if (
+      !path.hasAttribute('transform') &&
+      !path.hasAttribute(cornerAttribute) &&
+      !path.hasAttribute('data-textpath') &&
+      (path.getAttribute('d')?.length ?? 0) >= 65536
+    ) {
+      if (!(await prepareFlatPath(path, isCurrent))) fallback(path);
+
+      if (!isCurrent()) return;
+    } else if (!normalize(path, transformPoint)) {
+      fallback(path);
+    }
 
     if (performance.now() >= deadline) {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));

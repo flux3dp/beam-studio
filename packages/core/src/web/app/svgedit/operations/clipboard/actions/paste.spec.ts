@@ -9,6 +9,8 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import { deleteElements } from '@core/app/svgedit/operations/delete';
 import { moveElements } from '@core/app/svgedit/operations/move';
 import selectionManager from '@core/app/svgedit/selection';
+import * as symbolClipboard from '@core/app/svgedit/symbolDef/clipboard';
+import { handlePastedRef } from '../helpers/paste';
 import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
 import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import type { ClipboardCopy, ClipboardData } from '@core/interfaces/Clipboard';
@@ -118,6 +120,14 @@ describe('paste destination', () => {
     jest.mocked(clipboardCore.copyElements).mockImplementation(async (elements) => prepared(elements));
     jest.mocked(selectionManager.getSelectedElements).mockReturnValue([document.createElementNS(ns, 'rect')]);
     jest.mocked(moveElements).mockReturnValue(new BatchCommand());
+  });
+
+  test('restores the originals to their layers before recording the copy positions', async () => {
+    await pasteElements({ type: 'inPlace' });
+    expect(selectionManager.getSelectedElements).toHaveBeenCalledWith(true);
+    expect(jest.mocked(selectionManager.getSelectedElements).mock.invocationCallOrder[0]).toBeLessThan(
+      mockAppend.mock.invocationCallOrder[0],
+    );
   });
 
   describe('copy and cut with the native backend', () => {
@@ -308,6 +318,66 @@ describe('paste destination', () => {
     expect(await paste()).toBeNull();
     expect(alertCaller.popUp).toHaveBeenCalledTimes(1);
     expect(mockAppend).not.toHaveBeenCalled();
+    expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  it('installs the symbol package from a keyboard paste before resolving the instance', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<svg id="svg_defs"><defs/></svg>');
+
+    const packages = { stamp: 'serialized symbol' };
+    const elem = document.createElementNS(ns, 'g');
+
+    elem.setAttribute('data-symbol-instance', 'old');
+    elem.setAttribute('data-symbol-ref', 'stamp');
+
+    const elements = [elem];
+
+    jest.mocked(clipboardCore.getData).mockResolvedValueOnce(elements);
+
+    const read = jest.spyOn(clipboardCore, 'getSymbolPackages').mockReturnValueOnce(packages);
+    const install = jest.spyOn(symbolClipboard, 'addPastedSymbolDefs').mockResolvedValueOnce(undefined);
+
+    try {
+      await pasteWithDefaultPosition();
+      expect(install).toHaveBeenCalledWith(elements, packages, expect.any(BatchCommand));
+    } finally {
+      install.mockRestore();
+      read.mockRestore();
+    }
+  });
+
+  it('repairs pass-through clipping references despite indentation or comments', async () => {
+    const group = document.createElementNS(ns, 'g');
+
+    group.setAttribute('data-pass-through', '1');
+    group.innerHTML = '  <clipPath id="fresh"/> <!-- note --> <rect clip-path="url(#old)"/>';
+    await handlePastedRef(group);
+    expect(group.querySelector('rect')).toHaveAttribute('clip-path', 'url(#fresh)');
+  });
+
+  it('rolls back ordinary paste if a later object fails to append', async () => {
+    jest
+      .mocked(clipboardCore.getData)
+      .mockResolvedValueOnce([document.createElementNS(ns, 'rect'), document.createElementNS(ns, 'path')]);
+    mockAppend
+      .mockImplementationOnce((elements: Element[]) => mockLayer.append(...elements))
+      .mockImplementationOnce(() => {
+        throw new Error('failed append');
+      });
+    await expect(pasteWithDefaultPosition()).rejects.toThrow('failed append');
+    expect(mockLayer.childElementCount).toBe(0);
+    expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  it.each([grid, circle])('reverts array copies when positioning a later copy throws for %p', async (action) => {
+    jest
+      .mocked(moveElements)
+      .mockReturnValueOnce(null)
+      .mockImplementationOnce(() => {
+        throw new Error('failed move');
+      });
+    await expect(action()).rejects.toThrow('failed move');
+    expect(mockLayer.childElementCount).toBe(0);
     expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
   });
 

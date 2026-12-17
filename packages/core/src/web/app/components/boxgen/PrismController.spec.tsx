@@ -49,3 +49,15 @@ test('switches modes independently and restores the actual inside dimensions', a
   fireEvent.change(input('width'), { target: { value: '1' } });
   expect(await findByText(/Increase the side length/)).toBeInTheDocument();
 });
+
+test('switching modes restores a custom stock entry with its unit', () => {
+  useBoxgenStore.getState().reset();
+  useBoxgenStore.getState().updateBoxData({ sheetThickness: 4.75 });
+
+  const { getByText } = render(<Settings />);
+
+  expect(getByText('4.75 mm')).toBeVisible();
+  fireEvent.click(getByText('Polygonal prism'));
+  fireEvent.click(getByText('Basic Box'));
+  expect(getByText('4.75 mm')).toBeVisible();
+});

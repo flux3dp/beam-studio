@@ -149,6 +149,29 @@ describe('moveToOtherLayer', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setup();
+    jest.mocked(moveSelectedToLayer).mockResolvedValue(true);
+  });
+
+  it.each([
+    ['data-lock', 'true'],
+    ['display', 'none'],
+  ])('refuses protected destinations (%s)', (key, value) => {
+    document.getElementById('laser2')!.setAttribute(key, value);
+    moveToOtherLayer('Laser 2', jest.fn());
+    expect(moveSelectedToLayer).not.toHaveBeenCalled();
+    expect(mockSetSelectedLayers).not.toHaveBeenCalled();
+    expect(alertCaller.popUp).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the current layer alone if a symbol move was cancelled', async () => {
+    const callback = jest.fn();
+
+    mockGetSelectedElements.mockReturnValue([document.getElementById('a')]);
+    jest.mocked(moveSelectedToLayer).mockResolvedValue(false);
+    moveToOtherLayer('Laser 2', callback);
+    await Promise.resolve();
+    expect(callback).not.toHaveBeenCalled();
+    expect(mockSetSelectedLayers).not.toHaveBeenCalled();
   });
 
   it('moves an ordinary selection without asking', async () => {
@@ -275,6 +298,14 @@ describe('showMergeAlert', () => {
     expect(args.message).toContain('“Laser &lt;1&gt;” (Laser)');
     args.onCancel();
     await expect(promise).resolves.toBe(false);
+  });
+
+  it('refuses a merge into a locked destination before asking about printing', async () => {
+    layers['Laser <1>'].setAttribute('data-lock', 'true');
+    await expect(showMergeAlert('Laser <1>', ['Print'])).resolves.toBe(false);
+    expect(alertCaller.popUp).toHaveBeenCalledWith({
+      message: expect.stringContaining('“Laser &lt;1&gt;” is locked'),
+    });
   });
 
   it('asks nothing when every layer is a laser layer', async () => {

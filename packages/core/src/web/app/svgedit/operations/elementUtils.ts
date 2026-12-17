@@ -1,0 +1,30 @@
+export function copyPathMetadata(source: Element, target: Element) {
+  for (const attr of ['data-object-name', 'data-ratiofixed']) {
+    const value = source.getAttribute(attr);
+
+    if (value !== null) target.setAttribute(attr, value);
+  }
+}
+
+// Traverse nested groups without creating separate undo transactions.
+export function* groupLeaves(elements: ArrayLike<Element>): Generator<Element> {
+  for (const elem of Array.from(elements)) {
+    if (!elem) break;
+
+    if (elem.tagName === 'g') yield* groupLeaves(elem.children);
+    else yield elem;
+  }
+}
+
+// The simplifier mutates the path in place. Return the undo value only if it changed.
+export function simplifyForHistory(element: SVGElement, simplify: (elem: SVGElement) => string) {
+  const before = element.getAttribute('d');
+
+  if (!before) return null;
+
+  const after = simplify(element);
+
+  if (!after) element.setAttribute('d', before);
+
+  return after && after !== before ? before : null;
+}

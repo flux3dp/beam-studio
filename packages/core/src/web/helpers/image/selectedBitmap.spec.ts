@@ -3,6 +3,10 @@ import { makeUse, setHref } from '@core/app/svgedit/bitmapInstances/model';
 import { trackBitmapProcessing } from './bitmapProcessing';
 import { canUseSelectedBitmap, replaceImageToFit, saveProcessedPng } from './selectedBitmap';
 
+const mockMatrix = jest.fn();
+
+jest.mock('@core/app/svgedit/text/curve/model', () => ({ matrixToCanvas: () => mockMatrix() }));
+
 const mockSelection = jest.fn();
 const mockCommand = jest.fn();
 const mockSave = jest.fn();
@@ -43,6 +47,7 @@ const originalObjectUrl = URL.createObjectURL;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockMatrix.mockReturnValue({ a: 0, b: 1, c: -1, d: 0 });
   global.createImageBitmap = mockDecode.mockResolvedValue(mockBitmap);
   URL.createObjectURL = jest.fn(() => 'blob:padded');
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
@@ -197,4 +202,34 @@ test('the save callback refuses a changed source, a failed decode and an encode 
   expect(mockMessage).toHaveBeenCalledTimes(3);
   expect(saved).not.toHaveBeenCalled();
   expect(mockCommand).not.toHaveBeenCalled();
+});
+
+test('PNG export reads the image rendered by SVG 2 when a legacy reference coexists', async () => {
+  image.setAttribute('href', 'blob:visible');
+  await saveProcessedPng(image);
+  expect(global.fetch).toHaveBeenCalledWith('blob:visible');
+  expect(saved).toHaveBeenCalledWith(png);
+});
+
+test('fitting new pixels clears the cutout flag used by Outline on the previous photo', async () => {
+  image.setAttribute('data-no-bg', 'true');
+  await replaceImageToFit(image, pick);
+  expect(mockCommand.mock.calls[0][2]).toHaveProperty('data-no-bg', undefined);
+});
+
+test('a fitted circle stays round after the image frame is scaled on one axis', async () => {
+  image.setAttribute('transform', 'rotate(90) scale(2 1)');
+  image.setAttribute('preserveAspectRatio', 'none');
+  mockMatrix.mockReturnValue({ a: 0, b: 2, c: -1, d: 0 });
+  await replaceImageToFit(image, pick);
+  expect([canvas.width, canvas.height]).toEqual([1200, 400]);
+  expect(drawImage).toHaveBeenCalledWith(mockBitmap, 400, 0);
+});
+
+test('odd padding leaves source pixels aligned instead of blending adjacent lines', async () => {
+  image.setAttribute('width', '601');
+  await replaceImageToFit(image, pick);
+  expect(canvas.width).toBe(601);
+  expect(Number.isInteger(drawImage.mock.calls[0][1])).toBe(true);
+  expect(Math.abs(drawImage.mock.calls[0][1] - 100.5)).toBeLessThanOrEqual(0.5);
 });

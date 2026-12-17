@@ -220,6 +220,7 @@ export function buildFileMenu(
         { click: callback, id: 'EXPORT_BVG', label: r.export_BVG },
         { click: callback, id: 'EXPORT_SVG', label: r.export_SVG },
         { click: callback, id: 'EXPORT_PNG', label: 'PNG' },
+        { click: callback, id: 'EXPORT_CANVASES', label: r.export_canvases },
         { click: callback, id: 'EXPORT_JPG', label: 'JPG' },
         {
           click: callback,

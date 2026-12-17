@@ -41,6 +41,28 @@ const showOpenDialog = async (options: {
   });
 };
 
+const readFile = async (filePath: string, name = filePath): Promise<File | null> => {
+  try {
+    const resp = await fetch(fileSystem.getFileURL(filePath));
+
+    if (!resp.ok) throw new Error('Could not read the selected file');
+
+    const fileBlob = await resp.blob();
+    const file = new File([fileBlob], name, { type: fileBlob.type });
+
+    Object.defineProperty(file, 'path', { value: filePath });
+
+    return file;
+  } catch (error) {
+    console.error('Could not open the selected file', error);
+
+    if (/\.beam$/i.test(filePath)) showBeamOpenFailure('unreadable');
+    else alertCaller.popUpError({ message: i18n.lang.welcome_page.recent_file_unavailable });
+
+    return null;
+  }
+};
+
 export default {
   async getFileFromDialog(options: {
     defaultPath?: string;
@@ -51,27 +73,24 @@ export default {
 
     if (canceled || !filePaths?.length) return null;
 
-    const filePath = filePaths[0];
+    return readFile(filePaths[0]);
+  },
+  async getFilesFromDialog({ filters }) {
+    const { canceled, filePaths } = await showOpenDialog({ filters, properties: ['openFile', 'multiSelections'] });
+    const files: File[] = [];
 
-    try {
-      const resp = await fetch(fileSystem.getFileURL(filePath));
+    if (canceled) return [];
 
-      if (!resp.ok) throw new Error('Could not read the selected file');
+    // Preserve the native order for tie-breaking. Never turn a failed batch into a single project open.
+    for (const path of filePaths) {
+      const file = await readFile(path, path.split(/[/\\]/).pop());
 
-      const fileBlob = await resp.blob();
-      const file = new File([fileBlob], filePath, { type: fileBlob.type });
+      if (!file) return [];
 
-      Object.defineProperty(file, 'path', { value: filePath });
-
-      return file;
-    } catch (error) {
-      console.error('Could not open the selected file', error);
-
-      if (/\.beam$/i.test(filePath)) showBeamOpenFailure('unreadable');
-      else alertCaller.popUpError({ message: i18n.lang.welcome_page.recent_file_unavailable });
-
-      return null;
+      files.push(file);
     }
+
+    return files;
   },
   showOpenDialog,
   showSaveDialog,

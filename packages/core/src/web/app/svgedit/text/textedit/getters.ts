@@ -99,11 +99,11 @@ export const getTextContent = (elem: SVGTextElement): string => {
   const manualLines: string[] = [];
   let currentLine = '';
 
-  for (const tspan of tspans) {
+  for (const [index, tspan] of tspans.entries()) {
     if (tspan.getAttribute('data-wrapped')) {
       currentLine += tspan.textContent ?? '';
     } else {
-      if (manualLines.length > 0 || currentLine) {
+      if (index > 0) {
         manualLines.push(currentLine);
       }
 

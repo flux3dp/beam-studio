@@ -1,7 +1,7 @@
 import { PlayState } from './playState';
 
 /**
- * Where "Send to Machine…" stands: it is enabled only for `whole` (timeline at the start, the
+ * Where "Send to Machine…" stands: it is enabled only for `whole` (timeline at either endpoint, the
  * whole job) and `from` (a point inside the job, the rest of the job).
  */
 export type SendState = 'empty' | 'end' | 'from' | 'loading' | 'playing' | 'sending' | 'whole';
@@ -37,9 +37,9 @@ export const getSendState = ({
 
   if (playState === PlayState.PLAY) return 'playing';
 
-  if (simTime >= simTimeMax - endMargin) return 'end';
+  if (simTime === 0 || simTime >= simTimeMax) return 'whole';
 
-  if (simTime === 0) return 'whole';
+  if (simTime >= simTimeMax - endMargin) return 'end';
 
   return 'from';
 };

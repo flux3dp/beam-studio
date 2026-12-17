@@ -145,6 +145,7 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import Progress from '@core/app/actions/progress-caller';
 import { RotaryType } from '@core/app/constants/addOn';
 import { Mode } from '@core/app/constants/monitor-constants';
+import { expandGeneratedScene } from '@core/app/svgedit/dashes/jobScene';
 import { defaults } from '@core/app/svgedit/rotary/geometry';
 import { RotaryJobError } from '@core/app/svgedit/rotary/prepare';
 import { defaultRing } from '@core/app/svgedit/rotary/ring';
@@ -676,12 +677,14 @@ describe('export-funcs', () => {
 });
 
 describe('Swiftray recovery through the export entry points', () => {
+  const originalRevoke = URL.revokeObjectURL;
   const swiftTask = new Blob(['swift']);
   const device = { model: 'fbm1', version: '9.9.9' } as Parameters<typeof exportFuncs.uploadFcode>[0];
   const config = { hardware_name: 'beamo', job_origin: [1, 2], model: 'fbm1' };
 
   beforeEach(() => {
     jest.clearAllMocks();
+    URL.revokeObjectURL = jest.fn();
     useGlobalPreferenceStore.setState({ fast_gradient: true, 'path-engine': 'swiftray' });
     mockGetSvgString.mockReturnValue('<svg>圖層</svg>');
     mockFetchTaskCodeSwiftray.mockImplementation(jest.requireActual('./export-funcs-swiftray').fetchTaskCodeSwiftray);
@@ -696,8 +699,64 @@ describe('Swiftray recovery through the export entry points', () => {
   });
 
   afterEach(() => {
+    URL.revokeObjectURL = originalRevoke;
     Object.assign(workareaManager, { model: 'fbm1' });
   });
+
+  it.each(['swiftray', 'fluxghost'] as const)(
+    'awaits dash segmentation before the %s upload even without clipping or rotary mapping',
+    async (engine) => {
+      const source = '<svg xmlns="http://www.w3.org/2000/svg"><line x2="60" stroke-dasharray="20 10"/></svg>';
+      const { signal } = new AbortController();
+
+      useGlobalPreferenceStore.setState({ 'path-engine': engine });
+      mockGetSvgString.mockImplementationOnce(({ expandDashes }) =>
+        expandDashes ? expandGeneratedScene(source) : source,
+      );
+
+      await expect(exportFuncs.getFcode(signal)).resolves.toMatchObject({ engine });
+      expect(mockGetSvgString).toHaveBeenCalledWith(expect.objectContaining({ expandDashes: true, signal }));
+
+      const xml =
+        engine === 'swiftray'
+          ? mockLoadSVG.mock.calls[0][0].data
+          : new TextDecoder().decode(mockUploadToSvgeditorAPI.mock.calls[0][0].data);
+
+      expect(xml).toContain('d="M0 0L20 0M30 0L50 0"');
+      expect(xml).not.toContain('stroke-dasharray');
+    },
+  );
+
+  it.each(['swiftray', 'fluxghost', 'retry'] as const)(
+    'reports Paths progress inline on %s, including upload and conversion',
+    async (engine) => {
+      const report = jest.fn();
+
+      if (engine === 'fluxghost') useGlobalPreferenceStore.setState({ 'path-engine': engine });
+
+      if (engine === 'retry') mockLoadSVG.mockRejectedValueOnce(new Error('offline'));
+
+      mockConvert.mockImplementation((_type, { onFinished, onProgressing }) => {
+        onProgressing({ message: 'Converting', percentage: 0.48 });
+        onFinished(swiftTask, 3, {});
+      });
+      mockGetTaskCode.mockImplementation((_names, { onFinished, onProgressing }) => {
+        onProgressing({ message: 'Converting', percentage: 0.48 });
+        onFinished(taskCodeBlob, 42, metadata);
+      });
+
+      await expect(exportFuncs.getFcode(new AbortController().signal, report)).resolves.toMatchObject({
+        engine: engine === 'retry' ? 'fluxghost' : engine,
+      });
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:thumb');
+      expect(report).toHaveBeenCalledWith('upload');
+      expect(report).toHaveBeenCalledWith('plan', 48);
+      expect(Progress.openNonstopProgress).not.toHaveBeenCalled();
+      expect(Progress.openSteppingProgress).not.toHaveBeenCalled();
+      expect(Progress.popById).not.toHaveBeenCalled();
+      expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenLastCalledWith(true, false);
+    },
+  );
 
   it.each([
     ['swiftray', 'cone', 0],

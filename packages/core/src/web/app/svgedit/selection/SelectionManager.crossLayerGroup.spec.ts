@@ -15,6 +15,7 @@ jest.mock('../history/history', () => ({
 const layerElem = (name: string) => document.getElementById(name) as unknown as SVGGElement;
 
 jest.mock('../layer/layerManager', () => ({
+  getAllLayerNames: () => ['Cut 1/8"', 'layerA'],
   getCurrentLayerElement: () => layerElem('layerA'),
   getLayerElementByName: (name: string) => layerElem(name),
   setSelectedLayers: jest.fn(),
@@ -83,6 +84,16 @@ describe('SelectionManager with cross-layer groups', () => {
     manager.clearSelection();
     expect(el('a1').parentElement!.id).toBe('layerA');
     expect(el('b1').parentElement!.id).toBe('layerB');
+  });
+
+  test('matches literal layer names when recoloring and reordering a selection', () => {
+    const name = 'Cut 1/8"';
+
+    el('layerB').id = name;
+    manager.multiSelect([el('a1')]);
+    expect(manager.getElementsFromTempGroupByLayer(name)).toEqual([el('b1')]);
+    manager.sortTempGroupByLayer();
+    expect(el('temp').firstElementChild).toBe(el('b1'));
   });
 
   test('a member of a locked layer comes along', () => {

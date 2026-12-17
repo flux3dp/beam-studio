@@ -128,12 +128,18 @@ const computeCloud = async (
   thickness: number,
   settings: PhotoTo3dSettings,
   source = getPhotoTextureUrl(elem),
+  current = () => true,
 ): Promise<{ buffer: ArrayBuffer; grid: string }> => {
   if (!source) throw new Error('Photo has no image source');
 
   const { pointSpacing } = getStlEngravingParams(elem);
   const size = getWorldSize(elem, transform, thickness);
   const image = await loadRasterData(source);
+
+  // runPhotoTo3d cancels a worker for the same id. Check before starting
+  // one, since texture decoding itself can finish out of order.
+  if (!current()) throw new PhotoTo3dCancelledError();
+
   const pixels = { data: image.data, height: image.height, width: image.width };
   const { edgeRoundPercent, ...sharpen } = settings;
   const points = await runPhotoTo3d(elem.id, {
@@ -199,13 +205,25 @@ export const checkPhotoTo3dSize = (elem: SVGImageElement): boolean => {
 
 /**
  * A depth that was paid for but could not become a point cloud yet (too many points, say), kept for
- * the session so trying again with another point spacing or size does not charge again. Keyed by
- * element id and the image it was computed for.
+ * the session so trying again with another point spacing or size does not charge again.
+ * The two background choices use different input masks. Keep both until conversion succeeds.
  */
-const unusedDepth = new Map<string, { depthSource: ArrayBuffer; image: null | string; source: string }>();
+type PaidDepth = { depthSource: ArrayBuffer; image: null | string; source: string };
+
+const unusedDepth = new WeakMap<SVGImageElement, Map<boolean, PaidDepth>>();
+const converting = new WeakSet<SVGImageElement>();
 
 const getPhotoSource = (elem: SVGImageElement): null | string =>
   elem.getAttribute('origImage') || getPhotoTextureUrl(elem);
+
+const cachedDepth = (elem: SVGImageElement, removeBackground: boolean) => {
+  const entry = unusedDepth.get(elem)?.get(removeBackground);
+
+  return entry && entry.source === getPhotoSource(elem) ? entry : undefined;
+};
+
+export const hasUnusedDepth = (elem: SVGImageElement, removeBackground: boolean) =>
+  Boolean(cachedDepth(elem, removeBackground));
 
 const fetchDepth = async (
   elem: SVGImageElement,
@@ -215,9 +233,9 @@ const fetchDepth = async (
 
   if (!source) return null;
 
-  const cached = unusedDepth.get(elem.id);
+  const cached = cachedDepth(elem, removeBackground);
 
-  if (cached?.source === source && Boolean(cached.image) === removeBackground) return cached;
+  if (cached) return cached;
 
   const t = i18n.lang.inner_engraving_settings;
   const progressId = 'photo-to-3d';
@@ -248,7 +266,10 @@ const fetchDepth = async (
 
     const result = { depthSource: encodeDepthSource(depthSourceFromApi(response)), image: response.image };
 
-    unusedDepth.set(elem.id, { ...result, source });
+    const cache = unusedDepth.get(elem) ?? new Map<boolean, PaidDepth>();
+
+    cache.set(removeBackground, { ...result, source });
+    unusedDepth.set(elem, cache);
 
     return result;
   } finally {
@@ -285,14 +306,39 @@ export const convertPhotoTo3d = async (
 ): Promise<boolean> => {
   const object = useStlStore.getState().objects[elem.id];
 
-  if (!object || object.kind !== 'photo' || isPhotoTo3d(elem)) return false;
+  if (!object || object.kind !== 'photo' || isPhotoTo3d(elem) || converting.has(elem)) return false;
 
-  const depth = await fetchDepth(elem, removeBackground);
+  // A long-running upload can finish in another document with the same object id.
+  const source = getPhotoSource(elem);
+  const texture = getPhotoTextureUrl(elem);
+  const id = elem.id;
+  const spacing = getStlEngravingParams(elem).pointSpacing;
+  const current = () =>
+    document.getElementById(id)?.isSameNode(elem) &&
+    useStlStore.getState().objects[id] === object &&
+    !isPhotoTo3d(elem) &&
+    !elem.closest('[data-lock="true"],.lock') &&
+    getPhotoSource(elem) === source &&
+    getPhotoTextureUrl(elem) === texture &&
+    getStlEngravingParams(elem).pointSpacing === spacing;
 
-  if (!depth) return false;
+  if (!current()) return false;
 
-  // everything that can fail runs before the photo is touched
+  if (!checkPhotoTo3dSize(elem)) {
+    alertCaller.popUpError({ message: i18n.lang.inner_engraving_settings.photo_to_3d_too_large });
+
+    return false;
+  }
+
+  converting.add(elem);
+
+  let pendingUrl: string | undefined;
+
   try {
+    const depth = await fetchDepth(elem, removeBackground);
+
+    if (!depth || !current()) return false;
+
     let cutOut: null | Record<string, string> = null;
 
     if (depth.image) {
@@ -300,6 +346,9 @@ export const convertPhotoTo3d = async (
       // the cut-out is as small as the photo was sent; its transparency goes onto the full photo
       const photo = await (await fetch(getPhotoSource(elem)!)).blob();
       const blobUrl = URL.createObjectURL(await restoreCutOut(photo, toPngBlob(depth.image)));
+
+      pendingUrl = blobUrl;
+
       const threshold = 254;
       const base64Img = await imageEdit.generateBase64Image(blobUrl, true, threshold, isFullColor);
 
@@ -338,27 +387,42 @@ export const convertPhotoTo3d = async (
       thickness,
       settings,
       cutOut?.['xlink:href'] ?? getPhotoTextureUrl(elem),
+      () => Boolean(current()),
     );
+
+    if (!current()) return false;
+
     const batch = new history.BatchCommand('Photo to 3D');
 
-    if (cutOut) setAttributes(batch, elem, cutOut);
+    try {
+      if (cutOut) setAttributes(batch, elem, cutOut);
 
-    setAttributes(batch, elem, {
-      ...settingAttrs(settings),
-      [PHOTO_TO_3D_ATTR.grid]: grid,
-      [PHOTO_TO_3D_ATTR.marker]: String(DEPTH_SOURCE_FORMAT_VERSION),
-      [PHOTO_TO_3D_ATTR.thickness]: String(thickness),
-    });
-    applyPhotoPointCloud(elem.id, buffer, { depthSource: depth.depthSource, parentCmd: batch, transform });
-    undoManager.addCommandToHistory(batch);
-    unusedDepth.delete(elem.id);
+      setAttributes(batch, elem, {
+        ...settingAttrs(settings),
+        [PHOTO_TO_3D_ATTR.grid]: grid,
+        [PHOTO_TO_3D_ATTR.marker]: String(DEPTH_SOURCE_FORMAT_VERSION),
+        [PHOTO_TO_3D_ATTR.thickness]: String(thickness),
+      });
+      applyPhotoPointCloud(id, buffer, { depthSource: depth.depthSource, parentCmd: batch, transform });
+      undoManager.addCommandToHistory(batch);
+    } catch (error) {
+      batch.unapply();
+      throw error;
+    }
+
+    pendingUrl = undefined;
+    unusedDepth.delete(elem);
 
     return true;
   } catch (error) {
     // the depth stays cached for another try
-    alertPhotoTo3dError(error);
+    if (!(error instanceof PhotoTo3dCancelledError)) alertPhotoTo3dError(error);
 
     return false;
+  } finally {
+    if (pendingUrl) URL.revokeObjectURL(pendingUrl);
+
+    converting.delete(elem);
   }
 };
 
@@ -414,7 +478,15 @@ export const updatePhotoTo3d = async (
   setBusy(elem.id, true);
 
   try {
-    const { buffer, grid } = await computeCloud(elem, object.depthSource, object.transform, thickness, settings);
+    const { buffer, grid } = await computeCloud(
+      elem,
+      object.depthSource,
+      object.transform,
+      thickness,
+      settings,
+      undefined,
+      () => latestRuns.get(elem.id) === run,
+    );
     const current = getInputs(elem);
 
     if (latestRuns.get(elem.id) !== run || current.depthSource !== inputs.depthSource || current.key !== inputs.key) {
@@ -496,24 +568,34 @@ export const STALE_DELAY_MS = 500;
  */
 export const watchStalePhotoTo3d = (): (() => void) => {
   let timer: null | ReturnType<typeof setTimeout> = null;
-  const failed = new Map<string, string>();
+  const failed = new Map<SVGImageElement, string>();
 
-  const refresh = () => {
+  const refresh = (mode: 'append' | 'none' = 'append') => {
     timer = null;
 
     const { ids: busy } = usePhotoTo3dBusy.getState();
 
-    findStale()
+    const stale = findStale();
+
+    // Returning to a matching grid requires no job but clears a past
+    // failure, so changing back to the failed spacing retries normally.
+    for (const elem of failed.keys()) {
+      if (failed.get(elem) !== getCurrentGrid(elem) || !elem.isConnected || !isPhotoTo3dStale(elem)) {
+        failed.delete(elem);
+      }
+    }
+
+    stale
       .map((elem) => ({ elem, grid: getCurrentGrid(elem) as string }))
-      .filter(({ elem, grid }) => !busy.includes(elem.id) && failed.get(elem.id) !== grid)
+      .filter(({ elem, grid }) => !busy.includes(elem.id) && failed.get(elem) !== grid)
       .forEach(async ({ elem, grid }) => {
         try {
-          await updatePhotoTo3d(elem, {}, 'append');
-          failed.delete(elem.id);
+          await updatePhotoTo3d(elem, {}, mode);
+          failed.delete(elem);
         } catch (error) {
           if (error instanceof PhotoTo3dCancelledError) return;
 
-          failed.set(elem.id, grid);
+          failed.set(elem, grid);
           alertPhotoTo3dError(error);
         }
       });
@@ -523,6 +605,11 @@ export const watchStalePhotoTo3d = (): (() => void) => {
 
     timer = setTimeout(refresh, STALE_DELAY_MS);
   };
+
+  // A reopened project may already have a stale grid. No user command
+  // caused this initial check, so keep it out of the undo stack.
+  timer = setTimeout(() => refresh('none'), STALE_DELAY_MS);
+
   const observer = new MutationObserver(schedule);
 
   observer.observe(document.getElementById('svgcontent') ?? document.body, {

@@ -42,7 +42,7 @@ jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({
   rewriteSymbolLayer: (...args: any[]) => mockRewriteSymbolLayer(...args),
 }));
 
-import { moveSelectedToLayer } from './moveToLayer';
+import { moveSelectedToLayer, moveWithSymbols } from './moveToLayer';
 
 const byId = (id: string) => document.getElementById(id) as unknown as SVGElement;
 const layerOf = (id: string) => byId(id).closest('g.layer')!.querySelector('title')!.textContent;
@@ -116,6 +116,16 @@ describe('moveSelectedToLayer', () => {
     // a top level instance is not moved: the rewrite rebuilds it on the layer
     expect(layerOf('inst')).toBe('Cut');
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
+  test('a cancelled symbol move never creates a destination layer', async () => {
+    const create = jest.fn();
+    const batch = { addSubCommand: jest.fn() } as unknown as Parameters<typeof moveWithSymbols>[2];
+
+    mockAskMoveInstances.mockResolvedValue('cancel');
+    expect(await moveWithSymbols([byId('inst')], 'New', batch, create)).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+    expect(batch.addSubCommand).not.toHaveBeenCalled();
   });
 
   test('cancel changes nothing', async () => {

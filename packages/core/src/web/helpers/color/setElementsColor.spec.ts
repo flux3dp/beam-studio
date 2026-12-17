@@ -1,7 +1,7 @@
+import updateImageDisplay from '@core/helpers/image/updateImageDisplay';
 import setElementsColor from './setElementsColor';
 
 jest.mock('@core/app/svgedit/bitmapInstances/display', () => ({}));
-jest.mock('@core/app/svgedit/bitmapInstances/model', () => ({ isBitmap: () => false }));
 jest.mock('@core/helpers/color/printingColorFilter', () => jest.fn());
 jest.mock('@core/helpers/image/updateImageDisplay', () => jest.fn());
 jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ reRenderImageSymbol: jest.fn() }));
@@ -45,4 +45,18 @@ it('recolors literal references within a detached fragment without touching the 
   expect(root.querySelector('path')!.getAttribute('fill')).toBe('orange');
   expect(document.querySelector('path')!.getAttribute('fill')).toBe('pink');
   document.body.innerHTML = '';
+});
+
+it('keeps the latest layer tint when an earlier bitmap repaint finishes last', async () => {
+  const image = group('<image/>');
+  const delayed = Promise.withResolvers<void>();
+
+  jest.mocked(updateImageDisplay).mockReturnValueOnce(delayed.promise).mockResolvedValueOnce();
+
+  const old = setElementsColor([image], '#123456');
+
+  await setElementsColor([image], '#456789');
+  delayed.resolve();
+  await old;
+  expect(image.getAttribute('filter')).toEqual('url(#filter#456789)');
 });

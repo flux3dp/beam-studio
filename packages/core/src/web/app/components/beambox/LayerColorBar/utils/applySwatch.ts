@@ -14,11 +14,14 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
+import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
+import { getSymbolDefsOnLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import i18n from '@core/helpers/i18n';
 import { deleteLayerByName } from '@core/helpers/layer/deleteLayer';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import { createLayer, getLayerName, getObjectLayer, getSelectionSourceLayers } from '@core/helpers/layer/layer-helper';
-import moveElementsToLayer from '@core/helpers/layer/moveToLayer';
+import moveElementsToLayer, { moveWithSymbols } from '@core/helpers/layer/moveToLayer';
 
 import type { SwatchTarget } from './barState';
 import { isBarLayer } from './barState';
@@ -67,9 +70,12 @@ const hasObjects = (layer: Element): boolean =>
  * came from held them, so none of them was empty before; the target and the last remaining layer
  * are never deleted.
  */
-const moveSelection = (color: string, target: { name: string; type: 'layer' } | { name: string; type: 'new' }) => {
+const moveSelection = async (
+  color: string,
+  target: { name: string; type: 'layer' } | { name: string; type: 'new' },
+) => {
   // ungroups a multi-selection: the elements are back on their own layers before anything moves
-  const elements = selectionManager.getSelectedElements(true).filter(Boolean);
+  let elements = selectionManager.getSelectedElements(true).filter(Boolean);
   const sources = [
     ...new Set(elements.map((element) => getObjectLayer(element)?.elem).filter((layer) => layer !== undefined)),
   ];
@@ -77,7 +83,7 @@ const moveSelection = (color: string, target: { name: string; type: 'layer' } | 
     target.type === 'new' ? 'Move Elements to New Layer' : 'Move Elements to Layer',
   );
   // createLayer clears the selection: the elements were taken first
-  const layerName =
+  const prepareDestination = () =>
     target.type === 'new'
       ? createLayer(target.name, {
           configFrom: getConfigSource(sources),
@@ -86,16 +92,36 @@ const moveSelection = (color: string, target: { name: string; type: 'layer' } | 
           parentCmd: batchCmd,
         }).name
       : target.name;
-  const moveCmd = moveElementsToLayer(layerName, elements);
+  let layerName: string;
 
-  if (moveCmd && !moveCmd.isEmpty()) batchCmd.addSubCommand(moveCmd);
+  if (elements.some((element) => element.matches(instanceSelector) || element.querySelector(instanceSelector))) {
+    const result = await moveWithSymbols(elements, target.name, batchCmd, prepareDestination);
+
+    if (!result) {
+      selectionManager.multiSelect(elements);
+
+      return;
+    }
+
+    ({ elements, layerName } = result);
+  } else {
+    layerName = prepareDestination();
+
+    const moveCmd = moveElementsToLayer(layerName, elements);
+
+    if (moveCmd && !moveCmd.isEmpty()) batchCmd.addSubCommand(moveCmd);
+  }
 
   const destination = layerManager.getLayerElementByName(layerName);
 
   sources.forEach((layer) => {
-    if (layer === destination || hasObjects(layer) || layerManager.getNumLayers() <= 1) return;
+    // Edit mode has temporarily stashed the other objects on this layer.
+    if (isSymbolEditing() || layer === destination || hasObjects(layer) || layerManager.getNumLayers() <= 1) return;
 
-    deleteLayerByName(getLayerName(layer), { parentCmd: batchCmd });
+    // A symbol without placed instances still needs its process settings on the next insertion.
+    const name = getLayerName(layer);
+
+    if (!getSymbolDefsOnLayers([name]).length) deleteLayerByName(name, { parentCmd: batchCmd });
   });
 
   if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);

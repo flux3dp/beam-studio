@@ -25,6 +25,14 @@ describe('job history entry points', () => {
     expect(mockShowJobHistory).not.toHaveBeenCalled();
   });
 
+  test('opening the queue after upload bypasses the local Dashboard history tab', async () => {
+    clear = setOpenDashboard({ key: 'FAKESERIAL01', showHistory, showRun });
+
+    await openJobHistory({ machine: benchB, tab: 'queue' });
+    expect(mockShowJobHistory).toHaveBeenCalledWith({ machine: benchB, tab: 'queue' });
+    expect(showHistory).not.toHaveBeenCalled();
+  });
+
   test('all machines, another machine or no Dashboard go on to the Work Manager', async () => {
     await openJobHistory({ machine: benchB });
     clear = setOpenDashboard({ key: 'FAKESERIAL01', showHistory, showRun });

@@ -106,6 +106,7 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
       {label}
       <OptionsInput
         aria-label={label}
+        cancelOnEscape
         displayMultiValue={!same(values)}
         isInch={isInch}
         min={min}

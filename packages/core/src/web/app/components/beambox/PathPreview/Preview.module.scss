@@ -64,7 +64,7 @@
     white-space: nowrap;
     cursor: pointer;
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, [aria-pressed='true']) {
       background: var(--bs-surface-hover, variables.$backgroundColor);
     }
 

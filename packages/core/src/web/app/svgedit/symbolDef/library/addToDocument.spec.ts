@@ -127,7 +127,7 @@ describe('symbol insert prompts with hostile names', () => {
 describe('copyLayerParams', () => {
   test('copies the layer parameters only', () => {
     const [fileLayer] = parseDefs(
-      '<g class="layer evil" id="x" data-color="#f00" data-speed="20" data-lock="true" display="none" opacity="0.2" onclick="alert(1)" />',
+      '<g class="layer evil" id="x" data-color="#f00" data-speed="20" data-lock="true" data-canvas-id="back" data-layer-verbal-name="Other" display="none" opacity="0.2" onclick="alert(1)" />',
     );
     const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 

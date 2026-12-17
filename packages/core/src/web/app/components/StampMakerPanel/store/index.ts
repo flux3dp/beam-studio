@@ -5,9 +5,12 @@ import type { StampOptions } from './types';
 const defaults: StampOptions = {
   bevelRadius: 0.35,
   binary: true,
+  cutLine: false,
   horizontalFlip: true,
   inverted: true,
   margin: 0,
+  paddingInk: false,
+  paddingWidth: 0,
   profile: 'linear',
   threshold: 128,
   widening: 0,

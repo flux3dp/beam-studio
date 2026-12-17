@@ -3,6 +3,9 @@ import { startOperation } from '@core/helpers/bug-report/trace';
 import i18n from '@core/helpers/i18n';
 
 export type PathEngine = 'fluxghost' | 'swiftray';
+/** The preview reports stages separately. A percentage is for the current operation only. */
+export type PreviewProgress = (stage: 'plan' | 'prepare' | 'render' | 'upload', percentage?: number) => void;
+
 export interface TaskProgress {
   message: string;
   /** 0–100 */
@@ -29,11 +32,13 @@ export const parserOperation = async <T>(
   {
     caption = i18n.lang.beambox.popup.progress.calculating,
     interrupt,
+    onPreviewProgress,
     onProgress,
     signal,
   }: {
     caption?: string;
     interrupt: () => unknown;
+    onPreviewProgress?: PreviewProgress;
     onProgress?: (progress: TaskProgress) => void;
     signal?: AbortSignal;
   },
@@ -42,6 +47,7 @@ export const parserOperation = async <T>(
   if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
 
   const id = stage === 'upload' ? 'upload-scene' : 'fetch-task';
+  const phase = stage === 'upload' ? 'upload' : 'plan';
   const finish = startOperation(engine, stage);
   let active = true;
   let cancel!: () => void;
@@ -61,14 +67,17 @@ export const parserOperation = async <T>(
   const update = (progress: TaskProgress) => {
     if (!active) return;
 
-    if (onProgress) onProgress(progress);
+    if (onPreviewProgress) onPreviewProgress(phase, progress.percentage);
+    else if (onProgress) onProgress(progress);
     else Progress.update(id, { caption, ...progress });
   };
 
   try {
     signal?.addEventListener('abort', cancel, { once: true });
 
-    if (!onProgress) {
+    if (onPreviewProgress) {
+      onPreviewProgress(phase);
+    } else if (!onProgress) {
       Progress.openSteppingProgress({ caption, id, message: '', onCancel: cancel, showTips: true });
     }
 
@@ -93,6 +102,6 @@ export const parserOperation = async <T>(
     active = false;
     signal?.removeEventListener('abort', cancel);
 
-    if (!onProgress) Progress.popById(id);
+    if (!onProgress && !onPreviewProgress) Progress.popById(id);
   }
 };

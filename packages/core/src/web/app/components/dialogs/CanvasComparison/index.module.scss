@@ -1,0 +1,69 @@
+@use 'sass:map';
+@use '@core/styles/tokens' as tokens;
+
+.content {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+  user-select: none;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 62vh, 640px);
+  border-radius: 6px;
+  background: tokens.role(canvas-surround);
+  touch-action: none;
+  overflow: hidden;
+
+  &:focus-visible {
+    outline: 2px solid tokens.role(focus);
+  }
+
+  > * {
+    pointer-events: none;
+  }
+}
+
+.bed {
+  fill: tokens.role(canvas-bed);
+  stroke: tokens.role(control-border-raised);
+  vector-effect: non-scaling-stroke;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: top;
+
+  bdi {
+    max-width: min(14vw, 160px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  > span {
+    width: 20px;
+    border-top-width: 2px;
+  }
+}
+
+// The work area stays white in both appearances. Match the line samples to its ink.
+.current {
+  stroke: map.get(tokens.$light-roles, action);
+  border-top: solid map.get(tokens.$light-roles, action);
+}
+
+.reference {
+  stroke: map.get(tokens.$light-roles, danger);
+  border-top: dashed map.get(tokens.$light-roles, danger);
+}
+
+.hint {
+  text-align: center;
+  color: tokens.role(text-secondary);
+  font-size: 12px;
+}

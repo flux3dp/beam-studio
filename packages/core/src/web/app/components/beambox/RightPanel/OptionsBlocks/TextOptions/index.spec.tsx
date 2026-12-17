@@ -166,6 +166,7 @@ const mockTextPathEdit = {
 jest.mock('@core/app/actions/beambox/textPathEdit', () => mockTextPathEdit);
 
 const mockFontFuncs = {
+  findFontFamilyCaseInsensitive: (family: string) => family,
   fontNameMap: mockFontNameMap,
   getFontOfPostscriptName: (...args: any[]) => mockGetFontOfPostscriptName(...args),
   registerGoogleFont: (...args: any[]) => mockRegisterGoogleFont(...args),
@@ -211,6 +212,12 @@ jest.mock('@core/app/svgedit/history/history', () => ({
       mockBatchCommand(...args);
       this.addSubCommand = jest.fn();
     }
+  },
+  ChangeElementCommand: class {
+    constructor(
+      public elem: Element,
+      public attrs: Record<string, string>,
+    ) {}
   },
   ChangeTextCommand: class {
     constructor(
@@ -556,6 +563,28 @@ describe('TextOptions', () => {
       expect(container).toMatchSnapshot();
     });
 
+    test('changing families clears the previous single-line setting in the same history step', async () => {
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+
+      text.setAttribute('font-family', "'Arial'");
+      text.setAttribute('data-single-line', 'true');
+      mockFontHistory = [];
+      mockRequestFontsOfTheFontFamily.mockReturnValue([
+        { family: 'Helvetica', italic: false, postscriptName: 'Helvetica', style: 'Regular', weight: 400 },
+      ]);
+
+      const { getByRole } = render(<TextOptions elem={text} textElements={[text]} />);
+
+      fireEvent.change(getByRole('combobox', { name: 'Font' }), { target: { value: 'Helvetica' } });
+
+      await waitFor(() => expect(mockSetFontFamily).toHaveBeenCalledWith('Helvetica', true, [text]));
+      expect(text.hasAttribute('data-single-line')).toBe(false);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(mockAddCommandToHistory.mock.calls[0][0].addSubCommand).toHaveBeenCalledWith(
+        expect.objectContaining({ attrs: { 'data-single-line': 'true' }, elem: text }),
+      );
+    });
+
     test('should handle font family change', async () => {
       // Instead of testing the complex select interaction, let's verify the basic functionality works
       render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
@@ -872,7 +901,12 @@ describe('TextOptions', () => {
       fireEvent.click(button);
 
       expect(mockShowGoogleFontsPanel).toHaveBeenCalledTimes(1);
-      expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(expect.any(Function), 'Hello 雷射', expect.any(Function));
+      expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(
+        expect.any(Function),
+        'Hello 雷射',
+        expect.any(Function),
+        expect.any(Function),
+      );
       expect(() => mockShowGoogleFontsPanel.mock.calls[0][2]()).not.toThrow();
     });
 
@@ -884,7 +918,12 @@ describe('TextOptions', () => {
 
       fireEvent.click(footer.getByRole('button', { name: 'More fonts' }));
 
-      expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(expect.any(Function), '', expect.any(Function));
+      expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(
+        expect.any(Function),
+        '',
+        expect.any(Function),
+        expect.any(Function),
+      );
     });
   });
 

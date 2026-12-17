@@ -28,6 +28,7 @@ import ObjectPanelItem from '../ObjectPanelItem';
 
 import styles from './DimensionPanel.module.scss';
 import FlipButtons from './FlipButtons';
+import { lockedLinePosition } from './lockedLine';
 import PositionInput from './PositionInput';
 import RatioLock from './RatioLock';
 import Rotation from './Rotation';
@@ -124,6 +125,29 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const posVal = val * Constant.dpmm;
 
+      if (elem.tagName === 'line' && elem.getAttribute('data-ratiofixed') === 'true') {
+        const positions = lockedLinePosition(elem, type, posVal);
+        const batch = HistoryCommandFactory.createBatchCommand('Move line endpoint');
+
+        for (const [key, value] of Object.entries(positions)) {
+          if (Number(elem.getAttribute(key)) === value) continue;
+
+          undoManager.beginUndoableChange(key, [elem]);
+          svgCanvas.changeSelectedAttributeNoUndo(key, value, [elem]);
+
+          const command = undoManager.finishUndoableChange();
+
+          if (!command.isEmpty()) batch.addSubCommand(command);
+        }
+
+        if (!batch.isEmpty()) undoManager.addCommandToHistory(batch);
+
+        updateDimensionValues(positions);
+        forceUpdate();
+
+        return;
+      }
+
       if (isBitmapUse(elem) || !['text', 'use'].includes(elem.tagName)) {
         svgCanvas.changeSelectedAttribute(type, posVal, [elem]);
       } else {
@@ -169,8 +193,7 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
   );
 
   const changeSize = useCallback(
-    (type: SizeKey, val: number): ICommand | null => {
-      const elemSize = val > 0.1 ? val : 0.1;
+    (type: SizeKey, elemSize: number): ICommand | null => {
       let cmd: ICommand | null = null;
 
       match(isBitmapUse(elem) ? 'image' : elem?.tagName)
@@ -209,7 +232,11 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const { dimensionValues } = response;
       const isRatioFixed = dimensionValues.isRatioFixed || false;
-      const sizeVal = val * Constant.dpmm;
+      // Use the applied SVG size for both the panel and aspect-ratio calculations.
+      const sizeVal = Math.max(0.1, val * Constant.dpmm);
+      const counterPart = fixedSizeMapping[type];
+
+      if (dimensionValues[type] === 0) return;
 
       let cmd = changeSize(type, sizeVal);
 
@@ -219,10 +246,9 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const newValues = { [type]: sizeVal };
 
-      if (isRatioFixed) {
+      if (isRatioFixed && dimensionValues[counterPart]) {
         const ratio = sizeVal / dimensionValues[type]!;
-        const counterPart = fixedSizeMapping[type];
-        const newCounterPartVal = ratio * dimensionValues[counterPart]!;
+        const newCounterPartVal = Math.max(0.1, ratio * dimensionValues[counterPart]!);
 
         cmd = changeSize(counterPart, newCounterPartVal);
 

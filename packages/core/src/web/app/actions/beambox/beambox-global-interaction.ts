@@ -2,11 +2,14 @@ import tabController from '@core/app/actions/tabController';
 import { isConnectionIssueGuideAvailable } from '@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { getArrangeSelection } from '@core/app/svgedit/operations/arrangeSelection';
+import { canPasteWithLayers } from '@core/app/svgedit/operations/clipboard/canPasteWithLayers';
+import { useClipboardStore } from '@core/app/svgedit/operations/clipboard/useClipboardStore';
 import selectionManager from '@core/app/svgedit/selection';
 import {
   INNER_ENGRAVING_DISABLED_MENU_ITEMS,
@@ -40,15 +43,46 @@ class BeamboxGlobalInteraction {
     eventEmitterFactory
       .createEventEmitter('top-bar')
       .on('SET_SELECTED_DEVICE', (device: IDeviceInfo | null) => this.updateConnectionGuide(device?.model));
+    // A copy may finish after switching canvases. Recheck both the copy and its destination.
+    useClipboardStore.subscribe((state, previous) => {
+      if (state.layerCopy !== previous.layerCopy) this.updateLayerPaste();
+    });
+    useCanvasesStore.subscribe(() => this.updateLayerPaste());
     useCanvasStore.subscribe(
       (state) => state.mode,
       (mode) => {
         if (isAtPage('editor')) {
           this.updateSameSize();
+          this.updateMeasurement(mode);
+          this.updateLayerPaste(mode);
           this.updateAskBeamy(mode);
         }
       },
     );
+    useCanvasStore.subscribe(
+      (state) => state.mouseMode,
+      () => this.updateMeasurement(),
+    );
+  }
+
+  private updateMeasurement(mode = useCanvasStore.getState().mode) {
+    if (!isAtPage('editor')) return;
+
+    if (mode === CanvasMode.Draw && useCanvasStore.getState().mouseMode === 'select' && !isInnerEngravingActive()) {
+      menu.enable(['MEASURE_POINTS']);
+    } else {
+      menu.disable(['MEASURE_POINTS']);
+    }
+  }
+
+  private updateLayerPaste(mode = useCanvasStore.getState().mode) {
+    if (!isAtPage('editor')) return;
+
+    if (mode === CanvasMode.Draw && !isInnerEngravingActive() && canPasteWithLayers()) {
+      menu.enable(['PASTE_WITH_LAYERS']);
+    } else {
+      menu.disable(['PASTE_WITH_LAYERS']);
+    }
   }
 
   /**
@@ -65,6 +99,8 @@ class BeamboxGlobalInteraction {
    */
   onInnerEngravingChange(active = isInnerEngravingActive()) {
     this.updateSameSize();
+    this.updateLayerPaste();
+    this.updateMeasurement();
 
     if (active) {
       menu.disable(INNER_ENGRAVING_DISABLED_MENU_ITEMS);
@@ -102,7 +138,9 @@ class BeamboxGlobalInteraction {
       this.onObjectBlur();
       this.onObjectFocus();
       this.onCanvasModeChange();
+      this.updateMeasurement();
       this.updateAskBeamy();
+      this.updateLayerPaste();
 
       // `menu.attach()` above has just enabled everything, so the mode has to be applied after it
       if (isInnerEngravingActive()) this.onInnerEngravingChange(true);

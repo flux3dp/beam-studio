@@ -12,6 +12,7 @@ import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { getLayerColorBarLabels } from '@core/app/lang/layerColorBarLabels';
 import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
+import { useIsMultiCanvas } from '@core/app/stores/canvases/canvasesStore';
 import { useDockableStore } from '@core/app/stores/dockableStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -43,6 +44,7 @@ export interface MenuNode {
   hotkey?: MenuItemKey;
   id?: string;
   label?: string;
+  title?: string;
   type: MenuNodeType;
   url?: string;
   visible?: boolean;
@@ -144,6 +146,7 @@ const useMenuData = (email?: string): MenuNode[] => {
 
   const toolbar = getToolbarLabels(lang);
   const isMobile = useIsMobile();
+  const multiCanvas = useIsMultiCanvas();
   const modulesTranslations = getModulesTranslations();
 
   const buildDeviceSubmenu = (device: IDeviceInfo, isSelected: boolean): MenuNode => {
@@ -578,6 +581,9 @@ const useMenuData = (email?: string): MenuNode[] => {
           { id: 'EXPORT_BVG', label: menuCms.export_BVG, type: 'item' },
           { id: 'EXPORT_SVG', label: menuCms.export_SVG, type: 'item' },
           { id: 'EXPORT_PNG', label: menuCms.export_PNG, type: 'item' },
+          ...(multiCanvas && !isMobile
+            ? [{ id: 'EXPORT_CANVASES', label: menuCms.export_canvases, type: 'item' as const }]
+            : []),
           { id: 'EXPORT_JPG', label: menuCms.export_JPG, type: 'item' },
           { hotkey: 'export_flux_task', id: 'EXPORT_FLUX_TASK', type: 'item' },
           ...(isUvPrintFileEnabled
@@ -611,6 +617,13 @@ const useMenuData = (email?: string): MenuNode[] => {
       { hotkey: 'copy', id: 'COPY', type: 'item' },
       { hotkey: 'paste', id: 'PASTE', type: 'item' },
       { hotkey: 'paste_in_place', id: 'PASTE_IN_PLACE', type: 'item' },
+      {
+        id: 'PASTE_WITH_LAYERS',
+        label: lang.paste_layers.menu,
+        title: disabledKeys.has('PASTE_WITH_LAYERS') ? lang.paste_layers.hint : undefined,
+        type: 'item',
+        visible: !isMobile,
+      },
       { hotkey: 'duplicate', id: 'DUPLICATE', type: 'item' },
       // no hotkey: a menuItems entry would register a second Delete shortcut next to the editor's own
       { hint: isMac() ? '⌫' : 'Delete', id: 'DELETE', label: menuCms.delete, type: 'item' },
@@ -701,6 +714,7 @@ const useMenuData = (email?: string): MenuNode[] => {
       divider,
       { checked: shouldShowGrids, id: 'SHOW_GRIDS', label: menuCms.show_grids, type: 'checkbox' },
       { checked: shouldShowRulers, id: 'SHOW_RULERS', label: menuCms.show_rulers, type: 'checkbox' },
+      { id: 'MEASURE_POINTS', label: lang.measure_points.menu, type: 'item', visible: !isMobile },
       { checked: shouldUseLayerColor, id: 'SHOW_LAYER_COLOR', label: menuCms.show_layer_color, type: 'checkbox' },
       { checked: isAutoAlign, id: 'AUTO_ALIGN', label: menuCms.auto_align, type: 'checkbox' },
       // ONNX runs in Swiftray, which the web app never has

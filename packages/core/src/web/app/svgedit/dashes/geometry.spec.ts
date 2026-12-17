@@ -66,21 +66,21 @@ test.each([
   expect(result.length).toBeGreaterThan(2);
   expect(result[1].length).toBeCloseTo(3, 3);
 });
-test.each(['none', '0', '0 0', ''])('solid array "%s" takes the byte-identical serializer path', (value) => {
+test.each(['none', '0', '0 0', ''])('solid array "%s" takes the byte-identical serializer path', async (value) => {
   const raw = `<svg xmlns="http://www.w3.org/2000/svg"><!-- source formatting --> <rect stroke-dasharray="${value}"/></svg>`;
 
-  expect(expandGeneratedScene(raw)).toBe(raw);
+  expect(await expandGeneratedScene(raw)).toBe(raw);
 
   const root = svg(`<g><rect stroke-dasharray="${value}"/></g>`);
 
-  expect(dashedJobScene(root)).toBe(root);
+  expect(await dashedJobScene(root)).toBe(root);
 });
-test('only the job copy changes, leaving other artwork and clips intact', () => {
+test('only the job copy changes, leaving other artwork and clips intact', async () => {
   const root = svg(
     '<g transform="matrix(2 0 0 1 0 0)"><line id="a" x2="10" stroke-dasharray="4 4"/><rect id="b" width="1"/></g><defs><clipPath><path d="M0 0L1 1" stroke-dasharray="2 1"/></clipPath></defs>',
   );
   const original = root.outerHTML;
-  const scene = dashedJobScene(root);
+  const scene = await dashedJobScene(root);
 
   expect(scene.querySelector('#a')?.tagName).toBe('path');
   expect(scene.querySelector('#a')?.getAttribute('d')).toBe('M0 0L2 0M4 0L6 0M8 0L10 0');
@@ -89,11 +89,11 @@ test('only the job copy changes, leaving other artwork and clips intact', () => 
   expect(scene.querySelector('defs')?.outerHTML).toBe(root.querySelector('defs')?.outerHTML);
   expect(root.outerHTML).toBe(original);
 });
-test('each scaled use receives physically spaced cuts', () => {
+test('each scaled use receives physically spaced cuts', async () => {
   const root = svg(
     '<defs><symbol id="s"><style>#s:not([data-fullcolor="1"]) path {stroke: red;}</style><path d="M0 0h10" fill="none" stroke-dasharray="4 4"/></symbol></defs><use xlink:href="#s"/><use xlink:href="#s" transform="matrix(2 0 0 2 0 0)"/>',
   );
-  const scene = dashedJobScene(root);
+  const scene = await dashedJobScene(root);
   const symbols = scene.querySelectorAll('symbol path');
 
   expect(scene.querySelectorAll('style')[1].textContent).toContain('#s-dash-1:not(');
@@ -129,17 +129,20 @@ test('rejects a sub-resolution period before allocating an unbounded output', ()
   expect(() => segmentPath('M0 0h1000', [1e-10, 1e-10], 0, identity)).toThrow(DashDensityError);
 });
 
-test('generated converter scenes expand dashes without changing the surrounding artwork', () => {
+test('generated converter scenes expand dashes without changing the surrounding artwork', async () => {
   const root = svg(
     '<g data-fullcolor="1"><line x2="10" stroke-dasharray="3 2"/></g><line x2="10" stroke-dasharray="3 2"/>',
   );
-  const job = new DOMParser().parseFromString(expandGeneratedScene(root.outerHTML), 'image/svg+xml').documentElement;
+  const job = new DOMParser().parseFromString(
+    await expandGeneratedScene(root.outerHTML),
+    'image/svg+xml',
+  ).documentElement;
 
   expect(job.querySelector('g')?.outerHTML).toBe(root.querySelector('g')?.outerHTML);
   expect(job.lastElementChild?.getAttribute('d')).toBe('M0 0L3 0M5 0L8 0');
 });
 
-test('layer imports preserve the filled interior and its independently dashed outline', () => {
+test('layer imports preserve the filled interior and its independently dashed outline', async () => {
   const root = svg(
     '<path id="combined" style="fill:blue;stroke:red;stroke-dasharray:7.055556 3.527778" d="M0 0h10v10z"/>',
   );
@@ -153,22 +156,22 @@ test('layer imports preserve the filled interior and its independently dashed ou
   expect(root.children[0].hasAttribute('stroke-dasharray')).toBe(false);
   expect(root.children[1].getAttribute('fill')).toBe('none');
   expect(readPattern(root.children[1])).toEqual([2, 1]);
-  expect(dashedJobScene(root).children[1].getAttribute('d')?.match(/M/g)?.length).toBeGreaterThan(1);
+  expect((await dashedJobScene(root)).children[1].getAttribute('d')?.match(/M/g)?.length).toBeGreaterThan(1);
 });
 
 test.each(['display="none"', 'data-ref="1"', 'data-repeat="0"', 'style="display:none"'])(
   'skips dense lines and symbol placements on an inactive layer with %s',
-  (state) => {
+  async (state) => {
     const dense = '<line x2="3000" stroke-dasharray="0.001 0.001"/>';
     const root = svg(
       `<defs><symbol id="s">${dense}</symbol></defs><g class="layer" ${state}>${dense}<use href="#s"/></g>` +
         '<g class="layer"><line x2="10" stroke-dasharray="4 4"/></g>',
     );
-    const scene = dashedJobScene(root);
+    const scene = await dashedJobScene(root);
 
     expect(scene.querySelector('g.layer:last-child path')?.getAttribute('d')).toBe('M0 0L4 0M8 0L10 0');
     expect(root.querySelector('path')).toBeNull();
-    expect(() => dashedJobScene(svg(`<defs><symbol id="s">${dense}</symbol></defs><use href="#s"/>`))).toThrow(
+    await expect(dashedJobScene(svg(`<defs><symbol id="s">${dense}</symbol></defs><use href="#s"/>`))).rejects.toThrow(
       TypeError,
     );
   },

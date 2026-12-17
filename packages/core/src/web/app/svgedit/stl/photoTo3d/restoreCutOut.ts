@@ -4,9 +4,12 @@
  * small; the canvas and the dithering keep the full photo's detail by taking only its transparency.
  */
 export const restoreCutOut = async (photo: Blob, cutOut: Blob): Promise<Blob> => {
-  const [photoBitmap, cutOutBitmap] = await Promise.all([createImageBitmap(photo), createImageBitmap(cutOut)]);
+  const photoBitmap = await createImageBitmap(photo);
+  let cutOutBitmap: ImageBitmap | undefined;
 
   try {
+    cutOutBitmap = await createImageBitmap(cutOut);
+
     const canvas = document.createElement('canvas');
 
     canvas.width = photoBitmap.width;
@@ -28,6 +31,6 @@ export const restoreCutOut = async (photo: Blob, cutOut: Blob): Promise<Blob> =>
     return png;
   } finally {
     photoBitmap.close();
-    cutOutBitmap.close();
+    cutOutBitmap?.close();
   }
 };

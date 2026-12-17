@@ -1,4 +1,13 @@
-import { assertRasterSize, placement, renderStamp, type Size, type StampRaster } from './raster';
+import {
+  assertRasterSize,
+  compactSource,
+  fitRaster,
+  fitWithPadding,
+  placement,
+  renderStamp,
+  type Size,
+  type StampRaster,
+} from './raster';
 import type { StampOptions } from './store/types';
 
 const settings: StampOptions = {
@@ -36,6 +45,48 @@ function value(result: StampRaster, x: number, y: number, channel: 'contact' | '
 }
 
 describe('stamp artwork', () => {
+  it('adds physical padding on every edge without scaling or consuming existing whitespace', () => {
+    const rows = ['...', '.#.', '...'];
+    const mm = { height: 1.5, width: 0.75 };
+    const clear = draw(rows, { paddingWidth: 0.5 }, mm);
+    const raised = draw(rows, { paddingInk: true, paddingWidth: 0.5 }, mm);
+
+    expect(clear.padding).toEqual({ x: 2, y: 1 });
+    expect(clear.mm).toEqual({ height: 2.5, width: 1.75 });
+    expect(clear.inkSize).toEqual({ height: 0.5, width: 0.25 });
+    expect(raised.inkSize).toEqual(raised.mm);
+    expect(raised.contact[0]).toBe(255);
+    expect(clear.contact[0]).toBe(0);
+    expect(value(raised, 0, 0, 'contact')).toBe(0);
+    expect(value(raised, 1, 1, 'contact')).toBe(255);
+    expect(draw(rows, { paddingInk: true })).toEqual(draw(rows));
+  });
+
+  it('keeps a one-pixel frame separate from widening and refuses a blank low-relief source', () => {
+    const options = { paddingInk: true, paddingWidth: 0.1, widening: 0.1 };
+    const result = draw(['.....', '.....', '..#..', '.....', '.....'], options);
+
+    expect(value(result, -1, 0, 'contact')).toBe(255);
+    expect(value(result, 0, 0, 'contact')).toBe(0);
+
+    const low = source(3, 3, { height: 0.3, width: 0.3 }, []);
+
+    low.rgba.fill(235, 16, 19);
+    expect(renderStamp(low, { ...settings, ...options, binary: false }).blank).toBe(true);
+  });
+
+  it('adds the required shoulder and minimum clearance outside an inked frame', () => {
+    const result = draw(['...', '.#.', '...'], { bevelRadius: 0.1, margin: 0.1, paddingInk: true, paddingWidth: 0.2 });
+
+    expect(result.padding).toEqual({ x: 4, y: 4 });
+    expect(value(result, -2, 1, 'contact')).toBe(255);
+    expect(value(result, -3, 1)).toBeGreaterThan(0);
+    expect(value(result, -3, 1, 'contact')).toBe(0);
+    expect(value(result, -4, 1)).toBe(0);
+    expect(draw(['...'], { paddingInk: true, paddingWidth: 0.2 }).blank).toBe(true);
+    expect(() => draw(['.#.'], { paddingWidth: Infinity })).toThrow(RangeError);
+  });
+
   it('measures ink after widening, ignoring slopes, margins and mirroring', () => {
     const rows = ['.#...', '.....', '..#..'];
     const mm = { height: 1.5, width: 1.25 };
@@ -242,6 +293,58 @@ describe('placement and limits', () => {
     expect(image.getAttribute('width')).toBe('20');
     image.removeAttribute('width');
     expect(() => placement(image, raster)).toThrow(RangeError);
+  });
+
+  it('reuses only luminance across worker edits and leaves the source unmodified', () => {
+    const input = source(20, 10, { height: 1, width: 2 }, [4, 5, 6]);
+    const compact = compactSource(input);
+    const first = renderStamp(compact, settings);
+
+    expect(compact.gray.byteLength).toBe(input.rgba.byteLength / 4);
+    expect(first).toEqual(renderStamp(input, settings));
+    renderStamp(compact, { ...settings, inverted: false, widening: 0.1 });
+    expect(renderStamp(compact, settings)).toEqual(first);
+  });
+
+  it('fits both pixel budgets with one scale factor and leaves small images unchanged', () => {
+    expect(fitRaster({ height: 300, width: 480 })).toEqual({ height: 300, width: 480 });
+    expect(fitRaster({ height: 400, width: 32768 })).toEqual({ height: 200, width: 16384 });
+
+    const fitted = fitRaster({ height: 4000, width: 6000 });
+
+    expect(fitted.width / fitted.height).toBeCloseTo(1.5, 3);
+    expect(fitted.width * fitted.height).toBeLessThanOrEqual(16777216);
+    expect(() => fitRaster({ height: 0, width: 400 })).toThrow(RangeError);
+  });
+
+  it('reserves whole pixels for an inked border, shoulder and margin on both axes', () => {
+    const input = { mm: { height: 20, width: 30 }, pixels: { height: 3200, width: 4800 } };
+    const options = { ...settings, bevelRadius: 0.35, margin: 1.2, paddingInk: true, paddingWidth: 2 };
+    const { height, width } = fitWithPadding(input, options);
+    const size = (n: number, mm: number) =>
+      n + 2 * [0.35, 1.2, 2].reduce((sum, value) => sum + Math.ceil((n * value) / mm), 0);
+
+    expect(width / height).toBeCloseTo(1.5, 3);
+    expect(size(height, 20) * size(width, 30)).toBeLessThanOrEqual(16777216);
+    expect(fitWithPadding(input, settings)).toBe(input.pixels);
+  });
+
+  it('resamples the source before adding padding without changing the physical scale or centre', () => {
+    const input = source(16000, 10, { height: 0.1, width: 160 }, [8000, 8001, 8002]);
+    const raster = renderStamp(input, { ...settings, paddingWidth: 3 });
+    const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+
+    image.setAttribute('width', '1600');
+    image.setAttribute('height', '1');
+
+    const bounds = placement(image, raster);
+
+    expect(raster.blank).toBe(false);
+    expect(raster.pixels.width).toBeLessThanOrEqual(16384);
+    expect(raster.mm.width).toBeCloseTo(166, 1);
+    expect(raster.mm.height).toBeCloseTo(6.1, 1);
+    expect(bounds.x + bounds.width / 2).toBeCloseTo(800);
+    expect(bounds.y + bounds.height / 2).toBeCloseTo(0.5);
   });
 
   it('rejects impossible input and excessive growth before allocating the result', () => {

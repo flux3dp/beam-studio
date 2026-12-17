@@ -14,6 +14,7 @@ const mockUseIsMobile = jest.fn();
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => mockUseIsMobile() }));
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 
 import type { MenuNode } from './useMenuData';
@@ -24,6 +25,27 @@ const getFileItems = (menus: MenuNode[]) => menus.find((node) => node.label === 
 describe('useMenuData File menu', () => {
   beforeEach(() => {
     mockUseIsMobile.mockReturnValue(false);
+  });
+
+  it('only adds a second PNG entry to multi-canvas desktop documents', () => {
+    const rows = () =>
+      getFileItems(renderHook(() => useMenuData()).result.current)
+        .find((item) => item.id === 'EXPORT_TO')!
+        .children!.map((item) => item.id);
+
+    expect(rows()).not.toContain('EXPORT_CANVASES');
+    useCanvasesStore.setState({
+      canvases: [
+        { id: 'c0', name: 'Front' },
+        { id: 'c1', name: 'Back' },
+      ],
+    });
+
+    const ids = rows();
+
+    expect(ids[ids.indexOf('EXPORT_PNG') + 1]).toBe('EXPORT_CANVASES');
+    mockUseIsMobile.mockReturnValue(true);
+    expect(rows()).not.toContain('EXPORT_CANVASES');
   });
 
   it('puts Import right after Open, both with shortcuts', () => {

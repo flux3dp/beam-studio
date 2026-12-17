@@ -12,8 +12,27 @@ jest.mock('./runTask', () => ({
   runTask: (...args: unknown[]) => mockRunTask(...args),
 }));
 
+const mockSelected = { uuid: 'first' };
+
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  getSelectedDevice: () => mockSelected,
+}));
+
 const mockGetDevice = jest.fn();
 const mockUploadFcode = jest.fn();
+const mockStart = jest.fn();
+const mockSave = jest.fn();
+const mockStore = jest.fn();
+
+jest.mock('@core/app/actions/beambox/export/GoButton/handleExportClick', () => ({
+  handleExportClick: () => mockStart,
+}));
+jest.mock('./jobOutput', () => ({
+  savePreviewFile: (...args: unknown[]) => mockSave(...args),
+  taskFilename: (elapsed?: string) => elapsed || 'whole.fc',
+  uploadPreviewFile: (...args: unknown[]) => mockStore(...args),
+}));
+
 const mockCheckBlockedSerial = jest.fn();
 const mockDraw = jest.fn();
 const mockBasic = jest.fn();
@@ -35,10 +54,10 @@ jest.mock('@core/helpers/path-preview/draw-commands/GcodePreview', () => ({
     arrayVersion = 0;
     draw = mockDraw;
     g0Time = 0.5;
-    g1Time = 0.5;
+    g1Time = 10;
     getSimTimeInfo = (time: number) => ({
       a: 0,
-      index: 0,
+      index: time < this.g0Time + this.g1Time ? 0 : -1,
       next: [0, 0],
       position: time < this.g0Time + this.g1Time ? [12, 20] : [0, 0],
     });
@@ -55,8 +74,9 @@ jest.mock('@core/helpers/device/checkBlockedSerial', () => ({
 }));
 jest.mock('@core/app/actions/beambox/export-funcs', () => ({
   gcodeToFcode: (...args: unknown[]) => mockConvert(...args),
-  getFcode: () => mockGetFcode(),
+  getFcode: (...args: unknown[]) => mockGetFcode(...args),
   getGcode: (...args: unknown[]) => mockGetGcode(...args),
+  openTaskInDeviceMonitor: (...args: unknown[]) => mockMonitor(...args),
   uploadFcode: (...args: unknown[]) => mockUploadFcode(...args),
 }));
 jest.mock('@core/app/actions/beambox/export-funcs-swiftray', () => ({ dpiTextMap: {} }));
@@ -68,7 +88,7 @@ const mockTogglePathPreview = jest.fn();
 
 jest.mock('@core/app/stores/canvas/canvasStore', () => ({
   useCanvasStore: Object.assign(() => mockTogglePathPreview, {
-    getState: () => ({ togglePathPreview: mockTogglePathPreview }),
+    getState: () => ({ mode: CanvasMode.PathPreview, togglePathPreview: mockTogglePathPreview }),
   }),
 }));
 
@@ -84,8 +104,26 @@ jest.mock('@core/app/actions/beambox/export/showFirmwareTooOldAlert', () => ({
   showFirmwareTooOldAlert: (...args: unknown[]) => mockShowFirmwareTooOldAlert(...args),
 }));
 jest.mock('@core/app/svgedit/workarea', () => ({ maxY: 2100, model: 'fbb2', width: 3000 }));
-jest.mock('@core/helpers/check-device-status', () => jest.fn());
-jest.mock('@core/helpers/device-master', () => ({}));
+
+const mockGetReport = jest.fn();
+const mockCheckStatus = jest.fn();
+const mockMonitor = jest.fn();
+const mockConnection = { control: {}, info: { uuid: 'first' } };
+
+jest.mock(
+  '@core/helpers/check-device-status',
+  () =>
+    (...args: unknown[]) =>
+      mockCheckStatus(...args),
+);
+jest.mock('@core/helpers/device-master', () => ({
+  get currentDevice() {
+    return mockConnection;
+  },
+  getReport: () => mockGetReport(),
+}));
+jest.mock('@core/app/actions/beambox/menuDeviceActions', () => ({}));
+jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({ hasArea: () => false }));
 jest.mock('@core/helpers/job-origin', () => jest.fn());
 jest.mock('@core/helpers/device/get-rotary-ratio', () => jest.fn());
 jest.mock('@core/helpers/addOn/rotary', () => ({ getSpinningAxis: jest.fn() }));
@@ -100,6 +138,7 @@ import React from 'react';
 
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
+import { CanvasMode } from '@core/app/constants/canvasMode';
 import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -109,14 +148,16 @@ import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
 
 import { createTaskWorker } from './createTaskWorker';
-import PathPreview from './PathPreview';
+import PathPreview, { type PathPreviewCache } from './PathPreview';
 import { PlayState } from './playState';
 
 // The class's send flow, reached without mounting the WebGL canvas.
 interface Internals {
   componentWillUnmount: () => void;
+  handleOutput: (target: 'export' | 'upload', scope: 'from' | 'whole') => Promise<void>;
   handleStartHere: () => Promise<void>;
   isTaskLoaded: boolean;
+  prepared: { deviceUuid: string; localOnly: false };
   simTimeMax: number;
   state: { playState: PlayState; sending: null; workspace: { simTime: number } };
 }
@@ -125,6 +166,7 @@ const createPreview = (simTime: number, playState = PlayState.STOP): Internals =
   const preview = new PathPreview({}) as unknown as Internals;
 
   preview.isTaskLoaded = true;
+  preview.prepared = { deviceUuid: mockSelected.uuid, localOnly: false };
   preview.simTimeMax = 10.5;
   preview.state = { ...preview.state, playState, workspace: { ...preview.state.workspace, simTime } };
 
@@ -145,14 +187,14 @@ describe('PathPreview send to machine', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    mockGetDevice.mockResolvedValue({ device: { model: 'fbb2', serial: 'S', version: '9.9.9' } });
+    mockGetDevice.mockResolvedValue({ device: { model: 'fbb2', serial: 'S', uuid: 'first', version: '9.9.9' } });
     mockCheckBlockedSerial.mockResolvedValue(true);
     mockMeetRequirement.mockReturnValue(true);
   });
 
-  it('does not open the machine selector at the end of the timeline', async () => {
-    await createPreview(10.5).handleStartHere();
+  it('never starts a whole job for an unresolved point just before the end', async () => {
     await createPreview(10.5 - 0.1 / 60 / 2).handleStartHere();
+    expect(mockStart).not.toHaveBeenCalled();
 
     expect(mockGetDevice).not.toHaveBeenCalled();
   });
@@ -172,43 +214,98 @@ describe('PathPreview send to machine', () => {
     expect(mockGetDevice).not.toHaveBeenCalled();
   });
 
-  it('sends the whole job from the start, as before', async () => {
-    await createPreview(0).handleStartHere();
-
-    expect(mockGetDevice).toHaveBeenCalledTimes(1);
-    expect(mockUploadFcode).toHaveBeenCalledTimes(1);
-    expect(mockUploadFcode).toHaveBeenCalledWith(
-      { model: 'fbb2', serial: 'S', version: '9.9.9' },
-      undefined,
-      expect.objectContaining({ aborted: false }),
-    );
+  it.each([0, 10.5])('uses the toolbar Start flow at %s without automatically starting hardware', async (time) => {
+    await createPreview(time).handleStartHere();
+    expect(mockStart).toHaveBeenCalledTimes(1);
+    expect(mockStart).toHaveBeenCalledWith(false, expect.objectContaining({ aborted: false }));
   });
+
+  it('exports the exact cached bytes from a paused point without selecting a device or regenerating a job', async () => {
+    const preview = createPreview(4);
+    const buffer = new Uint8Array([70, 67, 111, 100, 101]).buffer;
+
+    Object.assign(preview, { fcodeTask: { buffer } });
+    await preview.handleOutput('export', 'whole');
+    expect(mockGetDevice).not.toHaveBeenCalled();
+    expect(mockGetFcode).not.toHaveBeenCalled();
+    expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ size: 5, type: 'application/fcode' }), 'whole.fc');
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it('saves the whole file to the selected machine without opening a job or using a sliced file', async () => {
+    const preview = createPreview(10.5);
+
+    Object.assign(preview, { fcodeTask: { buffer: new ArrayBuffer(23) } });
+    await preview.handleOutput('upload', 'from');
+    expect(mockGetDevice).not.toHaveBeenCalled();
+    await preview.handleOutput('upload', 'whole');
+    expect(mockStore).toHaveBeenCalledWith(
+      expect.objectContaining({ size: 23 }),
+      'whole.fc',
+      expect.objectContaining({ serial: 'S' }),
+      expect.any(AbortSignal),
+    );
+    expect(mockUploadFcode).not.toHaveBeenCalled();
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it.each(['whole', 'from'] as const)(
+    'refreshes before using a %s task after reconnecting to a different machine',
+    async (scope) => {
+      const preview = createPreview(4);
+      const refresh = jest.fn();
+      const events = eventEmitterFactory.createEventEmitter('canvas');
+      const remainder = jest.fn();
+      const device = { model: 'fbb2', serial: 'B', uuid: 'second', version: '9.9.9' };
+
+      Object.assign(preview, { fcodeTask: { buffer: new ArrayBuffer(37) }, sendRemainder: remainder });
+      events.on('preview-machine-changed', refresh);
+      mockGetDevice.mockImplementationOnce(async () => {
+        mockSelected.uuid = device.uuid;
+        mockConnection.info = device;
+
+        return { device };
+      });
+
+      try {
+        await preview.handleOutput('upload', scope);
+        expect(mockStore).not.toHaveBeenCalled();
+        expect(remainder).not.toHaveBeenCalled();
+        expect(refresh).toHaveBeenCalledTimes(1);
+        expect(isCanvasSwitchLocked()).toBe(false);
+      } finally {
+        events.off('preview-machine-changed', refresh);
+        mockSelected.uuid = 'first';
+        mockConnection.info = { uuid: 'first' };
+      }
+    },
+  );
 
   it('aborts a pending whole-job upload when preview closes', async () => {
     const preview = createPreview(0);
 
-    mockUploadFcode.mockImplementationOnce(
-      (_device, _autoStart, signal: AbortSignal) =>
+    mockStart.mockImplementationOnce(
+      (_autoStart, signal: AbortSignal) =>
         new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true })),
     );
 
     const sending = preview.handleStartHere();
 
-    await waitFor(() => expect(mockUploadFcode).toHaveBeenCalled());
+    await waitFor(() => expect(mockStart).toHaveBeenCalled());
     preview.componentWillUnmount();
     await sending;
-    expect(mockUploadFcode.mock.calls[0][2].aborted).toBe(true);
+    expect(mockStart.mock.calls[0][1].aborted).toBe(true);
     expect(isCanvasSwitchLocked()).toBe(false);
   });
 
   it('holds the source canvas until a pending whole-job upload settles', async () => {
     let finishUpload: () => void = () => {};
 
-    mockUploadFcode.mockReturnValueOnce(new Promise<void>((resolve) => (finishUpload = resolve)));
+    mockStart.mockReturnValueOnce(new Promise<void>((resolve) => (finishUpload = resolve)));
 
     const sending = createPreview(0).handleStartHere();
 
-    await waitFor(() => expect(mockUploadFcode).toHaveBeenCalled());
+    await waitFor(() => expect(mockStart).toHaveBeenCalled());
     expect(isCanvasSwitchLocked()).toBe(true);
     finishUpload();
     await sending;
@@ -378,31 +475,74 @@ describe('PathPreview send to machine', () => {
     }
   });
 
+  it.each(['confirmed', 'declined', 'new connection'])(
+    'checks the latest machine status and selection before committing a partial job (%s)',
+    async (result) => {
+      const preview = createPreview(1);
+      const create = URL.createObjectURL;
+
+      URL.createObjectURL = jest.fn(() => 'blob:ready');
+      Object.assign(preview, {
+        sendRemainder: (_workspace: unknown, deliver: (blob: Blob, time: number, thumbnail: Blob) => Promise<void>) =>
+          deliver(new Blob(['fc']), 10, new Blob(['png'])),
+      });
+      mockGetReport.mockResolvedValueOnce({ st_id: 16 });
+      mockCheckStatus.mockImplementationOnce(() => {
+        if (result === 'new connection') mockConnection.control = {};
+
+        return result !== 'declined';
+      });
+      try {
+        await preview.handleStartHere();
+        expect(mockCheckStatus).toHaveBeenCalledWith(expect.objectContaining({ st_id: 16, uuid: 'first' }));
+        expect(mockMonitor).toHaveBeenCalledTimes(result === 'confirmed' ? 1 : 0);
+        expect(URL.createObjectURL).toHaveBeenCalledTimes(result === 'confirmed' ? 1 : 0);
+      } finally {
+        URL.createObjectURL = create;
+      }
+    },
+  );
+
+  it('applies the same mandatory firmware restrictions to storage and partial jobs as Start', async () => {
+    mockGetDevice.mockResolvedValue({ device: { model: 'fbb2', serial: 'S', uuid: 'first', version: '4.1.1' } });
+
+    const remainder = jest.fn();
+    const preview = createPreview(1);
+
+    Object.assign(preview, { sendRemainder: remainder });
+    await preview.handleStartHere();
+    await preview.handleOutput('upload', 'whole');
+
+    expect(alertCaller.popUp).toHaveBeenCalledTimes(2);
+    expect(mockStore).not.toHaveBeenCalled();
+    expect(remainder).not.toHaveBeenCalled();
+  });
+
   it('ignores a second activation while sending', async () => {
     let resolveDevice: (value: unknown) => void = () => {};
 
     mockGetDevice.mockReturnValue(new Promise((resolve) => (resolveDevice = resolve)));
 
     const preview = createPreview(0);
-    const first = preview.handleStartHere();
+    const first = preview.handleOutput('upload', 'whole');
 
-    await preview.handleStartHere();
+    await preview.handleOutput('upload', 'whole');
     resolveDevice({ device: null });
     await first;
 
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
 
     mockGetDevice.mockResolvedValue({ device: null });
-    await preview.handleStartHere();
+    await preview.handleOutput('upload', 'whole');
     expect(mockGetDevice).toHaveBeenCalledTimes(2);
   });
 
   it('stops with #804 when the work area is not allowed, ending the preview only for Document Settings', async () => {
-    mockGetDevice.mockResolvedValue({ device: { model: 'fbm1', serial: 'S', version: '9.9.9' } });
+    mockGetDevice.mockResolvedValue({ device: { model: 'fbm1', serial: 'S', uuid: 'first', version: '9.9.9' } });
 
     const preview = createPreview(0);
 
-    await preview.handleStartHere();
+    await preview.handleOutput('upload', 'whole');
 
     expect(mockShowUnavailableWorkareaAlert).toHaveBeenCalledTimes(1);
     expect(mockUploadFcode).not.toHaveBeenCalled();
@@ -415,7 +555,7 @@ describe('PathPreview send to machine', () => {
 
   it('stops with #814 below the usable firmware version', async () => {
     mockMeetRequirement.mockImplementation((key: string) => key !== 'USABLE_VERSION');
-    await createPreview(0).handleStartHere();
+    await createPreview(0).handleOutput('upload', 'whole');
 
     expect(mockShowFirmwareTooOldAlert).toHaveBeenCalledWith('fatal-occurred');
     expect(mockUploadFcode).not.toHaveBeenCalled();
@@ -605,9 +745,9 @@ describe('PathPreview preparation lifetime', () => {
 
     Object.assign(preview, { isTaskLoaded: true, simTimeMax: 10.5 });
     preview.state = { ...preview.state, workspace: { ...preview.state.workspace, simTime: 0 } };
-    mockGetDevice.mockResolvedValueOnce({ device: { model: 'fbb2', serial: 'S', version: '9.9.9' } });
+    mockGetDevice.mockResolvedValueOnce({ device: { model: 'fbb2', serial: 'S', uuid: 'first', version: '9.9.9' } });
 
-    const send = (preview as unknown as Internals).handleStartHere();
+    const send = (preview as unknown as Internals).handleOutput('upload', 'whole');
 
     preview.componentWillUnmount();
     await send;
@@ -663,6 +803,57 @@ describe('PathPreview renderer lifetime', () => {
     expect(isCanvasSwitchLocked()).toBe(false);
   });
 
+  it.each([true, false])(
+    'shows real inline progress and ignores late replies on cancel (local %s)',
+    async (localOnly) => {
+      const source = Promise.withResolvers<Blob>();
+
+      if (localOnly) mockSimulate.mockReturnValueOnce(source.promise);
+      else mockGetFcode.mockReturnValueOnce(source.promise.then((fcodeBlob) => ({ fcodeBlob, fileTimeCost: 1 })));
+
+      const view = render(<PathPreview localOnly={localOnly} />);
+
+      expect(mockBasic).not.toHaveBeenCalled();
+      expect(view.container.querySelector('canvas')).not.toBeVisible();
+      expect(localOnly ? mockSimulate : mockGetFcode).not.toHaveBeenCalled();
+      await waitFor(() => expect(localOnly ? mockSimulate : mockGetFcode).toHaveBeenCalled());
+
+      const args = (localOnly ? mockSimulate : mockGetFcode).mock.calls[0];
+      const report = args.at(-1);
+      const signal = args[0];
+      const meter = view.container.querySelector('#path-preview-preparation [role="progressbar"]')!;
+
+      expect(meter.hasAttribute('aria-valuenow')).toBe(false);
+      act(() => report('plan', 38.7));
+      expect(meter.getAttribute('aria-valuenow')).toBe('38');
+      expect(view.getByText('38%')).toBeTruthy();
+      expect(view.container.querySelector('#progress-bar')).toBeNull();
+      expect(progressCaller.openNonstopProgress).not.toHaveBeenCalled();
+      fireEvent.click(view.getByRole('button', { name: i18n.lang.alert.cancel }));
+      expect(signal.aborted).toBe(true);
+      expect(mockTogglePathPreview).toHaveBeenCalledTimes(localOnly ? 1 : 0);
+      await act(async () => {
+        report('plan', 85);
+        source.resolve(new Blob(['late']));
+      });
+      expect(mockTogglePathPreview).toHaveBeenCalledTimes(1);
+      expect(mockRunTask).not.toHaveBeenCalled();
+      expect(isCanvasSwitchLocked()).toBe(false);
+      expect(meter.getAttribute('aria-valuenow')).toBe(localOnly ? '38' : null);
+    },
+  );
+
+  it.each([true, false])('can cancel before the first frame without starting work (local %s)', async (localOnly) => {
+    const view = render(<PathPreview localOnly={localOnly} />);
+
+    fireEvent.click(view.getByRole('button', { name: i18n.lang.alert.cancel }));
+    await act(async () => jest.advanceTimersByTimeAsync(120));
+    expect(mockSimulate).not.toHaveBeenCalled();
+    expect(mockGetFcode).not.toHaveBeenCalled();
+    expect(mockTogglePathPreview).toHaveBeenCalledTimes(1);
+    expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
   it('stops an outstanding local calculation on WebGL loss and ignores late errors after reopening', async () => {
     const onPrepareTask = jest.fn();
     const onLocalError = jest.fn();
@@ -673,6 +864,7 @@ describe('PathPreview renderer lifetime', () => {
     const first = render(<PathPreview localOnly onLocalError={onLocalError} onPrepareTask={onPrepareTask} />);
     const canvas = first.container.querySelector('canvas')!;
 
+    await waitFor(() => expect(mockSimulate).toHaveBeenCalled());
     fireEvent(canvas, new Event('webglcontextlost'));
     expect(mockSimulate.mock.calls[0][0].aborted).toBe(true);
     expect(onLocalError).toHaveBeenCalledTimes(1);
@@ -761,11 +953,134 @@ describe('PathPreview renderer lifetime', () => {
     expect(mockRunTask).toHaveBeenCalledTimes(1);
   });
 
+  it('paints the same short vector buffer on first display and restoration, without a WebGL context', async () => {
+    const cache: PathPreviewCache = {};
+    const array = new Float32Array([1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10, -5, 0, 0, 0, 0, 0.001, 0]);
+    const context = {
+      beginPath: jest.fn(),
+      canvas: { height: 200, width: 300 },
+      fillRect: jest.fn(),
+      fillStyle: '',
+      lineTo: jest.fn(),
+      moveTo: jest.fn(),
+      stroke: jest.fn(),
+      strokeRect: jest.fn(),
+    };
+
+    mockRunTask.mockResolvedValueOnce({ ...result, preview: { ...result.preview, array } });
+
+    const getContext = jest.mocked(HTMLCanvasElement.prototype.getContext);
+
+    getContext.mockReturnValue(context as unknown as CanvasRenderingContext2D);
+
+    const first = render(<PathPreview cache={cache} localOnly />);
+
+    expect(getContext).not.toHaveBeenCalled();
+    await first.findByRole('slider', { name: labels.timeline });
+    expect(context.lineTo).toHaveBeenCalled();
+    frame();
+    expect(context.strokeRect).toHaveBeenCalledTimes(1);
+    fireEvent.click(first.getByRole('switch', { name: labels.invert }));
+    frame();
+    expect(context.fillStyle).toBe('black');
+    first.unmount();
+    context.strokeRect.mockClear();
+    render(<PathPreview cache={cache} localOnly />);
+    expect(context.strokeRect).toHaveBeenCalledTimes(1);
+    expect(getContext.mock.calls.map(([type]) => type)).toEqual(['2d', '2d']);
+    expect(mockRunTask).toHaveBeenCalledTimes(1);
+    expect(mockDraw).not.toHaveBeenCalled();
+    expect(mockDestroy).not.toHaveBeenCalled();
+  });
+
+  it('leaves the loading screen and unlocks the canvas when deferred renderer setup fails', async () => {
+    const onLocalError = jest.fn();
+
+    jest.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(() => {
+      throw new Error('Cannot create renderer');
+    });
+    render(<PathPreview cache={{}} localOnly onLocalError={onLocalError} />);
+    await waitFor(() => expect(onLocalError).toHaveBeenCalledTimes(1));
+    expect(mockRunTask).toHaveBeenCalledTimes(1);
+    expect(alertCaller.popUpError).toHaveBeenCalledTimes(1);
+    expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
+  it.each([true, false])('restores paused paths without planning or parsing (local %s)', async (localOnly) => {
+    const cache: PathPreviewCache = {};
+    const first = render(<PathPreview cache={cache} localOnly={localOnly} />);
+    const timeline = await first.findByRole('slider', { name: labels.timeline });
+
+    if (!localOnly) expect(cache.playback?.prepared).toMatchObject({ deviceUuid: 'first', localOnly: false });
+
+    fireEvent.change(first.getByRole('slider', { name: labels.play_speed }), { target: { value: '3' } });
+    fireEvent.click(first.getByRole('switch', { name: labels.travel_path }));
+    fireEvent.click(first.getByRole('switch', { name: labels.invert }));
+    fireEvent.change(timeline, { target: { value: '100' } });
+    fireEvent.click(first.getByRole('button', { name: labels.play }));
+    frame();
+    first.unmount();
+    expect(mockDestroy).toHaveBeenCalledTimes(1);
+    expect(cache.playback?.prepared.result).toBe(result);
+    mockDraw.mockClear();
+
+    const restored = render(<PathPreview cache={cache} localOnly={localOnly} />);
+
+    expect(restored.container.querySelector('#path-preview-preparation')).toBeNull();
+    expect(restored.getByRole('slider', { name: labels.timeline })).toHaveValue('100');
+    expect(restored.getByRole('slider', { name: labels.play_speed })).toHaveValue('3');
+    expect(restored.getByRole('button', { name: labels.play })).toBeEnabled();
+    expect(restored.getByText('12, 20 mm')).toBeVisible();
+    expect(mockDraw.mock.lastCall?.slice(4)).toEqual([0.1 / 60, 1, true, false, false]);
+    expect(isCanvasSwitchLocked()).toBe(false);
+    await act(async () => jest.advanceTimersByTimeAsync(500));
+    expect(mockSimulate).toHaveBeenCalledTimes(localOnly ? 1 : 0);
+    expect(mockGetFcode).toHaveBeenCalledTimes(localOnly ? 0 : 1);
+    expect(mockRunTask).toHaveBeenCalledTimes(1);
+  });
+
+  it('never treats simulation arrays as a job or retains an aborted replacement', async () => {
+    const cache: PathPreviewCache = {};
+    const first = render(<PathPreview cache={cache} localOnly />);
+
+    await first.findByRole('slider', { name: labels.timeline });
+    first.unmount();
+
+    const pending = Promise.withResolvers<typeof result>();
+
+    mockRunTask.mockReturnValueOnce(pending.promise);
+
+    const job = render(<PathPreview cache={cache} />);
+
+    expect(job.queryByRole('slider', { name: labels.timeline })).toBeNull();
+    await waitFor(() => expect(mockRunTask).toHaveBeenCalledTimes(2));
+    expect(mockGetFcode).toHaveBeenCalledTimes(1);
+    job.unmount();
+    await act(async () => pending.resolve(result));
+    expect(cache.playback).toBeUndefined();
+    expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
+  it('distinguishes a small remaining-job offset from starting the whole job at zero', async () => {
+    mockRunTask.mockResolvedValueOnce({ ...result, preview: { ...result.preview, g1Time: 1 } });
+
+    const { findByRole, getByRole } = render(<PathPreview />);
+    const timeline = await findByRole('slider', { name: labels.timeline });
+
+    fireEvent.change(timeline, { target: { value: '0' } });
+    expect(getByRole('button', { name: labels.start_from.replace('%s', '0%') })).toBeEnabled();
+    fireEvent.change(timeline, { target: { value: '100' } });
+    expect(getByRole('button', { name: labels.start_from.replace('%s', '<1%') })).toBeEnabled();
+  });
+
   it('stops exactly at the end even when a high-speed tick would overshoot', async () => {
     const { findByRole, getByRole } = render(<PathPreview />);
     const timeline = await findByRole('slider', { name: labels.timeline });
 
-    fireEvent.change(getByRole('slider', { name: labels.play_speed }), { target: { value: '4' } });
+    const speed = getByRole('slider', { name: labels.play_speed }) as HTMLInputElement;
+
+    fireEvent.change(speed, { target: { value: speed.max } });
+    expect(speed.getAttribute('aria-valuetext')).toContain('100');
     fireEvent.click(getByRole('button', { name: labels.play }));
     act(() => jest.advanceTimersByTime(100));
 

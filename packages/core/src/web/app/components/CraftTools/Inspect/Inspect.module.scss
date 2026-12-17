@@ -1,0 +1,156 @@
+@use '../workbench';
+
+.workbench {
+  @include workbench.layout;
+}
+
+.preview {
+  @include workbench.preview;
+
+  > svg {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    user-select: none;
+  }
+}
+
+.panel {
+  @include workbench.column;
+
+  > .row:last-child {
+    border-top: 1px solid var(--craft-divider);
+    padding-top: 12px;
+
+    > :last-child {
+      flex: 1;
+    }
+  }
+}
+
+.controlsScroll {
+  @include workbench.scroll;
+}
+
+.row,
+.notice,
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.controls,
+.notice {
+  flex-wrap: wrap;
+}
+
+.notice {
+  padding: 10px 12px;
+  color: var(--bs-warning, #804800);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 18px;
+
+  .row {
+    width: 100%;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  gap: 4px;
+  max-height: 260px;
+  scrollbar-width: thin;
+
+  // Let longer lists scroll without pushing the current issue out of view.
+  &:has(> :nth-child(3)) {
+    flex-shrink: 1;
+    min-height: 88px;
+  }
+}
+
+.finding {
+  border-radius: 6px;
+  width: 100%;
+  padding: 8px;
+  text-align: left;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+
+  span:first-child {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  span:last-child {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  &:hover {
+    background: var(--bs-surface-hover, #e9edf1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--craft-accent);
+    outline-offset: -2px;
+  }
+}
+
+.details {
+  display: grid;
+  padding: 12px;
+  border-radius: 8px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+
+  :global(.ant-btn) {
+    min-height: 28px;
+    font-size: 13px;
+  }
+}
+
+.summary {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.marker {
+  cursor: pointer;
+
+  text {
+    font-family: system-ui, sans-serif;
+    font-weight: 600;
+  }
+}
+
+.note {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.regionNote {
+  display: grid;
+  gap: 4px;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 20px;
+}

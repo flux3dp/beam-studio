@@ -1,3 +1,5 @@
+jest.unmock('@core/app/constants/presets');
+
 const mockPopUp = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockPopUp(...args) }));
@@ -60,8 +62,15 @@ jest.mock('./assets', () => ({
 }));
 
 import alertConstants from '@core/app/constants/alert-constants';
+import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import presets from '@core/app/constants/presets';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { fhx2rfWatts } from '@core/helpers/device/deviceStore';
+import storage from '@core/implementations/storage';
+import type { IAlert } from '@core/interfaces/IAlert';
 
 import { openTemplateInCurrentTab } from './openTemplate';
 import type { AuthoredTemplate, CatalogEntry, TemplateLaunchRequest } from './types';
@@ -107,6 +116,123 @@ describe('openTemplateInCurrentTab', () => {
     mockReadBundledAsset.mockResolvedValue(new TextEncoder().encode('<svg></svg>').buffer);
     mockSha256Hex.mockResolvedValue('c0ffee');
     currentFileManager.setLocalFile('/Users/me/Documents/order.beam');
+  });
+
+  describe('HEXA RF', () => {
+    const layer = (name: string, preset: string) =>
+      `<g class="layer" data-strength="99" data-speed="99" data-configName="${preset}"><title>${name}</title></g>`;
+    const scene = (layers: string) =>
+      new TextEncoder().encode(`<svg xmlns="http://www.w3.org/2000/svg" data-workarea="fbb2">${layers}</svg>`).buffer;
+    const imported = () => new DOMParser().parseFromString(mockImportBvgString.mock.calls[0][0], 'image/svg+xml');
+    const pick =
+      (label: string) =>
+      ({ buttons }: IAlert) =>
+        buttons!.find((b) => b.label === label)!.onClick!();
+
+    beforeEach(() => {
+      mockResolveLaunchRequest.mockReturnValue({
+        ...templateEntry,
+        variant: { ...variant, id: 'hexa-rf', workarea: 'fhx2rf' },
+        workarea: 'fhx2rf',
+      });
+      mockReadBundledAsset.mockResolvedValue(
+        scene(layer('Cut', 'wood_3mm_cutting') + layer('Engrave@@second', 'acrylic_engraving')),
+      );
+      useGlobalPreferenceStore.setState({ model: 'fhx2rf' });
+      useCanvasStore.setState({ watt: 30 });
+      storage.set('selected-device', 'rf');
+      storage.set('device-store', {});
+    });
+
+    afterEach(() => {
+      storage.removeAt('selected-device');
+      storage.removeAt('device-store');
+    });
+
+    test.each(fhx2rfWatts)('applies the chosen %i W to both sheets without changing defaults', async (watt) => {
+      mockPopUp.mockImplementationOnce(pick(`${watt} W`));
+      await openTemplateInCurrentTab(templateRequest);
+
+      expect(mockChangeWorkarea).toHaveBeenCalledWith('fhx2rf');
+      expect(useCanvasStore.getState().watt).toBe(watt);
+      expect(useCanvasStore.getState().rfTemplateDevice?.uuid).toBe('rf');
+      expect(storage.get('device-store')).toEqual({});
+
+      const doc = imported();
+
+      expect(doc.documentElement.getAttribute('data-workarea')).toBe('fhx2rf');
+      expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 7400 4100');
+      expect(doc.querySelectorAll('g.layer')).toHaveLength(2);
+      doc.querySelectorAll('g.layer').forEach((group) => {
+        const key = group.getAttribute('data-configName')!;
+        const preset = presets[key][`fhx2rf_${watt}`]![LayerModule.LASER_UNIVERSAL]!;
+
+        expect(group.getAttribute('data-strength')).toBe(String(preset.power));
+        expect(group.getAttribute('data-speed')).toBe(String(preset.speed));
+      });
+    });
+
+    test('skips the question only for a configured default RF machine', async () => {
+      storage.set('device-store', { rf: { model: 'fhx2rf', watt: 80 } });
+      await openTemplateInCurrentTab(templateRequest);
+
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(useCanvasStore.getState().watt).toBe(80);
+    });
+
+    test.each([
+      ['fbb2', 'rf', 80],
+      ['fhx2rf', 'other', 60],
+      ['fhx2rf', 'rf', 999],
+      ['fhx2rf', 'rf', undefined],
+    ] as const)('asks with default %s and %s at %s W, and respects Cancel', async (model, uuid, watt) => {
+      useGlobalPreferenceStore.setState({ model });
+
+      const devices = storage.get('device-store');
+
+      // Simulate stale or malformed persisted preferences.
+      Object.assign(devices, { [uuid]: { model: 'fhx2rf', watt } });
+      storage.set('device-store', devices);
+      mockPopUp.mockImplementationOnce(pick('Cancel'));
+      await openTemplateInCurrentTab(templateRequest);
+
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockImportBvgString).not.toHaveBeenCalled();
+      expect(mockChangeWorkarea).not.toHaveBeenCalled();
+      expect(useCanvasStore.getState().watt).toBe(30);
+    });
+
+    test('unmatched layers require confirmation and open at zero power without Beambox II parameters', async () => {
+      mockReadBundledAsset.mockResolvedValue(scene(layer('Score', '') + layer('Cut', 'unknown_cutting')));
+      mockPopUp.mockImplementationOnce(pick('60 W')).mockImplementationOnce(({ buttons }: IAlert) => {
+        buttons!.find((b) => !b.isDismiss)!.onClick!();
+      });
+      await openTemplateInCurrentTab(templateRequest);
+
+      expect(mockPopUp.mock.calls[1][0].message).toMatch(/score.*cut.*0% power/i);
+
+      const doc = imported();
+
+      expect(doc.querySelector('[data-template-score="1"]')).toBeTruthy();
+      expect(doc.querySelectorAll('[data-strength="0"]')).toHaveLength(2);
+      expect(doc.querySelector('[data-speed], [data-configName]')).toBeNull();
+    });
+
+    test('cancelling an unmatched layer or failing to import keeps the previous wattage', async () => {
+      mockReadBundledAsset.mockResolvedValueOnce(scene(layer('Cut', '')));
+      mockPopUp.mockImplementationOnce(pick('60 W')).mockImplementationOnce(pick('Cancel'));
+      await openTemplateInCurrentTab(templateRequest);
+
+      expect(mockImportBvgString).not.toHaveBeenCalled();
+      expect(mockChangeWorkarea).not.toHaveBeenCalled();
+      expect(useCanvasStore.getState().watt).toBe(30);
+
+      mockPopUp.mockImplementationOnce(pick('60 W'));
+      mockImportBvgString.mockResolvedValueOnce(false);
+      await openTemplateInCurrentTab(templateRequest);
+      expect(mockImportBvgString).toHaveBeenCalledTimes(1);
+      expect(useCanvasStore.getState().watt).toBe(30);
+    });
   });
 
   test('asks again when the receiving document is edited during a download', async () => {

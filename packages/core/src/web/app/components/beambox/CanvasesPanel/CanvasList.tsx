@@ -77,6 +77,7 @@ const CanvasList = ({ className, onActivated }: CanvasListProps): ReactNode => {
 
     if (e.key === 'F2') {
       e.preventDefault();
+      e.stopPropagation();
       setRenamingId(canvasId);
 
       return;
@@ -85,6 +86,7 @@ const CanvasList = ({ className, onActivated }: CanvasListProps): ReactNode => {
     // Alt + Up/Down moves the canvas itself, the keyboard's drag
     if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
+      e.stopPropagation();
       moveCanvas(canvasId, index + (e.key === 'ArrowUp' ? -1 : 1));
       requestAnimationFrame(() => buttonRefs.current.get(canvasId)?.focus());
 
@@ -94,6 +96,7 @@ const CanvasList = ({ className, onActivated }: CanvasListProps): ReactNode => {
     if (!target) return;
 
     e.preventDefault();
+    e.stopPropagation();
     focusRow(target.id);
   };
 

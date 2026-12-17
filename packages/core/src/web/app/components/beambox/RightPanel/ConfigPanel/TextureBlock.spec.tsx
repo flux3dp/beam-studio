@@ -7,13 +7,14 @@ import MockNumberBlock from '@mocks/@core/app/components/beambox/RightPanel/Conf
 jest.mock('./NumberBlock', () => MockNumberBlock);
 
 const mockChange = jest.fn();
+let mockMixed = false;
 
 jest.mock('@core/app/stores/configPanel', () => ({
   useConfigPanelStore: (selector: (state: any) => any) =>
     selector({
       change: mockChange,
-      texture: { hasMultiValue: false, value: false },
-      textureMode: { hasMultiValue: false, value: 1 },
+      texture: { hasMultiValue: false, value: mockMixed },
+      textureMode: { hasMultiValue: mockMixed, value: 1 },
     }),
 }));
 
@@ -32,6 +33,7 @@ import TextureBlock from './TextureBlock';
 describe('test TextureBlock', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockMixed = false;
   });
 
   test('the help button explains texture and never toggles the switch', async () => {
@@ -50,6 +52,18 @@ describe('test TextureBlock', () => {
     expect(mockChange).not.toHaveBeenCalled();
     expect(mockWriteData).not.toHaveBeenCalled();
     expect(screen.getByRole('switch')).not.toBeChecked();
+  });
+
+  test('a mixed selection accepts either mode including the active layer mode', () => {
+    mockMixed = true;
+    render(<TextureBlock />);
+
+    const random = screen.getByRole('radio', { name: 'Random' });
+
+    expect(random).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Stripe' })).not.toBeChecked();
+    fireEvent.click(random);
+    expect(mockChange).toHaveBeenCalledWith({ textureMode: 1 });
   });
 
   test('the label still toggles the switch', () => {

@@ -20,10 +20,20 @@ describe('manipulate layers (operations)', () => {
     cy.get(`div[class*="${layerColorPickerPrefix}color"]`).should('have.attr', 'style', 'background: rgb(51, 51, 51);');
   });
 
+  it('cancels a layer drag when it ends without a drop', () => {
+    cy.get(`button[class*="${addLayerBtnPrefix}"]`).click();
+    cy.findByTestId('Layer 2').trigger('dragstart');
+    cy.get(`div[class*="${layerListClassPrefix}drag-sensor-area"][data-index="0"]`).trigger('dragenter');
+    cy.findByTestId('Layer 2').trigger('dragend');
+    cy.get(`div[class*="${layerListClassPrefix}item"]`).first().should('have.text', 'Layer 2');
+  });
+
   it('drag the layer ', () => {
     cy.get(`button[class*="${addLayerBtnPrefix}"]`).click({ force: true });
     cy.get(`div[class*="${layerListClassPrefix}item"][data-testid="Layer 2"]`).trigger('dragstart');
-    cy.get(`div[class*="${layerListClassPrefix}drag-sensor-area"][data-index="0"]`).trigger('dragenter');
+    cy.get(`div[class*="${layerListClassPrefix}drag-sensor-area"][data-index="0"]`)
+      .trigger('dragenter')
+      .trigger('drop');
     cy.get(`div[class*="${layerListClassPrefix}item"][data-testid="Layer 2"]`).trigger('dragend');
     cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(1).should('have.text', 'Layer 2');
   });
@@ -42,6 +52,7 @@ describe('manipulate layers (operations)', () => {
     cy.get('svg#svgcontent').trigger('mousemove', 300, 300, { force: true });
     cy.get('svg#svgcontent').trigger('mouseup', { force: true });
     cy.get('g.layer').should('have.attr', 'data-lock', 'true');
+    cy.get('g.layer > rect').should('not.exist');
     cy.clickToolBtn('Cursor');
     cy.get('svg#svgcontent').trigger('mousedown', -10, -10, { force: true });
     cy.get('svg#svgcontent').trigger('mousemove', 400, 400, { force: true });

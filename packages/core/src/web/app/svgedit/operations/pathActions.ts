@@ -36,6 +36,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { ISegment, ISVGPath, ISVGPathSeg } from '@core/interfaces/ISVGPath';
 import type ISVGPathElement from '@core/interfaces/ISVGPathElement';
 
+import { centerRotation } from '../path/centerRotation';
 import Path from '../path/Path';
 import {
   commitPenExtension,
@@ -47,6 +48,8 @@ import {
 import { usePenHistory } from '../path/penHistory';
 import Segment from '../path/Segment';
 import { selectedCubic } from '../path/selectedPair';
+import { cutAttributes, type CutTarget, positionedPath, type PositionTarget } from '../path/straightEdits';
+import { type NodePosition, removableLine, reposition } from '../path/straightNodes';
 import { remapElement } from '../transform/coords';
 import { getBBox } from '../utils/getBBox';
 import rectsIntersect from '../utils/rectsIntersect';
@@ -313,21 +316,39 @@ const toEditMode = (element: Element): void => {
   subpath = false;
 };
 
-const discardNodeEdit = (): void => {
-  const path: null | Path = svgedit.path.path;
+// A trace can have over 100,000 anchors. Drop the overlay and its cached
+// segment graph together instead of hiding every grip and retaining them.
+const releaseNodeEdit = (path: Path): void => {
+  path.denseGrips?.dispose();
+  document.getElementById('pathpointgrip_container')?.remove();
+  path.elem.removeAttribute('cursor');
+  svgedit.path.removePath(path.elem.id);
+  svgedit.path.path = null;
+};
 
-  if (path) {
-    path.show(false);
-    path.elem.removeAttribute('cursor');
-    svgedit.path.removePath(path.elem.id);
-    svgedit.path.path = null;
-  }
+const discardNodeEdit = (): void => {
+  if (svgedit.path.path) releaseNodeEdit(svgedit.path.path);
 
   if (getMouseMode() === 'pathedit') {
     setMouseMode('select');
     svgEditor.updateContextPanel();
     RightPanelController.updatePathEditPanel();
   }
+};
+
+// recalcRotatedPath replaces transform item 0 and assumes the original bounds
+// centre was the pivot. Off-centre pivots and mixed transforms must stay intact.
+const canRecenterRotation = (elem: SVGPathElement, bounds: ReturnType<typeof getBBox>): boolean => {
+  const list = svgedit.transformlist.getTransformList(elem);
+
+  if (!bounds || list?.numberOfItems !== 1 || !svgedit.utilities.getRotationAngle(elem)) return false;
+
+  const { a, b, c, d, e, f } = list.getItem(0).matrix;
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+
+  // A pure rotation leaves its centre fixed. Allow for SVG matrix rounding.
+  return Math.hypot(a * x + c * y + e - x, b * x + d * y + f - y) < 0.001;
 };
 
 const toSelectMode = (elem?: EventTarget | null): void => {
@@ -337,21 +358,20 @@ const toSelectMode = (elem?: EventTarget | null): void => {
     return;
   }
 
-  const path: Path = svgedit.path.path;
+  const path: Path & { oldbbox: ReturnType<typeof getBBox> } = svgedit.path.path;
   const selPath = elem === path.elem;
 
   setMouseMode(previousMode);
-  path.elem.removeAttribute('cursor');
-  path.show(false);
   path.saveSegmentControlPointInfo();
   path.saveNodeTypeInfo();
   currentPath = null;
   selectionManager.clearSelection();
 
-  if (path.matrix && path.geometry === path.elem && svgedit.utilities.getRotationAngle(path.elem)) {
-    // Rotated, so may need to re-calculate the center
+  if (path.matrix && path.geometry === path.elem && canRecenterRotation(path.elem, path.oldbbox)) {
     svgedit.path.recalcRotatedPath();
   }
+
+  releaseNodeEdit(path);
 
   if (selPath) {
     const parent = path.elem.parentElement;
@@ -362,7 +382,6 @@ const toSelectMode = (elem?: EventTarget | null): void => {
     );
   }
 
-  svgedit.path.path = null;
   svgEditor.updateContextPanel();
   RightPanelController.updatePathEditPanel();
 };
@@ -582,9 +601,22 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
 
       svgedit.path.removePath(newpath.id);
 
-      let newSegment;
-      let sSegment;
       const len = segments.numberOfItems;
+      // A tap may arrive without a hover event. Use the anchor's outgoing
+      // handle, not the last pointer position stored on the preview overlay.
+      const appendTo = (endX: number, endY: number) => {
+        const last = segments.getItem(len - 1);
+        const handle =
+          last.pathSegType === 6
+            ? [2 * last.x - last.x2, 2 * last.y - last.y2]
+            : len === 1 && firstCtrl && [firstCtrl[0] / currentZoom, firstCtrl[1] / currentZoom];
+
+        const segment = handle
+          ? newpath.createSVGPathSegCurvetoCubicAbs(endX, endY, handle[0], handle[1], endX, endY)
+          : newpath.createSVGPathSegLinetoAbs(endX, endY);
+
+        segments.appendItem(segment);
+      };
 
       // if we clicked on an existing point, then we are done this path, commit it
       // (i, i+1) are the x,y that were clicked on
@@ -598,22 +630,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
           const absX = segments.getItem(0).x;
           const absY = segments.getItem(0).y;
 
-          sSegment = stretchy.pathSegList.getItem(1);
-
-          if (sSegment.pathSegType === 4) {
-            newSegment = drawnPath.createSVGPathSegLinetoAbs(absX, absY);
-          } else {
-            newSegment = drawnPath.createSVGPathSegCurvetoCubicAbs(
-              absX,
-              absY,
-              sSegment.x1 / currentZoom,
-              sSegment.y1 / currentZoom,
-              absX,
-              absY,
-            );
-          }
-
-          segments.appendItem(newSegment);
+          appendTo(absX, absY);
           segments.appendItem(drawnPath.createSVGPathSegClosePath());
         } else if (!penOrigin && len < 2) {
           return false;
@@ -666,23 +683,8 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
           mouseY = y * currentZoom;
         }
 
-        // Use the segment defined by stretchy
-        sSegment = stretchy.pathSegList.getItem(1);
-
-        if (sSegment.pathSegType === 4) {
-          newSegment = drawnPath.createSVGPathSegLinetoAbs(Math.round(x), Math.round(y));
-        } else {
-          newSegment = drawnPath.createSVGPathSegCurvetoCubicAbs(
-            Math.round(x),
-            Math.round(y),
-            sSegment.x1 / currentZoom,
-            sSegment.y1 / currentZoom,
-            sSegment.x2 / currentZoom,
-            sSegment.y2 / currentZoom,
-          );
-        }
-
-        drawnPath.pathSegList.appendItem(newSegment);
+        newPoint = [x, y];
+        appendTo(x, y);
         removedAnchors.length = 0;
         publishPenHistory();
 
@@ -707,10 +709,17 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
     selectedPath.storeD();
 
     const { id } = evt.target as SVGElement;
-    let pointIndex;
+    // A tap can land on a node that has no DOM grip yet. Test the unsnapped pointer.
+    const hitPoint = !id.startsWith('ctrlpointgrip_') && selectedPath.denseGrips?.hit(evt);
+    const pointIndex = hitPoint
+      ? hitPoint.index
+      : id.startsWith('pathpointgrip_')
+        ? Number.parseInt(id.slice(14), 10)
+        : -1;
 
-    if (id.startsWith('pathpointgrip_')) {
-      pointIndex = Number.parseInt(id.substr(14), 10);
+    selectedPath.selectedPointIndex = -1;
+
+    if (pointIndex >= 0) {
       selectedPath.selectedPointIndex = pointIndex;
       selectedPath.dragging = [startX, startY];
 
@@ -740,7 +749,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
 
     // Clicked on the path
     // TODO: handle sensor area
-    if (id === selectedPath.elem.id) {
+    if (!selectedPath.dragging && id === selectedPath.elem.id) {
       const hit = getSourceSegmentAt(selectedPath, x, y);
 
       if (!hit?.segment.startPoint) return null;
@@ -785,7 +794,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
 
 const mouseMove = (mouseX: number, mouseY: number) => {
   const currentZoom = workareaManager.zoomRatio;
-  const selectedPath: ISVGPath = svgedit.path.path;
+  const selectedPath: Path = svgedit.path.path;
 
   hasMoved = true;
 
@@ -926,7 +935,13 @@ const mouseMove = (mouseX: number, mouseY: number) => {
 
       const intersected = rectsIntersect(rbb, ptBb);
 
-      seg.select(intersected);
+      if (selectedPath.denseGrips) {
+        if (seg.endPoint.isSelected !== intersected || seg.endPoint.elem) {
+          seg.endPoint.setSelected(intersected);
+        }
+      } else {
+        seg.select(intersected);
+      }
 
       // Note that addPtsToSelection is not being run
       if (intersected) {
@@ -934,6 +949,12 @@ const mouseMove = (mouseX: number, mouseY: number) => {
       }
     });
     selectedPath.selected_pts = selectedPoints;
+
+    if (selectedPath.denseGrips) {
+      selectedPath.selectedControlPoint = undefined;
+
+      selectedPath.denseGrips.refresh();
+    }
   }
 };
 
@@ -971,13 +992,10 @@ const mouseUp = (evt: MouseEvent, element?: SVGElement) => {
     if (hasMoved) {
       selectedPath.endChanges('Move path point(s)');
     } else if (!evt.shiftKey) {
-      const { id } = evt.target as SVGElement;
+      const pointIndex = selectedPath.selectedPointIndex;
 
-      if (id.startsWith('pathpointgrip_')) {
-        // Select this point if not moved
-        const pointIndex = Number.parseInt(id.substr(14), 10);
-
-        selectedPath.selectedPointIndex = pointIndex;
+      if (pointIndex >= 0) {
+        // The target may have changed as a sampled grip was revealed.
         selectedPath.clearSelection();
         selectedPath.addPtsToSelection(pointIndex);
         RightPanelController.updatePathEditPanel();
@@ -1633,15 +1651,10 @@ TODO: Merge C, Change straight C into L
 */
 const smoothByFitPath = (elem: SVGPathElement) => {
   const d = elem.getAttribute('d')!;
-  const bbox = getBBox(elem, { ignoreTransform: true });
-  const rotation = {
-    angle: elem.hasAttribute(cornerAttribute) ? 0 : svgedit.utilities.getRotationAngle(elem),
-    cx: bbox.x + bbox.width / 2,
-    cy: bbox.y + bbox.height / 2,
-  };
 
   try {
-    const simplified = simplifyPathD(d, rotation);
+    // d is local to the path. Its transform still applies to the simplified result.
+    const simplified = simplifyPathD(d, { angle: 0, cx: 0, cy: 0 });
 
     // Update the element in place so callers that read it (e.g. image tracing) get the result.
     elem.setAttribute('d', simplified);
@@ -1673,32 +1686,37 @@ const roundPath = (path: paper.CompoundPath | paper.Path, precision = 4) => {
 
 const booleanOperation = (pathHTML1: string, pathHTML2: string, clipType: number, precision = 3) => {
   const operation = ['intersect', 'unite', 'subtract', 'exclude'][clipType];
+  const previousProject = paper.project;
   const proj = new paper.Project(document.createElement('canvas'));
-  const items = proj.importSVG(`<svg>${pathHTML1}${pathHTML2}</svg>`);
-  const obj1 = items.children[0] as paper.CompoundPath | paper.Path | paper.Shape;
-  const obj2 = items.children[1] as paper.CompoundPath | paper.Path | paper.Shape;
-  const path1 = obj1 instanceof paper.Shape ? obj1.toPath() : obj1.clone();
-  const path2 = obj2 instanceof paper.Shape ? obj2.toPath() : obj2.clone();
 
-  // Round coordinates to reduce float precision issues
-  roundPath(path1, precision);
-  roundPath(path2, precision);
+  try {
+    const items = proj.importSVG(`<svg>${pathHTML1}${pathHTML2}</svg>`);
+    const obj1 = items.children[0] as paper.CompoundPath | paper.Path | paper.Shape;
+    const obj2 = items.children[1] as paper.CompoundPath | paper.Path | paper.Shape;
+    const path1 = obj1 instanceof paper.Shape ? obj1.toPath() : obj1.clone();
+    const path2 = obj2 instanceof paper.Shape ? obj2.toPath() : obj2.clone();
 
-  (path1 as any)[operation](path2);
-  obj1.remove();
-  obj2.remove();
-  path1.remove();
-  path2.remove();
+    // Round coordinates to reduce float precision issues
+    roundPath(path1, precision);
+    roundPath(path2, precision);
 
-  const svg = proj.exportSVG() as SVGElement;
-  const group = svg.children[0];
-  const group2 = group.children[0];
+    (path1 as any)[operation](path2);
+    obj1.remove();
+    obj2.remove();
+    path1.remove();
+    path2.remove();
 
-  console.log('Output Paths', group2.children.length);
+    const svg = proj.exportSVG() as SVGElement;
+    const group = svg.children[0];
+    const group2 = group.children[0];
 
-  const svgPath = group2.children[0];
+    const svgPath = group2.children[0];
 
-  return svgPath.getAttribute('d');
+    return svgPath?.getAttribute('d') ?? null;
+  } finally {
+    proj.remove();
+    previousProject?.activate();
+  }
 };
 
 export const booleanOperationByPaperjs = (baseHTML: string, elem2: SVGElement, clipType: number) => {
@@ -1719,6 +1737,9 @@ export const booleanOperationByPaperjs = (baseHTML: string, elem2: SVGElement, c
 
 export const simplifyPath = (elem: any | SVGPathElement) => smoothByFitPath(elem);
 
+// A coordinate edit keeps the node indices valid on both sides of the history entry.
+const coordinateSelections = new WeakMap<ICommand, number[]>();
+
 const handleHistoryEvent = (eventType: string, cmd: ICommand) => {
   const EventTypes = history.HistoryEventTypes;
 
@@ -1726,8 +1747,12 @@ const handleHistoryEvent = (eventType: string, cmd: ICommand) => {
     // Only cares for updating nodes in pathedit mode
     if (svgedit.path.path?.elem.isConnected && getMouseMode() === 'pathedit' && cmd.elem === svgedit.path.path.elem) {
       const selectedPath: ISVGPath = svgedit.path.path;
+      const indices = coordinateSelections.get(cmd);
 
       selectedPath.reloadGeometry();
+
+      if (indices) selectedPath.addPtsToSelection(indices);
+
       selectedPath.show(true).update();
       RightPanelController.updatePathEditPanel();
     } else {
@@ -1738,12 +1763,14 @@ const handleHistoryEvent = (eventType: string, cmd: ICommand) => {
 };
 
 const setRound = () => {
-  // Todo fix too many new undo commands
-  const selectedPath: ISVGPath = svgedit.path.path;
+  const selectedPath: Path = svgedit.path.path;
 
-  selectedPath.selected_pts.forEach((nodeIndex) => {
-    selectedPath.createControlPointsAtGrip(nodeIndex);
-  });
+  if (!selectedPath.selected_pts.length) return;
+
+  selectedPath.storeD();
+  selectedPath.selected_pts.forEach((nodeIndex) => selectedPath.createControlPointsAtGrip(nodeIndex, true));
+  selectedPath.saveSegmentControlPointInfo();
+  selectedPath.endChanges('Add control points');
 };
 
 const setSharp = () => {
@@ -1761,11 +1788,99 @@ const setSharp = () => {
   selectedPath.show(true).update();
 };
 
+const applyNodeEdit = (
+  path: Path,
+  attrs: Record<string, null | string>,
+  selection: number[],
+  restoreNodes = false,
+): void => {
+  const { elem } = path;
+  const command = changeAttribute(elem, attrs);
+
+  if (!command) return;
+
+  if (restoreNodes) coordinateSelections.set(command, [...selection]);
+
+  // Changing one segment may shift the bounding box. Undo and redo must keep the rotation pivot.
+  const transform = elem.getAttribute('transform');
+
+  if (transform) {
+    const centered = attrs.d && !elem.hasAttribute(cornerAttribute) ? centerRotation(elem) : null;
+
+    if (centered) {
+      elem.setAttribute('d', centered.d);
+      elem.setAttribute('transform', centered.transform);
+      command.newValues.d = centered.d;
+    }
+
+    command.oldValues.transform = transform;
+    command.newValues.transform = centered?.transform ?? transform;
+  }
+
+  svgCanvas.addCommandToHistory(command);
+  path.reloadGeometry();
+  path.addPtsToSelection(selection);
+  path.show(true).update();
+  RightPanelController.updatePathEditPanel();
+  svgCanvas.call('changed', [elem]);
+};
+
+const removeSegment = (line: ISegment): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (
+    !path ||
+    path.dragging ||
+    getMouseMode() !== 'pathedit' ||
+    path.elem.getAttribute('d') !== path.lastD ||
+    removableLine(path) !== line
+  ) {
+    return;
+  }
+
+  const d = path.segs
+    .map((seg) => (seg === line ? 'M' + seg.item.x + ' ' + seg.item.y : seg.item._asPathString()))
+    .join(' ');
+
+  applyNodeEdit(path, { d }, []);
+};
+
+const setNodePosition = (start: NodePosition, axis: 'x' | 'y', mm: number): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (!path || path.dragging || getMouseMode() !== 'pathedit' || path.elem.getAttribute('d') !== path.lastD) return;
+
+  const d = reposition(path, start, axis, mm);
+
+  if (d) applyNodeEdit(path, { d }, path.selected_pts, start.nodes.length > 1);
+};
+
+const cutSegment = (target: CutTarget): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (!path || path.dragging || getMouseMode() !== 'pathedit') return;
+
+  const attrs = cutAttributes(path, target);
+
+  if (attrs) applyNodeEdit(path, attrs, []);
+};
+
+const positionNode = (target: PositionTarget, mm: { x: number; y: number }): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (!path || path.dragging || getMouseMode() !== 'pathedit') return;
+
+  const d = positionedPath(path, target, mm);
+
+  if (d) applyNodeEdit(path, { d }, path.selected_pts);
+};
+
 const straightenSegment = (segment: ISegment): void => {
   const path: null | Path = svgedit.path.path;
 
   if (
     !path ||
+    path.dragging ||
     getMouseMode() !== 'pathedit' ||
     path.elem.getAttribute('d') !== path.lastD ||
     selectedCubic(path) !== segment
@@ -1773,7 +1888,7 @@ const straightenSegment = (segment: ISegment): void => {
     return;
   }
 
-  const { elem, selected_pts: selection } = path;
+  const { selected_pts: selection } = path;
   // The editable list already has explicit absolute segments, including a closed contour's
   // return edge. Keep full precision on neighboring handles instead of rounding the path.
   const d = path.segs
@@ -1783,24 +1898,8 @@ const straightenSegment = (segment: ISegment): void => {
     index,
     selection.includes(index) ? LINKTYPE_CORNER : linkType,
   ]);
-  const command = changeAttribute(elem, { d, 'data-nodeTypes': JSON.stringify(Object.fromEntries(types)) });
 
-  if (!command) return;
-
-  // Changing one curve may shift the bounding box. Undo and redo must keep the rotation pivot.
-  const transform = elem.getAttribute('transform');
-
-  if (transform) {
-    command.oldValues.transform = transform;
-    command.newValues.transform = transform;
-  }
-
-  svgCanvas.addCommandToHistory(command);
-  path.reloadGeometry();
-  path.addPtsToSelection(selection);
-  path.show(true).update();
-  RightPanelController.updatePathEditPanel();
-  svgCanvas.call('changed', [elem]);
+  applyNodeEdit(path, { d, 'data-nodeTypes': JSON.stringify(Object.fromEntries(types)) }, selection);
 };
 
 const connectEndpoints = (selectedPath: ISVGPath, pt1: number, pt2: number): void => {
@@ -1908,6 +2007,7 @@ const pathActions = {
   // Convert a path to one with only absolute or relative values
   convertPath: svgedit.utilities.convertPath,
   convertPathSegToDPath,
+  cutSegment,
   deletePathNode,
   disconnectNode,
   extendPath,
@@ -1923,10 +2023,13 @@ const pathActions = {
   moveNode,
   opencloseSubPath,
   penTarget,
+  positionNode,
+  removeSegment,
   reorient,
   resetOrientation,
   reverseDPath,
   select,
+  setNodePosition,
   setRound,
   setSharp,
   setVertexCorners,

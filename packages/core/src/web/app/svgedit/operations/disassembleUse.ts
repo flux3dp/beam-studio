@@ -26,7 +26,7 @@ import { handleHistoryActionOptions } from '../history/utils/handleHistoryAction
 import selectionManager from '../selection';
 import { recalculateDimensions } from '../transform/recalculate';
 import { getRotationAngle, setRotationAngle } from '../transform/rotation';
-import { getHref } from '../utils/href';
+import { resolveLocalHref } from '../utils/href';
 
 let svgCanvas: ISVGCanvas;
 
@@ -58,7 +58,6 @@ function hasValidClipPaths(root: SVGElement): boolean {
   return false;
 }
 
-// TODO: add unit test
 export const disassembleUse = async (
   elems: null | SVGElement[] = null,
   {
@@ -105,24 +104,41 @@ export const disassembleUse = async (
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
+  // Let progress paint between batches. Waiting for every percentage (including
+  // the initial 0% twice) adds a fixed delay even to a single, small drawing.
+  let nextProgress = performance.now() + 16;
+
   for (let i = 0; i < elems.length; ++i) {
     const elem = elems[i];
     const allElementPercentage = Math.round((100 * i) / elems.length);
 
-    if (showProgress) {
+    if (showProgress && i > 0 && performance.now() >= nextProgress) {
       progressCaller.update(progressId, {
         message: `${t.right_panel.object_panel.actions_panel.ungrouping} - ${allElementPercentage}%`,
         percentage: allElementPercentage,
       });
 
-      // Wait for progress update
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      nextProgress = performance.now() + 16;
     }
 
     if (!elem || elem.tagName !== 'use' || isBitmapUse(elem)) continue;
 
     if (getVariableTextType(elem) !== VariableTextType.NONE) {
       isSomeVariableText = true;
+      continue;
+    }
+
+    // Inspect the original symbol before switching the image proxy. A rejected
+    // disassembly must not change the reference, layer selection or undo stack.
+    const current = resolveLocalHref(elem);
+    const origin = current?.getAttribute('data-origin-symbol');
+    const svg = origin ? document.getElementById(origin) : current;
+
+    if (!(svg instanceof SVGElement)) continue;
+
+    if (hasValidClipPaths(svg)) {
+      isSomeWithClipPath = true;
       continue;
     }
 
@@ -146,19 +162,6 @@ export const disassembleUse = async (
     const translate = `translate(${x},${y})`;
 
     transform = `${transform} ${translate}`;
-
-    const href = getHref(elem);
-
-    if (!href) continue;
-
-    const svg = document.querySelector<SVGElement>(href);
-
-    if (!svg) continue;
-
-    if (hasValidClipPaths(svg)) {
-      isSomeWithClipPath = true;
-      continue;
-    }
 
     const children = [...Array.from(svg.childNodes).reverse()];
     let g = document.createElementNS(NS.SVG, 'g');
@@ -202,7 +205,7 @@ export const disassembleUse = async (
       if (showProgress) {
         const elementPercentage = Math.round((100 * j) / nodeNumbers);
 
-        if (elementPercentage > currentElementPercentage) {
+        if (elementPercentage > currentElementPercentage && performance.now() >= nextProgress) {
           const percentage = Math.round(allElementPercentage + (0.9 * elementPercentage) / elems.length);
 
           progressCaller.update(progressId, {
@@ -210,22 +213,23 @@ export const disassembleUse = async (
             percentage,
           });
 
-          // Wait for progress update
-          await new Promise((resolve) => setTimeout(resolve, 10));
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          nextProgress = performance.now() + 16;
           currentElementPercentage = elementPercentage;
         }
       }
     }
     layer.appendChild(g);
 
-    if (showProgress) {
+    if (showProgress && performance.now() >= nextProgress) {
       const percentage = Math.round(allElementPercentage + 90 / elems.length);
 
       progressCaller.update(progressId, {
         message: `${t.right_panel.object_panel.actions_panel.ungrouping} - ${percentage}%`,
         percentage,
       });
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      nextProgress = performance.now() + 16;
     }
 
     batchCmd.addSubCommand(new history.InsertElementCommand(g));

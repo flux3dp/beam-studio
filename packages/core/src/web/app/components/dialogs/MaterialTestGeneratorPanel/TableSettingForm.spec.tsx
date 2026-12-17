@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 // the real input, so its aria-labelledby reaches the DOM
 jest.mock('@core/app/widgets/UnitInput', () => jest.requireActual('@core/app/widgets/UnitInput'));
@@ -25,6 +25,21 @@ const tableSetting: TableSetting = {
 };
 
 describe('test TableSettingForm', () => {
+  it.each([
+    ['min-strength', '15.1', 'strength', 'minValue', 15],
+    ['max-speed', '220.2', 'speed', 'maxValue', 220],
+  ] as const)('uses the displayed integer for %s', (id, input, key, field, expected) => {
+    const handleChange = jest.fn();
+
+    render(<TableSettingForm handleChange={handleChange} isInch={false} tableSetting={tableSetting} />);
+
+    const control = screen.getByTestId(id);
+
+    fireEvent.change(control, { target: { value: input } });
+    fireEvent.blur(control);
+    expect(handleChange.mock.calls.at(-1)[0][key][field]).toBe(expected);
+  });
+
   it('heads the groups Columns and Rows by default (inner engraving)', () => {
     render(<TableSettingForm handleChange={jest.fn()} isInch={false} tableSetting={tableSetting} />);
 

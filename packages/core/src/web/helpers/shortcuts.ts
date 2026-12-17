@@ -99,21 +99,16 @@ const keyupEvent = (event: KeyboardEvent) => {
   }
 };
 
-export const isFocusingOnInputs = () => {
-  if (!document.activeElement) {
-    return false;
-  }
+const isHistoryControl = () => document.activeElement?.matches('[role="slider"], input[type="radio"]') ?? false;
 
-  return (
-    document.activeElement.tagName.toLowerCase() === 'input' ||
-    document.activeElement.tagName.toLowerCase() === 'textarea' ||
-    document.activeElement?.getAttribute('role') === 'slider'
-  );
+export const isFocusingOnInputs = ({ allowHistory = false } = {}) => {
+  if (isHistoryControl()) return !allowHistory;
+
+  return document.activeElement?.matches('input, textarea') ?? false;
 };
 
 const keydownEvent = (event: KeyboardEvent) => {
-  // ignore autocomplete input
-  if (event.key === undefined || isFocusingOnInputs()) {
+  if (event.key === undefined || isFocusingOnInputs({ allowHistory: true })) {
     return;
   }
 
@@ -137,9 +132,19 @@ const keydownEvent = (event: KeyboardEvent) => {
     currentPressedKeys.clear();
   }
 
+  // Sliders and radio groups own navigation keys but have no native Undo stack.
+  const historyOnly = isHistoryControl();
+
+  if (historyOnly && !modifierKeys.includes(currentKey) && !['y', 'z'].includes(currentKey)) return;
+
   currentPressedKeys.add(currentKey);
 
   const currentKeySet = [...currentPressedKeys].sort().join('+');
+
+  if (historyOnly && !['control+shift+z', 'control+y', 'control+z', 'meta+shift+z', 'meta+z'].includes(currentKeySet)) {
+    return;
+  }
+
   const { matches } = matchedEventsByKeySet(currentKeySet);
 
   matches.forEach((matchedEvent) => {

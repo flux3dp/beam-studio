@@ -24,10 +24,10 @@ const editable = (element: SVGPathElement) =>
   element.isConnected &&
   element.parentNode === layerManager.getCurrentLayerElement() &&
   !element.closest(
-    '[data-lock="true"], [display="none"], [visibility="hidden"], [data-group-ids], [data-text-guide]',
+    '.lock, [data-lock="true"], [display="none"], [visibility="hidden"], [visibility="collapse"], [data-group-ids], [data-text-guide]',
   ) &&
   element.style.display !== 'none' &&
-  element.style.visibility !== 'hidden';
+  !['collapse', 'hidden'].includes(element.style.visibility);
 
 const readInfo = (element: Element, attribute: string): Record<number, number> => {
   try {
@@ -108,7 +108,7 @@ export function endpointsOf(element: SVGPathElement): PenEndpoint[] {
   }
 }
 
-let cache: null | { ends: PenEndpoint[]; layer: SVGGElement } = null;
+let cache: null | { ends: PenEndpoint[]; layer: SVGGElement; observer: MutationObserver } = null;
 let marker: null | SVGGElement = null;
 
 const icons = {
@@ -141,6 +141,7 @@ function showMarker(point: Point, zoom: number, action: keyof typeof icons) {
 }
 
 export function resetPenTargets() {
+  cache?.observer.disconnect();
   cache = null;
   marker?.remove();
   marker = null;
@@ -161,10 +162,36 @@ export function findPenTarget(
     return null;
   }
 
-  if (cache?.layer !== layer) {
+  // Undo, layer edits and same-ID replacements may happen while the Pen
+  // stays active. Include synchronous changes before the next pointer hit.
+  if (cache?.layer !== layer || cache.observer.takeRecords().some(({ target }) => target !== draft)) {
+    cache?.observer.disconnect();
+
+    const observer = new MutationObserver((changes) => {
+      if (changes.some(({ target }) => target !== draft)) resetPenTargets();
+    });
+
+    observer.observe(layer, {
+      attributeFilter: [
+        'class',
+        'd',
+        'data-group-ids',
+        'data-lock',
+        'data-np',
+        'data-text-guide',
+        'data-vertex-corners',
+        'display',
+        'style',
+        'transform',
+        'visibility',
+      ],
+      childList: true,
+      subtree: true,
+    });
+
     const paths = Array.from(layer.children).filter((child): child is SVGPathElement => child.localName === 'path');
 
-    cache = { ends: paths.flatMap(endpointsOf), layer };
+    cache = { ends: paths.flatMap(endpointsOf), layer, observer };
   }
 
   let distanceSquared = ((navigator.maxTouchPoints > 0 ? 12 : 8) / zoom) ** 2;
@@ -232,7 +259,7 @@ function writeContours(element: SVGPathElement, contours: Contour[]) {
 
   for (const { closed, points } of contours) {
     for (const point of points) {
-      if (point.nodeType) nodes[index] = point.nodeType;
+      if (point.nodeType !== undefined) nodes[index] = point.nodeType;
 
       if (point.corner) corners[index] = point.corner;
 

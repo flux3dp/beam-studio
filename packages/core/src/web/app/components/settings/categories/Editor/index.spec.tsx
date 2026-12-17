@@ -110,6 +110,7 @@ import Editor from '.';
 
 describe('settings/Editor', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
     setStorage('default-font', { family: 'Arial', postscriptName: 'ArialMT', style: 'Regular' });
 
     mockGetPreference.mockImplementation((key) => {
@@ -120,6 +121,8 @@ describe('settings/Editor', () => {
       if (key === 'model') return 'fbb1b';
 
       if (key === 'path-engine') return 'swiftray';
+
+      if (key === 'task-thumbnail-scope') return 'content';
 
       return false;
     });
@@ -159,7 +162,7 @@ describe('settings/Editor', () => {
       'enable-uv-print-file',
       'print-advanced-mode',
       'use-real-boundary',
-      'crop-task-thumbnail',
+      'task-thumbnail-scope',
       'font-substitute',
       'font-convert',
       'symbol-layer-conflict',
@@ -308,10 +311,10 @@ describe('settings/Editor', () => {
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'use-real-boundary', true);
     mockSetPreference.mockClear();
 
-    // crop-task-thumbnail
-    fireEvent.click(input('crop-task-thumbnail'));
-    expect(mockSetPreference).toHaveBeenCalledTimes(1);
-    expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'crop-task-thumbnail', true);
+    fireEvent.change(input('task-thumbnail-scope'), { target: { value: 'workarea' } });
+    fireEvent.change(input('task-thumbnail-scope'), { target: { value: 'content' } });
+    expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'task-thumbnail-scope', 'workarea');
+    expect(mockSetPreference).toHaveBeenNthCalledWith(2, 'task-thumbnail-scope', 'content');
     mockSetPreference.mockClear();
 
     // font-substitute
@@ -392,5 +395,23 @@ describe('settings/Editor', () => {
       'description:Lower resolution uses less memory to display large images on the canvas.',
     );
     expect(container).toHaveTextContent('description:Reduces the number of anchor points in generated offset paths.');
+  });
+
+  test('switching to beamo stages guide coordinates within its work area', () => {
+    const original = mockGetPreference.getMockImplementation()!;
+
+    mockGetPreference.mockImplementation((key) => {
+      if (key === 'guide_x0') return 599;
+
+      if (key === 'guide_y0') return 380;
+
+      return original(key);
+    });
+
+    const { container } = render(<Editor unitInputProps={{}} />);
+
+    fireEvent.change(queryRequired(container, '#set-default-model'), { target: { value: 'fbm1' } });
+    expect(mockSetPreference).toHaveBeenCalledWith('guide_x0', 300);
+    expect(mockSetPreference).toHaveBeenCalledWith('guide_y0', 210);
   });
 });

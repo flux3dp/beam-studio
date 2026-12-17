@@ -22,6 +22,15 @@ describe('restoreCutOut', () => {
     });
   });
 
+  test('releases the full photo if the smaller cut-out cannot be decoded', async () => {
+    jest
+      .mocked(global.createImageBitmap)
+      .mockResolvedValueOnce({ close: mockClose } as unknown as ImageBitmap)
+      .mockRejectedValueOnce(new Error('invalid cut-out'));
+    await expect(restoreCutOut(new Blob(['full photo']), new Blob(['broken']))).rejects.toThrow('invalid cut-out');
+    expect(mockClose).toHaveBeenCalledTimes(1);
+  });
+
   test('the small cut-out becomes the transparency of the full photo', async () => {
     const result = await restoreCutOut(new Blob(['the full photo']), new Blob(['small']));
 

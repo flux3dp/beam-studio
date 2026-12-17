@@ -36,6 +36,7 @@ import RightPanelController from './contexts/RightPanelController';
 import DragImage from './DragImage';
 import LayerContextMenu from './LayerPanel/LayerContextMenu';
 import LayerList from './LayerPanel/LayerList';
+import OutputReviewButton from './LayerPanel/OutputReview/OutputReviewButton';
 import styles from './LayerPanel.module.scss';
 import MobileToolStrip from './MobileToolStrip';
 import ObjectPanelItem from './ObjectPanelItem';
@@ -47,6 +48,7 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
 });
 
+const OutputReview = React.lazy(() => import('./LayerPanel/OutputReview'));
 const minLayerHeight = 100;
 const defaultLayerHeight = layoutConstants.layerListHeight;
 // the parameters always keep this much of the panel; below MIN_SPLIT_HEIGHT the panel scrolls as one
@@ -78,6 +80,7 @@ interface State {
   draggingDestIndex?: null | number;
   draggingLayer?: string;
   focusLayer?: SVGGElement;
+  reviewing?: boolean;
 }
 
 const OrderHint = () => {
@@ -222,6 +225,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
     if (next === null || !Number.isFinite(next)) return;
 
     e.preventDefault();
+    e.stopPropagation();
     this.currentHeight = Math.max(minLayerHeight, Math.min(next, max));
     this.savePanelHeight();
     this.forceUpdate();
@@ -270,10 +274,10 @@ class LayerPanel extends React.PureComponent<Props, State> {
       caption: lang.layers.rename,
       defaultValue: oldDisplayName,
       onYes: (typedName?: string) => {
-        const newName = typedName && sanitizeDisplayLayerName(typedName);
+        const newName = typedName && sanitizeDisplayLayerName(typedName.trim());
 
         // a blank name is no name: the layer keeps its own
-        if (!newName?.trim() || oldDisplayName === newName) {
+        if (!newName || oldDisplayName === newName) {
           return;
         }
 
@@ -292,7 +296,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
         const newKey = layerManager.getCurrentLayerName();
 
         // the symbols on the layer follow its name, in the same undo step (docs/prd/symbol.md S7)
-        const symbolCmd = renameSymbolLayers([oldName], newKey);
+        const symbolCmd = renameSymbolLayers([oldName], newKey, true);
         const title = layerManager.getLayerElementByName(newKey)?.querySelector(':scope > title');
 
         if (symbolCmd) undoManager.appendCommandToLast(symbolCmd, 'Rename Layer', title ?? undefined);
@@ -438,11 +442,12 @@ class LayerPanel extends React.PureComponent<Props, State> {
     }
   };
 
-  onLayerDragEnd = (): void => {
+  // Native dragend also fires on Escape or a drop outside the list. Only an accepted drop moves layers.
+  onLayerDragEnd = (dropped: boolean): void => {
     const { draggingDestIndex } = this.state;
     const selectedLayers = layerManager.getSelectedLayers();
 
-    if (draggingDestIndex !== null && draggingDestIndex !== undefined) {
+    if (dropped && draggingDestIndex !== null && draggingDestIndex !== undefined) {
       moveLayersToPosition(selectedLayers, draggingDestIndex);
       selectionManager.sortTempGroupByLayer();
     }
@@ -549,7 +554,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
 
       if (draggingLayer) {
         document.removeEventListener('touchmove', this.preventDefault);
-        this.onLayerDragEnd();
+        this.onLayerDragEnd(true);
       }
     }
   };
@@ -578,6 +583,12 @@ class LayerPanel extends React.PureComponent<Props, State> {
     }
   };
 
+  closeReview = (layer?: SVGGElement): void => {
+    this.setState({ focusLayer: layer, reviewing: false }, () => {
+      if (!layer) this.containerRef.current?.querySelector<HTMLButtonElement>('#output-review-button')?.focus();
+    });
+  };
+
   renderLayerPanel(): React.JSX.Element {
     const { draggingDestIndex, draggingLayer } = this.state;
 
@@ -586,6 +597,11 @@ class LayerPanel extends React.PureComponent<Props, State> {
     const toolbar = (
       <div className={styles.toolbar}>
         <OrderHint />
+        <OutputReviewButton
+          onClose={this.closeReview}
+          onOpen={() => this.setState({ reviewing: true })}
+          open={Boolean(this.state.reviewing)}
+        />
         <AddLayerButton onAdded={this.focusAddedLayer} />
       </div>
     );
@@ -650,6 +666,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
         aria-label={i18n.lang.topbar.menu.tab_layers}
         className={classNames(styles.container, {
           [styles.hide]: hide,
+          [styles.reviewing]: !mobile && this.state.reviewing,
           [styles.split]: !mobile && !listLayout.fallback,
         })}
         id="layer-and-laser-panel"
@@ -681,6 +698,11 @@ class LayerPanel extends React.PureComponent<Props, State> {
           </>
         ) : (
           <>
+            {this.state.reviewing && (
+              <React.Suspense fallback={<div role="status">{i18n.lang.output_review.checking}</div>}>
+                <OutputReview onClose={this.closeReview} />
+              </React.Suspense>
+            )}
             <ResizableBox
               axis="y"
               className={styles['list-box']}

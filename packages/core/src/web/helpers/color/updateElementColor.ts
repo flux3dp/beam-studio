@@ -1,12 +1,21 @@
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
-import setElementsColor from '@core/helpers/color/setElementsColor';
+import setElementsColor, { applyBitmapFilter } from '@core/helpers/color/setElementsColor';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 
-// TODO: add test
-const updateElementColor = (elem: Element): void => {
+const defaultColor = '#000';
+
+const updateElementColor = (elem: Element, options?: { grayscalePrepared?: boolean }): void => {
   const layer = getObjectLayer(elem as SVGElement)?.elem;
   const isFullColor = layer?.getAttribute('data-fullcolor') === '1';
-  const color = useGlobalPreferenceStore.getState().use_layer_color ? layer?.getAttribute('data-color') : '#000';
+  const color = useGlobalPreferenceStore.getState().use_layer_color ? layer?.getAttribute('data-color') : defaultColor;
+
+  // A monochrome import owns the display pixels. Only apply the layer tint:
+  // regenerating from the SVG frame would duplicate the work at a different resolution.
+  if (options?.grayscalePrepared && !isFullColor && elem.localName === 'image') {
+    applyBitmapFilter(elem, color ?? defaultColor, false);
+
+    return;
+  }
 
   setElementsColor([elem], color!, isFullColor);
 };

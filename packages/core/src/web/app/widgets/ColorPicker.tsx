@@ -71,6 +71,12 @@ const ColorPicker = ({
         onKeyDown={
           triggerButton
             ? (e) => {
+                if (e.key === 'Backspace' || e.key === 'Delete') {
+                  e.stopPropagation();
+
+                  return;
+                }
+
                 if (e.key !== 'Escape') return;
 
                 e.stopPropagation();
@@ -98,7 +104,13 @@ const ColorPicker = ({
                 [styles.printing]: isForPrinter,
               })}
               key={preset}
-              onClick={() => setColor(preset)}
+              onClick={(event) => {
+                setColor(preset);
+
+                // A pointer pick would otherwise leave keyboard focus on the drawing.
+                if (triggerButton) event.currentTarget.focus({ preventScroll: true });
+              }}
+              tabIndex={triggerButton ? -1 : undefined}
             >
               <div className={styles.inner} style={{ backgroundColor: preset }} />
             </div>
@@ -166,7 +178,11 @@ const ColorPicker = ({
         disabled={disabled}
         disabledAlpha
         onChange={(c: Color) => setColor(c.toHexString())}
-        onOpenChange={(o: boolean) => setOpen(o)}
+        onOpenChange={(nextOpen: boolean) => {
+          if (nextOpen) setColor(initColor);
+
+          setOpen(nextOpen);
+        }}
         open={open}
         panelRender={panelRender}
         placement="bottomLeft"

@@ -1,7 +1,8 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import progressCaller from '@core/app/actions/progress-caller';
-import type { DxfDrawingSize } from '@core/app/components/dialogs/DxfUnitDialog';
+import type { DxfDrawingSize, DxfUnitSelection } from '@core/app/components/dialogs/DxfUnitDialog';
+import { inspectEndpoints } from '@core/app/components/dialogs/DxfUnitDialog/inspectEndpoints';
 import { isMeasurable } from '@core/app/components/dialogs/DxfUnitDialog/utils';
 import alertConstants from '@core/app/constants/alert-constants';
 import NS from '@core/app/constants/namespaces';
@@ -19,6 +20,7 @@ import { createLayer } from '@core/helpers/layer/layer-helper';
 import requirejsHelper from '@core/helpers/requirejs-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
+import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import undoManager from '../../history/undoManager';
@@ -67,7 +69,11 @@ export type ImportDxfResult = 'cancelled' | 'failed' | 'imported';
 
 const importDxf = async (
   source: Blob | string,
-  { silent = false }: { silent?: boolean } = {},
+  {
+    batch,
+    parentCmd,
+    silent = false,
+  }: { batch?: { selection?: DxfUnitSelection }; parentCmd?: IBatchCommand; silent?: boolean } = {},
 ): Promise<ImportDxfResult> => {
   const {
     alert: tAlert,
@@ -117,7 +123,7 @@ const importDxf = async (
 
   progressCaller.popById('loading_image');
 
-  if (version && version !== 'AC1027' && !alertConfig.read('skip_dxf_version_warning')) {
+  if (!batch?.selection && version && version !== 'AC1027' && !alertConfig.read('skip_dxf_version_warning')) {
     alertCaller.popUp({
       checkbox: {
         callbacks: () => alertConfig.write('skip_dxf_version_warning', true),
@@ -167,17 +173,23 @@ const importDxf = async (
     drawing?.textCount && usableSize(drawing.bbox)
       ? { bbox: drawing.bbox, count: drawing.textCount, reduced: reduced?.bbox }
       : undefined;
-  const selection = await dialogCaller.showDxfDpiSelector({
-    bbox: text ? (usableSize(drawing?.geometry) ? drawing.geometry : null) : (drawing?.bbox ?? null),
-    centerlines,
-    excluded: excluded || undefined,
-    insunits: insunits === undefined || insunits === null ? undefined : Number(insunits),
-    text,
-  });
+  const endpoints = inspectEndpoints(parsed);
+  const selection =
+    batch?.selection ??
+    (await dialogCaller.showDxfDpiSelector({
+      ...(parsed.entities.some((entity) => entity.type === 'LWPOLYLINE') ? { endpoints } : {}),
+      bbox: text ? (usableSize(drawing?.geometry) ? drawing.geometry : null) : (drawing?.bbox ?? null),
+      centerlines,
+      excluded: excluded || undefined,
+      insunits: insunits === undefined || insunits === null ? undefined : Number(insunits),
+      text,
+    }));
 
   if (!selection || !isCurrent()) {
     return 'cancelled';
   }
+
+  if (batch) batch.selection = selection;
 
   progressCaller.openNonstopProgress({
     caption: t.loading_image,
@@ -324,7 +336,9 @@ const importDxf = async (
 
   removeDefaultLayerIfEmpty({ parentCmd: batchCmd });
   layerManager.setSelectedLayers(importedLayers);
-  undoManager.addCommandToHistory(batchCmd);
+
+  if (parentCmd) parentCmd.addSubCommand(batchCmd);
+  else undoManager.addCommandToHistory(batchCmd);
 
   return 'imported';
 };

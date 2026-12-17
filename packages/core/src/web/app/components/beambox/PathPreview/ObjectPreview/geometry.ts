@@ -2,6 +2,7 @@ import { SVGPathData as SVG } from 'svg-pathdata';
 import { Box3, ExtrudeGeometry, Path, Shape, Vector2 } from 'three';
 
 import getClipperLib from '@core/helpers/clipper/getClipperLib';
+import { stitchContours } from '@core/helpers/path/stitchContours';
 
 import type { Bounds, ModelData, Outline, Point } from './types';
 
@@ -30,57 +31,6 @@ const precision = 1000;
 const maxPoints = 60000;
 const vertex = (x: number, y: number) => ({ X: Math.round(x * precision), Y: Math.round(y * precision) });
 const vectors = (node: Node) => node.Contour().map(({ X, Y }) => new Vector2(X / precision, -Y / precision));
-
-// Some verified parts (e.g. the village fence) are one perimeter split into
-// unordered, sometimes reversed paths. Only accept a cycle of mutually unique
-// endpoint matches within this part. A branch or missing edge invalidates it.
-function stitchContours(fragments: Vertex[][], tolerance: number): Vertex[][] {
-  // Bound the pairwise search independently of the vertex budget.
-  if (fragments.length < 2 || fragments.length > 512 || !(tolerance > 0 && tolerance <= 0.54)) return [];
-
-  const ends = fragments.flatMap((path) => [path[0], path.at(-1)!]);
-  const mates = ends.map((point, i) => {
-    let match = -1;
-
-    for (const [j, other] of ends.entries()) {
-      if (i === j || Math.hypot(other.X - point.X, other.Y - point.Y) > tolerance * precision) continue;
-
-      if (match !== -1) return -1;
-
-      match = j;
-    }
-
-    return match;
-  });
-  const visited = new Set<number>();
-  const rings: Vertex[][] = [];
-
-  for (let start = 0; start < ends.length; start += 2) {
-    let entry = start;
-    const ring: Vertex[] = [];
-
-    while (!visited.has(entry >> 1)) {
-      const index = entry >> 1;
-      const path = fragments[index];
-      const exit = entry ^ 1;
-      const next = mates[exit];
-
-      visited.add(index);
-
-      if (next === -1 || mates[next] !== exit) break;
-
-      for (const point of entry % 2 ? path.reverse() : path) {
-        if (point.X !== ring.at(-1)?.X || point.Y !== ring.at(-1)?.Y) ring.push(point);
-      }
-
-      if (next === start && ring.length >= 3) rings.push(ring);
-
-      entry = next;
-    }
-  }
-
-  return rings;
-}
 
 /** Approximate transformed curves to 0.04 mm. Never close an open score just because it has three points. */
 export function closedContours(
@@ -229,7 +179,9 @@ export function closedContours(
     finish(false);
   }
 
-  return fragments.length ? result.concat(stitchContours(fragments, stitchMm)) : result;
+  if (!fragments.length || !(stitchMm > 0 && stitchMm <= 0.54)) return result;
+
+  return result.concat(stitchContours(fragments, (a, b) => Math.hypot(a.X - b.X, a.Y - b.Y), stitchMm * precision));
 }
 
 // Even-odd nesting works across independent SVG elements regardless of their winding.

@@ -37,6 +37,7 @@ jobs:
         run: |
           node tools/svg-preprocessing/sync.mjs --check
           node tools/swiftray-trace/sync.mjs --check
+          node tools/swiftray-boolean/sync.mjs --check
           node tools/svg-preprocessing/verify-vector-boundaries.mjs
 
       - name: Install system dependencies

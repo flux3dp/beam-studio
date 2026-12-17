@@ -1,21 +1,25 @@
 # SVG preprocessing comparison
 
-## Verify the bundled 2.7.1 engine
+## Verify the bundled 2.7.2 engine
 
 The vector planner keeps boundary strokes within 0.001 device pixel of the workspace. The [boundary preview PRD](../../docs/prd/wasm-vector-preview-boundaries.md) covers the rounding case and the required clipping controls.
 
-Use Qt 6.12.1 WebAssembly singlethread and Emscripten 5.0.5. Start with a clean Swiftray checkout at [dce360fd822179f686dcfb831b95842d08d4f43e](https://github.com/flux3dp/swiftray/commit/dce360fd822179f686dcfb831b95842d08d4f43e). Its unmodified 2.7.0 build matches the original module SHA-256 `c7d15112d3bf1f6d332a44ac4a4f425a86020544214fac52a728b5c5f2408b0c`. The [source patch](patches/2.7.1-boundary-strokes.patch) ports Swiftray desktop commit `c52001f8` to the standalone planner. Apply it once in that clean source checkout. From the Beam Studio root, with the SDK activated and `QT_WASM` set to the Qt singlethread directory, run
+Use Qt 6.12.1 WebAssembly singlethread and Emscripten 5.0.5. Start with a clean Swiftray checkout at [dce360fd822179f686dcfb831b95842d08d4f43e](https://github.com/flux3dp/swiftray/commit/dce360fd822179f686dcfb831b95842d08d4f43e). Its unmodified 2.7.0 build matches the original module SHA-256 `c7d15112d3bf1f6d332a44ac4a4f425a86020544214fac52a728b5c5f2408b0c`. The [2.7.1 patch](patches/2.7.1-boundary-strokes.patch) ports Swiftray desktop commit `c52001f8` to the standalone planner. The [2.7.2 patch](patches/2.7.2-path-order.patch) optimizes genetic path ordering and adds a layer progress callback. Apply the two patches in order in that clean source checkout. From the Beam Studio root, with the SDK activated and `QT_WASM` set to the Qt singlethread directory, run
 
 ```sh
 git -C ../swiftray apply --check "$PWD/tools/svg-preprocessing/patches/2.7.1-boundary-strokes.patch"
 git -C ../swiftray apply "$PWD/tools/svg-preprocessing/patches/2.7.1-boundary-strokes.patch"
+git -C ../swiftray apply --check "$PWD/tools/svg-preprocessing/patches/2.7.2-path-order.patch"
+git -C ../swiftray apply "$PWD/tools/svg-preprocessing/patches/2.7.2-path-order.patch"
 sh ../swiftray/src/svg_preprocessor/build.sh "$QT_WASM" "$PWD/../swiftray/build/svg"
 node ../swiftray/src/svg_preprocessor/test.mjs ../swiftray/build/svg
 node tools/svg-preprocessing/verify-vector-boundaries.mjs ../swiftray/build/svg
 shasum -a 256 ../swiftray/build/svg/swiftray-svg.wasm
 ```
 
-The patched module SHA-256 is `6baa57bfed035dbfef44cb246379eebe8e130ca6659312b69841315cabef38d3`. Follow [Refresh the local engine](#refresh-the-local-engine) for installation. Run `node tools/svg-preprocessing/verify-vector-boundaries.mjs` without a path to verify the bundled copy. When refreshing from a newer upstream, check whether it already includes this change.
+The module SHA-256 after the boundary patch alone is `6baa57bfed035dbfef44cb246379eebe8e130ca6659312b69841315cabef38d3`. With both patches it is `2ac7d1cad75a7ab7101839d54dc858d43586fabaed140a755cfb876b0da7e8ef`. Follow [Refresh the local engine](#refresh-the-local-engine) for installation. Run `node tools/svg-preprocessing/verify-vector-boundaries.mjs` without a path to verify the bundled copy. When refreshing from a newer upstream, check which patches are already included.
+
+To verify path order, progress, record limits and worker recovery offline, start `node tools/svg-preprocessing/serve.mjs` and run `node tools/svg-preprocessing/verify-worker.mjs` in a second terminal. See the [path order PRD](../../docs/prd/wasm-path-order.md) for the reference cases and timing caveats.
 
 Generate the synthetic corpus outside the checkout with `node tools/svg-preprocessing/generate-stress.mjs "$(mktemp -d)"` or supply an empty directory. Files 12 and 13 differ by one command. Only 12 should divide locally. File 06 covers an 8190 × 5460 JPEG in a smaller document.
 

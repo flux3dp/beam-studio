@@ -18,9 +18,31 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 
 const mockExportToCanvas = jest.fn();
 
-jest.mock('./geometry', () => ({ exportToCanvas: (...args: unknown[]) => mockExportToCanvas(...args) }));
-jest.mock('./components/Preview', () => () => null);
-jest.mock('./components/TypeSelector', () => () => null);
+jest.mock('@core/app/components/boxgen/useBoxgenWorkarea', () => () => ({
+  workarea: { canvasHeight: 210, canvasWidth: 300 },
+}));
+jest.mock('./geometry', () => ({
+  computeExportLayout: ({ frameHeight, frameWidth }: any) => ({ totalHeight: frameHeight, totalWidth: frameWidth }),
+  exportToCanvas: (...args: unknown[]) => mockExportToCanvas(...args),
+}));
+jest.mock('./components/Preview', () => ({ onGeometryComputed, onViewModeChange }: any) => (
+  <>
+    <button onClick={() => onGeometryComputed({ frameHeight: 300, frameWidth: 300 })} type="button">
+      large
+    </button>
+    <button onClick={() => onGeometryComputed({ frameHeight: 210, frameWidth: 300 })} type="button">
+      fits
+    </button>
+    <button onClick={() => onViewModeChange('exploded')} type="button">
+      explode
+    </button>
+  </>
+));
+jest.mock('./components/TypeSelector', () => ({ onTypeChange }: any) => (
+  <button onClick={() => onTypeChange('circle')} type="button">
+    circle
+  </button>
+));
 
 const mockPanelState = jest.fn();
 
@@ -28,9 +50,20 @@ jest.mock('./components/OptionsPanel', () => ({ onStateChange, state }: any) => 
   mockPanelState(state);
 
   return (
-    <button onClick={() => onStateChange({ rows: state.rows + 1 })} type="button">
-      add-row
-    </button>
+    <>
+      <button
+        onClick={() => onStateChange({ border: { ...state.border, enabled: true, radius: 50, width: 1 } })}
+        type="button"
+      >
+        thin-board
+      </button>
+      <button onClick={() => onStateChange({ border: { ...state.border, radius: 3 } })} type="button">
+        reduce-radius
+      </button>
+      <button onClick={() => onStateChange({ rows: state.rows + 1 })} type="button">
+        add-row
+      </button>
+    </>
   );
 });
 
@@ -47,6 +80,40 @@ describe('test PuzzleGenerator remembered settings', () => {
     jest.clearAllMocks();
     forgetAllSettings();
     mockExportToCanvas.mockResolvedValue(undefined);
+  });
+
+  it('prevents a rectangular board corner from cutting through the puzzle', () => {
+    render(<PuzzleGenerator onClose={jest.fn()} />);
+    fireEvent.click(screen.getByText('thin-board'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Board Radius ≤ 3 mm');
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeDisabled();
+    fireEvent.click(screen.getByText('reduce-radius'));
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeEnabled();
+  });
+
+  it('warns on design changes but ignores preview-only changes', () => {
+    render(<PuzzleGenerator onClose={jest.fn()} />);
+    fireEvent.click(screen.getByText('explode'));
+    fireEvent.click(screen.getByText('circle'));
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(mockPanelState.mock.lastCall[0].typeId).toBe('circle');
+  });
+
+  it('keeps pending changes when changing the view', () => {
+    render(<PuzzleGenerator onClose={jest.fn()} />);
+    fireEvent.click(screen.getByText('add-row'));
+    fireEvent.click(screen.getByText('explode'));
+    fireEvent.click(screen.getByText('circle'));
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects an oversized puzzle and still accepts an exact fit', () => {
+    render(<PuzzleGenerator onClose={jest.fn()} />);
+    fireEvent.click(screen.getByText('large'));
+    expect(screen.getByRole('alert')).toHaveTextContent(/outside the work area/);
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeDisabled();
+    fireEvent.click(screen.getByText('fits'));
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeEnabled();
   });
 
   it('opens on the defaults the first time', () => {

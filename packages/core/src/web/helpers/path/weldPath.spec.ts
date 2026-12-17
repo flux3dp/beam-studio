@@ -35,7 +35,7 @@ describe('test weldPath', () => {
       reverse: jest.fn(),
       unite: mockUnite,
     };
-    const pathD = 'M123 234 L 345 456 L567 678z M123 345 L 567 789 L 123 456';
+    const pathD = 'M123 234 L 345 456 L567 678z M123 345 L 567 789 L 123 456M1,2L3,4L5,1Z';
 
     mockImportSVG.mockReturnValue({ children: [mockObjA, mockObjB, mockObjC] });
     mockUnite.mockReturnValueOnce(mockObjC).mockReturnValueOnce(mockObjB);
@@ -68,6 +68,7 @@ describe('test weldPath', () => {
     const res = weldPath(pathD);
 
     expect(mockImportSVG).toHaveBeenCalledTimes(1);
+    expect(mockImportSVG).toHaveBeenCalledWith(expect.stringContaining('<path d="M1,2L3,4L5,1Z" />'));
     expect(mockUnite).toHaveBeenCalledTimes(2);
     // sorted by area
     expect(mockUnite).toHaveBeenNthCalledWith(1, mockObjC);

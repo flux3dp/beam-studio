@@ -21,6 +21,11 @@ export async function outlineText(el: SVGElement): Promise<string> {
             (attr) =>
               !spanAttributes.has(attr) &&
               !(
+                attr === 'letter-spacing' &&
+                span.getAttribute(attr) === '0' &&
+                el.getAttribute('data-verti') === 'true'
+              ) &&
+              !(
                 attr === 'vector-effect' &&
                 span.getAttribute(attr) === 'non-scaling-stroke' &&
                 el.getAttribute(attr) === 'non-scaling-stroke'

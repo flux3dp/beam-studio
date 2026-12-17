@@ -122,7 +122,7 @@ const removeCanvasElement = (element: Element, batchCmd: IBatchCommand): void =>
  * Store `records` as the document's registry, as one undoable change inside `batchCmd`. A plain
  * single default canvas has no registry element at all.
  */
-const writeCanvasRecords = (records: CanvasRecord[], batchCmd: IBatchCommand): void => {
+export const writeCanvasRecords = (records: CanvasRecord[], batchCmd: IBatchCommand): void => {
   const svgContent = getSvgContent();
 
   if (!svgContent) return;
@@ -169,16 +169,27 @@ const getNewLayerName = (): string => {
  * Add a canvas after the active one and show it, with one new layer to draw on (document defaults,
  * shown, unlocked). One undo step removes both and shows the previous canvas again.
  */
-export const addCanvas = (): null | string => {
+export const addCanvas = (): null | string => addGeneratedCanvas();
+
+/** Populate a new canvas in the same undo step, before it becomes visible to listeners. */
+export const addGeneratedCanvas = (options?: {
+  name: string;
+  populate: (batch: IBatchCommand) => boolean;
+}): null | string => {
   if (!canAddCanvas()) return null;
 
   const canvases = getCanvases();
   const previousId = layerManager.getActiveCanvasId();
   const id = generateCanvasId(canvases.map((canvas) => canvas.id));
-  const name = getNextCanvasName(
-    canvases.map((canvas) => canvas.name),
-    formatDefaultCanvasName,
-  );
+  const taken = new Set(canvases.map((canvas) => canvas.name));
+  const name = options
+    ? taken.has(options.name)
+      ? getCopyName(options.name, (candidate) => taken.has(candidate))
+      : options.name
+    : getNextCanvasName(
+        canvases.map((canvas) => canvas.name),
+        formatDefaultCanvasName,
+      );
   const records = [...canvases];
 
   records.splice(records.findIndex((canvas) => canvas.id === previousId) + 1, 0, { id, name });
@@ -189,8 +200,14 @@ export const addCanvas = (): null | string => {
   writeCanvasRecords(records, batchCmd);
   // the new canvas becomes active before its layer is created, so createLayer tags the layer with it
   layerManager.resync(id, { repairEmptyCanvases: false });
+
   // like a new document's first layer: black 1, so the colour pill shows a colour right away
-  createLayer(getNewLayerName(), { hexCode: layerColorPalette[0].hex, initConfig: true, parentCmd: batchCmd });
+  if (options) {
+    if (!finishGeneratedCanvas(() => options.populate(batchCmd), batchCmd, previousId)) return null;
+  } else {
+    createLayer(getNewLayerName(), { hexCode: layerColorPalette[0].hex, initConfig: true, parentCmd: batchCmd });
+  }
+
   layerManager.resync(id);
   setCommandCanvasNavigation(batchCmd, previousId, id);
   undoManager.addCommandToHistory(batchCmd);
@@ -346,6 +363,20 @@ export const deleteCanvas = (canvasId: string): boolean => {
   return true;
 };
 
+function finishGeneratedCanvas(populate: () => boolean, batch: IBatchCommand, previousId: string) {
+  try {
+    if (populate()) return true;
+  } catch (error) {
+    console.warn('Could not populate canvas', error);
+  }
+
+  batch.unapply(undefined);
+  layerManager.resync(previousId);
+  afterCanvasChange();
+
+  return false;
+}
+
 /** Layer attributes the eye, lock and look of a duplicate copy along with its parameters */
 const COPIED_LAYER_ATTRIBUTES = ['display', 'data-lock', 'data-fullcolor', 'opacity'];
 
@@ -354,7 +385,13 @@ const COPIED_LAYER_ATTRIBUTES = ['display', 'data-lock', 'data-fullcolor', 'opac
  * with its order, parameters, colour, eye, lock, artwork and display name, under new logical layer
  * names (the copy's canvas ID) and element IDs. One undo step removes the copy.
  */
-export const duplicateCanvas = (canvasId: string): null | string => {
+export const duplicateCanvas = (canvasId: string): null | string => duplicateWithEdits(canvasId);
+
+/** Only edit newly inserted layers. Their insertion commands retain the final subtrees on redo. */
+export const duplicateWithEdits = (
+  canvasId: string,
+  edit?: (sources: SVGGElement[], copies: SVGGElement[]) => boolean,
+): null | string => {
   if (!canAddCanvas()) return null;
 
   const canvases = getCanvases();
@@ -412,6 +449,14 @@ export const duplicateCanvas = (canvasId: string): null | string => {
   // In one call for all the layers, as Duplicate Layer does: the copies of a cross-layer group form a
   // group of their own, apart from the source canvas's
   remapGroupIds(copies.flatMap((copy) => Array.from(copy.children)));
+
+  if (
+    edit &&
+    !finishGeneratedCanvas(() => copies.length === sources.length && edit(sources, copies), batchCmd, previousId)
+  ) {
+    return null;
+  }
+
   layerManager.resync(id);
   setCommandCanvasNavigation(batchCmd, previousId, id);
   undoManager.addCommandToHistory(batchCmd);

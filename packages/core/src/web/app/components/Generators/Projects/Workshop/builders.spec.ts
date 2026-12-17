@@ -115,6 +115,9 @@ describe('Workshop project geometry', () => {
     expect(a.segments.slice(1, 5).map((s) => Math.round(s.point.x))).toEqual([501, 501, 529, 529]);
     expect(a.segments[2].point.y).toBeCloseTo(a.bounds.height / 2);
     expect(build('G10', { columns: 10, width: 60 })).toBeNull();
+    // Four 8 mm openings and three 2.8 mm dividers exactly fill 40.4 mm.
+    expect(build('G10', { columns: 4, stock: 2.8, width: 40.4 })).not.toBeNull();
+    expect(build('G10', { columns: 4, stock: 2.8, width: 40.3 })).toBeNull();
   });
 
   test('each display foot matches a mortise and the hole count follows pairs and rows', () => {
@@ -143,6 +146,17 @@ describe('Workshop project geometry', () => {
       }
     }
     expect(side.firstSegment.point.getDistance(side.lastSegment.point)).toBeCloseTo(150);
+  });
+
+  test.each([
+    [1.13, 0.21],
+    [1.16, 0.22],
+    [1.1, 0.2],
+  ])('accepts the exact minimum slot at stock %s, step %s', (stock, step) => {
+    const [gauge] = cut('G18', { each: 3, step, stock });
+
+    expect(gauge.curves[2].length).toBeCloseTo(5);
+    expect(build('G18', { each: 3, step, stock: stock - 0.01 })).toBeNull();
   });
 
   test('the gauge steps symmetrically around the sheet size and rejects unusable slots', () => {
@@ -235,4 +249,11 @@ test.each(kits)('%s assigns every cut and assembles without interference for %o'
       expect(pivot.y).toBeCloseTo(pivots[0].y, 5);
     }
   }
+});
+
+test('five windows can use the full four millimetre opening at the exact depth limit', () => {
+  const data = { height: 48, rise: 18, stock: 3.6, width: 60, windows: 5 };
+
+  expect(build('G52', { ...data, depth: 52.4 })).not.toBeNull();
+  expect(build('G52', { ...data, depth: 52.3 })).toBeNull();
 });

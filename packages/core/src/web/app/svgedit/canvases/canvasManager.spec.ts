@@ -1,3 +1,4 @@
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn() }));
 window.svgedit.transformlist = {
   getTransformList: () => ({ numberOfItems: 0 }),
   removeElementFromListMap: jest.fn(),
@@ -53,7 +54,11 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGEditor: () => ({ clickSelect: mockClickSelect }),
 }));
 
-jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({}));
+const mockRenameSymbolLayers = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({
+  renameSymbolLayers: (...args: unknown[]) => mockRenameSymbolLayers(...args),
+}));
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: () => mockClearSelection() }));
 jest.mock('@core/app/svgedit/autoAlign', () => ({ collectAlignPoints: jest.fn() }));
 jest.mock('@core/app/svgedit/text/textactions', () => ({ isEditing: false, toSelectMode: jest.fn() }));
@@ -100,8 +105,10 @@ import { deleteLayerByName } from '@core/helpers/layer/deleteLayer';
 
 import {
   addCanvas,
+  addGeneratedCanvas,
   deleteCanvas,
   duplicateCanvas,
+  duplicateWithEdits,
   hasCanvasContent,
   moveCanvas,
   renameCanvas,
@@ -692,6 +699,23 @@ describe('canvasManager', () => {
     expect(layerManager.getCanvasDisplayNames(BACK_ID)).toContain('Back mark');
   });
 
+  test('the first export of a newly created document stays on the added canvas', () => {
+    const root = setUpDocument(['Cut']);
+
+    // New documents use reset without identifying the layers until an export or a layer edit.
+    layerManager.reset(root);
+    layerManager.resync();
+
+    const id = addCanvas()!;
+
+    expect(id).toBe(BACK_ID);
+    layerManager.identifyLayers();
+    expect(layerManager.getActiveCanvasId()).toBe(id);
+
+    layerManager.reset(root, true);
+    expect(layerManager.getActiveCanvasId()).toBe('c0');
+  });
+
   test('identifying the same document again stays on its canvas; another document starts as one canvas', () => {
     const svgContent = setUpDocument(['Cut']);
     const id = addCanvas()!;
@@ -900,6 +924,24 @@ describe('canvasManager', () => {
     expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Cut']);
   });
 
+  test('a symbol moves only if every layer of its instance is included', () => {
+    setUpDocument(['A', 'B', 'Keep']);
+
+    const back = addCanvas()!;
+
+    switchCanvas('c0');
+    for (const name of ['A', 'B']) {
+      const part = document.createElementNS(NS, 'g');
+
+      part.setAttribute('data-symbol-instance', 'one');
+      layerManager.getLayerElementByName(name)!.appendChild(part);
+    }
+
+    expect(moveLayersToCanvas(['A'], back)).toBe(false);
+    expect(layerNames()).toEqual(['A', 'B', 'Keep']);
+    expect(moveLayersToCanvas(['A', 'B'], back)).toBe(true);
+  });
+
   test('moved layers keep grouped artwork pointing at them and are selected again after undo and redo', () => {
     setUpDocument(['A', 'B', 'Keep']);
 
@@ -917,6 +959,8 @@ describe('canvasManager', () => {
     layerManager.setSelectedLayers(['A', 'B']);
 
     expect(moveLayersToCanvas(['A', 'B'], back)).toBe(true);
+    expect(mockRenameSymbolLayers).toHaveBeenCalledWith(['A'], `A 1@@${back}`);
+    expect(mockRenameSymbolLayers).toHaveBeenCalledWith(['B'], `B 1@@${back}`);
     expect(displayNames()).toEqual(['Layer 1', 'A', 'B', 'A 1', 'B 1']);
     expect(member.getAttribute('data-original-layer')).toBe(`A 1@@${back}`);
     expect(layerManager.getSelectedLayers()).toEqual([`A 1@@${back}`, `B 1@@${back}`]);
@@ -1002,5 +1046,37 @@ describe('canvasManager', () => {
     expect(layerNames()).toEqual(['Cut']);
     expect(layerManager.getDocumentLayerNames()).toEqual(['Cut', `Layer 1@@${BACK_ID}`]);
     expect(reopened.querySelector('g[data-canvas-id]')?.getAttribute('data-layer-verbal-name')).toBe('Layer 1');
+  });
+});
+
+describe('generated canvases', () => {
+  it('aborts a failed edit without adding a canvas or an undo step', () => {
+    const root = setUpDocument(['Source']);
+
+    expect(duplicateWithEdits('c0', () => false)).toBeNull();
+    expect(addGeneratedCanvas({ name: 'Layout', populate: () => false })).toBeNull();
+    expect(root.querySelectorAll('rect')).toHaveLength(1);
+    expect(layerManager.getActiveCanvasId()).toBe('c0');
+    expect(metadataText()).toBeNull();
+    expect(mockStack).toHaveLength(0);
+  });
+  it('keeps edited geometry only on the copy and redoes it in one step', () => {
+    const root = setUpDocument(['Source']);
+    const source = root.querySelector('rect')!;
+    const id = duplicateWithEdits('c0', (_, copies) => {
+      copies[0].querySelector('rect')!.setAttribute('width', '40');
+
+      return true;
+    });
+
+    expect(id).toBeTruthy();
+    expect(source.hasAttribute('width')).toBe(false);
+    expect(root.querySelectorAll('rect[width="40"]')).toHaveLength(1);
+    undo();
+    expect(layerManager.getActiveCanvasId()).toBe('c0');
+    expect(root.querySelectorAll('rect')).toHaveLength(1);
+    redo();
+    expect(layerManager.getActiveCanvasId()).toBe(id);
+    expect(root.querySelectorAll('rect[width="40"]')).toHaveLength(1);
   });
 });

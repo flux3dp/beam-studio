@@ -42,12 +42,13 @@ export default function BlockSettingForm({
   };
   const handleValueChange = (scope: Scope, param: Param, value: number) => {
     const { max, min } = blockSetting[scope][param];
+    const committed = param === 'count' ? Math.round(value) : isInch ? value : Math.round(value * 10000) / 10000;
 
     handleChange({
       ...blockSetting,
       [scope]: {
         ...blockSetting[scope],
-        [param]: { ...blockSetting[scope][param], value: Math.min(max, Math.max(min, value)) },
+        [param]: { ...blockSetting[scope][param], value: Math.min(max, Math.max(min, committed)) },
       },
     });
   };
@@ -67,7 +68,7 @@ export default function BlockSettingForm({
         max={setting.max}
         min={setting.min}
         onChange={(value) => handleValueChange(scope, param, value)}
-        precision={useInch ? 4 : 0}
+        precision={param === 'count' ? 0 : 4}
         step={useInch ? 25.4 : 1}
         value={setting.value}
       />

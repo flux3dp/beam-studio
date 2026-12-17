@@ -380,6 +380,7 @@ describe('test LayerList', () => {
     expect(mockOnLayerDragEnd).not.toHaveBeenCalled();
     fireEvent.dragEnd(layer1Item);
     expect(mockOnLayerDragEnd).toHaveBeenCalledTimes(1);
+    expect(mockOnLayerDragEnd).toHaveBeenCalledWith(false);
 
     expect(mockOnLayerTouchStart).not.toHaveBeenCalled();
     fireEvent.touchStart(layer1Item);

@@ -135,16 +135,27 @@ export class ImageContourDetector {
   isEnabled = (): boolean => useGlobalPreferenceStore.getState().snap_to_object_center && isOnnxAvailable();
 
   private onBackgroundUpdated = (): void => {
+    // Targets describe only the frame that produced them. A replacement may
+    // still be drawing, or fail to decode altogether.
+    if (this.contours.length) {
+      this.contours = [];
+      renderOverlay([]);
+    }
+
     this.dirty = true;
     // No batch open (auto full-area preview draws outside the controller): this draw is the batch
     this.onBatchEnded();
   };
 
   /** A batch is over when the controller stops drawing; live mode re-draws every second, so wait for it to stop. */
-  private onBatchEnded = (): void => {
+  private canRun = (): boolean => {
     const { isDrawing, isLiveMode } = useCameraPreviewStore.getState();
 
-    if (this.dirty && !this.paused && !isDrawing && !isLiveMode) this.run();
+    return this.dirty && !this.paused && !isDrawing && !isLiveMode && this.isEnabled();
+  };
+
+  private onBatchEnded = (): void => {
+    if (this.canRun()) this.run();
   };
 
   private run = async (): Promise<void> => {
@@ -158,17 +169,24 @@ export class ImageContourDetector {
       level: MessageLevel.LOADING,
     });
 
+    let generation = this.generation;
+
     try {
       let applied = false;
 
       // a pause that lands mid-run keeps `dirty` for the run that follows the resume
-      while (this.dirty && !this.paused && this.isEnabled()) {
+      while (this.canRun()) {
         this.dirty = false;
+        generation = this.generation;
         applied = await this.detectAll();
       }
 
       // clear() mid-run already closed the loading toast; don't re-open one for an image that is gone
-      if (!applied) return;
+      if (!applied) {
+        MessageCaller.closeMessage(MESSAGE_KEY);
+
+        return;
+      }
 
       // silent on zero results: "detected" would mislead on an empty bed
       if (!this.contours.length) {
@@ -187,7 +205,7 @@ export class ImageContourDetector {
       console.warn('[snapToObjectCenter] detection failed', error);
 
       // a disconnect mid-run already shows the swiftray_disconnected toast
-      if (!this.errorShown && this.isEnabled()) {
+      if (generation === this.generation && !this.errorShown && this.isEnabled()) {
         this.errorShown = true;
         MessageCaller.openMessage({
           content: i18n.lang.message.object_detection_failed,
@@ -195,9 +213,13 @@ export class ImageContourDetector {
           key: MESSAGE_KEY,
           level: MessageLevel.WARNING,
         });
+      } else {
+        MessageCaller.closeMessage(MESSAGE_KEY);
       }
     } finally {
       this.running = false;
+      // A new completed capture may have arrived before the previous one failed.
+      this.onBatchEnded();
     }
   };
 
@@ -207,7 +229,7 @@ export class ImageContourDetector {
     const generation = this.generation;
     const crop = await previewModeBackgroundDrawer.getCanvasCrop(0, 0, width, modelHeight);
 
-    if (!crop) return false;
+    if (!crop || generation !== this.generation) return false;
 
     const k = 1 / crop.ratio; // canvasRatio < 1 only on iOS
     const detected = await detectWithOnnx(crop.blob, {
@@ -226,7 +248,7 @@ export class ImageContourDetector {
 
     // the preview was cleared (or the feature turned off) while the model ran: the result describes
     // an image that is gone, and the empty list from clear() must stand
-    if (generation !== this.generation) return false;
+    if (generation !== this.generation || this.dirty) return false;
 
     this.contours = detected
       .filter(({ bbox }) => bbox[2] * k < width * MAX_SPAN_RATIO && bbox[3] * k < modelHeight * MAX_SPAN_RATIO)

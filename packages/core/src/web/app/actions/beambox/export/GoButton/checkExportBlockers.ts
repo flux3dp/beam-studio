@@ -4,8 +4,10 @@ import { executeFirmwareUpdate } from '@core/app/actions/beambox/menuDeviceActio
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import alertConstants from '@core/app/constants/alert-constants';
+import { CanvasMode } from '@core/app/constants/canvasMode';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { PWM_BITMAP } from '@core/app/svgedit/bitmapInstances/model';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
@@ -202,7 +204,17 @@ export const checkExportBlockers = async (device: IDeviceInfo, lang: ILang): Pro
 
   if (currentWorkarea && allowedWorkareas) {
     if (!allowedWorkareas.includes(currentWorkarea)) {
-      showUnavailableWorkareaAlert();
+      if (useCanvasStore.getState().mode === CanvasMode.PathPreview) {
+        showUnavailableWorkareaAlert({
+          endsPreview: () => {
+            const canvas = useCanvasStore.getState();
+
+            if (canvas.mode === CanvasMode.PathPreview) canvas.togglePathPreview();
+          },
+        });
+      } else {
+        showUnavailableWorkareaAlert();
+      }
 
       return false;
     }

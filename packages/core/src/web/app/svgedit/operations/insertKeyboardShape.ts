@@ -1,20 +1,17 @@
-import { createElement } from 'react';
-
 import constant from '@core/app/actions/beambox/constant';
-import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import layoutConstants from '@core/app/constants/layout-constants';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { keepFocusDuring } from '@core/app/stores/selectedElementStore';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
-import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import workareaManager from '@core/app/svgedit/workarea';
 import updateElementColor from '@core/helpers/color/updateElementColor';
-import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
+
+import { ensureDrawingLayer } from './ensureDrawingLayer';
 
 let svgCanvas: ISVGCanvas;
 
@@ -27,7 +24,7 @@ export type KeyboardShape = 'ellipse' | 'rect';
 /** (mm) the side of the shape's bounding box, the same in mm and inch documents */
 export const KEYBOARD_SHAPE_SIZE_MM = 20;
 
-export const LAYER_UNAVAILABLE_MESSAGE_KEY = 'keyboard-shape-layer-unavailable';
+export { LAYER_UNAVAILABLE_MESSAGE_KEY } from './ensureDrawingLayer';
 
 interface Box {
   maxX: number;
@@ -96,13 +93,6 @@ export const getKeyboardShapePlacement = (): { cx: number; cy: number; size: num
   };
 };
 
-const isLayerEditable = (): boolean => {
-  const layer = layerManager.getCurrentLayer();
-  const group = layer?.getGroup();
-
-  return Boolean(layer && group && layer.isVisible() && group.getAttribute('data-lock') !== 'true');
-};
-
 /**
  * Add a rectangle or an oval from the keyboard (the rectangle or oval tool armed, Enter on the
  * canvas): the same unfilled shape on the current layer that drawing with the pointer makes, 20 x 20
@@ -110,15 +100,7 @@ const isLayerEditable = (): boolean => {
  * @returns whether a shape was added
  */
 export const insertKeyboardShape = (shape: KeyboardShape): boolean => {
-  if (!isLayerEditable()) {
-    MessageCaller.openMessage({
-      content: createElement('span', { role: 'alert' }, i18n.lang.beambox.svg_editor.shape_layer_unavailable),
-      key: LAYER_UNAVAILABLE_MESSAGE_KEY,
-      level: MessageLevel.WARNING,
-    });
-
-    return false;
-  }
+  if (!ensureDrawingLayer()) return false;
 
   const { cx, cy, size } = getKeyboardShapePlacement();
   const half = size / 2;

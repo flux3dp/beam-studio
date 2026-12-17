@@ -1,7 +1,7 @@
 /* eslint-disable no-case-declarations */
 import type TextPathEdit from '@core/app/actions/beambox/textPathEdit';
 import type { NodeLinkType } from '@core/app/constants/link-type-constants';
-import { LINKTYPE_SMOOTH, LINKTYPE_SYMMETRIC } from '@core/app/constants/link-type-constants';
+import { LINKTYPE_CORNER, LINKTYPE_SMOOTH, LINKTYPE_SYMMETRIC } from '@core/app/constants/link-type-constants';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import type TextEdit from '@core/app/svgedit/text/textedit';
@@ -12,8 +12,8 @@ import type { ICommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { IPathNodePoint, ISVGPath, ISVGPathSeg, SegmentChanges } from '@core/interfaces/ISVGPath';
 import type ISVGPathElement from '@core/interfaces/ISVGPathElement';
-import type { ISVGPathSegList } from '@core/interfaces/ISVGPathElement';
 
+import DenseGrips, { DENSE_THRESHOLD } from './DenseGrips';
 import PathNodePoint from './PathNodePoint';
 import Segment from './Segment';
 import type SegmentControlPoint from './SegmentControlPoint';
@@ -25,6 +25,21 @@ getSVGAsync((globalSVG) => {
 });
 
 const { svgedit } = window;
+
+// One listener for the overlay. Legacy jQuery keeps detached grips in its
+// event cache when each anchor registers its own double-click handler.
+const onGripDoubleClick = ({ target }: MouseEvent): void => {
+  if (!(target instanceof Element)) return;
+
+  const match = /^pathpointgrip_(\d+)$/.exec(target.id);
+  const path: null | Path = svgedit.path.path;
+
+  if (!match || !path) return;
+
+  const index = Number(match[1]);
+
+  if (path.nodePoints[index]?.elem === target) path.createControlPointsAtGrip(index);
+};
 
 const isCollinear = (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number) =>
   Math.abs(x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2)) <= 0.0001;
@@ -43,6 +58,12 @@ const readNodeInfo = (elem: Element, name: string): Record<number, unknown> => {
   }
 };
 
+interface PathEntry {
+  item: ISVGPathSeg;
+  link?: NodeLinkType;
+  quadEnd?: boolean;
+}
+
 export default class Path implements ISVGPath {
   elem: ISVGPathElement;
 
@@ -52,6 +73,10 @@ export default class Path implements ISVGPath {
   private cornerModel: CornerModel | null = null;
 
   private lastCorners: null | string = null;
+
+  private lastNodeTypes: null | string = null;
+
+  private lastSegInfo: null | string = null;
 
   private topologyChanged = false;
 
@@ -64,6 +89,8 @@ export default class Path implements ISVGPath {
   selectedControlPoint?: SegmentControlPoint;
 
   nodePoints: IPathNodePoint[] = [];
+
+  denseGrips?: DenseGrips;
 
   first_seg: null | Segment = null;
 
@@ -85,6 +112,7 @@ export default class Path implements ISVGPath {
     this.elem = elem as ISVGPathElement;
     this.segs = [];
     this.selected_pts = [];
+    svgedit.path.path?.denseGrips?.dispose();
     svgedit.path.path = this;
     this.reloadGeometry();
   }
@@ -130,19 +158,24 @@ export default class Path implements ISVGPath {
 
   private renderEditedSource(): void {
     if (this.cornerModel) {
-      writeCorners(this.elem, editSource(this.cornerModel, this.geometry.getAttribute('d')!, this.topologyChanged));
+      const source = this.geometry.getAttribute('d')!;
+
+      if (Object.keys(this.cornerModel.corners).length) {
+        writeCorners(this.elem, editSource(this.cornerModel, source, this.topologyChanged));
+      } else {
+        this.elem.removeAttribute(cornerAttribute);
+        this.elem.setAttribute('d', source);
+      }
     }
   }
 
   init(): Path {
-    // Hide all grips, etc
+    const grips: SVGGElement = svgedit.path.getGripContainer();
 
-    // fixed, needed to work on all found elements, not just first
-    $(svgedit.path.getGripContainer())
-      .find('*')
-      .each(function () {
-        $(this).attr('display', 'none');
-      });
+    this.denseGrips?.dispose();
+    this.denseGrips = undefined;
+    grips.addEventListener('dblclick', onGripDoubleClick);
+    for (const grip of grips.children) grip.setAttribute('display', 'none');
 
     const segList = this.geometry.pathSegList;
     const segInfo = readNodeInfo(this.elem, 'data-segInfo');
@@ -153,6 +186,7 @@ export default class Path implements ISVGPath {
     this.segs = [];
     this.nodePoints = [];
     this.selected_pts = [];
+    this.selectedControlPoint = undefined;
     this.first_seg = null;
 
     // Set up segs array
@@ -300,7 +334,7 @@ export default class Path implements ISVGPath {
     for (let i = 0; i < this.nodePoints.length; i += 1) {
       const nodeType = nodeTypes[i];
 
-      if (nodeType === LINKTYPE_SMOOTH || nodeType === LINKTYPE_SYMMETRIC) {
+      if (nodeType === LINKTYPE_CORNER || nodeType === LINKTYPE_SMOOTH || nodeType === LINKTYPE_SYMMETRIC) {
         this.nodePoints[i].linkType = nodeType;
       } else {
         const node = this.nodePoints[i];
@@ -321,7 +355,6 @@ export default class Path implements ISVGPath {
         }
       }
     }
-    this.clearSelection();
 
     return this;
   }
@@ -501,150 +534,130 @@ export default class Path implements ISVGPath {
     };
   }
 
-  buildPathSegs(
-    subpath: {
-      closingIndex: number;
-      isHead: boolean;
-      pathSize: number;
-      startingIndex: number;
-    },
-    reverse: boolean,
-  ): ISVGPathSeg[] {
-    const pathSegs: ISVGPathSeg[] = [];
+  // Carry anchor linkage and quadratic handle ownership with the segments
+  // while their numeric indices change. Z and the explicit return share M's node.
+  private entries(): PathEntry[] {
+    return this.segs.map(({ controlPoints, endPoint, item, type }) => ({
+      item,
+      link: endPoint?.linkType,
+      quadEnd: type === 8 && controlPoints[0]?.nodePoint === endPoint,
+    }));
+  }
 
-    console.log('Build path segs', subpath, reverse);
+  private replaceEntries(entries: PathEntry[]) {
+    const types: Record<number, number> = {};
+    const controls: Record<number, number> = {};
+    let node = 0;
 
-    if (reverse) {
-      // Move to segment end point
-      for (let i = subpath.startingIndex; i <= subpath.closingIndex; i += 1) {
-        pathSegs.push(this.segs[i].item);
+    entries.forEach(({ item, link, quadEnd }, i) => {
+      if (item.pathSegType === 8) controls[i] = Number(quadEnd);
+
+      if (item.pathSegType === 1 || entries[i + 1]?.item.pathSegType === 1) return;
+
+      types[node++] = link ?? LINKTYPE_CORNER;
+    });
+
+    this.topologyChanged = true;
+    this.geometry.setAttribute('d', entries.map(({ item }) => item._asPathString()).join(' '));
+
+    if (this.elem.hasAttribute('data-nodeTypes')) this.elem.setAttribute('data-nodeTypes', JSON.stringify(types));
+
+    if (this.elem.hasAttribute('data-segInfo') || Object.values(controls).some(Boolean)) {
+      this.elem.setAttribute('data-segInfo', JSON.stringify(controls));
+    }
+  }
+
+  private reverseContour(entries: PathEntry[]): PathEntry[] {
+    const last = entries.at(-1)!;
+    const result: PathEntry[] = [
+      { item: this.geometry.createSVGPathSegMovetoAbs(last.item.x, last.item.y), link: last.link },
+    ];
+
+    for (let i = entries.length - 1; i > 0; i--) {
+      const edge = entries[i];
+      const { item: previous, link } = entries[i - 1];
+      const item = edge.item.clone();
+
+      item.x = previous.x;
+      item.y = previous.y;
+
+      if (item.pathSegType === 6) {
+        [item.x1, item.x2] = [item.x2, item.x1];
+        [item.y1, item.y2] = [item.y2, item.y1];
+      } else if (item.pathSegType === 10) {
+        item.sweepFlag = !item.sweepFlag;
       }
-      console.log('Raw segs', pathSegs);
 
-      const dPath = svgCanvas.pathActions.convertPathSegToDPath(pathSegs);
-
-      console.log('Before', dPath);
-
-      const reversed = svgCanvas.pathActions.reverseDPath(dPath) as ISVGPathSegList;
-
-      const results: ISVGPathSeg[] = [];
-
-      for (let i = 0; i < reversed.numberOfItems; i += 1) {
-        results.push(reversed.getItem(i));
-      }
-      console.log('After', results);
-
-      return results;
+      result.push({ item, link, quadEnd: !edge.quadEnd });
     }
 
-    for (let i = subpath.startingIndex; i <= subpath.closingIndex; i += 1) {
-      pathSegs.push(this.segs[i].item);
-    }
-
-    return pathSegs;
+    return result;
   }
 
   connectNodes(pt1: number, pt2: number): number {
-    this.topologyChanged = true;
+    const first = this.findSubpath(pt1);
+    const second = this.findSubpath(pt2);
+    const entries = this.entries();
 
-    const segList = this.geometry.pathSegList;
-
-    // Build pathseg list of subpath1, with pt1 as tail
-    const subpath1 = this.findSubpath(pt1);
-    // Build pathseg list of subpath2, with pt2 as head
-    const subpath2 = this.findSubpath(pt2);
-
-    if (subpath2.startingIndex === subpath1.startingIndex) {
-      // Close in place so every earlier contour keeps its node and metadata indices.
-      const { closingIndex, startingIndex } = subpath1;
-      const start = this.segs[startingIndex].item;
-      const end = this.segs[closingIndex].item;
-      let index = closingIndex + 1;
-
-      const insert = (segment: ISVGPathSeg) => {
-        if (index === segList.numberOfItems) segList.appendItem(segment);
-        else svgedit.path.insertItemBefore(this.geometry, segment, index);
-
-        index += 1;
-      };
+    if (first.startingIndex === second.startingIndex) {
+      const { closingIndex, startingIndex } = first;
+      const start = entries[startingIndex].item;
+      const end = entries[closingIndex].item;
+      const close = [{ item: this.geometry.createSVGPathSegClosePath() }];
 
       if (start.x !== end.x || start.y !== end.y) {
-        insert(this.geometry.createSVGPathSegLinetoAbs(start.x, start.y));
+        close.unshift({ item: this.geometry.createSVGPathSegLinetoAbs(start.x, start.y) });
       }
 
-      insert(this.geometry.createSVGPathSegClosePath());
-      this.init();
+      entries.splice(closingIndex + 1, 0, ...close);
+      this.replaceEntries(entries);
 
       return startingIndex;
     }
 
-    const subpath1PathSegs = this.buildPathSegs(subpath1, subpath1.isHead);
-    const subpath2PathSegs = this.buildPathSegs(subpath2, !subpath2.isHead);
-    const firstSeg = subpath2PathSegs[0];
+    // Keep SVG command types and full precision. A round trip through a
+    // drawing library converts arcs and quadratics to relative cubic curves.
+    const a = entries.slice(first.startingIndex, first.closingIndex + 1);
+    const b = entries.slice(second.startingIndex, second.closingIndex + 1);
+    const left = first.isHead ? this.reverseContour(a) : a;
+    const right = second.isHead ? b : this.reverseContour(b);
+    const end = left.at(-1)!.item;
+    const { x, y } = right[0].item;
 
-    subpath2PathSegs[0] = this.geometry.createSVGPathSegLinetoAbs(firstSeg.x, firstSeg.y);
+    if (end.x === x && end.y === y) right.shift();
+    else right[0].item = this.geometry.createSVGPathSegLinetoAbs(x, y);
 
-    // Get all rest pathsegs
-    const restPathSegs = this.segs
-      .filter(
-        (seg, i) =>
-          (i > subpath1.closingIndex || i < subpath1.startingIndex) &&
-          (i > subpath2.closingIndex || i < subpath2.startingIndex),
-      )
-      .map((seg) => seg.item);
+    const rest = entries.filter(
+      (_, i) =>
+        (i < first.startingIndex || i > first.closingIndex) && (i < second.startingIndex || i > second.closingIndex),
+    );
 
-    // Rebuild pathSeg
-    segList.clear();
-    subpath1PathSegs.forEach((pathSeg) => segList.appendItem(pathSeg));
-    subpath2PathSegs.forEach((pathSeg) => segList.appendItem(pathSeg));
-    restPathSegs.forEach((pathSeg) => segList.appendItem(pathSeg));
-    // Rebuild segment items
-    this.init();
+    this.replaceEntries([...left, ...right, ...rest]);
 
     return 0;
   }
 
   disconnectNode(segIndex: number): number {
-    this.topologyChanged = true;
-
-    // Get subpath starting and closing segment
-    // Find subpath closing
-    const subpath = this.findSubpath(segIndex);
-
-    if (!subpath) return -1;
-
-    const { closingIndex, pathSize, startingIndex } = subpath;
+    const { closingIndex, startingIndex } = this.findSubpath(segIndex);
+    const entries = this.entries();
+    const { item, link } = entries[segIndex];
+    const start = { item: this.geometry.createSVGPathSegMovetoAbs(item.x, item.y), link };
 
     if (this.segs[closingIndex + 1]?.type === 1) {
-      // The subpath is closed, starts from the current node, and then ends at current node
-      console.log('Disconnecting closed path by', segIndex, 'from', startingIndex, 'to', closingIndex);
-
-      const selectedSeg = this.segs[segIndex].item;
-
-      const segChanges: SegmentChanges = {
-        [startingIndex]: { pathSegType: 2, x: selectedSeg.x, y: selectedSeg.y },
-      };
-
-      // Rotate the edge order. Keep every source parameter, including the ellipse and arc flags.
-      for (let j = 1; j <= pathSize; j += 1) {
-        const srcIndex = startingIndex + 1 + ((segIndex - startingIndex + j - 1) % pathSize);
-
-        segChanges[startingIndex + j] = this.segs[srcIndex].item;
-      }
-      this.applySegChanges(segChanges);
-      this.deleteSeg(closingIndex + 1);
+      // Rotate the closed contour so the selected point is at both free ends.
+      this.replaceEntries([
+        ...entries.slice(0, startingIndex),
+        start,
+        ...entries.slice(segIndex + 1, closingIndex + 1),
+        ...entries.slice(startingIndex + 1, segIndex + 1),
+        ...entries.slice(closingIndex + 2),
+      ]);
 
       return closingIndex;
     }
 
-    // The subpath is open, starts from the start node to current node,
-    // and move to current node, then ends at the end node
-    console.log('Disconnecting open path', startingIndex, closingIndex);
-
-    const selectedSeg = this.segs[segIndex].item;
-    const newMoveSeg = this.geometry.createSVGPathSegMovetoAbs(selectedSeg.x, selectedSeg.y);
-
-    svgedit.path.insertItemBefore(this.geometry, newMoveSeg, segIndex + 1);
+    entries.splice(segIndex + 1, 0, start);
+    this.replaceEntries(entries);
 
     return segIndex;
   }
@@ -652,12 +665,15 @@ export default class Path implements ISVGPath {
   onDelete(textEdit: Pick<typeof TextEdit, 'renderText'>, textPathEdit: Pick<typeof TextPathEdit, 'detachText'>): void {
     if (this.selectedControlPoint) {
       this.deleteCtrlPoint();
+      this.saveSegmentControlPointInfo();
       this.endChanges('Delete Path Control Point');
     } else if (this.selected_pts.length > 0) {
       this.deleteNodePoints(this.selected_pts);
       this.clearSelection();
 
       if (this.segs.length > 0) {
+        // Deleting an earlier subpath reindexes the remaining quadratic segments.
+        this.saveSegmentControlPointInfo();
         this.endChanges('Delete Path Node Point(s)');
       } else {
         const batchCmd = new svgedit.history.BatchCommand('Delete Path Node and Delete Path');
@@ -728,8 +744,8 @@ export default class Path implements ISVGPath {
     this.nodePoints = this.nodePoints.filter((node) => node.prevSeg || node.nextSeg);
     this.nodePoints.forEach((node, i) => {
       node.index = i;
-      node.show();
     });
+    this.showAllNodes();
   }
 
   private deleteSeg(index: number): void {
@@ -800,7 +816,7 @@ export default class Path implements ISVGPath {
 
   clearSelection(): void {
     this.nodePoints.forEach((nodePoint) => {
-      nodePoint.setSelected(false);
+      if (nodePoint.isSelected) nodePoint.setSelected(false, false);
     });
     this.selected_pts = [];
     this.selectedControlPoint = undefined;
@@ -809,6 +825,8 @@ export default class Path implements ISVGPath {
   storeD(): void {
     this.lastD = this.elem.getAttribute('d') ?? '';
     this.lastCorners = this.elem.getAttribute(cornerAttribute);
+    this.lastNodeTypes = this.elem.getAttribute('data-nodeTypes');
+    this.lastSegInfo = this.elem.getAttribute('data-segInfo');
     this.topologyChanged = false;
   }
 
@@ -823,6 +841,15 @@ export default class Path implements ISVGPath {
   }
 
   showAllNodes(): Path {
+    const area = document.getElementById('workarea');
+
+    if (area && this.nodePoints.length >= DENSE_THRESHOLD) {
+      this.denseGrips ??= new DenseGrips(this, area, svgedit.path.getGripContainer());
+      this.denseGrips.render();
+
+      return this;
+    }
+
     this.nodePoints.forEach((nodePoint) => {
       nodePoint.show();
     });
@@ -831,6 +858,19 @@ export default class Path implements ISVGPath {
   }
 
   hideAllNodes(): Path {
+    if (this.denseGrips) {
+      this.denseGrips.dispose();
+      this.denseGrips = undefined;
+      this.nodePoints.forEach((point) => {
+        point.elem = undefined;
+        point.controlPoints.forEach((cp) => {
+          if (cp.elem) cp.hide();
+        });
+      });
+
+      return this;
+    }
+
     this.nodePoints.forEach((nodePoint) => {
       nodePoint.hide();
     });
@@ -839,6 +879,12 @@ export default class Path implements ISVGPath {
   }
 
   updateAllNodes(): Path {
+    if (this.denseGrips) {
+      this.denseGrips.render();
+
+      return this;
+    }
+
     this.nodePoints.forEach((nodePoint) => {
       nodePoint.update();
     });
@@ -853,7 +899,9 @@ export default class Path implements ISVGPath {
       this.renderEditedSource();
       // Keep the detached list through this gesture, even if all its joins became ineligible.
       this.cornerModel = readCorners(elem) ?? { corners: {}, source: this.geometry.getAttribute('d')!, version: 1 };
-    } else {
+    } else if (!this.denseGrips) {
+      // A live dense path already contains only absolute commands (reloadGeometry).
+      // Re-converting on release would re-parse and round even the untouched segments.
       elem.setAttribute('d', svgedit.utilities.convertPath(elem));
     }
 
@@ -862,9 +910,19 @@ export default class Path implements ISVGPath {
       {
         [cornerAttribute]: this.lastCorners,
         d: lastD,
+        'data-nodeTypes': this.lastNodeTypes,
+        'data-segInfo': this.lastSegInfo,
       },
       text,
     );
+
+    // Done can recenter a rotation. Both saved d values use the pre-Done pivot.
+    const transform = elem.getAttribute('transform');
+
+    if (transform) {
+      cmd.oldValues.transform = transform;
+      cmd.newValues.transform = transform;
+    }
 
     if (!isSub) {
       svgCanvas.addCommandToHistory(cmd);
@@ -876,17 +934,22 @@ export default class Path implements ISVGPath {
     return isSub ? cmd : null;
   }
 
-  createControlPointsAtGrip(index: number): void {
+  createControlPointsAtGrip(index: number, deferHistory = false): void {
     const nodePoint = this.nodePoints[index];
     let segChanges = nodePoint.createControlPoints();
 
     svgedit.path.path.applySegChanges(segChanges);
     segChanges = nodePoint.setNodeType(nodePoint.linkType);
     svgedit.path.path.applySegChanges(segChanges);
-    svgedit.path.path.endChanges('Add control points');
+
+    if (deferHistory) return;
+
+    // New quadratic handles need their owner recorded before undo/redo rebuilds the graph.
+    this.saveSegmentControlPointInfo();
+    this.endChanges('Add control points');
   }
 
-  applySegChanges(segChanges: SegmentChanges): void {
+  applySegChanges(segChanges: SegmentChanges, pending?: Map<number, ISVGPathSeg>): void {
     Object.entries(segChanges).forEach(([key, changes]) => {
       const index = Number(key);
       const segItem = this.segs[index].item;
@@ -929,33 +992,48 @@ export default class Path implements ISVGPath {
         newPoints = [changes.x ?? segItem.x, changes.y ?? segItem.y];
       }
 
-      const newItem = svgedit.path.replacePathSeg(pathSegType, index, newPoints, this.geometry);
+      const newItem = pending
+        ? svgedit.path.createPathSeg(pathSegType, newPoints, this.geometry)
+        : svgedit.path.replacePathSeg(pathSegType, index, newPoints, this.geometry);
 
+      // The other endpoint of this curve may move in the same batch.
       this.segs[index].item = newItem;
+      pending?.set(index, newItem);
     });
   }
 
-  // Move selected points
-  movePts(d_x: number, d_y: number): void {
-    this.selected_pts.forEach((nodeIndex) => {
-      const index = nodeIndex === this.nodePoints.length ? 0 : nodeIndex;
-      const nodePoint = this.nodePoints[index];
-      const segChanges = nodePoint.move(d_x, d_y);
+  private moveSegments(move: (apply: (changes: SegmentChanges) => void) => void) {
+    const list = this.geometry.pathSegList;
+    const pending = list.replaceItems ? new Map<number, ISVGPathSeg>() : undefined;
 
-      this.applySegChanges(segChanges);
-    });
+    move((changes) => this.applySegChanges(changes, pending));
+
+    if (pending?.size) list.replaceItems!(pending);
+
     this.renderEditedSource();
   }
 
-  moveCtrl(d_x: number, d_y: number): void {
-    if (this.selectedControlPoint) {
-      let segChanges = this.selectedControlPoint.move(d_x, d_y);
+  movePts(d_x: number, d_y: number): void {
+    this.moveSegments((apply) => {
+      for (const nodeIndex of this.selected_pts) {
+        const index = nodeIndex === this.nodePoints.length ? 0 : nodeIndex;
 
-      this.applySegChanges(segChanges);
-      segChanges = this.selectedControlPoint.moveLinkedControlPoint();
-      this.applySegChanges(segChanges);
-      this.renderEditedSource();
-    }
+        apply(this.nodePoints[index].move(d_x, d_y));
+      }
+    });
+
+    if (!this.dragging) this.denseGrips?.render();
+  }
+
+  moveCtrl(d_x: number, d_y: number): void {
+    const control = this.selectedControlPoint;
+
+    if (!control) return;
+
+    this.moveSegments((apply) => {
+      apply(control.move(d_x, d_y));
+      apply(control.moveLinkedControlPoint());
+    });
   }
 
   selectPt(pt: number): void {
@@ -1012,13 +1090,10 @@ export default class Path implements ISVGPath {
       const index = this.selected_pts[i];
       const nodePoint = this.nodePoints[index];
 
-      if (isSelectingOnePoint) {
-        nodePoint.setSelected(true);
-      } else {
-        nodePoint.setSelected(true);
-        nodePoint.controlPoints.forEach((cp) => cp.hide());
-      }
+      nodePoint.setSelected(true, isSelectingOnePoint);
     }
+
+    this.denseGrips?.refresh();
   }
 
   removePtFromSelection(nodeIndex: number): void {
@@ -1041,6 +1116,8 @@ export default class Path implements ISVGPath {
 
       np.setSelected(true);
     }
+
+    this.denseGrips?.refresh();
   }
 
   // Update position of all points
@@ -1062,10 +1139,12 @@ export default class Path implements ISVGPath {
       this.imatrix = null;
     }
 
-    this.segs.forEach((seg, i) => {
-      seg.item = this.geometry.pathSegList.getItem(i);
-      seg.update();
-    });
+    if (!this.denseGrips) {
+      this.segs.forEach((seg, i) => {
+        seg.item = this.geometry.pathSegList.getItem(i);
+        seg.update();
+      });
+    }
 
     this.updateAllNodes();
 
@@ -1080,6 +1159,7 @@ export default class Path implements ISVGPath {
 
       this.applySegChanges(segChanges);
     }
+    this.saveNodeTypeInfo();
     this.endChanges('Set Node Type');
 
     return this;

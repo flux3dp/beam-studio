@@ -168,6 +168,7 @@
       'data-textpath-g',
       'data-text-guide-frame',
       'data-text-guide-layer',
+      'data-shape-mask-layer',
       'class',
       'clip-path',
       'clip-rule',

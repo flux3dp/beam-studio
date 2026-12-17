@@ -4,6 +4,7 @@ import { Button, ConfigProvider, InputNumber, Segmented, Select, Slider } from '
 import { createPortal } from 'react-dom';
 import { sprintf } from 'sprintf-js';
 
+import ObjectThumbnail from '@core/app/components/beambox/ObjectThumbnail';
 import { buildProjection } from '@core/app/components/ObjectList/projection';
 import { getScopedLayers } from '@core/app/components/ObjectList/scope';
 import { neutralSliderTokens } from '@core/app/constants/antd-config';
@@ -58,6 +59,8 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
           ? [
               {
                 label: [label, suffix, '·', layer.displayName].filter(Boolean).join(' '),
+                layerName: layer.displayName,
+                name: [label, suffix].filter(Boolean).join(' '),
                 path: element,
                 typeLabel,
                 value,
@@ -190,11 +193,29 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
           {selected && (
             <Select
               aria-label={t.paths}
+              className={styles.picker}
+              labelRender={() => (
+                <span className={styles.path} title={selected.label}>
+                  <ObjectThumbnail element={selected.path} size={24} />
+                  <span className={styles.name}>{selected.label}</span>
+                </span>
+              )}
+              listHeight={276}
+              listItemHeight={46}
               onChange={(value) => {
                 setKey(value);
                 setStart(undefined);
               }}
               optionFilterProp="label"
+              optionRender={({ data }) => (
+                <span className={styles.path} title={data.label}>
+                  <ObjectThumbnail element={data.path} />
+                  <span className={styles.details}>
+                    <span className={styles.name}>{data.name}</span>
+                    <span className={styles.layer}>{data.layerName}</span>
+                  </span>
+                </span>
+              )}
               options={options}
               showSearch
               value={selected.value}

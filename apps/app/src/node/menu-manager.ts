@@ -549,6 +549,13 @@ class MenuManager extends EventEmitter {
           label: r.paste_in_place,
         },
         {
+          click: callback,
+          enabled: false,
+          id: 'PASTE_WITH_LAYERS',
+          label: i18n.lang.paste_layers.menu,
+          toolTip: i18n.lang.paste_layers.hint,
+        },
+        {
           accelerator: `${fnKey}+D`,
           click: callback,
           enabled: false,
@@ -751,6 +758,12 @@ class MenuManager extends EventEmitter {
           id: 'SHOW_RULERS',
           label: r.show_rulers,
           type: 'checkbox',
+        },
+        {
+          click: callback,
+          enabled: false,
+          id: 'MEASURE_POINTS',
+          label: i18n.lang.measure_points.menu,
         },
         {
           click: callback,

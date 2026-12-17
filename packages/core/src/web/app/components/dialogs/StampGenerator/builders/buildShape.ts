@@ -93,6 +93,18 @@ export const knockoutText = (frames: paper.PathItem[], text: paper.PathItem): nu
   return frames.map((f, i) => (i === index ? merged : f));
 };
 
+// A round or oval stamp can lose an icon at a corner even if its bounding
+// box fits. Check every disconnected contour before inversion consumes it.
+export const extendsOutsideCut = (cut: paper.PathItem, item: paper.PathItem): boolean => {
+  if (!cut.bounds.expand(0.0001).contains(item.bounds)) return true;
+
+  const paths = item instanceof paper.CompoundPath ? (item.children as paper.Path[]) : [item as paper.Path];
+
+  return paths.some(
+    (path) => path.firstSegment && (!cut.contains(path.firstSegment.point) || cut.getCrossings(path).length > 0),
+  );
+};
+
 /**
  * Composes engrave + cut geometry for the current state inside one paper group.
  * Frames are cloned so the parsed template stays pristine; text is converted to outlines and
@@ -143,6 +155,7 @@ export const buildStampShape = async (
     template.border && state.border && state.border.style !== 'stroke'
       ? ringPath(template.border.bounds, 0, template.border.shape)
       : outerContour(parsed.outline);
+  const outsideCut = [...texts, ...elements].some((item) => extendsOutsideCut(cut, item));
   const engrave = state.invertColor
     ? [invertFace(cut, [...frames, ...texts, ...elements])]
     : [...frames, ...texts, ...elements];
@@ -153,7 +166,7 @@ export const buildStampShape = async (
     built.filter(({ item }) => engrave.includes(item)).map(({ item, source }) => [item, source]),
   );
 
-  return { bounds: cut.bounds.clone(), cut, engrave, group, lettering };
+  return { bounds: cut.bounds.clone(), cut, engrave, group, lettering, outsideCut };
 };
 
 /** Renders the engraved face into a standalone <svg viewBox="0 0 150 150"> for the preview. */

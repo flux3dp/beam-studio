@@ -35,6 +35,15 @@ const measureDetached = (
 };
 
 const getTextBBox = (text: SVGTextElement): { height: number; width: number; x: number; y: number } => {
+  // Empty rows need a glyph for vertical measurement, but it must not widen
+  // narrow horizontal text (e.g. a single I followed by a blank line).
+  const measureWidth =
+    text.textContent &&
+    !isFitText(text) &&
+    !text.hasAttribute('data-textpath') &&
+    text.getAttribute('data-verti') !== 'true' &&
+    Array.from(text.children).some((child) => child.textContent === '');
+  const original = measureWidth ? measureDetached(text, text.getBBox()) : null;
   let emptyContextIndices = [];
 
   if (text.childElementCount > 0) {
@@ -59,6 +68,11 @@ const getTextBBox = (text: SVGTextElement): { height: number; width: number; x: 
     }
   } else if (emptyContextIndices.length > 0) {
     text.textContent = '';
+  }
+
+  if (original) {
+    bbox.x = original.x;
+    bbox.width = original.width;
   }
 
   if (isFitText(text)) {
@@ -154,9 +168,64 @@ const getStrokeOffsetForBBox = (elem: Element): number => {
   return value / 2;
 };
 
+// Each axis is a sinusoid after applying the affine transform. Its
+// amplitude gives the true radius along that axis, including at a rotation.
+export const ellipseBounds = (
+  bbox: Pick<DOMRect, 'height' | 'width' | 'x' | 'y'>,
+  matrix: SVGMatrix,
+  offset: number,
+) => {
+  const { a, b, c, d, e, f } = matrix;
+  const cx = bbox.x + bbox.width / 2;
+  const cy = bbox.y + bbox.height / 2;
+  const rx = bbox.width / 2 - offset;
+  const ry = bbox.height / 2 - offset;
+  const w = Math.hypot(a * rx, c * ry) + offset;
+  const h = Math.hypot(b * rx, d * ry) + offset;
+
+  return { height: h * 2, width: w * 2, x: a * cx + c * cy + e - w, y: b * cx + d * cy + f - h };
+};
+
+export const lineBounds = (line: SVGLineElement, { a, b, c, d, e, f }: SVGMatrix, offset: number) => {
+  const x1 = line.x1.baseVal.value;
+  const x2 = line.x2.baseVal.value;
+  const y1 = line.y1.baseVal.value;
+  const y2 = line.y2.baseVal.value;
+  const startX = a * x1 + c * y1 + e;
+  const startY = b * x1 + d * y1 + f;
+  const endX = a * x2 + c * y2 + e;
+  const endY = b * x2 + d * y2 + f;
+
+  return {
+    height: Math.abs(endY - startY) + 2 * offset,
+    width: Math.abs(endX - startX) + 2 * offset,
+    x: Math.min(startX, endX) - offset,
+    y: Math.min(startY, endY) - offset,
+  };
+};
+
+export const polygonBounds = (points: SVGPointList, matrix: SVGMatrix, offset: number) => {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (let i = 0; i < points.numberOfItems; i += 1) {
+    const { x, y } = points.getItem(i).matrixTransform(matrix);
+
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+
+  return { height: maxY - minY + 2 * offset, width: maxX - minX + 2 * offset, x: minX - offset, y: minY - offset };
+};
+
 interface GetBBoxOptions {
   ignoreRotation?: boolean;
   ignoreTransform?: boolean;
+  useShapeBounds?: boolean;
   withStroke?: boolean;
 }
 
@@ -170,7 +239,7 @@ interface GetBBoxOptions {
  */
 export const getBBox = (
   elem: SVGElement,
-  { ignoreRotation = true, ignoreTransform = false, withStroke = false }: GetBBoxOptions = {},
+  { ignoreRotation = true, ignoreTransform = false, useShapeBounds = false, withStroke = false }: GetBBoxOptions = {},
 ): { height: number; width: number; x: number; y: number } => {
   const { tagName } = elem;
   let bbox: { height: number; width: number; x: number; y: number };
@@ -232,6 +301,26 @@ export const getBBox = (
         }
 
         matrix = tlist.getItem(i).matrix.multiply(matrix);
+      }
+
+      if (useShapeBounds && (tagName === 'ellipse' || tagName === 'circle') && !ignoreRotation && tlist.numberOfItems) {
+        return ellipseBounds(bbox, matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
+      }
+
+      if (useShapeBounds && tagName === 'line' && !ignoreRotation && tlist.numberOfItems) {
+        return lineBounds(elem as SVGLineElement, matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
+      }
+
+      // Alignment uses the actual vertices rather than empty corners of a
+      // rotated polygon's local bounding rectangle.
+      if (useShapeBounds && tagName === 'polygon' && !ignoreRotation && tlist.numberOfItems) {
+        const { points } = elem as SVGPolygonElement;
+
+        if (points.numberOfItems) {
+          const offset = withStroke ? getStrokeOffsetForBBox(elem) : 0;
+
+          return polygonBounds(points, matrix, offset);
+        }
       }
 
       const { maxX, maxY, minX, minY } = [

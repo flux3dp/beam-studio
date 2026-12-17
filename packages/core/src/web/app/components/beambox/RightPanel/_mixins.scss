@@ -83,6 +83,7 @@
     font-variant-numeric: tabular-nums;
   }
   > span {
+    color: var(--object-muted, #{variables.$tertiary-gray});
     position: static;
     flex: none;
     white-space: nowrap;
@@ -129,16 +130,6 @@
   margin-bottom: 12px;
 }
 
-@mixin text-button() {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  .label {
-    font-size: 12px;
-  }
-}
-
 @mixin icon-input($icon-size: 30px) {
   display: flex;
   align-items: center;
@@ -155,7 +146,7 @@
     height: 24px;
     font-size: $icon-size;
     line-height: 0;
-    color: #494949;
+    color: var(--object-muted, #494949);
     > svg {
       display: block;
       width: $icon-size;
@@ -170,7 +161,7 @@
   height: 20px;
   line-height: 20px;
   font-weight: 600;
-  color: #333333;
+  color: var(--object-ink, #333333);
 
   .icon {
     width: 12px;

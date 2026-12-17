@@ -9,7 +9,7 @@
     height: 20px;
     line-height: 20px;
     font-weight: 600;
-    color: #333333;
+    color: var(--object-ink, #333333);
   }
 
   .input {

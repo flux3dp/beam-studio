@@ -141,7 +141,18 @@ function MeasureTool() {
   useEffect(() => {
     if (!active || !visible) return;
 
-    return shortcuts.on(['Escape'], toggle, { isBlocking: true });
+    const exit = shortcuts.on(['Escape'], toggle, { isBlocking: true });
+    const arrows = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+    const blockEdits = shortcuts.on(
+      ['Delete', 'Backspace', ...arrows, ...arrows.map((key) => `Shift+${key}`)],
+      (event) => event.preventDefault(),
+      { isBlocking: true },
+    );
+
+    return () => {
+      blockEdits();
+      exit();
+    };
   }, [active, visible]);
 
   if (!visible) return null;

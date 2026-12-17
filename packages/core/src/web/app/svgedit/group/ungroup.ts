@@ -12,7 +12,6 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
 });
 
-// TODO add unit tests
 export const ungroupElement = (elem: Element): null | { batchCmd: IBatchCommand; children: Element[] } => {
   if (elem?.getAttribute('data-pass-through') || elem?.getAttribute('data-textpath-g')) return null;
 
@@ -52,12 +51,13 @@ export const ungroupElement = (elem: Element): null | { batchCmd: IBatchCommand;
 
       const originalLayer = layerManager.getLayerByName(child.getAttribute('data-original-layer')!);
 
-      if (originalLayer) {
+      if (originalLayer && originalLayer.getGroup() !== parent) {
         originalLayer.appendChildren([child as SVGElement]);
-        updateElementColor(child);
       } else {
         child = parent.insertBefore(child, anchor);
       }
+
+      if (originalLayer) updateElementColor(child);
 
       children.push(child);
       batchCmd.addSubCommand(new history.MoveElementCommand(child, oldNextSibling, oldParent));

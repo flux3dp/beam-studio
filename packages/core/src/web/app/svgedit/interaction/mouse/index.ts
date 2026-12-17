@@ -38,6 +38,7 @@ import history from '../../history/history';
 import undoManager from '../../history/undoManager';
 import layerManager from '../../layer/layerManager';
 import { cloneSelectedElements, hasClipboardData } from '../../operations/clipboard';
+import { ensureDrawingLayer } from '../../operations/ensureDrawingLayer';
 import { polygonMouseDown, polygonMouseMove, polygonMouseUp } from '../../polygon';
 import selectionManager from '../../selection';
 import { resizeSelector } from '../../selector';
@@ -235,6 +236,13 @@ const mouseDown = async (evt: MouseEvent) => {
   setStartTransform(mouseTarget.getAttribute('transform'));
   currentMode = getMouseMode();
 
+  if (
+    ['ellipse', 'fit-text', 'line', 'path', 'polygon', 'rect', 'text'].includes(currentMode) &&
+    !ensureDrawingLayer()
+  ) {
+    return;
+  }
+
   switch (currentMode) {
     case 'auto-focus':
       autoFocusEventEmitter.emit('pin', pt);
@@ -274,6 +282,10 @@ const mouseDown = async (evt: MouseEvent) => {
             setMouseMode('multiselect');
             setRubberBoxStart(startMouseX, startMouseY);
           } else {
+            // Restore the original sibling anchors before adding a third item. Appending to a
+            // temporary group would record paint order against a layer missing the first two.
+            if (evt.shiftKey && selectionManager.isMultiSelecting) selectionManager.getSelectedElements(true);
+
             // a member of a cross-layer group brings the rest of its group along
             selectionManager.addToSelection(expandToGroups([mouseTarget]) as SVGElement[]);
             selectedElements = selectionManager.getSelectedElements();

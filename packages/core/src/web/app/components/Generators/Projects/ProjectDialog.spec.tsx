@@ -229,3 +229,16 @@ test('starts a kit in 3D and keeps explicit flat views on parameter changes', as
   fireEvent.click(screen.getByText('3D'));
   expect(screen.getByTestId('assembled')).toBeInTheDocument();
 });
+
+test('reports missing glyphs at their original line in the multiline input', async () => {
+  const family = projects.find((row) => row.id === 'G02')!;
+
+  mockBuild.mockResolvedValue({ fontIssue: { characters: ['山'], code: 'missing_glyphs' } });
+
+  const { container } = render(<ProjectDialog onClose={close} project={family} />);
+
+  fireEvent.change(container.querySelector('#project-text')!, { target: { value: 'Family\n\nMia\n\n山\nLeo' } });
+  await advancePreview();
+  expect(container).toHaveTextContent('Line 5 ·');
+  expect(submit()).toBeDisabled();
+});

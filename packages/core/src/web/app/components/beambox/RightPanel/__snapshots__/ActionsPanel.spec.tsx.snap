@@ -16,8 +16,50 @@ exports[`should render correctly ellipse 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="check-cutouts"
+            title="Check cutouts"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="audit"
+                class="anticon anticon-audit"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="audit"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <path
+                    d="M296 250c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h384c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8H296zm184 144H296c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h184c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm-48 458H208V148h560v320c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8V108c0-17.7-14.3-32-32-32H168c-17.7 0-32 14.3-32 32v784c0 17.7 14.3 32 32 32h264c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm440-88H728v-36.6c46.3-13.8 80-56.6 80-107.4 0-61.9-50.1-112-112-112s-112 50.1-112 112c0 50.7 33.7 93.6 80 107.4V764H520c-8.8 0-16 7.2-16 16v152c0 8.8 7.2 16 16 16h352c8.8 0 16-7.2 16-16V780c0-8.8-7.2-16-16-16zM646 620c0-27.6 22.4-50 50-50s50 22.4 50 50-22.4 50-50 50-50-22.4-50-50zm180 266H566v-60h260v60z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Check cutouts
+            </span>
+          </button>
+        </div>
         <div
           class="btn-container half"
         >
@@ -30,7 +72,9 @@ exports[`should render correctly ellipse 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -60,6 +104,49 @@ exports[`should render correctly ellipse 1`] = `
             </span>
           </button>
         </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="resize-slots"
+            title="Resize slots & tabs"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="partition"
+                class="anticon anticon-partition"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="partition"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <defs>
+                    <style />
+                  </defs>
+                  <path
+                    d="M640.6 429.8h257.1c7.9 0 14.3-6.4 14.3-14.3V158.3c0-7.9-6.4-14.3-14.3-14.3H640.6c-7.9 0-14.3 6.4-14.3 14.3v92.9H490.6c-3.9 0-7.1 3.2-7.1 7.1v221.5h-85.7v-96.5c0-7.9-6.4-14.3-14.3-14.3H126.3c-7.9 0-14.3 6.4-14.3 14.3v257.2c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3V544h85.7v221.5c0 3.9 3.2 7.1 7.1 7.1h135.7v92.9c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3v-257c0-7.9-6.4-14.3-14.3-14.3h-257c-7.9 0-14.3 6.4-14.3 14.3v100h-78.6v-393h78.6v100c0 7.9 6.4 14.3 14.3 14.3zm53.5-217.9h150V362h-150V211.9zM329.9 587h-150V437h150v150zm364.2 75.1h150v150.1h-150V662.1z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Resize slots & tabs
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <div
@@ -73,7 +160,9 @@ exports[`should render correctly ellipse 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -130,7 +219,9 @@ exports[`should render correctly ellipse 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -217,8 +308,50 @@ exports[`should render correctly g multiple selection 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="check-cutouts"
+            title="Check cutouts"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="audit"
+                class="anticon anticon-audit"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="audit"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <path
+                    d="M296 250c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h384c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8H296zm184 144H296c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h184c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm-48 458H208V148h560v320c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8V108c0-17.7-14.3-32-32-32H168c-17.7 0-32 14.3-32 32v784c0 17.7 14.3 32 32 32h264c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm440-88H728v-36.6c46.3-13.8 80-56.6 80-107.4 0-61.9-50.1-112-112-112s-112 50.1-112 112c0 50.7 33.7 93.6 80 107.4V764H520c-8.8 0-16 7.2-16 16v152c0 8.8 7.2 16 16 16h352c8.8 0 16-7.2 16-16V780c0-8.8-7.2-16-16-16zM646 620c0-27.6 22.4-50 50-50s50 22.4 50 50-22.4 50-50 50-50-22.4-50-50zm180 266H566v-60h260v60z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Check cutouts
+            </span>
+          </button>
+        </div>
         <div
           class="btn-container half"
         >
@@ -231,7 +364,9 @@ exports[`should render correctly g multiple selection 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -261,6 +396,49 @@ exports[`should render correctly g multiple selection 1`] = `
             </span>
           </button>
         </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="resize-slots"
+            title="Resize slots & tabs"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="partition"
+                class="anticon anticon-partition"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="partition"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <defs>
+                    <style />
+                  </defs>
+                  <path
+                    d="M640.6 429.8h257.1c7.9 0 14.3-6.4 14.3-14.3V158.3c0-7.9-6.4-14.3-14.3-14.3H640.6c-7.9 0-14.3 6.4-14.3 14.3v92.9H490.6c-3.9 0-7.1 3.2-7.1 7.1v221.5h-85.7v-96.5c0-7.9-6.4-14.3-14.3-14.3H126.3c-7.9 0-14.3 6.4-14.3 14.3v257.2c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3V544h85.7v221.5c0 3.9 3.2 7.1 7.1 7.1h135.7v92.9c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3v-257c0-7.9-6.4-14.3-14.3-14.3h-257c-7.9 0-14.3 6.4-14.3 14.3v100h-78.6v-393h78.6v100c0 7.9 6.4 14.3 14.3 14.3zm53.5-217.9h150V362h-150V211.9zM329.9 587h-150V437h150v150zm364.2 75.1h150v150.1h-150V662.1z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Resize slots & tabs
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <div
@@ -274,7 +452,9 @@ exports[`should render correctly g multiple selection 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -310,7 +490,9 @@ exports[`should render correctly g multiple selection 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -376,8 +558,50 @@ exports[`should render correctly g multiple selection with use 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="check-cutouts"
+            title="Check cutouts"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="audit"
+                class="anticon anticon-audit"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="audit"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <path
+                    d="M296 250c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h384c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8H296zm184 144H296c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h184c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm-48 458H208V148h560v320c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8V108c0-17.7-14.3-32-32-32H168c-17.7 0-32 14.3-32 32v784c0 17.7 14.3 32 32 32h264c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm440-88H728v-36.6c46.3-13.8 80-56.6 80-107.4 0-61.9-50.1-112-112-112s-112 50.1-112 112c0 50.7 33.7 93.6 80 107.4V764H520c-8.8 0-16 7.2-16 16v152c0 8.8 7.2 16 16 16h352c8.8 0 16-7.2 16-16V780c0-8.8-7.2-16-16-16zM646 620c0-27.6 22.4-50 50-50s50 22.4 50 50-22.4 50-50 50-50-22.4-50-50zm180 266H566v-60h260v60z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Check cutouts
+            </span>
+          </button>
+        </div>
         <div
           class="btn-container half"
         >
@@ -390,7 +614,9 @@ exports[`should render correctly g multiple selection with use 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -441,6 +667,49 @@ exports[`should render correctly g multiple selection with use 1`] = `
             </span>
           </button>
         </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="resize-slots"
+            title="Resize slots & tabs"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="partition"
+                class="anticon anticon-partition"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="partition"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <defs>
+                    <style />
+                  </defs>
+                  <path
+                    d="M640.6 429.8h257.1c7.9 0 14.3-6.4 14.3-14.3V158.3c0-7.9-6.4-14.3-14.3-14.3H640.6c-7.9 0-14.3 6.4-14.3 14.3v92.9H490.6c-3.9 0-7.1 3.2-7.1 7.1v221.5h-85.7v-96.5c0-7.9-6.4-14.3-14.3-14.3H126.3c-7.9 0-14.3 6.4-14.3 14.3v257.2c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3V544h85.7v221.5c0 3.9 3.2 7.1 7.1 7.1h135.7v92.9c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3v-257c0-7.9-6.4-14.3-14.3-14.3h-257c-7.9 0-14.3 6.4-14.3 14.3v100h-78.6v-393h78.6v100c0 7.9 6.4 14.3 14.3 14.3zm53.5-217.9h150V362h-150V211.9zM329.9 587h-150V437h150v150zm364.2 75.1h150v150.1h-150V662.1z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Resize slots & tabs
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <div
@@ -454,7 +723,9 @@ exports[`should render correctly g multiple selection with use 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -490,7 +761,9 @@ exports[`should render correctly g multiple selection with use 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -556,8 +829,50 @@ exports[`should render correctly g single selection 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="check-cutouts"
+            title="Check cutouts"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="audit"
+                class="anticon anticon-audit"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="audit"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <path
+                    d="M296 250c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h384c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8H296zm184 144H296c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h184c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm-48 458H208V148h560v320c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8V108c0-17.7-14.3-32-32-32H168c-17.7 0-32 14.3-32 32v784c0 17.7 14.3 32 32 32h264c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm440-88H728v-36.6c46.3-13.8 80-56.6 80-107.4 0-61.9-50.1-112-112-112s-112 50.1-112 112c0 50.7 33.7 93.6 80 107.4V764H520c-8.8 0-16 7.2-16 16v152c0 8.8 7.2 16 16 16h352c8.8 0 16-7.2 16-16V780c0-8.8-7.2-16-16-16zM646 620c0-27.6 22.4-50 50-50s50 22.4 50 50-22.4 50-50 50-50-22.4-50-50zm180 266H566v-60h260v60z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Check cutouts
+            </span>
+          </button>
+        </div>
         <div
           class="btn-container half"
         >
@@ -570,7 +885,9 @@ exports[`should render correctly g single selection 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -600,6 +917,49 @@ exports[`should render correctly g single selection 1`] = `
             </span>
           </button>
         </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="resize-slots"
+            title="Resize slots & tabs"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="partition"
+                class="anticon anticon-partition"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="partition"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <defs>
+                    <style />
+                  </defs>
+                  <path
+                    d="M640.6 429.8h257.1c7.9 0 14.3-6.4 14.3-14.3V158.3c0-7.9-6.4-14.3-14.3-14.3H640.6c-7.9 0-14.3 6.4-14.3 14.3v92.9H490.6c-3.9 0-7.1 3.2-7.1 7.1v221.5h-85.7v-96.5c0-7.9-6.4-14.3-14.3-14.3H126.3c-7.9 0-14.3 6.4-14.3 14.3v257.2c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3V544h85.7v221.5c0 3.9 3.2 7.1 7.1 7.1h135.7v92.9c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3v-257c0-7.9-6.4-14.3-14.3-14.3h-257c-7.9 0-14.3 6.4-14.3 14.3v100h-78.6v-393h78.6v100c0 7.9 6.4 14.3 14.3 14.3zm53.5-217.9h150V362h-150V211.9zM329.9 587h-150V437h150v150zm364.2 75.1h150v150.1h-150V662.1z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Resize slots & tabs
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <div
@@ -613,7 +973,9 @@ exports[`should render correctly g single selection 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -649,7 +1011,9 @@ exports[`should render correctly g single selection 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -715,7 +1079,9 @@ exports[`should render correctly image 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -750,7 +1116,9 @@ exports[`should render correctly image 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -855,7 +1223,9 @@ exports[`should render correctly image 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -885,6 +1255,54 @@ exports[`should render correctly image 1`] = `
             </span>
           </button>
         </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            aria-description="Select one editable local image without a mask."
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            disabled=""
+            id="replace-to-fit"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <svgr-url
+                aria-hidden=""
+              />
+            </span>
+            <span
+              class="label"
+            >
+              Replace and fit…
+            </span>
+          </button>
+        </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            aria-description="Select one editable local image without a mask."
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            disabled=""
+            id="save-processed-png"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <svgr-url
+                aria-hidden=""
+              />
+            </span>
+            <span
+              class="label"
+            >
+              Save processed PNG
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <div
@@ -898,7 +1316,9 @@ exports[`should render correctly image 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -912,7 +1332,9 @@ exports[`should render correctly image 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -933,12 +1355,85 @@ exports[`should render correctly image 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
             >
               Outline
+            </span>
+          </button>
+        </div>
+        <div
+          class="btn-container half"
+        >
+          <button
+            aria-description="Select one editable local image without a mask."
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            disabled=""
+            id="trace-preview"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <svgr-url
+                aria-hidden=""
+              />
+            </span>
+            <span
+              class="label"
+            >
+              Trace with Preview
+            </span>
+          </button>
+        </div>
+        <div
+          class="btn-container half"
+        >
+          <button
+            aria-description="Select one editable local image without a mask."
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            disabled=""
+            id="trace-centerline"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <svgr-url
+                aria-hidden=""
+              />
+            </span>
+            <span
+              class="label"
+            >
+              Centerline Trace
+            </span>
+          </button>
+        </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="stampMakerPanel"
+            title="Stamp Maker"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <svgr-url
+                aria-hidden=""
+              />
+            </span>
+            <span
+              class="label"
+            >
+              Stamp Maker
             </span>
           </button>
         </div>
@@ -955,29 +1450,10 @@ exports[`should render correctly image 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
-        <div
-          class="btn-container"
-        >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
-            id="stampMakerPanel"
-            title="Stamp Maker"
-            type="button"
-          >
-            <span
-              class="ant-btn-icon"
-            >
-              <svgr-url />
-            </span>
-            <span
-              class="label"
-            >
-              Stamp Maker
-            </span>
-          </button>
-        </div>
         <div
           class="btn-container"
         >
@@ -1053,7 +1529,9 @@ exports[`should render correctly image 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -2518,8 +2996,50 @@ exports[`should render correctly line 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="check-cutouts"
+            title="Check cutouts"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="audit"
+                class="anticon anticon-audit"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="audit"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <path
+                    d="M296 250c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h384c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8H296zm184 144H296c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h184c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm-48 458H208V148h560v320c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8V108c0-17.7-14.3-32-32-32H168c-17.7 0-32 14.3-32 32v784c0 17.7 14.3 32 32 32h264c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm440-88H728v-36.6c46.3-13.8 80-56.6 80-107.4 0-61.9-50.1-112-112-112s-112 50.1-112 112c0 50.7 33.7 93.6 80 107.4V764H520c-8.8 0-16 7.2-16 16v152c0 8.8 7.2 16 16 16h352c8.8 0 16-7.2 16-16V780c0-8.8-7.2-16-16-16zM646 620c0-27.6 22.4-50 50-50s50 22.4 50 50-22.4 50-50 50-50-22.4-50-50zm180 266H566v-60h260v60z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Check cutouts
+            </span>
+          </button>
+        </div>
         <div
           class="btn-container half"
         >
@@ -2532,7 +3052,9 @@ exports[`should render correctly line 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -2562,6 +3084,49 @@ exports[`should render correctly line 1`] = `
             </span>
           </button>
         </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="resize-slots"
+            title="Resize slots & tabs"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="partition"
+                class="anticon anticon-partition"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="partition"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <defs>
+                    <style />
+                  </defs>
+                  <path
+                    d="M640.6 429.8h257.1c7.9 0 14.3-6.4 14.3-14.3V158.3c0-7.9-6.4-14.3-14.3-14.3H640.6c-7.9 0-14.3 6.4-14.3 14.3v92.9H490.6c-3.9 0-7.1 3.2-7.1 7.1v221.5h-85.7v-96.5c0-7.9-6.4-14.3-14.3-14.3H126.3c-7.9 0-14.3 6.4-14.3 14.3v257.2c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3V544h85.7v221.5c0 3.9 3.2 7.1 7.1 7.1h135.7v92.9c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3v-257c0-7.9-6.4-14.3-14.3-14.3h-257c-7.9 0-14.3 6.4-14.3 14.3v100h-78.6v-393h78.6v100c0 7.9 6.4 14.3 14.3 14.3zm53.5-217.9h150V362h-150V211.9zM329.9 587h-150V437h150v150zm364.2 75.1h150v150.1h-150V662.1z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Resize slots & tabs
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <div
@@ -2575,7 +3140,9 @@ exports[`should render correctly line 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -2632,7 +3199,9 @@ exports[`should render correctly line 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -2727,8 +3296,50 @@ exports[`should render correctly path 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="check-cutouts"
+            title="Check cutouts"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="audit"
+                class="anticon anticon-audit"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="audit"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <path
+                    d="M296 250c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h384c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8H296zm184 144H296c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h184c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm-48 458H208V148h560v320c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8V108c0-17.7-14.3-32-32-32H168c-17.7 0-32 14.3-32 32v784c0 17.7 14.3 32 32 32h264c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm440-88H728v-36.6c46.3-13.8 80-56.6 80-107.4 0-61.9-50.1-112-112-112s-112 50.1-112 112c0 50.7 33.7 93.6 80 107.4V764H520c-8.8 0-16 7.2-16 16v152c0 8.8 7.2 16 16 16h352c8.8 0 16-7.2 16-16V780c0-8.8-7.2-16-16-16zM646 620c0-27.6 22.4-50 50-50s50 22.4 50 50-22.4 50-50 50-50-22.4-50-50zm180 266H566v-60h260v60z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Check cutouts
+            </span>
+          </button>
+        </div>
         <div
           class="btn-container half"
         >
@@ -2741,7 +3352,9 @@ exports[`should render correctly path 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -2813,6 +3426,49 @@ exports[`should render correctly path 1`] = `
             </span>
           </button>
         </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="resize-slots"
+            title="Resize slots & tabs"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="partition"
+                class="anticon anticon-partition"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="partition"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <defs>
+                    <style />
+                  </defs>
+                  <path
+                    d="M640.6 429.8h257.1c7.9 0 14.3-6.4 14.3-14.3V158.3c0-7.9-6.4-14.3-14.3-14.3H640.6c-7.9 0-14.3 6.4-14.3 14.3v92.9H490.6c-3.9 0-7.1 3.2-7.1 7.1v221.5h-85.7v-96.5c0-7.9-6.4-14.3-14.3-14.3H126.3c-7.9 0-14.3 6.4-14.3 14.3v257.2c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3V544h85.7v221.5c0 3.9 3.2 7.1 7.1 7.1h135.7v92.9c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3v-257c0-7.9-6.4-14.3-14.3-14.3h-257c-7.9 0-14.3 6.4-14.3 14.3v100h-78.6v-393h78.6v100c0 7.9 6.4 14.3 14.3 14.3zm53.5-217.9h150V362h-150V211.9zM329.9 587h-150V437h150v150zm364.2 75.1h150v150.1h-150V662.1z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Resize slots & tabs
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <div
@@ -2826,7 +3482,9 @@ exports[`should render correctly path 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -2862,7 +3520,9 @@ exports[`should render correctly path 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -2897,26 +3557,9 @@ exports[`should render correctly path 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <span
-                aria-hidden="true"
-                aria-label="eye"
-                class="anticon anticon-eye"
-                role="img"
-              >
-                <svg
-                  aria-hidden="true"
-                  data-icon="eye"
-                  fill="currentColor"
-                  focusable="false"
-                  height="1em"
-                  viewBox="64 64 896 896"
-                  width="1em"
-                >
-                  <path
-                    d="M942.2 486.2C847.4 286.5 704.1 186 512 186c-192.2 0-335.4 100.5-430.2 300.3a60.3 60.3 0 000 51.5C176.6 737.5 319.9 838 512 838c192.2 0 335.4-100.5 430.2-300.3 7.7-16.2 7.7-35 0-51.5zM512 766c-161.3 0-279.4-81.8-362.7-254C232.6 339.8 350.7 258 512 258c161.3 0 279.4 81.8 362.7 254C791.5 684.2 673.4 766 512 766zm-4-430c-97.2 0-176 78.8-176 176s78.8 176 176 176 176-78.8 176-176-78.8-176-176-176zm0 288c-61.9 0-112-50.1-112-112s50.1-112 112-112 112 50.1 112 112-50.1 112-112 112z"
-                  />
-                </svg>
-              </span>
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3010,8 +3653,50 @@ exports[`should render correctly polygon 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="check-cutouts"
+            title="Check cutouts"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="audit"
+                class="anticon anticon-audit"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="audit"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <path
+                    d="M296 250c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h384c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8H296zm184 144H296c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h184c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm-48 458H208V148h560v320c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8V108c0-17.7-14.3-32-32-32H168c-17.7 0-32 14.3-32 32v784c0 17.7 14.3 32 32 32h264c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm440-88H728v-36.6c46.3-13.8 80-56.6 80-107.4 0-61.9-50.1-112-112-112s-112 50.1-112 112c0 50.7 33.7 93.6 80 107.4V764H520c-8.8 0-16 7.2-16 16v152c0 8.8 7.2 16 16 16h352c8.8 0 16-7.2 16-16V780c0-8.8-7.2-16-16-16zM646 620c0-27.6 22.4-50 50-50s50 22.4 50 50-22.4 50-50 50-50-22.4-50-50zm180 266H566v-60h260v60z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Check cutouts
+            </span>
+          </button>
+        </div>
         <div
           class="btn-container half"
         >
@@ -3024,7 +3709,9 @@ exports[`should render correctly polygon 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3054,6 +3741,49 @@ exports[`should render correctly polygon 1`] = `
             </span>
           </button>
         </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="resize-slots"
+            title="Resize slots & tabs"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="partition"
+                class="anticon anticon-partition"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="partition"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <defs>
+                    <style />
+                  </defs>
+                  <path
+                    d="M640.6 429.8h257.1c7.9 0 14.3-6.4 14.3-14.3V158.3c0-7.9-6.4-14.3-14.3-14.3H640.6c-7.9 0-14.3 6.4-14.3 14.3v92.9H490.6c-3.9 0-7.1 3.2-7.1 7.1v221.5h-85.7v-96.5c0-7.9-6.4-14.3-14.3-14.3H126.3c-7.9 0-14.3 6.4-14.3 14.3v257.2c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3V544h85.7v221.5c0 3.9 3.2 7.1 7.1 7.1h135.7v92.9c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3v-257c0-7.9-6.4-14.3-14.3-14.3h-257c-7.9 0-14.3 6.4-14.3 14.3v100h-78.6v-393h78.6v100c0 7.9 6.4 14.3 14.3 14.3zm53.5-217.9h150V362h-150V211.9zM329.9 587h-150V437h150v150zm364.2 75.1h150v150.1h-150V662.1z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Resize slots & tabs
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <div
@@ -3067,7 +3797,9 @@ exports[`should render correctly polygon 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3124,7 +3856,9 @@ exports[`should render correctly polygon 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -3211,8 +3945,50 @@ exports[`should render correctly rect 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="check-cutouts"
+            title="Check cutouts"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="audit"
+                class="anticon anticon-audit"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="audit"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <path
+                    d="M296 250c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h384c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8H296zm184 144H296c-4.4 0-8 3.6-8 8v48c0 4.4 3.6 8 8 8h184c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm-48 458H208V148h560v320c0 4.4 3.6 8 8 8h56c4.4 0 8-3.6 8-8V108c0-17.7-14.3-32-32-32H168c-17.7 0-32 14.3-32 32v784c0 17.7 14.3 32 32 32h264c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm440-88H728v-36.6c46.3-13.8 80-56.6 80-107.4 0-61.9-50.1-112-112-112s-112 50.1-112 112c0 50.7 33.7 93.6 80 107.4V764H520c-8.8 0-16 7.2-16 16v152c0 8.8 7.2 16 16 16h352c8.8 0 16-7.2 16-16V780c0-8.8-7.2-16-16-16zM646 620c0-27.6 22.4-50 50-50s50 22.4 50 50-22.4 50-50 50-50-22.4-50-50zm180 266H566v-60h260v60z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Check cutouts
+            </span>
+          </button>
+        </div>
         <div
           class="btn-container half"
         >
@@ -3225,7 +4001,9 @@ exports[`should render correctly rect 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3255,6 +4033,49 @@ exports[`should render correctly rect 1`] = `
             </span>
           </button>
         </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="resize-slots"
+            title="Resize slots & tabs"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-hidden="true"
+                aria-label="partition"
+                class="anticon anticon-partition"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="partition"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <defs>
+                    <style />
+                  </defs>
+                  <path
+                    d="M640.6 429.8h257.1c7.9 0 14.3-6.4 14.3-14.3V158.3c0-7.9-6.4-14.3-14.3-14.3H640.6c-7.9 0-14.3 6.4-14.3 14.3v92.9H490.6c-3.9 0-7.1 3.2-7.1 7.1v221.5h-85.7v-96.5c0-7.9-6.4-14.3-14.3-14.3H126.3c-7.9 0-14.3 6.4-14.3 14.3v257.2c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3V544h85.7v221.5c0 3.9 3.2 7.1 7.1 7.1h135.7v92.9c0 7.9 6.4 14.3 14.3 14.3h257.1c7.9 0 14.3-6.4 14.3-14.3v-257c0-7.9-6.4-14.3-14.3-14.3h-257c-7.9 0-14.3 6.4-14.3 14.3v100h-78.6v-393h78.6v100c0 7.9 6.4 14.3 14.3 14.3zm53.5-217.9h150V362h-150V211.9zM329.9 587h-150V437h150v150zm364.2 75.1h150v150.1h-150V662.1z"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span
+              class="label"
+            >
+              Resize slots & tabs
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <div
@@ -3268,7 +4089,9 @@ exports[`should render correctly rect 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3325,7 +4148,9 @@ exports[`should render correctly rect 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -3412,7 +4237,9 @@ exports[`should render correctly text 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3426,7 +4253,9 @@ exports[`should render correctly text 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3490,7 +4319,9 @@ exports[`should render correctly text 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3547,7 +4378,9 @@ exports[`should render correctly text 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -3634,7 +4467,9 @@ exports[`should render correctly text 2`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3648,7 +4483,9 @@ exports[`should render correctly text 2`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3682,6 +4519,7 @@ exports[`should render correctly text 2`] = `
           class="btn-container"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="weld"
@@ -3712,12 +4550,15 @@ exports[`should render correctly text 2`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="to_path"
@@ -3740,6 +4581,7 @@ exports[`should render correctly text 2`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="to_image"
@@ -3771,7 +4613,9 @@ exports[`should render correctly text 2`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -3819,6 +4663,7 @@ exports[`should render correctly text 2`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="tab"
@@ -3858,7 +4703,9 @@ exports[`should render correctly use 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3872,7 +4719,9 @@ exports[`should render correctly use 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3936,7 +4785,9 @@ exports[`should render correctly use 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -3972,7 +4823,9 @@ exports[`should render correctly use 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -4059,7 +4912,9 @@ exports[`should render correctly use 2`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -4073,7 +4928,9 @@ exports[`should render correctly use 2`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -4107,6 +4964,7 @@ exports[`should render correctly use 2`] = `
           class="btn-container"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="disassemble_use"
@@ -4137,12 +4995,15 @@ exports[`should render correctly use 2`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="to_image"
@@ -4174,7 +5035,9 @@ exports[`should render correctly use 2`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -4222,6 +5085,7 @@ exports[`should render correctly use 2`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="tab"

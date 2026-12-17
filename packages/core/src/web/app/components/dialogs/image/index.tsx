@@ -6,12 +6,13 @@ import dialogCaller from '@core/app/actions/dialog-caller';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
 import { isBitmap, originalUrl } from '@core/app/svgedit/bitmapInstances/model';
 import selectionManager from '@core/app/svgedit/selection';
+import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import { getCurrentUser } from '@core/helpers/api/flux-id';
 import i18n from '@core/helpers/i18n';
 import { MAX_UPSCALE_INPUT_SIZE } from '@core/helpers/image-edit';
+import { reportImageEditError } from '@core/helpers/image-edit-panel/useImageEditTask';
 import { getLayerDpmm } from '@core/helpers/layer/layer-config-helper';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
-import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
 
 import Curve from './Curve';
 import RotaryWarped from './RotaryWarped';
@@ -33,19 +34,18 @@ const getProps = (elem?: SVGImageElement) => {
   };
 };
 
-export const showSharpenPanel = () =>
-  webNeedConnectionWrapper(() => {
-    if (isIdExist('sharpen-panel')) return;
+export const showSharpenPanel = () => {
+  if (isIdExist('sharpen-panel')) return;
 
-    const data = getProps();
+  const data = getProps();
 
-    if (!data) return;
+  if (!data) return;
 
-    const { element, src } = data;
-    const onClose = () => popDialogById('sharpen-panel');
+  const { element, src } = data;
+  const onClose = () => popDialogById('sharpen-panel');
 
-    addDialogComponent('sharpen-panel', <Sharpen element={element} onClose={onClose} src={src} />);
-  });
+  addDialogComponent('sharpen-panel', <Sharpen element={element} onClose={onClose} src={src} />);
+};
 
 export const showCurvePanel = () => {
   if (isIdExist('curve-panel')) return;
@@ -71,13 +71,23 @@ export const showUpscaleModal = async (elem?: SVGImageElement): Promise<void> =>
   if (!data) return;
 
   const { element, src } = data;
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
+  const current = () => element.isConnected && originalUrl(element) === src && !isIdExist(id);
+  const image = new Image();
 
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = reject;
+      image.src = src;
+    });
+  } catch (error) {
+    if (current()) reportImageEditError(error);
+
+    return;
+  }
+
+  if (!current()) return;
+
   const imageSize = { height: image.naturalHeight, width: image.naturalWidth };
 
   if (imageSize.width * imageSize.height > MAX_UPSCALE_INPUT_SIZE ** 2) {
@@ -105,9 +115,11 @@ export const showUpscaleModal = async (elem?: SVGImageElement): Promise<void> =>
 
   const exportDpmm = getLayerDpmm(getObjectLayer(element)?.elem);
 
+  // Layer DPI follows the placed image axes, not its untransformed SVG attributes.
+  const { a, b, c, d } = matrixToCanvas(element);
   const requiredScale = Math.max(
-    ((Number(element.getAttribute('width')) / dpmm) * exportDpmm) / imageSize.width,
-    ((Number(element.getAttribute('height')) / dpmm) * exportDpmm) / imageSize.height,
+    (Number(element.getAttribute('width')) * Math.hypot(a, b) * exportDpmm) / dpmm / imageSize.width,
+    (Number(element.getAttribute('height')) * Math.hypot(c, d) * exportDpmm) / dpmm / imageSize.height,
   );
 
   addDialogComponent(

@@ -14,6 +14,13 @@ describe('rectangle tools', () => {
     cy.get('#svg_1').should('have.attr', 'rx').and('eq', '400');
   });
 
+  it('keeps a custom object name when converting to a path', () => {
+    cy.get('#object-name').type('Front').blur();
+    cy.get('#to_path').click();
+    cy.get('path#svg_1').should('have.attr', 'data-object-name', 'Front');
+    cy.get('#object-name').should('have.value', 'Front');
+  });
+
   it('infill', () => {
     cy.get('#svg_1').should('have.attr', 'fill', 'none');
     cy.get('#infill').click();

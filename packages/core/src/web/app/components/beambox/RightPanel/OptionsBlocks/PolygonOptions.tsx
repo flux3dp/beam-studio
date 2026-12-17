@@ -5,6 +5,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { updatePolygonSides } from '@core/app/svgedit/polygon';
+import { MAX_POLYGON_SIDES } from '@core/app/svgedit/polygon/limits';
 import useI18n from '@core/helpers/useI18n';
 
 import { ObjectPanelContext } from '../contexts/ObjectPanelContext';
@@ -30,13 +31,13 @@ function PolygonOptions({ elem, sideControl }: Props): React.JSX.Element {
   }, [polygonSides, sideControl]);
 
   const handleSideChange = (val: null | number) => {
-    if (val === null || val === sides) {
-      return;
-    }
+    if (val === null || !Number.isFinite(val)) return;
+
+    const next = Math.min(MAX_POLYGON_SIDES, Math.max(Math.round(val), 3));
+
+    if (next === sides) return;
 
     if (sideControl) {
-      const next = Math.max(Math.round(val), 3);
-
       sideControl.onChange(next);
       setSides(next);
 
@@ -45,13 +46,13 @@ function PolygonOptions({ elem, sideControl }: Props): React.JSX.Element {
 
     const batchCmd = HistoryCommandFactory.createBatchCommand('Change Polygon Sides');
 
-    updatePolygonSides(elem, val - sides, { parentCmd: batchCmd });
+    updatePolygonSides(elem, next - sides, { parentCmd: batchCmd });
 
     if (!batchCmd.isEmpty()) {
       undoManager.addCommandToHistory(batchCmd);
     }
 
-    setSides(Number.parseInt(elem.getAttribute('sides') || `${val}`, 10));
+    setSides(Number.parseInt(elem.getAttribute('sides') || `${next}`, 10));
   };
 
   const renderSides = () =>
@@ -60,6 +61,7 @@ function PolygonOptions({ elem, sideControl }: Props): React.JSX.Element {
         decimal={0}
         id="polygon-sides"
         label={lang.sides}
+        max={MAX_POLYGON_SIDES}
         min={3}
         unit=""
         updateValue={handleSideChange}
@@ -70,7 +72,28 @@ function PolygonOptions({ elem, sideControl }: Props): React.JSX.Element {
         <div className={styles.label} title={lang.sides}>
           <OptionPanelIcons.PolygonSide />
         </div>
-        <OptionsInput id="polygon-sides" min={3} onChange={handleSideChange} precision={0} value={sides} width={80} />
+        <OptionsInput
+          id="polygon-sides"
+          max={MAX_POLYGON_SIDES}
+          min={3}
+          onChange={handleSideChange}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+
+            // InputNumber otherwise steps from the last committed side count and drops the typed edit.
+            event.preventDefault();
+            event.stopPropagation();
+
+            const draft = event.currentTarget.value.trim();
+            const base = draft && Number.isFinite(Number(draft)) ? Number(draft) : sides;
+            const step = event.shiftKey ? 10 : 1;
+
+            handleSideChange(base + (event.key === 'ArrowUp' ? step : -step));
+          }}
+          precision={0}
+          value={sides}
+          width={80}
+        />
       </div>
     );
 

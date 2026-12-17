@@ -57,6 +57,18 @@ describe('Choose favorites', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  test('keeps deletion keys on a favorite tile away from the canvas', () => {
+    const { getByRole, getByText } = renderDrawer();
+
+    fireEvent.click(getByRole('button', { name: 'Choose favorites' }));
+
+    const tile = getByText('tile basic/icon-star');
+
+    expect(fireEvent.keyDown(tile, { key: 'Backspace' })).toBe(false);
+    expect(fireEvent.keyDown(tile, { key: 'Delete' })).toBe(false);
+    expect(fireEvent.keyDown(getByText('outside'), { key: 'Delete' })).toBe(true);
+  });
+
   test('keeps an icon with one activation per toggle, says so, and Done ends the mode', () => {
     const { getByRole, getByText, queryByText } = renderDrawer();
 

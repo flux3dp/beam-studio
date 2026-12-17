@@ -135,6 +135,29 @@ describe('buildProjection', () => {
     expect(labels(root)).toEqual([['L', ['Titled', 'Named']]]);
   });
 
+  test('preserves a full Unicode object name when it is reopened for editing', () => {
+    const name = 'Part  ' + '🌷'.repeat(120);
+    const root = mount(`<g class="layer"><title>L</title><rect data-object-name="${name}"/></g>`);
+
+    expect(project(root).layers[0].objects[0].name).toBe(name);
+  });
+
+  test('finds a match beyond the shortened row caption', () => {
+    const root = mount(`<g class="layer"><title>L</title><text>${'a'.repeat(300)} Serial</text></g>`);
+    const projection = project(root);
+
+    expect(projection.layers[0].objects[0].label.length).toBeLessThan(300);
+    expect(
+      flattenRows(projection, { expanded: new Set(), query: 'serial', searchCollapsed: new Set() }).matchCount,
+    ).toBe(1);
+  });
+
+  test('a hidden link wrapper protects its only selectable child', () => {
+    const root = mount('<g class="layer"><title>L</title><a style="display:none"><rect/></a></g>');
+
+    expect(project(root).layers[0].objects[0].isHidden).toBe(true);
+  });
+
   test('tells equal labels within a layer apart by SVG ID, or a session number without a unique one', () => {
     const root = mount(`
       <g class="layer"><title>L</title><rect id="svg_7" /><rect id="svg_12" /><rect /><rect id="dup" /><rect id="dup" /><ellipse /></g>
@@ -381,4 +404,18 @@ describe('scale', () => {
       `object list, 10,000 objects in jsdom: build ${cold.toFixed(1)} ms, rebuild after an edit ${warm.toFixed(1)} ms, flatten ${flatten.toFixed(1)} ms, search ${search.toFixed(1)} ms`,
     );
   });
+});
+
+test('explicitly unlocked layers remain editable as in the layer panel', () => {
+  const root = mount('<g class="layer" data-lock="false"><title>Cut</title><rect/></g>');
+  const [layer] = project(root).layers;
+
+  expect(layer.isLocked).toBe(false);
+});
+
+test('distinguishes a shortened editor id from an imported id with the same digits', () => {
+  const root = mount('<g class="layer"><title>Cut</title><rect id="svg_12"/><rect id="12"/></g>');
+  const [layer] = project(root).layers;
+
+  expect(new Set(layer.objects.map(({ suffix }) => suffix)).size).toBe(2);
 });

@@ -12,6 +12,12 @@ export function getInitialBoxData(): IController {
   return isInch ? DEFAULT_CONTROLLER_INCH : DEFAULT_CONTROLLER_MM;
 }
 
+export function getInitialPrismData(): IController {
+  const defaults = getInitialBoxData();
+
+  return { ...defaults, sides: 6, teethLength: defaults.width / 8, width: defaults.width / 2 };
+}
+
 export const DEFAULT_EXPORT_OPTIONS: IExportOptions = {
   compRadius: 0.1,
   joinOutput: false,
@@ -34,12 +40,7 @@ export const useBoxgenStore = create(
         })),
       setExportOptions: (exportOptions: IExportOptions) => set({ exportOptions }),
       switchBox: () =>
-        set(({ boxData, otherBox }) => {
-          const defaults = getInitialBoxData();
-          const polygon = { ...defaults, sides: 6, teethLength: defaults.width / 8, width: defaults.width / 2 };
-
-          return { boxData: otherBox ?? polygon, otherBox: boxData };
-        }),
+        set(({ boxData, otherBox }) => ({ boxData: otherBox ?? getInitialPrismData(), otherBox: boxData })),
       updateBoxData: (partial: Partial<IController>) => set((state) => ({ boxData: { ...state.boxData, ...partial } })),
     }),
   ),

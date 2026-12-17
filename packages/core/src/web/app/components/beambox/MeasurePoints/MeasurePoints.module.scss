@@ -1,0 +1,137 @@
+@use '@core/styles/variables' as variables;
+
+.surface,
+.overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.surface {
+  cursor: crosshair;
+  touch-action: none;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.overlay {
+  pointer-events: none;
+  z-index: 3;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawing {
+  stroke: variables.$primary-blue;
+  stroke-width: 2;
+  fill: white;
+
+  .dot {
+    stroke: none;
+    fill: variables.$primary-blue;
+  }
+
+  text {
+    fill: variables.$primary-gray;
+    stroke: white;
+    stroke-width: 3;
+    paint-order: stroke;
+    font-weight: 700;
+    font-size: 13px;
+  }
+}
+
+.length {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 8px));
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: white;
+  background: variables.$editor-chrome-bg;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.panel {
+  position: absolute;
+  top: 24px;
+  right: 16px;
+  width: min(252px, calc(100% - 32px));
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid variables.$panelBorderColor;
+  background: white;
+  box-shadow: 0 4px 16px rgba(black, 0.12);
+  color: variables.$primary-gray;
+  font-size: 13px;
+  line-height: 20px;
+  pointer-events: auto;
+
+  strong {
+    display: block;
+    margin-top: 4px;
+    font-size: 20px;
+    line-height: 28px;
+  }
+}
+
+.prompt {
+  font-weight: 600;
+}
+
+.axes,
+.sources,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.axes,
+.sources {
+  margin-top: 4px;
+
+  span {
+    white-space: nowrap;
+  }
+}
+
+.sources {
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+}
+
+.actions {
+  margin-top: 8px;
+  justify-content: space-between;
+  gap: 4px;
+
+  button {
+    cursor: pointer;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 4px;
+    background: variables.$backgroundColor;
+    color: inherit;
+    font: inherit;
+
+    &:hover {
+      background: variables.$light-blue;
+    }
+
+    + button {
+      background: variables.$editor-chrome-bg;
+      color: white;
+
+      &:hover {
+        background: variables.$primary-gray;
+      }
+    }
+  }
+
+  kbd {
+    font: inherit;
+    font-size: 11px;
+    color: variables.$tertiary-gray;
+  }
+}

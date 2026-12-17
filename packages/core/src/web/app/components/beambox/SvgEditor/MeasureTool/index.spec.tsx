@@ -93,6 +93,24 @@ afterEach(() => {
   off();
 });
 
+test('prevents deleting or nudging the retained selection only during measurement', () => {
+  const edit = jest.fn();
+  const remove = shortcuts.on(['Backspace', 'ArrowRight'], edit);
+
+  try {
+    render(<MeasureTool />);
+    fireEvent.click(ruler());
+    key('ArrowRight');
+    key('Backspace');
+    expect(edit).not.toHaveBeenCalled();
+    key('Escape');
+    key('ArrowRight');
+    expect(edit).toHaveBeenCalledTimes(1);
+  } finally {
+    remove();
+  }
+});
+
 test('a captured drag is isolated from editing, release clears the reading, Esc leaves the document untouched', () => {
   const area = document.getElementById('svgcanvas')!;
   const content = document.getElementById('svgcontent')!;

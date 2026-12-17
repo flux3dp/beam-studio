@@ -1,6 +1,9 @@
 /** Characters a downloaded file name cannot contain */
 export const PATH_SEPARATORS = ['/', '\\'];
 
+/** Chromium substitutes these characters when suggesting a local download name. */
+export const DOWNLOAD_INVALID_CHARACTERS = [...PATH_SEPARATORS, ':', '*', '?', '"', '<', '>', '|'];
+
 /**
  * The name the user typed, without outer whitespace and without a pasted copy of the fixed
  * suffix (matched case-insensitively), so the file ends up with exactly one suffix. Inner dots

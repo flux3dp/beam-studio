@@ -114,8 +114,10 @@ const getDefaultState = (template: StampTemplate, defaultFont: TextOptionValues[
 };
 
 interface StoreState {
-  /** Resolved default text font for the current template (kept for reset). */
-  defaultFont: null | TextOptionValues['font'];
+  /** Immutable settings used to build the current preview and export geometry. */
+  builtState: null | StampState;
+  /** Resolved factory settings, independent of the last imported design. */
+  defaults: null | StampState;
   isModified: boolean;
   parsed: null | ParsedTemplate;
   /** Template whose font probe is in flight: the UI highlights it and shows a spinner until it lands. */
@@ -130,7 +132,8 @@ interface StoreState {
 }
 
 const initialState: StoreState = {
-  defaultFont: null,
+  builtState: null,
+  defaults: null,
   isModified: false,
   parsed: null,
   pendingTemplateId: null,
@@ -170,7 +173,7 @@ const useStampStore = create(
         return;
       }
 
-      if (version !== buildVersion) {
+      if (version !== buildVersion || get().state !== state) {
         shape.group.remove();
 
         return;
@@ -180,7 +183,12 @@ const useStampStore = create(
 
       const widthMm = template.sizes[state.sizeIndex]?.widthMm ?? template.sizes[0].widthMm;
 
-      set({ previewSvg: buildPreviewSvg(shape), shape, sizeRatio: (widthMm * PX_TO_MM_RATIO) / shape.bounds.width });
+      set({
+        builtState: state,
+        previewSvg: buildPreviewSvg(shape),
+        shape,
+        sizeRatio: (widthMm * PX_TO_MM_RATIO) / shape.bounds.width,
+      });
     };
 
     // User edits (typing, steppers) arrive faster than a build runs; rebuild once after the burst.
@@ -199,11 +207,11 @@ const useStampStore = create(
 
       /** Restores the template's default settings (texts, fonts, size, flips). */
       resetState: (): void => {
-        const { defaultFont, template } = get();
+        const { defaults, pendingTemplateId } = get();
 
-        if (!template || !defaultFont) return;
+        if (!defaults || pendingTemplateId) return;
 
-        set({ isModified: false, state: getDefaultState(template, defaultFont) });
+        set({ isModified: false, state: defaults });
         applyOptions();
       },
 
@@ -239,15 +247,18 @@ const useStampStore = create(
           return;
         }
 
+        const defaults = getDefaultState(template, defaultFont);
+
         get().project?.remove();
         set({
-          defaultFont,
+          builtState: null,
+          defaults,
           isModified: false,
           parsed,
           pendingTemplateId: null,
           project,
           shape: null,
-          state: restoredState?.templateId === template.id ? restoredState : getDefaultState(template, defaultFont),
+          state: restoredState?.templateId === template.id ? restoredState : defaults,
           template,
         });
         applyOptions();

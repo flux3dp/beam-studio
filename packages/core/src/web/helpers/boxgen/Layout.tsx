@@ -8,9 +8,10 @@ import { DEFAULT_LABEL_COLOR, DEFAULT_STROKE_COLOR } from '@core/app/constants/b
 import type { IController, IExportOptions } from '@core/interfaces/IBoxgen';
 
 import type { BoxRole } from './boxKitData';
-import { prismPanels } from './prism';
+import { prismPanels, prismWarning } from './prism';
 
 interface ShapeDisplayObject {
+  labelSize: number;
   shape: THREE.Shape;
   text: BoxRole;
   x: number;
@@ -67,6 +68,9 @@ export class OutputPage {
     }
 
     this.shapes.push({
+      // One SVG unit is 1 mm. Reserve space around each label, including on
+      // narrow panels, and use the same size in the preview and exported SVG.
+      labelSize: Math.min(14, (shape.width * 0.8) / shape.text.length, shape.height * 0.4),
       shape: shape.shape,
       text: shape.text,
       x: this.cursorX + shape.width / 2,
@@ -119,19 +123,20 @@ export const getLayouts = (
   data: IController,
   options: IExportOptions,
 ): { pages: Array<{ label: React.JSX.Element[]; roles: BoxRole[]; shape: React.JSX.Element[] }> } => {
+  if (data.sides === undefined && prismWarning(data, { canvasHeight, canvasWidth })) return { pages: [] };
+
   const color = DEFAULT_STROKE_COLOR;
   const textColor = DEFAULT_LABEL_COLOR;
   const shapes = getPanelShapes(data);
 
-  if (data.sides !== undefined) {
-    const margin = options.compRadius * 4;
+  // Pagination can split a kit across sheets but cannot split an individual panel.
+  const margin = options.compRadius * 4;
 
-    if (
-      !shapes.length ||
-      shapes.some(({ height, width }) => width + margin > canvasWidth || height + margin > canvasHeight)
-    ) {
-      return { pages: [] };
-    }
+  if (
+    !shapes.length ||
+    shapes.some(({ height, width }) => width + margin > canvasWidth || height + margin > canvasHeight)
+  ) {
+    return { pages: [] };
   }
 
   const outputs: OutputPage[] = [new OutputPage(canvasWidth, canvasHeight, options)];
@@ -150,6 +155,7 @@ export const getLayouts = (
       ? output.shapes.map((obj: ShapeDisplayObject, index) => (
           <text
             dominantBaseline="middle"
+            fontSize={obj.labelSize}
             key={index}
             style={{
               fill: `rgb(${textColor.r}, ${textColor.g}, ${textColor.b})`,

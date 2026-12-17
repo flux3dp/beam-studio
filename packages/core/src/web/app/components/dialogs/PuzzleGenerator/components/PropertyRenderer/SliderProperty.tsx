@@ -21,7 +21,7 @@ const SliderProperty = ({ getValue, property, setValue }: BasePropertyProps<Numb
   const isMmProperty = property.unit === 'mm';
   const step = property.step ?? 1;
   const inchStep = isMmProperty && isInch ? 0.254 : step;
-  const precision = isMmProperty && isInch ? 2 : Math.max(0, Math.ceil(-Math.log10(step)));
+  const precision = isMmProperty ? (isInch ? 4 : 2) : Math.max(0, Math.ceil(-Math.log10(step)));
   let displayUnit = property.unit;
 
   if (isMmProperty) {
@@ -53,7 +53,13 @@ const SliderProperty = ({ getValue, property, setValue }: BasePropertyProps<Numb
             isInch={isMmProperty ? isInch : undefined}
             max={property.max}
             min={property.min}
-            onChange={(val) => val !== undefined && setValue(property.key, val)}
+            onChange={(val) => {
+              if (val == null) return;
+
+              const isCount = property.key === 'columns' || property.key === 'rows';
+
+              setValue(property.key, isCount ? Math.round(val) : val);
+            }}
             precision={precision}
             step={inchStep}
             value={value}

@@ -258,15 +258,19 @@ const importSvg = async (
   {
     importType,
     isFromNounProject,
+    onOptions,
     parentCmd,
     skipByLayer = false,
     targetModule = null,
+    waitForImage = false,
   }: Partial<{
     importType?: ImportType;
     isFromNounProject?: boolean;
+    onOptions?: (options: { importType: ImportType; targetModule: LayerModuleType }) => void;
     parentCmd?: IBatchCommand;
     skipByLayer: boolean;
     targetModule: LayerModuleType | null;
+    waitForImage: boolean;
   }> = {},
 ): Promise<SVGElement[] | undefined> => {
   const { lang } = i18n;
@@ -286,6 +290,8 @@ const importSvg = async (
   importType = await determineImportType(importType, targetModule, skipByLayer, lang, preCheckResult.source);
 
   if (!importType || !isCurrent()) return;
+
+  onOptions?.({ importType, targetModule });
 
   // This function is the heavy part of the import process,
   // mainly on the division of the SVG into elements
@@ -307,7 +313,14 @@ const importSvg = async (
 
     if (!isCurrent()) return;
 
-    const bitmap = await handleBitmapImport(outputData, targetModule, batchCmd, processedElements.length > 0, lang);
+    const bitmap = await handleBitmapImport(
+      outputData,
+      targetModule,
+      batchCmd,
+      processedElements.length > 0,
+      lang,
+      waitForImage,
+    );
 
     if (!isCurrent()) return;
 

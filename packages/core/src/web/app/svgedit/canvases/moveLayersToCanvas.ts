@@ -1,3 +1,4 @@
+import alertCaller from '@core/app/actions/alert-caller';
 /**
  * Layers → Move to canvas (docs/prd/multi-canvas.md, "Canvas actions and history"). Kept apart from
  * canvasManager so the Layers menu does not load the canvas pane's editing helpers.
@@ -15,6 +16,9 @@ import {
   writeLayerGroupNames,
 } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
+import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
+import { getInstanceGroups } from '@core/app/svgedit/symbolDef/getters';
+import { renameSymbolLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import i18n from '@core/helpers/i18n';
 import { createLayer } from '@core/helpers/layer/layer-helper';
 
@@ -52,6 +56,19 @@ export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string)
 
   finishCanvasPath();
   selectionManager.clearSelection();
+
+  // A linked instance can have several parts, but they must stay on the same canvas.
+  const moving = new Set<Element>(groups);
+  const parts = getInstanceGroups();
+  const moves = (part: Element) => moving.has(part.closest('g.layer')!);
+  const movingIds = new Set(parts.filter(moves).map((part) => part.getAttribute(SymbolAttr.instance)));
+
+  if (parts.some((part) => movingIds.has(part.getAttribute(SymbolAttr.instance)) && !moves(part))) {
+    alertCaller.popUp({ message: i18n.lang.symbol.canvas_split });
+
+    return false;
+  }
+
   groups.forEach((group) => {
     const { nextSibling, parentNode } = group;
     const previousTag = group.getAttribute(CANVAS_ID_ATTR);
@@ -80,6 +97,14 @@ export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string)
       }),
     );
     batchCmd.addSubCommand(new history.ChangeElementCommand(title, { '#text': previousTitle }));
+  });
+
+  // Definitions refer to the layer by its logical key. A name collision can also change its
+  // display name, so rebuilding an instance must not target the pre-existing layer.
+  newKeys.forEach((newKey, oldKey) => {
+    const rename = renameSymbolLayers([oldKey], newKey);
+
+    if (rename) batchCmd.addSubCommand(rename);
   });
 
   // grouped artwork remembers the layers its members came from, by their old names

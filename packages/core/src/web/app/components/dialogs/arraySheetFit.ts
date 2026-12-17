@@ -35,7 +35,11 @@ export const calculateSheetFit = (
     const count = Math.max(0, 1 + Math.floor((afterFirst + 1e-9) / pitch));
     const remaining = afterFirst - Math.max(0, count - 1) * pitch;
 
-    return { count, pitch, remaining: Number(remaining.toFixed(precision)) };
+    const rounded = Number(remaining.toFixed(precision));
+
+    // If the very first item misses the sheet, even a sub-unit shortfall
+    // must remain distinguishable from an exact fit.
+    return { count, pitch, remaining: !count && rounded === 0 ? Number(remaining.toPrecision(2)) : rounded };
   };
 
   const x = axis(width, itemWidth);

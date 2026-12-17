@@ -119,14 +119,14 @@ test('XML round-trip and copy followed by a nonuniform transform retain independ
   expect(readCorners(original)?.corners[1].size).toBe(3);
 });
 
-test('a job segments the finished fillet. Clipper samples the same arc for offset and simplify', () => {
+test('a job segments the finished fillet. Clipper samples the same arc for offset and simplify', async () => {
   const root = scene('<path d="M0 0L40 0L40 40" fill="none"/>');
   const path = root.firstElementChild!;
 
   apply(path, { size: 10 });
   path.setAttribute(dashArray, '10 5');
 
-  const cut = dashedJobScene(root).firstElementChild!;
+  const cut = (await dashedJobScene(root)).firstElementChild!;
 
   expect(cut.getAttribute('d')).toContain('C');
   expect(cut.hasAttribute(cornerAttribute)).toBe(false);
@@ -152,4 +152,17 @@ test('invalid or stale metadata falls back to visible geometry and exclusions ha
   path.setAttribute('data-np', '1');
   expect(cornerSelection(path)).toBeNull();
   expect(cornerSelection(scene('<polyline points="invalid"/>').firstElementChild!)).toBeNull();
+});
+
+test('the first corner edit retains the imported polygon name and description through replay', () => {
+  const root = scene('<polygon points="0,0 100,0 0,100"><title>Door</title><desc>Front panel</desc></polygon>');
+  const polygon = root.firstElementChild!;
+  const { command, path } = apply(polygon, { size: 2 });
+
+  expect(path.querySelector('title')?.textContent).toBe('Door');
+  expect(path.querySelector('desc')?.textContent).toBe('Front panel');
+  command!.unapply();
+  expect(polygon.querySelector('title')?.textContent).toBe('Door');
+  command!.apply();
+  expect(root.firstElementChild!.querySelector('title')?.textContent).toBe('Door');
 });

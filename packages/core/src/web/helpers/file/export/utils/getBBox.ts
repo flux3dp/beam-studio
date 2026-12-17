@@ -10,16 +10,19 @@ import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
  * Get the actual bounding box of the SVG content,
  * use canvas image raster when content includes elements with `data-pass-through="1"`.
  * @param canvasId in a multi-canvas document, the canvas to measure (the active one by default)
+ * @param scope Job thumbnails omit layers with zero executions. Covers and origin calculations keep their own rules.
  * @returns The actual bounding box of the SVG content, including elements with `data-pass-through="1"`.
  */
 export async function getSvgContentActualBBox(
   shouldSwitchSymbol = true,
   canvasId = useCanvasesStore.getState().activeCanvasId,
+  scope: 'document' | 'job' = 'document',
 ): Promise<DOMRect> {
   const svgcontent = document.getElementById('svgcontent') as unknown as SVGSVGElement;
+  const enabled = scope === 'job' ? ':not([data-repeat="0"])' : '';
   const passThroughElements = Array.from(
     svgcontent.querySelectorAll(
-      `g.layer${getCanvasLayerSelector(canvasId)}:not([display="none"]) [data-pass-through="1"]`,
+      `g.layer${getCanvasLayerSelector(canvasId)}:not([display="none"])${enabled} [data-pass-through="1"]`,
     ),
   );
 
@@ -32,7 +35,18 @@ export async function getSvgContentActualBBox(
     // The editor shows one canvas at a time. Measure the requested one as if it were shown.
     const { canvases } = useCanvasesStore.getState();
 
-    bbox = withCanvasMask(getCanvasMaskCss(canvasId, canvases[0].id, canvases.length > 1), () => svgcontent.getBBox());
+    let mask = getCanvasMaskCss(canvasId, canvases[0].id, canvases.length > 1);
+
+    if (scope === 'job') {
+      mask += '#svgcontent > g.layer[data-repeat="0"] { display: none !important; }';
+
+      // A multi-selection is a sibling of the layers and belongs only to the visible canvas.
+      if (canvasId !== useCanvasesStore.getState().activeCanvasId) {
+        mask += '#svgcontent > [data-tempgroup="true"] { display: none !important; }';
+      }
+    }
+
+    bbox = withCanvasMask(mask, () => svgcontent.getBBox());
   } finally {
     passThroughElements.forEach((elem, index) => {
       const display = displays[index];

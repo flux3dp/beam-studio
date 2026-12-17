@@ -6,7 +6,12 @@ import GeneratorDialog, { GeneratorWorkspace, PreviewHeading } from '@core/app/c
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import { isSameSettings } from '@core/app/components/Generators/rememberedSettings';
 import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
-import { DEFAULT_EXPORT_OPTIONS, getInitialBoxData, useBoxgenStore } from '@core/app/stores/boxgenStore';
+import {
+  DEFAULT_EXPORT_OPTIONS,
+  getInitialBoxData,
+  getInitialPrismData,
+  useBoxgenStore,
+} from '@core/app/stores/boxgenStore';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import useI18n from '@core/helpers/useI18n';
 
@@ -24,12 +29,15 @@ const Boxgen = ({ onClose }: Props): React.JSX.Element => {
   const lang = useI18n();
   const [isModalReady, setIsModalReady] = useState(false);
   const boxData = useBoxgenStore((state) => state.boxData);
+  const otherBox = useBoxgenStore((state) => state.otherBox);
   const exportOptions = useBoxgenStore((state) => state.exportOptions);
   const resetBoxgen = useBoxgenStore((state) => state.reset);
   // remounts the box form, which reads the store only when it mounts
   const [controllerKey, setControllerKey] = useState(0);
   const isDefault =
-    isSameSettings(boxData, getInitialBoxData()) && isSameSettings(exportOptions, DEFAULT_EXPORT_OPTIONS);
+    isSameSettings(boxData, getInitialBoxData()) &&
+    (!otherBox || isSameSettings(otherBox, getInitialPrismData())) &&
+    isSameSettings(exportOptions, DEFAULT_EXPORT_OPTIONS);
 
   const handleReset = () => {
     resetBoxgen();

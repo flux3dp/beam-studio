@@ -4,7 +4,9 @@ import { promarkModels } from '@core/app/actions/beambox/constant';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
+import { CanvasMode } from '@core/app/constants/canvasMode';
 import { isPickerExited, type SelectionResult } from '@core/app/constants/connection-constants';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import checkSoftwareForAdor from '@core/helpers/check-software';
 import backgroundTasks from '@core/helpers/device/background';
@@ -17,6 +19,7 @@ import DeviceMaster from '../device-master';
 
 import { setDefaultDelayTable } from './defaultDelayTable';
 import showResizeAlert from './fit-device-workarea-alert';
+import { notifyPreviewMachineChange, warnIfPreviewBusy } from './previewSelection';
 import { initPromarkInfo } from './promark/promark-info';
 
 const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | null; isWorkareaMatched?: boolean }> => {
@@ -93,24 +96,31 @@ const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | nul
       return { device: null };
     }
 
-    TopBarController.setSelectedDevice(device);
-
     if (device) {
+      // The explicit picker can change machines while inspecting a completed job. Do not
+      // publish a provisional target or interrupt playback when that connection fails.
+      const inPreview = showModal && useCanvasStore.getState().mode === CanvasMode.PathPreview;
+
+      if (inPreview && warnIfPreviewBusy()) return { device: null };
+
       const { model, uuid } = device;
       const isNewDevice = currentDevice?.uuid !== uuid;
       const previousStoredDevice = storage.get('selected-device');
+      const select = () => {
+        TopBarController.setSelectedDevice(picked);
 
-      if (isNewDevice) {
-        storage.set('selected-device', uuid);
-      }
+        if (isNewDevice) storage.set('selected-device', uuid);
+      };
+
+      if (!inPreview) select();
 
       const res = await DeviceMaster.select(device, { cancellable: true });
 
       if (res.cancelled) {
         // the user stopped waiting: put the previous selection and remembered default back and end the flow
-        TopBarController.setSelectedDevice(currentDevice);
+        if (!inPreview) TopBarController.setSelectedDevice(currentDevice);
 
-        if (isNewDevice) {
+        if (!inPreview && isNewDevice) {
           if (previousStoredDevice) storage.set('selected-device', previousStoredDevice);
           else storage.removeAt('selected-device');
         }
@@ -132,7 +142,13 @@ const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | nul
         isWorkareaMatched = model === useDocumentStore.getState().workarea;
 
         if (!isWorkareaMatched && isNewDevice) {
-          isWorkareaMatched = await showResizeAlert(device);
+          isWorkareaMatched = await showResizeAlert(device, { endPreview: inPreview });
+        }
+
+        if (inPreview) {
+          select();
+
+          if (isNewDevice) notifyPreviewMachineChange();
         }
 
         // confirm a machine the user picked in the list, unless the linking prompt has already named it

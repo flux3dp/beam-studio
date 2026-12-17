@@ -428,6 +428,17 @@ describe('test SpeedBlock', () => {
       expect(queryByRole('button', { name: 'Open Preferences' })).toBeNull();
     });
 
+    test('a non-current layer below the minimum warning speed triggers the low speed warning', () => {
+      mockUseWorkarea.mockReturnValue('fbm1');
+      useLayerStore.setState({ hasVector: false, selectedLayers: ['slow', 'normal'] });
+      Object.assign(mockLayerSpeeds, { normal: 20, slow: 1 });
+      setSpeedState(20, true);
+
+      const { getByText } = render(<SpeedBlock />);
+
+      expect(getByText(/Low speed might cause burning/)).toBeInTheDocument();
+    });
+
     test('mixed speeds warn when one vector layer is above the cap', () => {
       useLayerStore.setState({ hasVector: true, selectedLayers: ['slow', 'fast'] });
       Object.assign(mockLayerSpeeds, { fast: 100, slow: 10 });

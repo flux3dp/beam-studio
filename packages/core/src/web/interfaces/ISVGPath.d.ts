@@ -86,7 +86,7 @@ export interface IPathNodePoint {
   setMSeg: (prev: ISegment) => void;
   setNodeType: (type: NodeLinkType) => SegmentChanges;
   setPrevSeg: (prev?: ISegment) => void;
-  setSelected: (isSelected: boolean) => void;
+  setSelected: (isSelected: boolean, showHandles?: boolean) => void;
   show: () => void;
   update: () => void;
   x: number;

@@ -27,7 +27,7 @@
 
   .hint {
     flex: 0 0 auto;
-    color: variables.$tertiary-gray;
+    color: var(--object-muted, #{variables.$tertiary-gray});
     cursor: help;
   }
 

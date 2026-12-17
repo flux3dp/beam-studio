@@ -19,9 +19,19 @@ import selectionManager from '../selection';
 import { recalculateDimensions } from '../transform/recalculate';
 import { getBBox } from '../utils/getBBox';
 
+import { fromClipboardText, replaceTextSelection, toClipboardText } from './clipboardText';
 import { isClipped } from './curve/bounds';
 import { matrixToCanvas } from './curve/model';
-import { isFitText } from './textedit';
+import {
+  caretAtGlyph,
+  moveCaret,
+  type PreferredColumn,
+  rowMarginIndex,
+  rowTarget,
+  selectDrag,
+  wordBoundary,
+} from './moveCaret';
+import { getTextContent, isFitText } from './textedit';
 
 enum TextType {
   MULTI_LINE = 1,
@@ -61,6 +71,9 @@ class TextActions {
   private lastY: number = 0;
   private allowDbl: boolean = false;
   private isVertical = false;
+  // A soft break shares one input offset between two visual caret positions.
+  private preferredColumn: null | PreferredColumn = null;
+  private wrappedEnd: null | number = null;
 
   private fontSize = 100;
 
@@ -187,11 +200,12 @@ class TextActions {
 
         let start: DOMPoint | undefined;
         let end: DOMPoint | undefined;
-        const tspanbb = getBBox(tspans[i], { ignoreTransform: true });
         const rowText = tspans[i].textContent || '';
 
         // temporarily set text content to get bbox
         if (rowText === '') tspans[i].textContent = 'a';
+
+        const tspanbb = getBBox(tspans[i], { ignoreTransform: true });
 
         for (let j = 0; j < tspans[i].textContent!.length; j += 1) {
           start = tspans[i].getStartPositionOfChar(j);
@@ -217,7 +231,7 @@ class TextActions {
           let y: number;
 
           if (isVertical) y = start!.y - charHeight;
-          else if (svgedit.browser?.isChrome() && rowText !== '') y = tspanbb.y;
+          else if (svgedit.browser?.isChrome()) y = tspanbb.y;
           else y = textbb.y + charHeight * i;
 
           rowData.bboxes.push({
@@ -401,7 +415,11 @@ class TextActions {
     let isWrapped = currentRow.isWrapped;
     let currentRowLength = currentRow.bboxes.length - (isWrapped ? 1 : 0);
 
+    const preferPreviousRow = index === this.wrappedEnd;
+
     while (index >= currentRowLength) {
+      if (preferPreviousRow && isWrapped && index === currentRowLength) break;
+
       index -= currentRowLength;
 
       rowIndex += 1;
@@ -556,6 +574,10 @@ class TextActions {
   }
 
   private getIndexFromPoint(mouseX: number, mouseY: number) {
+    this.wrappedEnd = null;
+
+    this.preferredColumn = null;
+
     // Position cursor here
     const svgroot = document.getElementById('svgroot') as unknown as SVGSVGElement;
     const pt = svgroot.createSVGPoint();
@@ -590,7 +612,9 @@ class TextActions {
         this.textbb.y < mouseY &&
         mouseY < this.textbb.y + this.textbb.height
       ) {
-        return -1;
+        return this.getCurtextType() === TextType.MULTI_LINE
+          ? rowMarginIndex(this.chardata, mouseX, mouseY, this.isVertical)
+          : -1;
       }
     } else {
       let index = charpos;
@@ -600,31 +624,16 @@ class TextActions {
         rowIndex += 1;
       }
 
-      const charbb = this.chardata[rowIndex].bboxes[index];
-      const { angle = 0, height, width, x, y } = charbb;
+      const { angle = 0, height, width, x, y } = this.chardata[rowIndex].bboxes[index];
+      const direction = this.isVertical ? angle + 0.5 * Math.PI : angle;
+      const distance = (mouseX - x) * Math.cos(direction) + (mouseY - y) * Math.sin(direction);
+      const after = distance > (this.isVertical ? height : width) / 2;
+      const manualBreaks = this.chardata.slice(0, rowIndex).filter((row) => !row.isWrapped).length;
 
-      if (this.isVertical) {
-        const normalAngle = angle + 0.5 * Math.PI;
-        const dist = (mouseX - x) * Math.cos(normalAngle) + (mouseY - y) * Math.sin(normalAngle);
-
-        if (dist > height / 2) {
-          charpos += 1;
-        }
-      } else {
-        const dist = (mouseX - x) * Math.cos(angle) + (mouseY - y) * Math.sin(angle);
-
-        if (dist > width / 2) {
-          charpos += 1;
-        }
-      }
+      return caretAtGlyph(this.textinput.value, charpos + manualBreaks, after);
     }
 
-    // Add count for non-wrapped rows
-    const nonWrappedRows = Array.from({ length: rowIndex }, (_, i) => i).filter(
-      (i) => !this.chardata[i].isWrapped,
-    ).length;
-
-    return charpos + nonWrappedRows;
+    return Math.min(charpos, this.textinput.value.length);
   }
 
   private setCursorFromPoint(mouseX: number, mouseY: number) {
@@ -642,65 +651,30 @@ class TextActions {
     const start = Math.min(i1, i2);
     const end = Math.max(i1, i2);
 
-    this.setSelection(start, end, !apply);
+    if (apply) selectDrag(this.textinput, i1, i2);
+
+    this.setSelection(start, end, true);
   }
 
-  private moveCursorLastRow = () => {
-    const res = this.indexToRowAndIndex(this.textinput.selectionEnd!);
-    const { index } = res;
-    let { rowIndex } = res;
+  private adjacentRowIndex = (focus: number, delta: number): number => {
+    const { index, rowIndex } = this.indexToRowAndIndex(focus);
+    const target = rowIndex + delta;
 
-    if (rowIndex === 0) {
-      this.textinput.selectionEnd = 0;
-      this.textinput.selectionStart = 0;
-    } else {
-      let newCursorIndex = 0;
+    if (target < 0) return 0;
 
-      rowIndex -= 1;
-      for (let i = 0; i < rowIndex; i += 1) {
-        const { bboxes, isWrapped } = this.chardata[i];
+    if (target >= this.chardata.length) return this.textinput.value.length;
 
-        newCursorIndex += bboxes.length - (isWrapped ? 1 : 0);
-      }
+    const { value } = this.textinput;
 
-      const { bboxes, isWrapped } = this.chardata[rowIndex];
+    this.preferredColumn = rowTarget(this.chardata, target, { column: index, focus, value }, this.preferredColumn);
 
-      newCursorIndex += Math.max(0, Math.min(bboxes.length - (isWrapped ? 2 : 1), index));
-      this.textinput.selectionEnd = newCursorIndex;
-      this.textinput.selectionStart = newCursorIndex;
-    }
-  };
-
-  private moveCursorNextRow = () => {
-    const res = this.indexToRowAndIndex(this.textinput.selectionEnd!);
-    const { index } = res;
-    let { rowIndex } = res;
-
-    if (rowIndex === this.chardata.length - 1) {
-      this.textinput.selectionEnd = this.textinput.selectionEnd! + this.chardata[rowIndex].bboxes.length - index - 1;
-      this.textinput.selectionStart = this.textinput.selectionEnd;
-    } else {
-      let newCursorIndex = 0;
-
-      rowIndex += 1;
-      for (let i = 0; i < rowIndex; i += 1) {
-        const { bboxes, isWrapped } = this.chardata[i];
-
-        newCursorIndex += bboxes.length - (isWrapped ? 1 : 0);
-      }
-
-      const { bboxes, isWrapped } = this.chardata[rowIndex];
-
-      newCursorIndex += Math.max(0, Math.min(bboxes.length - (isWrapped ? 2 : 1), index));
-      this.textinput.selectionEnd = newCursorIndex;
-      this.textinput.selectionStart = newCursorIndex;
-    }
+    return this.preferredColumn.focus;
   };
 
   dbClickSelectAll = (): void => {
     if (!this.curtext) return;
 
-    this.setSelection(0, this.curtext.textContent?.length ?? 0);
+    this.setSelection(0, this.textinput.value.length);
   };
 
   private selectWord(evt: MouseEvent) {
@@ -747,23 +721,7 @@ class TextActions {
 
     // For fit-text with wrapped tspans, group consecutive wrapped tspans into manual lines
     if (isFitText(curtext)) {
-      const manualLines: string[] = [];
-      let currentLine = '';
-
-      for (const child of children) {
-        if (child.getAttribute('data-wrapped')) {
-          currentLine += child.textContent ?? '';
-        } else {
-          if (manualLines.length > 0 || currentLine) {
-            manualLines.push(currentLine);
-          }
-
-          currentLine = child.textContent ?? '';
-        }
-      }
-      manualLines.push(currentLine);
-
-      this.textinput.value = manualLines.join('\u0085');
+      this.textinput.value = getTextContent(curtext).replaceAll('\n', '\u0085');
     } else {
       this.textinput.value = children.map((child) => child.textContent).join('\u0085');
     }
@@ -826,6 +784,8 @@ class TextActions {
       }
     }
 
+    if (cursorIndex !== this.wrappedEnd) this.wrappedEnd = null;
+
     if (!empty) {
       this.textinput.setSelectionRange(cursorIndex, cursorIndex);
     }
@@ -887,61 +847,52 @@ class TextActions {
     document.getElementById('text_selectblock')?.remove();
   }
 
-  onUpKey = () => {
-    const { isVertical, textinput } = this;
+  onArrowKey = (key: string, extend: boolean, command = false, byWord = false) => {
+    const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+    const acrossRows = horizontal === this.isVertical;
+    const forward = horizontal ? key === (this.isVertical ? 'ArrowLeft' : 'ArrowRight') : key === 'ArrowDown';
 
-    if (isVertical) {
-      textinput.selectionEnd = Math.max(textinput.selectionEnd! - 1, 0);
-      textinput.selectionStart = textinput.selectionEnd;
-    } else {
-      this.moveCursorLastRow();
+    if (!acrossRows || command) this.preferredColumn = null;
+
+    if (byWord && !acrossRows && !command) {
+      this.wrappedEnd = null;
+      moveCaret(this.textinput, forward, extend, (focus) => wordBoundary(this.textinput.value, focus, forward));
+
+      return;
     }
-  };
 
-  onDownKey = () => {
-    const { isVertical, textinput } = this;
+    if (command) {
+      moveCaret(this.textinput, forward, extend, (focus) => {
+        if (acrossRows) {
+          this.wrappedEnd = null;
 
-    if (isVertical) {
-      textinput.selectionEnd = textinput.selectionEnd! + 1;
-      textinput.selectionStart = textinput.selectionEnd;
-    } else {
-      this.moveCursorNextRow();
+          return forward ? this.textinput.value.length : 0;
+        }
+
+        const { index, rowIndex } = this.indexToRowAndIndex(focus);
+        const start = focus - index;
+        const { bboxes, isWrapped } = this.chardata[rowIndex];
+
+        const end = start + bboxes.length - 1;
+
+        this.wrappedEnd = forward && isWrapped ? end : null;
+
+        return forward ? end : start;
+      });
+
+      return;
     }
+
+    moveCaret(
+      this.textinput,
+      forward,
+      extend,
+      acrossRows ? (focus) => this.adjacentRowIndex(focus, forward ? 1 : -1) : undefined,
+    );
+    this.wrappedEnd = null;
   };
 
-  onLeftKey = () => {
-    const { isVertical, textinput } = this;
-
-    if (isVertical) {
-      this.moveCursorNextRow();
-    } else {
-      textinput.selectionEnd = Math.max(textinput.selectionEnd! - 1, 0);
-      textinput.selectionStart = textinput.selectionEnd;
-    }
-  };
-
-  onRightKey = () => {
-    const { isVertical, textinput } = this;
-
-    if (isVertical) {
-      this.moveCursorLastRow();
-    } else {
-      textinput.selectionEnd = textinput.selectionEnd! + 1;
-      textinput.selectionStart = textinput.selectionEnd;
-    }
-  };
-
-  newLine = () => {
-    const { textinput } = this;
-    const oldSelectionStart = textinput.selectionStart!;
-
-    textinput.value = `${textinput.value.substring(
-      0,
-      textinput.selectionStart!,
-    )}\u0085${textinput.value.substring(textinput.selectionEnd!)}`;
-    textinput.selectionStart = oldSelectionStart + 1;
-    textinput.selectionEnd = oldSelectionStart + 1;
-  };
+  newLine = () => replaceTextSelection(this.textinput, '\u0085');
 
   copyText = async () => {
     const { textinput } = this;
@@ -955,7 +906,7 @@ class TextActions {
     const selectedText = textinput.value.substring(textinput.selectionStart!, textinput.selectionEnd!);
 
     try {
-      await navigator.clipboard.writeText(selectedText);
+      await navigator.clipboard.writeText(toClipboardText(selectedText));
       console.log('Copying to clipboard was successful!', selectedText);
     } catch (err) {
       console.error('Async: Could not copy text: ', err);
@@ -971,32 +922,32 @@ class TextActions {
       return;
     }
 
-    const selectedText = textinput.value.substring(textinput.selectionStart!, textinput.selectionEnd!);
-    const start = textinput.selectionStart!;
+    const { selectionEnd, selectionStart, value } = textinput;
+    const target = this.curtext;
 
     try {
-      await navigator.clipboard.writeText(selectedText);
-      console.log('Copying to clipboard was successful!', selectedText);
+      await navigator.clipboard.writeText(toClipboardText(value.substring(selectionStart!, selectionEnd!)));
     } catch (err) {
-      console.error('Async: Could not copy text: ', err);
+      console.error('Async: Could not cut text: ', err);
+
+      return;
     }
-    textinput.value =
-      textinput.value.substring(0, textinput.selectionStart!) + textinput.value.substring(textinput.selectionEnd!);
-    textinput.selectionStart = start;
-    textinput.selectionEnd = start;
+
+    if (!this.isEditing || this.curtext !== target || textinput.value !== value) return;
+
+    if (textinput.selectionStart === selectionStart && textinput.selectionEnd === selectionEnd) {
+      replaceTextSelection(textinput, '');
+    }
   };
 
   pasteText = async () => {
     const { textinput } = this;
-    const clipboardText = await navigator.clipboard.readText();
-    const start = textinput.selectionStart!;
+    const target = this.curtext;
+    const clipboardText = fromClipboardText(await navigator.clipboard.readText());
 
-    textinput.value =
-      textinput.value.substring(0, textinput.selectionStart!) +
-      clipboardText +
-      textinput.value.substring(textinput.selectionEnd!);
-    textinput.selectionStart = start + clipboardText.length;
-    textinput.selectionEnd = start + clipboardText.length;
+    if (!this.isEditing || this.curtext !== target || document.activeElement !== textinput) return;
+
+    if (clipboardText) replaceTextSelection(textinput, clipboardText);
   };
 
   selectAll = () => {
@@ -1098,6 +1049,9 @@ class TextActions {
     if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
 
     this.textinput.blur();
+    this.textinput.value = '';
+    this.preferredColumn = null;
+    this.wrappedEnd = null;
     this.curtext = null;
   }
 

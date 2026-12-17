@@ -144,3 +144,10 @@ it('reports only constrained selected fillets using the rendered radii across su
   delete model.corners[3];
   expect(limitedRadii(model, [0])).toBeNull();
 });
+
+it('keeps an explicit curved return when a closed SVG contour has a redundant close command', () => {
+  const source = 'M0 0H100V100Q0 80 0 0Z';
+
+  expect(nodeEditPath(source + 'Z')).toBe(nodeEditPath(source));
+  expect(renderCorners(decorate(source + 'Z', 5))).toBe(renderCorners(decorate(source, 5)));
+});

@@ -15,7 +15,10 @@ export class RotaryJobError extends Error {
   }
 }
 
-export function prepareRotaryJob(signal = new AbortController().signal): PrepareJobScene | undefined {
+export function prepareRotaryJob(
+  signal = new AbortController().signal,
+  onProgress = (percentage: number) => Progress.update('fetch-task-code', { percentage }),
+): PrepareJobScene | undefined {
   const state = useDocumentStore.getState();
 
   if (!isRotary(state) || !isChuck(state)) return;
@@ -69,9 +72,7 @@ export function prepareRotaryJob(signal = new AbortController().signal): Prepare
 
       const { applyRotary } = await import('./job');
 
-      await applyRotary(scene, projection, box, bed, signal, (percentage) =>
-        Progress.update('fetch-task-code', { percentage }),
-      );
+      await applyRotary(scene, projection, box, bed, signal, onProgress);
     } catch (error) {
       if (signal.aborted) throw signal.reason ?? new DOMException('Cancelled', 'AbortError');
 

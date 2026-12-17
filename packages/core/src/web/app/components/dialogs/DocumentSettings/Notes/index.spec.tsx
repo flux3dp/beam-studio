@@ -59,7 +59,7 @@ describe('note editor interactions', () => {
     expect(onPending).toHaveBeenCalledWith(true);
     await waitFor(() => expect(getByRole('img', { name: 'Setup.png' })).toHaveAttribute('src', png));
     expect(mockImportImage).toHaveBeenCalledWith(files[0]);
-    expect(onPending).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(onPending).toHaveBeenLastCalledWith(false));
     expect(onChange).toHaveBeenLastCalledWith({
       images: { 'img-1': png },
       markdown: '![Setup.png](notes:img-1)',
@@ -84,6 +84,58 @@ describe('note editor interactions', () => {
     unmount();
     await Promise.resolve();
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('moves between tools without sending editing keys to the canvas', () => {
+    const outerKey = jest.fn();
+    const { getByRole } = render(
+      <div onKeyDown={outerKey}>
+        <NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />
+      </div>,
+    );
+
+    fireEvent.keyDown(getByRole('button', { name: 'Heading' }), { key: 'ArrowRight' });
+
+    const bold = getByRole('button', { name: 'Bold' });
+
+    expect(bold).toHaveFocus();
+    fireEvent.keyDown(bold, { key: 'Backspace' });
+    expect(outerKey).not.toHaveBeenCalled();
+    fireEvent.keyDown(bold, { key: 'Escape' });
+    expect(outerKey).toHaveBeenCalledTimes(1);
+  });
+
+  test('leaves the active list before applying a heading', () => {
+    const { getByRole } = render(<NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />);
+    const query = document.queryCommandState;
+
+    try {
+      document.queryCommandState = (name) => name === 'insertUnorderedList';
+      fireEvent.click(getByRole('button', { name: 'Heading' }));
+      expect(exec.mock.calls.map(([name]) => name)).toEqual(['insertUnorderedList', 'formatBlock']);
+    } finally {
+      document.queryCommandState = query;
+    }
+  });
+
+  test('keeps document Save pending until the link has been applied or cancelled', () => {
+    const pending = jest.fn();
+    const { getByRole } = render(<NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={pending} />);
+
+    fireEvent.click(getByRole('button', { name: 'Insert link' }));
+    fireEvent.click(getByRole('button', { name: 'Apply' }));
+    expect(pending).toHaveBeenLastCalledWith(true);
+
+    const input = getByRole('textbox', { name: 'Insert link' });
+
+    fireEvent.change(input, { target: { value: 'https://example.com' } });
+    fireEvent.click(getByRole('button', { name: 'Insert link' }));
+    expect(getByRole('textbox', { name: 'Notes' })).toHaveAttribute('contenteditable', 'false');
+    expect(input).toHaveValue('https://example.com');
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(getByRole('textbox', { name: 'Notes' })).toHaveAttribute('contenteditable', 'true');
+    expect(pending).toHaveBeenLastCalledWith(false);
   });
 
   test('uses the native formatting commands and validates a link before inserting it', () => {

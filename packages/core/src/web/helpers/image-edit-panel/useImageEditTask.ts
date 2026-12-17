@@ -5,7 +5,7 @@ import progressCaller from '@core/app/actions/progress-caller';
 import { originalUrl } from '@core/app/svgedit/bitmapInstances/model';
 import i18n from '@core/helpers/i18n';
 
-type Task = { id: string; preview: boolean };
+type Task = { id: string; preview: boolean; timer?: ReturnType<typeof setTimeout> };
 type Work = (isCurrent: () => boolean) => Promise<void>;
 
 export const reportImageEditError = (error: unknown) => {
@@ -22,7 +22,9 @@ export const useImageEditTask = (element: SVGElement, src: string) => {
     if (!task) return;
 
     active.current = null;
-    progressCaller.popById(task.id);
+
+    if (task.timer !== undefined) clearTimeout(task.timer);
+    else progressCaller.popById(task.id);
   }, []);
 
   useLayoutEffect(() => cancel, [cancel, element, src]);
@@ -31,12 +33,20 @@ export const useImageEditTask = (element: SVGElement, src: string) => {
     async (work: Work, { id = 'photo-edit-processing', preview = false } = {}) => {
       if (active.current && !active.current.preview) return;
 
-      const task = { id, preview };
+      const task: Task = { id, preview };
       const isCurrent = () => active.current === task && element.isConnected && originalUrl(element) === src;
-
-      if (active.current?.id !== id) {
-        cancel();
+      const showProgress = () => {
+        task.timer = undefined;
         progressCaller.openNonstopProgress({ id, message: i18n.lang.beambox.photo_edit_panel.processing });
+      };
+
+      // A fast preview must not flash a second modal over the photo. Keep an already
+      // visible progress dialog when a newer preview supersedes the same operation.
+      if (active.current?.id !== id || active.current.timer !== undefined) {
+        cancel();
+
+        if (preview) task.timer = setTimeout(showProgress, 300);
+        else showProgress();
       }
 
       active.current = task;

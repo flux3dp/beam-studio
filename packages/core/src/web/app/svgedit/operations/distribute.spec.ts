@@ -29,7 +29,7 @@ const boxOf = (elem: Element) => ({
 });
 
 jest.mock('../utils/getBBox', () => ({
-  getBBoxFromElements: (elems: Element[]) => {
+  getBBoxFromElements: jest.fn((elems: Element[]) => {
     const boxes = elems.map(boxOf);
     const x = Math.min(...boxes.map((b) => b.x));
     const y = Math.min(...boxes.map((b) => b.y));
@@ -40,7 +40,7 @@ jest.mock('../utils/getBBox', () => ({
       x,
       y,
     };
-  },
+  }),
 }));
 
 const mockMoveElements = jest.fn();
@@ -49,6 +49,7 @@ jest.mock('./move', () => ({
   moveElements: (...args: any[]) => mockMoveElements(...args),
 }));
 
+import { getBBoxFromElements } from '../utils/getBBox';
 import { distributeSelectedElements } from './distribute';
 
 const el = (id: string) => document.getElementById(id)!;
@@ -71,6 +72,7 @@ describe('distributeSelectedElements', () => {
   test('moves the group in the middle as one object, horizontally', () => {
     distributeSelectedElements('x');
 
+    expect(getBBoxFromElements).toHaveBeenCalledWith([el('a')], { ignoreRotation: false, useShapeBounds: true });
     // centers: a 5, group 25, c 105 -> the group goes to 55
     expect(mockMoveElements).toHaveBeenCalledTimes(1);
     expect(mockMoveElements).toHaveBeenCalledWith([30, 30], [0, 0], [el('b2'), el('b1')], false);

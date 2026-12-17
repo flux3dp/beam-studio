@@ -59,7 +59,6 @@ test('test beambox-preference', () => {
     borderless: false,
     continuous_drawing: false,
     'contour-engine': 'onnx',
-    'crop-task-thumbnail': false,
     'customized-dimension': { fpm1: { height: 150, width: 150 } },
     'default-autofocus': false,
     'default-borderless': false,
@@ -142,6 +141,7 @@ test('test beambox-preference', () => {
     snap_to_object_center: true,
     'svg-preprocessing': true,
     'swap-4c-ink-order': false,
+    'task-thumbnail-scope': 'content',
     'use-material-browser': true,
     'use-real-boundary': false,
     'use-union-boundary': true,
@@ -241,6 +241,7 @@ describe('profile defaults', () => {
       arrange_buttons: boolean;
       standard_toolbar?: boolean;
       'svg-preprocessing'?: boolean;
+      'task-thumbnail-scope': string;
     };
   };
 
@@ -256,6 +257,19 @@ describe('profile defaults', () => {
     jest.restoreAllMocks();
     window.FLUX.version = previousVersion;
     for (const key of Object.keys(stored)) delete stored[key];
+  });
+
+  test('starts new and legacy profiles on content and preserves a saved work area choice', () => {
+    expect(start()['task-thumbnail-scope']).toBe('content');
+
+    for (const legacy of [false, true]) {
+      stored['beambox-preference'] = { 'crop-task-thumbnail': legacy };
+      expect(start()['task-thumbnail-scope']).toBe('content');
+      expect(stored['beambox-preference']).not.toHaveProperty('crop-task-thumbnail');
+    }
+
+    stored['beambox-preference'] = { 'task-thumbnail-scope': 'workarea' };
+    expect(start()['task-thumbnail-scope']).toBe('workarea');
   });
 
   test('a clean profile opts into the new engine before opening the first document', () => {

@@ -47,6 +47,13 @@ export const convertSvgToImage: MainConverterFunc = async ({
     requestAnimationFrame(() => {});
   }
 
+  const { nextSibling, parentNode } = svgElement;
+  const sourceGroups =
+    isToSelect && svgElement.tagName === 'g'
+      ? [svgElement, ...svgElement.querySelectorAll('g')].filter(
+          (group) => group.childElementCount && group.getAttribute('data-tempgroup') !== 'true',
+        )
+      : [];
   const layer = pipe(svgElement, getLayerTitles, sortLayerNamesByPosition, (titles) => titles.at(-1));
 
   const result = await match(svgElement)
@@ -121,13 +128,33 @@ export const convertSvgToImage: MainConverterFunc = async ({
     const scale = getLayerDpmm(layer ? layerManager.getLayerElementByName(layer) : null) / dpmm;
     const combinedImage = await combineImagesIntoSingleElement(result.imageElements, { scale });
 
+    const name = svgElement.getAttribute('data-object-name');
+
+    if (name) combinedImage.setAttribute('data-object-name', name);
+
     parentCmd.addSubCommand(new history.InsertElementCommand(combinedImage));
-    parentCmd.addSubCommand(deleteElements([...result.svgElements, ...result.imageElements], true));
+
+    const converted = new Set<Element>([...result.svgElements, ...result.imageElements]);
+
+    // Removing children in order before their wrappers lets undo restore the groups first.
+    // Leave groups holding any unsupported artwork intact.
+    for (const group of sourceGroups.reverse()) {
+      if (Array.from(group.children).every((child) => converted.has(child))) converted.add(group);
+    }
+
+    parentCmd.addSubCommand(deleteElements([...converted], true));
 
     if (layer) {
       const moveCmd = moveElementsToLayer(layer, [combinedImage]);
 
       if (moveCmd) parentCmd.addSubCommand(moveCmd);
+    }
+
+    if (parentNode && nextSibling?.parentNode === parentNode && combinedImage.parentNode === parentNode) {
+      const oldNext = combinedImage.nextSibling;
+
+      parentNode.insertBefore(combinedImage, nextSibling);
+      parentCmd.addSubCommand(new history.MoveElementCommand(combinedImage, oldNext, parentNode));
     }
 
     updateElementColor(combinedImage);

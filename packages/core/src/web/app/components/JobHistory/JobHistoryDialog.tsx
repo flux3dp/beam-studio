@@ -1,34 +1,87 @@
-import React from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+
+import { HistoryOutlined, OrderedListOutlined } from '@ant-design/icons';
+import { Spin, Tabs } from 'antd';
 
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import useI18n from '@core/helpers/useI18n';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
-import JobHistoryPanel from './JobHistoryPanel';
+import JobHistoryPanel, { HISTORY_HEADING_ID } from './JobHistoryPanel';
+import styles from './QueuePanel.module.scss';
+
+// Local history remains independent of discovery and the control socket.
+const QueuePanel = lazy(() => import('./QueuePanel'));
 
 interface JobHistoryDialogProps {
-  /** the machine filter it opens with (Prepare Job File ▾); all machines when absent */
   initialMachine?: { key: string; name: string };
+  initialTab?: 'history' | 'queue';
   onClose: () => void;
+  onStarted?: (device: IDeviceInfo) => void;
 }
 
-/**
- * File → Work Manager…: every local send for all machines or the one picked. A Dashboard shows the same
- * list for its machine in its History tab.
- */
-const JobHistoryDialog = ({ initialMachine, onClose }: JobHistoryDialogProps): React.JSX.Element => {
+const JobHistoryDialog = ({
+  initialMachine,
+  initialTab = 'history',
+  onClose,
+  onStarted,
+}: JobHistoryDialogProps): React.JSX.Element => {
   const lang = useI18n();
+  const t = lang.production_queue;
+  const [tab, setTab] = useState<string>(initialTab);
+  const [busy, setBusy] = useState(false);
+
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
 
   return (
     <DraggableModal
+      classNames={tab === 'queue' ? { body: styles.queueBody, content: styles.queueDialog } : undefined}
+      closable={!busy}
       footer={null}
+      keyboard={!busy}
       maskClosable={false}
       onCancel={onClose}
       open
       scrollableContent
-      title={lang.job_history.work_manager}
-      width={720}
+      title={
+        <h2
+          id={HISTORY_HEADING_ID}
+          ref={heading}
+          style={{ font: 'inherit', margin: 0, width: 'fit-content' }}
+          tabIndex={-1}
+        >
+          {lang.job_history.job_history}
+        </h2>
+      }
+      width={820}
     >
-      <JobHistoryPanel initialMachine={initialMachine} />
+      <Tabs
+        activeKey={tab}
+        items={[
+          {
+            children: <JobHistoryPanel initialMachine={initialMachine} />,
+            disabled: busy,
+            icon: <HistoryOutlined />,
+            key: 'history',
+            label: t.sent_history,
+          },
+          {
+            children: tab === 'queue' && (
+              <Suspense fallback={<Spin />}>
+                <QueuePanel initialMachine={initialMachine} onBusy={setBusy} onStarted={onStarted ?? onClose} />
+              </Suspense>
+            ),
+            icon: <OrderedListOutlined />,
+            key: 'queue',
+            label: t.queue,
+          },
+        ]}
+        onChange={setTab}
+      />
     </DraggableModal>
   );
 };

@@ -327,6 +327,9 @@ describe('LayerColorBar', () => {
       );
       await openList();
 
+      fireEvent.keyDown(listSwatches()[0], { key: 'Delete' });
+      expect(moveButton()).toHaveAttribute('aria-expanded', 'true');
+      expect(onKeyDown).not.toHaveBeenCalled();
       fireEvent.keyDown(listSwatches()[0], { key: 'Escape' });
       await settle();
       expect(moveButton()).toHaveAttribute('aria-expanded', 'false');

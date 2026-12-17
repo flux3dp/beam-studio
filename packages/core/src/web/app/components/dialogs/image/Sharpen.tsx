@@ -1,8 +1,10 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
 import { InputNumber, Slider } from 'antd';
 
 import getOpenCV from '@core/helpers/api/open-cv';
+import { blobToDataUrl } from '@core/helpers/image/originalColors';
+import { trySharpen } from '@core/helpers/swiftray-editor/client';
 import useI18n from '@core/helpers/useI18n';
 
 import ImageEditComparePanel from './ImageEditComparePanel';
@@ -19,21 +21,45 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
   const t = useI18n().beambox.photo_edit_panel;
   const [sharpness, setSharpness] = useState(0);
   const [sharpRadius, setSharpRadius] = useState(1);
-  const { applyFilter, close, compareBase64, displayBase64, setState, state } = useImageFilter(
+  const { applyFilter, close, compareBase64, displayBase64, displayOptions, setState, state } = useImageFilter(
     element,
     src,
     onClose,
     'Sharpen Image',
   );
   const hintId = useId();
+  const pending = useRef<AbortController | null>(null);
+
+  useEffect(() => () => pending.current?.abort(), [element, src]);
+
+  const cancel = () => {
+    pending.current?.abort();
+    close();
+  };
 
   const handleSharp = (isPreview: boolean) => {
     const { imageWidth, origWidth } = state;
-    const radius = isPreview ? Math.ceil(sharpRadius * (imageWidth / origWidth)) : sharpRadius;
+    const radius = isPreview ? Math.ceil(sharpRadius * (imageWidth / origWidth)) : Math.round(sharpRadius);
     const sharpen = async (url: string) => {
-      const blob = await getOpenCV().sharpen(url, sharpness, radius);
+      pending.current?.abort();
 
-      return URL.createObjectURL(blob);
+      const controller = new AbortController();
+
+      pending.current = controller;
+
+      const local = await trySharpen(url, sharpness, radius, controller.signal, isPreview ? undefined : displayOptions);
+
+      if (controller.signal.aborted) return null;
+
+      if (local && 'original' in local) {
+        const display = await blobToDataUrl(local.display);
+
+        if (controller.signal.aborted) return null;
+
+        return { display, original: URL.createObjectURL(local.original) };
+      }
+
+      return URL.createObjectURL(local ?? (await getOpenCV().sharpen(url, sharpness, radius)));
     };
 
     return applyFilter(isPreview, radius * sharpness > 0 ? sharpen : null);
@@ -86,6 +112,7 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
           min={0}
           onBlur={() => handleSharp(true)}
           onChange={(val) => setSharpRadius(val ?? sharpRadius)}
+          precision={0}
           type="number"
           value={sharpRadius}
         />
@@ -112,7 +139,7 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
       contentHeight={280}
       contentWidth={330}
       displayBase64={displayBase64}
-      onClose={close}
+      onClose={cancel}
       onOk={() => handleSharp(false)}
       setState={setState}
       state={state}

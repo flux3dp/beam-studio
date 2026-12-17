@@ -1,10 +1,11 @@
 import React from 'react';
 
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
 import type { StlObject } from '@core/app/stores/stlStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 
@@ -165,6 +166,12 @@ jest.mock('@core/app/actions/dialog-caller', () => ({
   addDialogComponent: (...args) => addDialogComponent(...args),
 }));
 
+const mockPreview = jest.fn<Promise<null | string>, [SVGElement]>();
+
+jest.mock('@core/app/svgedit/operations/booleanOperation', () => ({
+  previewSubtraction: (group: SVGElement) => mockPreview(group),
+}));
+
 const mockConvertAndBooleanOperate = jest.fn();
 
 jest.mock('./utils/convertAndBooleanOperate', () => ({
@@ -211,6 +218,26 @@ describe('should render correctly', () => {
   describe('one element', () => {
     beforeEach(() => {
       jest.resetAllMocks();
+    });
+
+    test('the desktop palette survives a change of object type and leaves the phone strip alone', () => {
+      document.body.innerHTML = '<svg><image id="photo" /><path id="line" /></svg>';
+
+      const select = (id: string) => useSelectedElementStore.getState().setSelectedElement(document.getElementById(id));
+
+      select('photo');
+
+      const { getByRole } = render(<ObjectPanel />);
+      const panel = getByRole('complementary');
+
+      expect(panel).toHaveClass('desktop');
+      act(() => select('line'));
+      expect(panel).toHaveClass('desktop');
+      act(() => {
+        select('photo');
+        useScreenStore.setState({ isMobile: true });
+      });
+      expect(panel).not.toHaveClass('desktop');
     });
 
     test('not g element', () => {
@@ -704,5 +731,163 @@ describe('empty state hint', () => {
     const { queryByText } = renderPanel(true);
 
     expect(queryByText(hint)).not.toBeInTheDocument();
+  });
+});
+
+describe('desktop subtraction preview', () => {
+  const original = Object.getOwnPropertyDescriptor(SVGElement.prototype, 'getBBox');
+  const markup = '<g id="pair" data-tempgroup="true"><rect id="a"/><rect id="b"/></g>';
+  const notch = 'M50 50H450V100H350V300H450V350H50Z';
+  const strip = 'M450 100H550V300H450Z';
+  const button = () => screen.getByRole('button', { name: 'Subtract' });
+  const preview = () => document.querySelector('[role="tooltip"] svg');
+  const select = (group: Element) => useSelectedElementStore.getState().setSelectedElement(group);
+  const deferred = () => {
+    let complete!: (d: string) => void;
+    const promise = new Promise<string>((resolve) => {
+      complete = resolve;
+    });
+
+    return { complete, promise };
+  };
+  let group: SVGElement;
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    useScreenStore.setState({ isMobile: false });
+    useStorageStore.getState().set('default-units', 'mm');
+    document.body.innerHTML = `<svg>${markup}</svg>`;
+    group = document.querySelector<SVGElement>('#pair')!;
+    select(group);
+    Object.defineProperty(SVGElement.prototype, 'getBBox', {
+      configurable: true,
+      value(this: SVGElement) {
+        return this.getAttribute('d') === strip
+          ? { height: 200, width: 100, x: 450, y: 100 }
+          : { height: 300, width: 400, x: 50, y: 50 };
+      },
+    });
+  });
+
+  afterEach(() => {
+    if (original) Object.defineProperty(SVGElement.prototype, 'getBBox', original);
+    else Reflect.deleteProperty(SVGElement.prototype, 'getBBox');
+  });
+
+  test('hover shows a padded result and dimensions, and Escape dismisses it without editing', async () => {
+    const before = group.outerHTML;
+
+    mockPreview.mockResolvedValue(notch);
+    render(<ObjectPanel />);
+    expect(mockPreview).not.toHaveBeenCalled();
+    fireEvent.mouseEnter(button().parentElement!);
+    expect(await screen.findByText('40 × 30 mm')).toBeInTheDocument();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Subtract');
+    expect(mockPreview).toHaveBeenCalledTimes(1);
+    expect(mockPreview).toHaveBeenCalledWith(group);
+    expect(preview()).toHaveAttribute('viewBox', '10 10 480 380');
+    expect(preview()?.querySelector('path')).toHaveAttribute('d', notch);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(preview()).toBeNull());
+    expect(group.outerHTML).toBe(before);
+    expect(useSelectedElementStore.getState().selectedElement).toBe(group);
+    expect(mockConvertAndBooleanOperate).not.toHaveBeenCalled();
+  });
+
+  test('focus and blur recompute after reordering, and click still applies once', async () => {
+    mockPreview.mockResolvedValueOnce(notch).mockResolvedValueOnce(strip);
+    render(<ObjectPanel />);
+    fireEvent.focus(button());
+    expect(await screen.findByText('40 × 30 mm')).toBeInTheDocument();
+    fireEvent.blur(button());
+    await waitFor(() => expect(preview()).toBeNull());
+    group.append(group.firstElementChild!);
+    fireEvent.focus(button());
+    expect(await screen.findByText('10 × 20 mm')).toBeInTheDocument();
+    expect(preview()?.querySelector('path')).toHaveAttribute('d', strip);
+    fireEvent.click(button());
+    expect(mockConvertAndBooleanOperate).toHaveBeenCalledTimes(1);
+    expect(mockConvertAndBooleanOperate).toHaveBeenCalledWith('diff');
+  });
+
+  test('a late result cannot replace a newer selection even when the group id is reused', async () => {
+    const { complete, promise } = deferred();
+
+    mockPreview.mockReturnValueOnce(promise).mockResolvedValueOnce(strip);
+    render(<ObjectPanel />);
+    fireEvent.focus(button());
+    await waitFor(() => expect(mockPreview).toHaveBeenCalledTimes(1));
+
+    const other = group.cloneNode(true) as SVGElement;
+
+    group.replaceWith(other);
+    act(() => select(other));
+    fireEvent.focus(button());
+    expect(await screen.findByText('10 × 20 mm')).toBeInTheDocument();
+    await act(async () => complete(notch));
+    expect(preview()?.querySelector('path')).toHaveAttribute('d', strip);
+  });
+
+  test('in-place edits invalidate the preview and hiding the panel cancels pending work', async () => {
+    const { complete, promise } = deferred();
+
+    mockPreview.mockResolvedValueOnce(notch).mockReturnValueOnce(promise);
+
+    const { rerender } = render(<ObjectPanel />);
+
+    fireEvent.focus(button());
+    expect(await screen.findByText('40 × 30 mm')).toBeInTheDocument();
+    group.firstElementChild!.setAttribute('transform', 'translate(20 0)');
+    await waitFor(() => expect(preview()).toBeNull());
+    fireEvent.blur(button());
+    fireEvent.focus(button());
+    await waitFor(() => expect(mockPreview).toHaveBeenCalledTimes(2));
+    rerender(<ObjectPanel hide />);
+    await act(async () => complete(strip));
+    expect(preview()).toBeNull();
+  });
+
+  test('a fully removed shape has an empty result while unavailable previews keep just the label', async () => {
+    mockPreview.mockResolvedValueOnce('').mockResolvedValueOnce(null);
+    render(<ObjectPanel />);
+    fireEvent.focus(button());
+    expect(await screen.findByText('0 × 0 mm')).toBeInTheDocument();
+    expect(preview()).toHaveTextContent('∅');
+    fireEvent.blur(button());
+    await waitFor(() => expect(preview()).toBeNull());
+    fireEvent.focus(button());
+    await waitFor(() => expect(mockPreview).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Subtract');
+    expect(preview()).toBeNull();
+  });
+
+  test('uses display units and falls back to the label if the next hover fails', async () => {
+    useStorageStore.getState().set('default-units', 'inches');
+    mockPreview.mockResolvedValueOnce(strip).mockRejectedValueOnce(new Error('Preview unavailable'));
+    render(<ObjectPanel />);
+    fireEvent.mouseEnter(button().parentElement!);
+    expect(await screen.findByText('0.3937 × 0.7874 in')).toBeInTheDocument();
+    fireEvent.mouseLeave(button().parentElement!);
+    await waitFor(() => expect(preview()).toBeNull());
+    fireEvent.mouseEnter(button().parentElement!);
+    await waitFor(() => expect(mockPreview).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Subtract');
+    expect(preview()).toBeNull();
+    expect(button()).toBeEnabled();
+  });
+
+  test('other operations and disabled subtraction never request previews', async () => {
+    render(<ObjectPanel />);
+
+    const union = screen.getByRole('button', { name: 'Union' });
+
+    fireEvent.focus(union);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Union');
+    fireEvent.blur(union);
+    act(() => select(group.firstElementChild!));
+    expect(button()).toBeDisabled();
+    fireEvent.mouseEnter(button().parentElement!);
+    expect(await screen.findByText('Subtract')).toBeInTheDocument();
+    expect(mockPreview).not.toHaveBeenCalled();
   });
 });

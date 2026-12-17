@@ -1,5 +1,8 @@
+import { CanvasMode } from '@core/app/constants/canvasMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getWebBackendEndpoint, restoreWebBackend } from '@core/helpers/webBackendEndpoint';
 import storage from '@core/implementations/storage';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
@@ -15,6 +18,7 @@ jest.mock('@core/app/actions/message-caller', () => ({
 const mockSetSelectedDevice = jest.fn();
 
 jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  getSelectedDevice: () => ({ uuid: 'uuid-a' }),
   setSelectedDevice: (...args: unknown[]) => mockSetSelectedDevice(...args),
 }));
 
@@ -131,6 +135,25 @@ describe('commitEditorMachine', () => {
     expect(mockYieldTo).not.toHaveBeenCalled();
     expect(mockSelect).not.toHaveBeenCalled();
     expect(mockSetSelectedDevice).not.toHaveBeenCalled();
+  });
+
+  test('cannot change targets during preview preparation or transfer', async () => {
+    mockCanvasState.mode = CanvasMode.PathPreview;
+    await expect(withCanvasLocked(() => commitEditorMachine(device))).resolves.toBe('busy');
+    expect(mockSelect).not.toHaveBeenCalled();
+    expect(mockSetSelectedDevice).not.toHaveBeenCalled();
+  });
+
+  test('refreshes the active preview when the picker footer connects a different machine', async () => {
+    mockCanvasState.mode = CanvasMode.PathPreview;
+
+    const canvas = eventEmitterFactory.createEventEmitter('canvas');
+    const refresh = jest.fn();
+
+    canvas.once('preview-machine-changed', refresh);
+    await expect(commitEditorMachine(device)).resolves.toBe('done');
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(mockCanvasState.mode).toBe(CanvasMode.PathPreview);
   });
 
   test('busy when a background task on the machine is not to be stopped', async () => {

@@ -11,6 +11,7 @@ const mockState = {
 jest.mock('../../store', () => ({
   useImageEditPanelStore: mockUseImageEditPanelStore,
 }));
+jest.mock('./ShapeSelect', () => () => null);
 
 import CornerRadius from './CornerRadius';
 

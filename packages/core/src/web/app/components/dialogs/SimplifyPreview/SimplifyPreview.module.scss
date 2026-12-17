@@ -20,6 +20,16 @@
   justify-content: flex-start;
 }
 
+.content[aria-busy='true'] .canvas {
+  opacity: 0.45;
+}
+
+.placeholder {
+  height: calc(clamp(180px, 42vh, 400px) + 68px);
+  border-radius: 6px;
+  background: tokens.role(surface-panel);
+}
+
 .canvas {
   width: 100%;
   height: clamp(180px, 42vh, 400px);
@@ -59,13 +69,6 @@ span.result {
   color: tokens.role(text-secondary);
 }
 
-.count,
-.zoom {
+.count {
   font-variant-numeric: tabular-nums;
-}
-
-.zoom {
-  display: inline-block;
-  min-width: 52px;
-  text-align: center;
 }

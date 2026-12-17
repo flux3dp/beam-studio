@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SVGPathData } from 'svg-pathdata';
 
 import currentFileManager from '@core/app/svgedit/currentFileManager';
@@ -8,11 +8,13 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { vertexList } from '@core/app/svgedit/vertexCorners/utils/geometry';
 import { simplifyPathD } from '@core/helpers/path/simplifyPath';
+import { trySimplifyPath } from '@core/helpers/swiftray-editor/client';
 
 import { buildPreview, type Matrix } from './geometry';
 import { capturePath } from './session';
 import SimplifyPreview from './SimplifyPreview';
 
+jest.mock('@core/helpers/swiftray-editor/client', () => ({ trySimplifyPath: jest.fn(async () => null) }));
 jest.mock('@core/app/actions/dialog-controller', () => ({}));
 jest.mock('@core/helpers/hooks/useNewShortcutsScope', () => jest.fn());
 jest.mock('@core/app/svgedit/selection', () => ({ getSelectedElements: jest.fn(), selectOnly: jest.fn() }));
@@ -50,7 +52,7 @@ beforeEach(() => {
   });
 });
 
-const open = (source = wave, attributes: Record<string, string> = {}) => {
+const mount = (source = wave, attributes: Record<string, string> = {}) => {
   document.body.innerHTML = `<svg id="svgcontent"><g class="layer"><path stroke="purple" d="${source}" transform="${transform}"/></g></svg>`;
 
   const element = document.querySelector<SVGPathElement>('#svgcontent path')!;
@@ -59,7 +61,17 @@ const open = (source = wave, attributes: Record<string, string> = {}) => {
 
   element.getCTM = () => ({ a: 0, b: 1, c: -1, d: 0, e: 150, f: -50 }) as DOMMatrix;
   jest.mocked(selectionManager.getSelectedElements).mockReturnValue([element]);
-  render(<SimplifyPreview onClose={close} session={capturePath(element)} />);
+
+  const view = render(<SimplifyPreview onClose={close} session={capturePath(element)} />);
+
+  return { element, view };
+};
+
+const settled = () => waitFor(() => expect(screen.getByRole('dialog').querySelector('[aria-busy="true"]')).toBeNull());
+const open = async (...args: Parameters<typeof mount>) => {
+  const { element } = mount(...args);
+
+  await settled();
 
   return element;
 };
@@ -105,19 +117,20 @@ test('the line fit after a cubic starts at its endpoint and never doubles back t
   expect(preview.d).toBe(head + 'C11.33 0 12.67 0 14 0L500 0');
 });
 
-test('mixed contours fit each straight run from the preceding curve endpoint and keep curves and arcs exact', () => {
+test('mixed contours fit each straight run from the preceding curve endpoint and keep curves and arcs exact', async () => {
   const head = 'M0 0C0.1234 5 10 5 10.1234 0';
   const lines = Array.from({ length: 180 }, (_, i) => `L${11 + i} 0`).join('') + 'L191.2345 0';
   const middle = 'Q194.1234 4.4567 210 0A4.9876 5.6789 30 0 1 220.1234 0';
   const tail = 'L225.6789 0Q230.1234 10.4567 240 0Z';
   const source = head + lines + middle + tail;
-  const element = open(source);
+  const element = await open(source);
   const isolated = buildPreview('M10.1234 0' + lines, identity, 'strong');
 
   if (typeof isolated === 'string') throw new Error(isolated);
 
   expect(isolated.after).toBeLessThan(isolated.before);
   choose('Strong');
+  await settled();
 
   const candidate = result();
 
@@ -129,8 +142,8 @@ test('mixed contours fit each straight run from the preceding curve endpoint and
   expect(element).toHaveAttribute('d', source);
 });
 
-test('overlay, zoom and pan are private, Apply and history use the exact selected strength and pivot', () => {
-  const element = open(wave, {
+test('overlay, zoom and pan are private, Apply and history use the exact selected strength and pivot', async () => {
+  const element = await open(wave, {
     'data-nodeTypes': 'links',
     'data-segInfo': 'handles',
     'data-vertex-corners': 'editable',
@@ -158,8 +171,10 @@ test('overlay, zoom and pan are private, Apply and history use the exact selecte
   expect(drawing()).toHaveAttribute('viewBox', fitted);
   choose('Overlay');
   choose('Gentle');
+  await settled();
   expect(vertexList(result()).length).toBeGreaterThan(vertexList(standard).length);
   choose('Strong');
+  await settled();
 
   const candidate = result();
   const count = vertexList(candidate).length;
@@ -192,8 +207,8 @@ test('overlay, zoom and pan are private, Apply and history use the exact selecte
   expect(element).toHaveAttribute('transform', transform);
 });
 
-test('undo and redo pin a standalone rotation even without editable-corner metadata', () => {
-  const element = open();
+test('undo and redo pin a standalone rotation even without editable-corner metadata', async () => {
+  const element = await open();
   const candidate = result();
 
   click('Apply');
@@ -205,10 +220,11 @@ test('undo and redo pin a standalone rotation even without editable-corner metad
   expect(element).toHaveAttribute('transform', transform);
 });
 
-test.each(['Cancel', 'Escape', 'Close'])('%s keeps the original and does not dirty the document', (action) => {
-  const element = open();
+test.each(['Cancel', 'Escape', 'Close'])('%s keeps the original and does not dirty the document', async (action) => {
+  const element = await open();
 
   choose('Strong');
+  await settled();
 
   if (action === 'Escape') fireEvent.keyDown(screen.getByRole('dialog'), { key: action, keyCode: 27 });
   else click(action);
@@ -230,10 +246,11 @@ test.each([
     },
   ],
   ['document', () => undoManager.resetUndoStack()],
+  ['hidden layer', (element: SVGPathElement) => element.parentElement!.setAttribute('display', 'none')],
   ['lock', (element: SVGPathElement) => element.parentElement!.classList.add('lock')],
   ['removal', (element: SVGPathElement) => element.remove()],
-] as const)('rejects a stale %s', (_, change) => {
-  const element = open();
+] as const)('rejects a stale %s', async (_, change) => {
+  const element = await open();
 
   change(element);
 
@@ -251,8 +268,112 @@ test.each([
   ['M0 0H5', /No nodes were removed/],
   ['M0 0L', /cannot be previewed/],
   ['M0 0' + 'l1 0'.repeat(12000), /too large/],
-] as const)('prevents no-op or unsupported edits %#', (d, message) => {
-  open(d);
+] as const)('prevents no-op or unsupported edits %#', async (d, message) => {
+  await open(d);
   expect(screen.getByText(message)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+});
+
+test('fits beyond the old limits in the worker and commits the exact returned geometry', async () => {
+  const d = 'M0 0' + 'l1 0'.repeat(125000);
+  const reduced = {
+    after: 2,
+    before: 125001,
+    box: { height: 10, width: 125010, x: -5, y: -5 },
+    d: 'M0 0L125000 0',
+  };
+
+  jest.mocked(trySimplifyPath).mockResolvedValueOnce(reduced);
+
+  const element = await open(d);
+
+  expect(trySimplifyPath).toHaveBeenCalledWith(d, [0, 1, -1, 0, 150, -50], 1, expect.any(AbortSignal));
+  expect(result()).toBe(reduced.d);
+  expect(element).toHaveAttribute('d', d);
+  click('Apply');
+  expect(element).toHaveAttribute('d', reduced.d);
+  undoManager.undo();
+  expect(element).toHaveAttribute('d', d);
+});
+
+test('changing strength aborts stale work, disables Apply immediately and keeps the current zoom', async () => {
+  const element = await open();
+  const slow = Promise.withResolvers<null>();
+  const fast = Promise.withResolvers<null>();
+
+  jest.mocked(trySimplifyPath).mockReturnValueOnce(slow.promise).mockReturnValueOnce(fast.promise);
+  click('Zoom In');
+
+  const zoomed = drawing().getAttribute('viewBox');
+
+  choose('Gentle');
+  expect(trySimplifyPath).toHaveBeenLastCalledWith(wave, expect.any(Array), 0.5, expect.any(AbortSignal));
+  expect(drawing()).toHaveAttribute('viewBox', zoomed);
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  choose('Strong');
+  expect(jest.mocked(trySimplifyPath).mock.calls[1][3]?.aborted).toBe(true);
+  expect(trySimplifyPath).toHaveBeenLastCalledWith(wave, expect.any(Array), 3, expect.any(AbortSignal));
+  await act(async () => fast.resolve(null));
+
+  const latest = result();
+
+  await act(async () => slow.resolve(null));
+  expect(result()).toBe(latest);
+  click('Apply');
+  expect(element).toHaveAttribute('d', latest);
+});
+
+test('returning to a completed strength reuses its exact path and cancels a pending fit', async () => {
+  await open();
+
+  const standard = result();
+  const slow = Promise.withResolvers<null>();
+
+  jest.mocked(trySimplifyPath).mockReturnValueOnce(slow.promise);
+  choose('Strong');
+  choose('Standard');
+  expect(jest.mocked(trySimplifyPath).mock.calls[1][3]?.aborted).toBe(true);
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
+  expect(trySimplifyPath).toHaveBeenCalledTimes(2);
+  await act(async () => slow.resolve(null));
+  expect(result()).toBe(standard);
+});
+
+test('can return to a successful strength after a later worker rejects the path', async () => {
+  const element = await open();
+  const standard = result();
+
+  jest.mocked(trySimplifyPath).mockResolvedValueOnce('too_large');
+  choose('Strong');
+  await settled();
+  expect(screen.getByText(/too large/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  choose('Standard');
+  expect(result()).toBe(standard);
+  expect(trySimplifyPath).toHaveBeenCalledTimes(2);
+  click('Apply');
+  expect(element).toHaveAttribute('d', standard);
+});
+
+test('closing before a reply aborts the job without touching the document or history', async () => {
+  const slow = Promise.withResolvers<null>();
+
+  jest.mocked(trySimplifyPath).mockReturnValueOnce(slow.promise);
+
+  const { element, view } = mount();
+
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  click('Cancel');
+  view.unmount();
+  expect(jest.mocked(trySimplifyPath).mock.calls[0][3]?.aborted).toBe(true);
+  await act(async () => slow.resolve(null));
+  expect(element).toHaveAttribute('d', wave);
+  expect(undoManager.getUndoStackSize()).toBe(0);
+});
+
+test('does not retry a worker-rejected input on the main thread', async () => {
+  jest.mocked(trySimplifyPath).mockResolvedValueOnce('unavailable');
+  await open();
+  expect(screen.getByText(/cannot be previewed/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
 });

@@ -1,8 +1,8 @@
-import React, { use, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { DeleteFilled, PlusCircleFilled } from '@ant-design/icons';
-import type { FormInstance, InputRef } from 'antd';
-import { Button, Form, InputNumber, Space, Table, theme } from 'antd';
+import type { InputRef } from 'antd';
+import { Button, InputNumber, Space, Table, theme } from 'antd';
 
 import Alert from '@core/app/actions/alert-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
@@ -12,6 +12,7 @@ import DraggableModal from '@core/app/widgets/DraggableModal';
 import Input from '@core/app/widgets/Input';
 import InputKeyWrapper from '@core/app/widgets/InputKeyWrapper';
 import normalizeLayerColor from '@core/helpers/color/normalizeLayerColor';
+import { PLAIN_NUMBER } from '@core/helpers/evaluateExpression';
 import useI18n from '@core/helpers/useI18n';
 import storage from '@core/implementations/storage';
 import type { Storage } from '@core/interfaces/IStorage';
@@ -19,10 +20,6 @@ import type { Storage } from '@core/interfaces/IStorage';
 import AddColorConfigModal from './AddColorConfigModal';
 
 type Palette = Storage['layer-color-config'];
-
-const EditableContext = React.createContext<FormInstance<any> | null>(null);
-
-type EditableRowProps = React.HTMLAttributes<HTMLTableRowElement>;
 
 interface Props {
   draft?: { config?: Palette; onDone: (config: Palette) => void };
@@ -42,17 +39,14 @@ interface EditableCellProps {
   unit: string;
 }
 
-const EditableRow = (props: EditableRowProps) => {
-  const [form] = Form.useForm();
+const parseCell = (raw: string, unit: string) => {
+  const text = raw.trim();
+  const value = unit && text.endsWith(unit) ? text.slice(0, -unit.length).trim() : text;
 
-  return (
-    <Form component={false} form={form} size="small">
-      <EditableContext value={form}>
-        <tr {...props} />
-      </EditableContext>
-    </Form>
-  );
+  return PLAIN_NUMBER.test(value) ? Number(value) : Number.NaN;
 };
+
+const PAGE_SIZE = 8;
 
 const EditableCell = ({
   borderColor,
@@ -70,7 +64,6 @@ const EditableCell = ({
   const [editing, setEditing] = useState(false);
   // Using InputRef for both Input and InputNumber as they share the focus() method
   const inputRef = useRef<InputRef>(null) as React.MutableRefObject<InputRef>;
-  const form = use(EditableContext);
 
   useEffect(() => {
     if (editing) {
@@ -78,29 +71,16 @@ const EditableCell = ({
     }
   }, [editing]);
 
-  const toggleEdit = () => {
-    setEditing(!editing);
-
-    if (dataIndex !== 'color') form?.setFieldsValue({ [dataIndex]: record[dataIndex] });
-  };
-
-  const save = async () => {
-    try {
-      const values = await form?.validateFields();
-
-      toggleEdit();
-      handleSave({ ...record, ...values });
-    } catch (errInfo) {
-      console.log('Save failed:', errInfo);
-    }
-  };
-
   let childNode = children;
 
   if (editable) {
     if (!editing) {
       childNode = (
-        <div className="editable-cell-value-wrap" onClick={toggleEdit} style={{ cursor: 'text', whiteSpace: 'nowrap' }}>
+        <div
+          className="editable-cell-value-wrap"
+          onClick={() => setEditing(true)}
+          style={{ cursor: 'text', whiteSpace: 'nowrap' }}
+        >
           {children}
           &nbsp;
           {unit}
@@ -116,30 +96,36 @@ const EditableCell = ({
             setEditing(false);
             handleSave({ ...record, color: event.target.value });
           }}
-          onPressEnter={(event) => event.currentTarget.blur()}
+          onPressEnter={() => inputRef.current?.blur()}
           ref={inputRef}
           size="small"
         />
       );
     } else {
       childNode = (
-        <Form.Item
-          name={dataIndex}
-          rules={[{ message: `${title} is required.`, required: true }]}
-          style={{ margin: 0 }}
-        >
-          <InputNumber
-            formatter={(value) => `${value} ${unit}`}
-            keyboard
-            max={max}
-            min={min}
-            onBlur={save}
-            onPressEnter={save}
-            parser={(value) => Number(value?.replace(unit, ''))}
-            ref={inputRef as any}
-            size="small"
-          />
-        </Form.Item>
+        <InputNumber
+          aria-label={String(title)}
+          defaultValue={record[dataIndex]}
+          formatter={(value, info) => (info.userTyping ? info.input : `${value} ${unit}`)}
+          keyboard
+          max={max}
+          min={min}
+          onBlur={(event) => {
+            const value = parseCell(event.target.value, unit);
+
+            setEditing(false);
+
+            if (!Number.isFinite(value)) return;
+
+            const bounded = Math.min(max, Math.max(min, value));
+
+            handleSave({ ...record, [dataIndex]: dataIndex === 'repeat' ? Math.round(bounded) : bounded });
+          }}
+          onPressEnter={() => inputRef.current?.blur()}
+          parser={(value) => parseCell(value ?? '', unit)}
+          ref={inputRef as any}
+          size="small"
+        />
       );
     }
   }
@@ -147,7 +133,15 @@ const EditableCell = ({
   return (
     <td {...restProps}>
       <InputKeyWrapper inputRef={inputRef}>
-        <div style={{ alignItems: 'center', display: 'flex' }}>
+        <div
+          onKeyDown={(event) => {
+            if (editing && event.key === 'Escape') {
+              event.stopPropagation();
+              setEditing(false);
+            }
+          }}
+          style={{ alignItems: 'center', display: 'flex' }}
+        >
           {dataIndex === 'color' && (
             <div
               aria-hidden
@@ -181,6 +175,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
   const { token } = theme.useToken();
   const [displayAddPanel, setDisplayAddPanel] = useState(false);
   const { draft, onClose } = props;
+  const [page, setPage] = useState(1);
   const nextKey = useRef(0);
   const toRow = (row: ColorConfig): DataType => ({ ...row, key: nextKey.current++ });
   const [dataSource, setDataSource] = useState<DataType[]>(() => {
@@ -287,6 +282,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
       buttonType: AlertConstants.YES_NO,
       message: t.sure_to_reset,
       onYes: () => {
+        setPage(1);
         setDataSource(DefaultColorConfigs.map(toRow));
       },
     });
@@ -335,6 +331,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
 
     const entry = toRow({ ...config, color });
 
+    setPage(Math.floor(dataSource.length / PAGE_SIZE) + 1);
     setDataSource((prev) => [...prev, entry]);
     setDisplayAddPanel(false);
   };
@@ -352,11 +349,16 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
           components={{
             body: {
               cell: EditableCell,
-              row: EditableRow,
             },
           }}
           dataSource={dataSource}
-          pagination={{ hideOnSinglePage: true, pageSize: 8 }}
+          pagination={{
+            current: Math.min(page, Math.ceil(dataSource.length / PAGE_SIZE) || 1),
+            hideOnSinglePage: true,
+            onChange: setPage,
+            pageSize: PAGE_SIZE,
+            showSizeChanger: false,
+          }}
           rowClassName={() => 'editable-row'}
           scroll={{ x: 'max-content' }}
           size="small"

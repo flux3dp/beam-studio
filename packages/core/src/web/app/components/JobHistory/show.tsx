@@ -84,7 +84,10 @@ export const showResendLastJob = (device: Pick<IDeviceInfo, 'name' | 'serial' | 
   showResendPreview({ lastOf: { key: getMachineKey(device), name: device.name } });
 
 /** File → Work Manager… (all machines) and Prepare Job File ▾ (one machine); a Dashboard has its History tab */
-export const showJobHistory = ({ machine }: { machine?: Pick<IDeviceInfo, 'name' | 'serial' | 'uuid'> } = {}): void => {
+export const showJobHistory = ({
+  machine,
+  tab,
+}: { machine?: Pick<IDeviceInfo, 'name' | 'serial' | 'uuid'>; tab?: 'history' | 'queue' } = {}): void => {
   // an open manager is focused, never opened twice
   if (isIdExist(HISTORY_DIALOG_ID)) {
     document.getElementById(HISTORY_HEADING_ID)?.focus();
@@ -98,10 +101,12 @@ export const showJobHistory = ({ machine }: { machine?: Pick<IDeviceInfo, 'name'
     HISTORY_DIALOG_ID,
     <JobHistoryDialog
       initialMachine={machine ? { key: getMachineKey(machine), name: machine.name } : undefined}
+      initialTab={tab}
       onClose={() => {
         popDialogById(HISTORY_DIALOG_ID);
         restoreFocus(trigger);
       }}
+      onStarted={showRunInDashboard}
     />,
   );
 };

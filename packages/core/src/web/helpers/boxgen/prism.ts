@@ -1,6 +1,7 @@
 import { Box2, Euler, Quaternion, Shape, Vector2 } from 'three';
 
 import type { Pose } from '@core/app/components/beambox/PathPreview/AssemblyLab/types';
+import { nutPocketDepth } from '@core/app/constants/boxgen-constants';
 import type { IController, IPlaneShape } from '@core/interfaces/IBoxgen';
 
 import type { BoxRole } from './boxKitData';
@@ -11,11 +12,9 @@ interface Panel extends IPlaneShape {
 }
 
 export function boxInsets({ cover, sheetThickness, sides }: IController) {
-  if (sides === undefined) return { height: 2 * sheetThickness, width: 2 * sheetThickness };
-
   return {
     height: (cover ? 2 : 1) * sheetThickness,
-    width: 2 * sheetThickness * Math.tan(Math.PI / sides),
+    width: 2 * sheetThickness * (sides === undefined ? 1 : Math.tan(Math.PI / sides)),
   };
 }
 
@@ -184,7 +183,26 @@ export function prismWarning(
   data: IController,
   { canvasHeight, canvasWidth }: { canvasHeight: number; canvasWidth: number },
 ) {
-  if (data.sides === undefined) return undefined;
+  if (data.sides === undefined) {
+    if (data.joint === 't-slot' && data.tSlotLength <= data.sheetThickness + nutPocketDepth(data.tSlotDiameter)) {
+      return 'tSlot_length_warning';
+    }
+
+    // The front and back each have opposing side slots, plus opposing
+    // vertical slots with a lid. A through-cut would split the panel.
+    if (
+      data.joint === 't-slot' &&
+      (data.tSlotLength * 2 >= data.depth || data.tSlotLength * (data.cover ? 2 : 1) >= data.height)
+    ) {
+      return 'tSlot_overlap_warning';
+    }
+
+    const inset = boxInsets(data);
+
+    return data.width > inset.width && data.depth > inset.width && data.height > inset.height
+      ? undefined
+      : 'polygon_size_warning';
+  }
 
   const panels = prismPanels(data);
 

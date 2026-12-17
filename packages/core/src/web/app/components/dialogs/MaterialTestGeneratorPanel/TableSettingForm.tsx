@@ -186,7 +186,9 @@ export default function TableSettingForm({
           key={`${prefix}-${key}`}
           max={detail.max}
           min={detail.min}
-          onChange={(value) => handleValueChange(key, prefix, value ?? 0)}
+          onChange={(value) => {
+            if (value != null) handleValueChange(key, prefix, precision === 0 ? Math.round(value) : value);
+          }}
           precision={precision}
           step={step}
           value={detail[`${prefix}Value`]}

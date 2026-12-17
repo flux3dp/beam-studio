@@ -194,3 +194,66 @@ describe('renderText', () => {
     });
   });
 });
+
+describe('text box wrapping', () => {
+  const proto = SVGElement.prototype as unknown as { getComputedTextLength?: () => number };
+  let text: SVGTextElement;
+
+  beforeEach(() => {
+    text = createText();
+    text.setAttribute('data-fit-text', '1');
+    text.setAttribute('data-fit-text-size', '5');
+    proto.getComputedTextLength = function (this: SVGElement) {
+      return (this.textContent?.length ?? 0) * 10;
+    };
+  });
+
+  afterEach(() => {
+    delete proto.getComputedTextLength;
+    text.remove();
+  });
+
+  it.each(['true', 'false'])('does not split graphemes in vertical=%s mode', (vertical) => {
+    text.setAttribute('data-verti', vertical);
+    renderText(text, 'A😀e\u0301');
+    expect(Array.from(text.children, (span) => span.textContent)).toEqual(['A', '😀', 'e\u0301']);
+  });
+
+  it('counts a last oversized character only once before the next manual line', () => {
+    renderText(text, 'W\u0085I');
+    expect(getPositions(text).map(({ y }) => y)).toEqual(['20.00', '30.00']);
+  });
+
+  it('keeps blank lines when reflowing without a new value', () => {
+    renderText(text, '\u0085AB');
+    text.setAttribute('data-fit-text-size', '100');
+    renderText(text);
+    expect(Array.from(text.children, (span) => span.textContent)).toEqual(['', 'AB']);
+  });
+});
+
+it('applies letter spacing only along the writing direction when toggling vertical text', () => {
+  const text = createText();
+
+  text.setAttribute('data-verti', 'true');
+  text.setAttribute('letter-spacing', '0.5em');
+  renderText(text, 'ABC');
+  expect(text.firstElementChild?.getAttribute('letter-spacing')).toBe('0');
+  expect(text.firstElementChild?.getAttribute('y')).toBe('20.00 35.00 50.00');
+  text.setAttribute('data-verti', 'false');
+  renderText(text);
+  expect(text.firstElementChild?.hasAttribute('letter-spacing')).toBe(false);
+  expect(text.getAttribute('letter-spacing')).toBe('0.5em');
+  text.remove();
+});
+
+it('keeps combining marks on the same vertical baseline without inserting an extra cell', () => {
+  const text = createText();
+
+  text.setAttribute('data-verti', 'true');
+  renderText(text, 'Ae\u0301B');
+  expect(text.firstElementChild?.getAttribute('y')).toBe('20.00 30.00 30.00 40.00');
+  renderText(text, 'A😀B');
+  expect(text.firstElementChild?.getAttribute('y')).toBe('20.00 30.00 40.00');
+  text.remove();
+});

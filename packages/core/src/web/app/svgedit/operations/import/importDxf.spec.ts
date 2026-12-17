@@ -85,7 +85,7 @@ jest.mock('@core/app/svgedit/utils/href', () => ({ setHref: jest.fn() }));
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
-import type { BatchCommand } from '@core/app/svgedit/history/history';
+import { BatchCommand } from '@core/app/svgedit/history/history';
 
 import importDxf from './importDxf';
 import { importDxfFromText } from './importDxfFromClipboard';
@@ -126,6 +126,23 @@ describe('test importDxf', () => {
       expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('reuses unit and text choices within one import, with no standalone history steps', async () => {
+    const batch = {};
+    const parentCmd = new BatchCommand('Import Files');
+
+    mockParseString.mockReturnValue(parsedWithUnit(4));
+    mockShowDxfDpiSelector.mockResolvedValue({ factor: 25.4, includeText: true, omitCenterlines: true });
+
+    for (const file of [makeDxfBlob(), makeDxfBlob()]) {
+      await expect(importDxf(file, { batch, parentCmd })).resolves.toBe('imported');
+    }
+
+    expect(mockShowDxfDpiSelector).toHaveBeenCalledTimes(1);
+    expect(mockToSVG.mock.calls.filter(([, scale, include]) => scale === 254 && include)).toHaveLength(2);
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(parentCmd.isEmpty()).toBe(false);
+  });
 
   it('still offers the dialog without a preview when the drawing cannot be measured', async () => {
     mockParseString.mockReturnValue(parsedWithUnit(4));

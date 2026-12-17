@@ -27,6 +27,12 @@ function groupPaint(element: Element, key: 'fill' | 'fill-opacity') {
   return null;
 }
 
+export const applyBitmapFilter = (elem: Element, color: string, isFullColor: boolean) => {
+  if (isFullColor) updatePrintingColorFilter(elem);
+  else if (color === '#000') elem.removeAttribute('filter');
+  else elem.setAttribute('filter', `url(#filter${color})`);
+};
+
 const setElementsColor = (elements: Element[], color: string, isFullColor = false): Promise<void> => {
   const descendants: Array<Element | typeof endByColorSymbol | typeof endByLayerSymbol> = [...elements];
   let svgByColor = 0;
@@ -84,26 +90,12 @@ const setElementsColor = (elements: Element[], color: string, isFullColor = fals
           }
         }
       } else if (isBitmap(elem)) {
-        // eslint-disable-next-line no-async-promise-executor
-        const promise = new Promise<void>(async (resolve) => {
-          if (isBitmapUse(elem)) {
-            await updateBitmapDisplay(elem, isFullColor);
-          } else if (!elem.closest('#svg_defs')) {
-            await updateImageDisplay(elem as SVGImageElement);
-          }
+        // Tint belongs to this layer change, not the asynchronous pixel
+        // conversion. An older conversion may complete after a later change.
+        applyBitmapFilter(elem, color, isFullColor);
 
-          if (isFullColor) {
-            updatePrintingColorFilter(elem);
-          } else if (color === '#000') {
-            elem.removeAttribute('filter');
-          } else {
-            elem.setAttribute('filter', `url(#filter${color})`);
-          }
-
-          resolve();
-        });
-
-        promises.push(promise);
+        if (isBitmapUse(elem)) promises.push(updateBitmapDisplay(elem, isFullColor));
+        else if (!elem.closest('#svg_defs')) promises.push(updateImageDisplay(elem as SVGImageElement));
       } else if (['g', 'svg', 'symbol'].includes(elem.tagName)) {
         if (elem.getAttribute('data-color')) {
           descendants.push(endByColorSymbol);

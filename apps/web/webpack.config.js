@@ -205,7 +205,7 @@ module.exports = {
           from: path.resolve(coreWeb, 'assets/assets'),
           // Preserve the exact bytes used for Swiftray's runtime revision.
           info: ({ absoluteFilename }) =>
-            ['svg-preprocessing', 'swiftray-trace'].some(
+            ['svg-preprocessing', 'swiftray-trace', 'swiftray-boolean', 'swiftray-nesting'].some(
               (dir) => path.dirname(absoluteFilename) === path.resolve(coreWeb, 'assets/assets', dir),
             )
               ? { minimized: true }

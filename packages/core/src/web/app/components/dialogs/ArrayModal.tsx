@@ -1,13 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { Button, Checkbox, Segmented } from 'antd';
 import classNames from 'classnames';
+import { createPortal } from 'react-dom';
 import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import constant from '@core/app/actions/beambox/constant';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
 import progressCaller from '@core/app/actions/progress-caller';
+import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
@@ -23,6 +25,7 @@ import {
   getCircularArrayAngles,
   getCircularArrayBounds,
   getRectCorners,
+  isFullTurn,
   isValidCircularCount,
 } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
 import selectionManager from '@core/app/svgedit/selection';
@@ -30,6 +33,8 @@ import { getBBox, getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
 import workareaManager from '@core/app/svgedit/workarea';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
+import { cssVariable } from '@core/helpers/designTokens';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import useCanvasPointPicker from '@core/helpers/hooks/useCanvasPointPicker';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import usePreviewModal from '@core/helpers/hooks/usePreviewModal';
@@ -43,8 +48,8 @@ import { calculateSheetFit, type SheetDimensions } from './arraySheetFit';
 interface ArrayData {
   /** null while the field holds no number */
   column: null | number;
-  dx: number;
-  dy: number;
+  dx: null | number;
+  dy: null | number;
   /** null while the field holds no number */
   row: null | number;
 }
@@ -166,6 +171,43 @@ export const resetArraySessionConfig = (): void => {
   sessionConfig = null;
 };
 
+const countTheme = {
+  components: { InputNumber: { handleFontSize: 10, handleVisible: true, handleWidth: 28 } },
+} as const;
+
+const subscribeZoom = (refresh: () => void) => {
+  const events = eventEmitterFactory.createEventEmitter('canvas');
+
+  events.on('zoom-changed', refresh);
+
+  return () => {
+    events.off('zoom-changed', refresh);
+  };
+};
+
+// The selector overlay follows the canvas origin, but its coordinates are in screen pixels.
+const CenterMarker = ({ x, y }: Point) => {
+  const zoom = useSyncExternalStore(subscribeZoom, () => workareaManager.zoomRatio);
+  const overlay = document.getElementById('selectorParentGroup');
+
+  if (!overlay) return null;
+
+  return createPortal(
+    <circle
+      aria-hidden
+      cx={x * zoom}
+      cy={y * zoom}
+      fill={SELECTION_COLOR}
+      id="array-center-marker"
+      pointerEvents="none"
+      r={5}
+      stroke={cssVariable('canvas-bed')}
+      strokeWidth={2}
+    />,
+    overlay,
+  );
+};
+
 const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => {
   const {
     alert: tAlert,
@@ -205,7 +247,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   const [hasSwitchedMode, setHasSwitchedMode] = useState(false);
   const [circular, setCircular] = useState<CircularData>(() => {
     const { boundary } = workareaManager;
-    const toUnit = (px: number) => Math.round(units.convertUnit(px / constant.dpmm, unit, 'mm') * 100) / 100;
+    const toUnit = (px: number) => units.convertUnit(px / constant.dpmm, unit, 'mm');
 
     return {
       centerX: toUnit((boundary.minX + boundary.maxX) / 2),
@@ -217,12 +259,13 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     };
   });
   const [fitting, setFitting] = useState(false);
-  const [sheet, setSheet] = useState<SheetDimensions>({
+  const newSheet = (): SheetDimensions => ({
     gap: units.convertUnit(DEFAULT_GAP_MM, unit, 'mm', config.precision),
     height: null,
     margin: 0,
     width: null,
   });
+  const [sheet, setSheet] = useState(newSheet);
   const fit = fitting
     ? calculateSheetFit(
         sheet,
@@ -239,7 +282,9 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
 
   // Save config to in-memory store on change
   useEffect(() => {
-    sessionConfig = { data, unit };
+    if (data.dx !== null && data.dy !== null && isValidCount(data.column) && isValidCount(data.row)) {
+      sessionConfig = { data, unit };
+    }
   }, [data, unit]);
 
   const toPixel = useCallback((val: number) => units.convertUnit(val, 'mm', unit) * constant.dpmm, [unit]);
@@ -248,11 +293,40 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   const isColumnValid = isValidCount(data.column);
   const isRowValid = isValidCount(data.row);
   const isCircularCountValid = isValidCircularCount(circular.count);
-  const isAngleRangeValid = Math.abs(circular.endAngle - circular.startAngle) > 1e-9;
+  const angles = useMemo(
+    () =>
+      getCircularArrayAngles({
+        count: circular.count ?? 0,
+        endAngle: circular.endAngle,
+        startAngle: circular.startAngle,
+      }),
+    [circular.count, circular.endAngle, circular.startAngle],
+  );
+  // Offsets are equally spaced. Any repeated placement implies that one of the
+  // offsets is a whole turn back to the original, including on partial sweeps.
+  const angleError =
+    Math.abs(circular.endAngle - circular.startAngle) <= 1e-9
+      ? t.array_angle_range_invalid
+      : angles.some(isFullTurn)
+        ? t.array_angle_overlap
+        : undefined;
+  const isAngleRangeValid = !angleError;
   const isSelectionMeasured = Number.isFinite(selection.width) && Number.isFinite(selection.height);
+  const singleCell = !isCircular && data.column === 1 && data.row === 1;
+  // With no per-copy rotation an orbit of radius zero simply redraws the
+  // original. Ignore subpixel noise from SVG matrix round trips.
+  const stationary =
+    isCircular &&
+    isSelectionMeasured &&
+    !circular.rotateCopies &&
+    Math.hypot(
+      toPixel(circular.centerX) - selection.x - selection.width / 2,
+      toPixel(circular.centerY) - selection.y - selection.height / 2,
+    ) < 0.001;
+
   const areCountsValid = isCircular
-    ? isCircularCountValid && isAngleRangeValid && isSelectionMeasured
-    : isColumnValid && isRowValid;
+    ? isCircularCountValid && isAngleRangeValid && isSelectionMeasured && !stationary
+    : !singleCell && isColumnValid && isRowValid && data.dx !== null && data.dy !== null;
   const newObjects = !areCountsValid
     ? 0
     : selection.count * (isCircular ? circular.count! - 1 : data.column! * data.row! - 1);
@@ -262,18 +336,12 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
 
   const circularParams = useMemo(
     () => ({
-      angles: isCircularCountValid
-        ? getCircularArrayAngles({
-            count: circular.count!,
-            endAngle: circular.endAngle,
-            startAngle: circular.startAngle,
-          })
-        : [],
+      angles,
       center: { x: toPixel(circular.centerX), y: toPixel(circular.centerY) },
       rotateCopies: circular.rotateCopies,
       selectionCenter: { x: selection.x + selection.width / 2, y: selection.y + selection.height / 2 },
     }),
-    [circular, isCircularCountValid, selection, toPixel],
+    [angles, circular, selection, toPixel],
   );
 
   // Preview generation function
@@ -291,7 +359,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     }
 
     return generateSelectedElementArray(
-      { dx: toPixel(data.dx), dy: toPixel(data.dy) },
+      { dx: toPixel(data.dx!), dy: toPixel(data.dy!) },
       { column: data.column!, row: data.row! },
       { addToHistory: false, onProgress: progressRef.current },
     );
@@ -305,19 +373,14 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
 
   // Unified state updater
   const updateValue = (key: keyof ArrayData) => (val: null | number) => {
-    const isCountField = key === 'column' || key === 'row';
-
-    setData((prev) => ({ ...prev, [key]: isCountField ? val : (val ?? 0) }));
+    setData((prev) => ({ ...prev, [key]: val }));
   };
 
   const updateCircular = (key: 'centerX' | 'centerY' | 'count' | 'endAngle' | 'startAngle') => (val: null | number) => {
     setCircular((prev) => ({ ...prev, [key]: key === 'count' ? val : (val ?? 0) }));
   };
 
-  const toDisplayUnit = useCallback(
-    (px: number) => Math.round(units.convertUnit(px / constant.dpmm, unit, 'mm') * 100) / 100,
-    [unit],
-  );
+  const toDisplayUnit = useCallback((px: number) => units.convertUnit(px / constant.dpmm, unit, 'mm'), [unit]);
 
   const {
     isPicking,
@@ -339,8 +402,8 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     const getRect = (): null | Rect => {
       if (!isCircular) {
         return {
-          height: selection.height + (data.row! - 1) * toPixel(data.dy),
-          width: selection.width + (data.column! - 1) * toPixel(data.dx),
+          height: selection.height + (data.row! - 1) * toPixel(data.dy!),
+          width: selection.width + (data.column! - 1) * toPixel(data.dx!),
           x: selection.x,
           y: selection.y,
         };
@@ -475,6 +538,17 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     }: { addon?: string; autoFocus?: boolean; error?: string; max?: number; step?: number } = {},
   ) => {
     const errorId = `array-${key}-error`;
+    const isCount = precision === 0;
+    const isCenter = key === 'center-x' || key === 'center-y';
+    // Validate the raw count before UnitInput clamps to a bound or rounds
+    // on blur. A partial count (e.g. the first digit of 12) stays editable.
+    const parseCount = (text: string) => {
+      const count = Number(text);
+
+      return /^\d+$/.test(text.trim()) && count >= min && count <= (max ?? Number.MAX_SAFE_INTEGER)
+        ? count
+        : Number.NaN;
+    };
 
     return (
       <div className={classNames(styles['field-container'], { [styles['last-center']]: key === 'center-y' })} key={key}>
@@ -484,20 +558,31 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
           </label>
           <UnitInput
             addonAfter={addon}
+            allowExpression={isCount ? parseCount : undefined}
             aria-describedby={error ? errorId : undefined}
             aria-invalid={error ? true : undefined}
             autoFocus={autoFocus}
-            className={styles.input}
+            changeOnBlur={!isCenter}
+            className={classNames(styles.input, { [styles.count]: isCount })}
             data-testid={key}
+            displayFractionDigits={isCount ? 0 : undefined}
+            fireOnChange
             id={`array-${key}`}
+            inputMode={isCount ? 'numeric' : 'decimal'}
             max={max}
             min={min}
             onChange={onChange}
+            onInput={(text) => {
+              if (isCount && Number.isNaN(parseCount(text))) onChange(null);
+
+              if ((key === 'dx' || key === 'dy') && !text.trim()) onChange(null);
+            }}
+            outOfRange={isCenter ? 'clamp' : undefined}
             precision={precision}
             status={error ? 'error' : undefined}
-            step={step}
-            type="number"
-            value={value ?? undefined}
+            step={step ?? 1}
+            theme={isCount ? countTheme : undefined}
+            value={value}
           />
         </div>
         {error && (
@@ -535,12 +620,11 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   };
   const overlapText =
     !isCircular && areCountsValid && isSelectionMeasured
-      ? [overlap('X', data.column, selection.width, data.dx), overlap('Y', data.row, selection.height, data.dy)]
+      ? [overlap('X', data.column, selection.width, data.dx!), overlap('Y', data.row, selection.height, data.dy!)]
           .filter(Boolean)
           .join(' · ')
       : '';
 
-  const angles = circularParams.angles;
   const displayAngle = (angle: number) => String(Number(angle.toFixed(4)));
 
   return (
@@ -588,7 +672,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
       open
       styles={{ mask: { background: 'transparent' } }}
       title={fitting ? t.array_fit : t.grid_array}
-      width={280}
+      width={isMobile ? 280 : 320}
       wrapClassName={isPicking ? styles.picking : undefined}
       xRef={isMobile ? 'center' : 'left'}
       yRef={isMobile ? 'center' : 'bottom'}
@@ -634,6 +718,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
           />
           {isCircular ? (
             <>
+              {previewEnabled && !isPreviewPaused && <CenterMarker {...circularParams.center} />}
               {renderField(
                 t.array_count,
                 'count',
@@ -697,7 +782,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
                 updateCircular('endAngle'),
                 Number.MIN_SAFE_INTEGER,
                 2,
-                { addon: '°', error: isAngleRangeValid ? undefined : t.array_angle_range_invalid },
+                { addon: '°', error: angleError },
               )}
               {areCountsValid && angles.length > 0 && (
                 <div className={styles['pick-hint']} data-testid="array-step">
@@ -748,6 +833,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
                     className={styles['pick-button']}
                     onClick={() => {
                       setHasSwitchedMode(true);
+                      setSheet(newSheet());
                       setFitting(true);
                     }}
                     size="small"
@@ -760,6 +846,8 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             </>
           )}
           <div aria-live="polite" className={styles.status} data-testid="array-status" id="array-status">
+            {singleCell && <div className={styles.error}>{sprintf(t.array_fit_total, 1, 0)}</div>}
+            {stationary && <div className={styles.error}>{t.array_stationary}</div>}
             {totalSize && <div className={styles['total-size']}>{totalSize.text}</div>}
             {overlapText && (
               <div className={styles['overlap-note']} data-testid="array-overlap">

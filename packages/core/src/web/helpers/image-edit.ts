@@ -8,9 +8,12 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { estimateUpscaleMs, processImageWithAi } from '@core/helpers/api/ai-image-process';
 import i18n from '@core/helpers/i18n';
+import { blobToDataUrl } from '@core/helpers/image/originalColors';
 import { getAlphaCoverage, isAllTransparent } from '@core/helpers/image-alpha';
 import imageData from '@core/helpers/image-data';
+import { reportImageEditError } from '@core/helpers/image-edit-panel/useImageEditTask';
 import jimpHelper from '@core/helpers/jimp-helper';
+import { tryEditBitmap } from '@core/helpers/swiftray-editor/client';
 import { traceBitmap } from '@core/helpers/swiftray-trace/oneClick';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
@@ -62,14 +65,15 @@ const renderImage = (
   threshold: number,
   isFullColor = false,
 ): Promise<{ imageBinary?: Uint8ClampedArray; pngBase64: string }> =>
-  new Promise((resolve) => {
+  new Promise((resolve, reject) => {
     imageData(imgSrc, {
       grayscale: isFullColor ? undefined : { is_rgba: true, is_shading: shading, is_svg: false, threshold },
       isFullResolution: true,
-      onComplete(result: any) {
-        resolve({ imageBinary: result.imageBinary, pngBase64: result.pngBase64 });
+      onComplete({ imageBinary, pngBase64 }) {
+        resolve({ imageBinary, pngBase64 });
       },
-    });
+      onError: reject,
+    }).catch(reject);
   });
 
 const generateBase64Image = async (
@@ -80,8 +84,12 @@ const generateBase64Image = async (
 ): Promise<string> => (await renderImage(imgSrc, shading, threshold, isFullColor)).pngBase64;
 
 const readPixels = (imgSrc: string): Promise<Uint8ClampedArray | undefined> =>
-  new Promise((resolve) => {
-    imageData(imgSrc, { isFullResolution: true, onComplete: (result: any) => resolve(result.imageBinary) });
+  new Promise((resolve, reject) => {
+    imageData(imgSrc, {
+      isFullResolution: true,
+      onComplete: ({ imageBinary }) => resolve(imageBinary),
+      onError: reject,
+    }).catch(reject);
   });
 
 const addBatchCommand = (
@@ -111,6 +119,14 @@ const addBatchCommand = (
   };
 
   Object.keys(changes).forEach((key) => {
+    // An SVG 2 href takes precedence over xlink:href. Preserve the image's
+    // original attribute form so undo and redo also restore the visible pixels.
+    if (key === 'xlink:href' && target.hasAttribute('href')) {
+      setAttribute('href', changes[key]);
+
+      if (!target.hasAttribute(key)) return;
+    }
+
     setAttribute(key, changes[key]);
   });
 
@@ -125,47 +141,105 @@ const addBatchCommand = (
   return batchCommand;
 };
 
+const invertedThreshold = (shading: boolean, threshold: number) => (shading ? threshold : 256 - threshold);
+
+/** One worker decode produces both the full-colour original and the processed display. */
+const tryColorEdit = async (element: Element, operation: 'invert' | Uint8Array) => {
+  const { imgUrl, isFullColor, shading, threshold } = getImageAttributes(element);
+  const response = await fetch(imgUrl);
+
+  if (!response.ok) throw new Error('Could not read image');
+
+  const displayThreshold = operation === 'invert' ? invertedThreshold(shading, threshold) : threshold;
+  const result = await tryEditBitmap(
+    await response.blob(),
+    operation,
+    isFullColor ? null : { shading, threshold: displayThreshold },
+  );
+
+  if (!result) return null;
+
+  const display = await blobToDataUrl(result.display);
+
+  return {
+    display,
+    original: URL.createObjectURL(result.original),
+    showBlankHint: !isFullColor && result.isBlank && result.hasMixedAlpha,
+  };
+};
+
+const canCommitPixels = (element: Element, initial: ReturnType<typeof getImageAttributes>) => {
+  if (!element.isConnected || element.closest('.lock,[data-lock="true"]')) return false;
+
+  const current = getImageAttributes(element);
+
+  return (
+    current.imgUrl === initial.imgUrl &&
+    current.shading === initial.shading &&
+    current.threshold === initial.threshold &&
+    current.isFullColor === initial.isFullColor
+  );
+};
+
 const colorInvert = async (elem?: SVGImageElement): Promise<void> => {
   const element = elem || getSelectedElem();
 
-  if (!element) {
-    return;
-  }
+  if (!element) return;
 
-  progress.openNonstopProgress({
-    id: 'photo-edit-processing',
-    message: i18n.lang.beambox.photo_edit_panel.processing,
-  });
-
-  const { imgUrl, isFullColor, shading, threshold } = getImageAttributes(element);
-  const newImgUrl = await jimpHelper.colorInvert(imgUrl);
+  const id = 'photo-edit-processing';
+  const initial = getImageAttributes(element);
+  const { imgUrl, isFullColor, shading, threshold } = initial;
+  const newThreshold = invertedThreshold(shading, threshold);
   let isBlank = false;
+  let pending: string | undefined;
 
-  if (newImgUrl) {
-    const newThreshold = shading ? threshold : 256 - threshold;
-    const { imageBinary, pngBase64: base64Img } = await renderImage(newImgUrl, shading, newThreshold, isFullColor);
+  progress.openNonstopProgress({ id, message: i18n.lang.beambox.photo_edit_panel.processing });
+
+  try {
+    const result = await tryColorEdit(element, 'invert');
+
+    pending = result?.original ?? (await jimpHelper.colorInvert(imgUrl));
+
+    if (!pending) return;
+
+    let display = result?.display;
+
+    if (result) {
+      isBlank = result.showBlankHint;
+    } else {
+      const { imageBinary, pngBase64 } = await renderImage(pending, shading, newThreshold, isFullColor);
+
+      display = pngBase64;
+
+      // Only explain a blank result when the source contained both transparent and visible pixels.
+      if (!isFullColor && imageBinary && isAllTransparent(imageBinary)) {
+        const source = await readPixels(imgUrl);
+        const coverage = source && getAlphaCoverage(source);
+
+        isBlank = Boolean(coverage?.hasOpaque && coverage.hasTransparent);
+      }
+    }
+
+    if (!display || !canCommitPixels(element, initial)) return;
 
     addBatchCommand('Image Edit: invert', element, {
       'data-threshold': newThreshold,
-      origImage: newImgUrl,
-      'xlink:href': base64Img,
+      origImage: pending,
+      'xlink:href': display,
     });
-    selectionManager.selectOnly([element], true);
-    // inverting keeps transparency, so the visible part of a mostly transparent image can vanish:
-    // say so when a source with both transparent and visible pixels now renders nothing at all
-    isBlank = !isFullColor && imageBinary !== undefined && isAllTransparent(imageBinary);
+    pending = undefined;
 
-    if (isBlank) {
-      const source = await readPixels(imgUrl);
-      const { hasOpaque, hasTransparent } = source
-        ? getAlphaCoverage(source)
-        : { hasOpaque: false, hasTransparent: false };
+    // Editing a shared placement already selected its detached replacement.
+    if (element.isConnected) selectionManager.selectOnly([element], true);
+  } catch (error) {
+    reportImageEditError(error);
 
-      isBlank = hasOpaque && hasTransparent;
-    }
+    return;
+  } finally {
+    if (pending) URL.revokeObjectURL(pending);
+
+    progress.popById(id);
   }
-
-  progress.popById('photo-edit-processing');
 
   if (isBlank) {
     MessageCaller.openMessage({
@@ -224,7 +298,9 @@ const upscaleImage = async (
   scale: number,
   imageSize: { height: number; width: number },
 ): Promise<boolean> => {
-  const { imgUrl, isFullColor, shading, threshold } = getImageAttributes(element);
+  const initial = getImageAttributes(element);
+  const { imgUrl, isFullColor, shading, threshold } = initial;
+  let pending: string | undefined;
   const progressId = 'photo-edit-processing';
   const startTime = performance.now();
   const estimateMs = estimateUpscaleMs(imageSize.width * imageSize.height, scale);
@@ -252,7 +328,7 @@ const upscaleImage = async (
       formData: { scale: String(scale) },
     });
 
-    if (!blob) return false;
+    if (!blob || !canCommitPixels(element, initial)) return false;
 
     // API done; the rest is local decode + re-render.
     clearInterval(timer);
@@ -260,17 +336,24 @@ const upscaleImage = async (
     // generateBase64Image blocks the main thread; yield so the 95% bar animation (300ms) gets painted first.
     await new Promise((resolve) => setTimeout(resolve, 300));
 
-    const blobUrl = URL.createObjectURL(blob);
-    const base64Img = await generateBase64Image(blobUrl, shading, threshold, isFullColor);
+    pending = URL.createObjectURL(blob);
+
+    const base64Img = await generateBase64Image(pending, shading, threshold, isFullColor);
+
+    if (!canCommitPixels(element, initial)) return false;
 
     addBatchCommand('Image Edit: Upscale', element, {
-      origImage: blobUrl,
+      origImage: pending,
       'xlink:href': base64Img,
     });
-    selectionManager.selectOnly([element], true);
+    pending = undefined;
+
+    if (element.isConnected) selectionManager.selectOnly([element], true);
 
     return true;
   } finally {
+    if (pending) URL.revokeObjectURL(pending);
+
     clearInterval(timer);
     progress.popById(progressId);
   }
@@ -283,7 +366,9 @@ const removeBackground = async (elem?: SVGImageElement): Promise<void> => {
     return;
   }
 
-  const { imgUrl, isFullColor } = getImageAttributes(element);
+  const initial = getImageAttributes(element);
+  const { imgUrl, isFullColor } = initial;
+  let pending: string | undefined;
 
   if (!imgUrl) {
     return;
@@ -301,23 +386,30 @@ const removeBackground = async (elem?: SVGImageElement): Promise<void> => {
       featureName: i18n.lang.beambox.right_panel.object_panel.actions_panel.ai_bg_removal,
     });
 
-    if (!blob) {
-      return;
-    }
+    if (!blob || !canCommitPixels(element, initial)) return;
 
-    const blobUrl = URL.createObjectURL(blob);
+    pending = URL.createObjectURL(blob);
+
     const newThreshold = 254;
-    const base64Img = await generateBase64Image(blobUrl, true, newThreshold, isFullColor);
+    const base64Img = await generateBase64Image(pending, true, newThreshold, isFullColor);
+
+    if (!canCommitPixels(element, initial)) return;
 
     addBatchCommand('Image Edit: Remove background', element, {
       'data-no-bg': 'true',
       'data-shading': true,
       'data-threshold': newThreshold,
-      origImage: blobUrl,
+      origImage: pending,
       'xlink:href': base64Img,
     });
-    selectionManager.selectOnly([element], true);
+    pending = undefined;
+
+    if (element.isConnected) selectionManager.selectOnly([element], true);
+  } catch (error) {
+    reportImageEditError(error);
   } finally {
+    if (pending) URL.revokeObjectURL(pending);
+
     progress.popById('photo-edit-processing');
   }
 };
@@ -346,7 +438,7 @@ const trapezoid = (
   const end = alongX ? canvas.width : canvas.height;
 
   for (let i = 0; i < end; i += 1) {
-    const cur = (reverse ? end - i - 1 : i) / (end - 1);
+    const cur = end === 1 ? 0.5 : (reverse ? end - i - 1 : i) / (end - 1);
     const lineRatio = factor + (1 - factor) * cur;
 
     if (alongX) {
@@ -381,7 +473,8 @@ const calculateTrapezoidPoints = (
   const imageHeight = alongX ? height / imageRatio : height;
 
   const res = points.map(([x, y]) => {
-    let lineRatio = alongX ? x / (imageWidth - 1) : y / (imageHeight - 1);
+    const span = (alongX ? imageWidth : imageHeight) - 1;
+    let lineRatio = span === 0 ? 0.5 : (alongX ? x : y) / span;
 
     lineRatio = factor + (1 - factor) * (reverse ? 1 - lineRatio : lineRatio);
 
@@ -416,5 +509,6 @@ export default {
   removeImageBackground,
   traceImage,
   trapezoid,
+  tryColorEdit,
   upscaleImage,
 };

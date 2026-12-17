@@ -1,9 +1,15 @@
 // ref: http://blog.ivank.net/interpolation-with-cubic-splines.html
-import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+
+import { MinusOutlined, PlusOutlined } from '@ant-design/icons';
+import { Button, InputNumber, Tooltip } from 'antd';
 
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import shortcuts from '@core/helpers/shortcuts';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import useI18n from '@core/helpers/useI18n';
+
+import styles from './Curve-Control.module.scss';
 
 let svgEditor: ISVGEditor;
 
@@ -22,14 +28,13 @@ export interface CurveControlHandle {
 }
 
 interface CurveControlProps {
+  histogram: string;
   /** Called with the control points whenever they change */
   onPointsChange?: (points: IPoint[]) => void;
   ref?: React.Ref<CurveControlHandle>;
   updateCurveFunction: (curveFunction: (x: number) => number) => void;
   updateImage: () => void;
 }
-
-const isPointEqual = (a: IPoint, b: IPoint) => a.x === b.x && a.y === b.y;
 
 const generateSafePoints = (points: IPoint[]) => {
   const newPoints = points.map((point) => ({ ...point }));
@@ -130,18 +135,35 @@ const initialPoints: IPoint[] = [
   { x: 255, y: 255 },
 ];
 
+const clamp = (value: number, min = 0, max = 255) => Math.max(min, Math.min(max, Math.round(value)));
+
 const CurveControl = ({
+  histogram,
   onPointsChange,
   ref,
   updateCurveFunction,
   updateImage,
 }: CurveControlProps): React.JSX.Element => {
+  const t = useI18n().beambox.photo_edit_panel;
   const [controlPoints, setControlPoints] = useState<IPoint[]>(initialPoints);
   const [splineKs, setSplineKs] = useState<number[]>(() => generateCubicSplineFromPoints(initialPoints));
   const [selectingIndex, setSelectingIndex] = useState<null | number>(null);
   const [draggingIndex, setDraggingIndex] = useState<null | number>(null);
-  const [dragStartPoint, setDragStartPoint] = useState<IPoint | null>(null);
-  const [originalPoint, setOriginalPoint] = useState<IPoint | null>(null);
+  const drag = useRef<null | { original: IPoint; x: number; y: number }>(null);
+  const preview = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latestUpdate = useRef(updateImage);
+  const plot = useRef<SVGSVGElement>(null);
+  const focusNewPoint = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!focusNewPoint.current || selectingIndex === null) return;
+
+    focusNewPoint.current = false;
+    plot.current?.querySelectorAll<SVGGElement>('g[role="button"]')[selectingIndex]?.focus();
+  }, [controlPoints, selectingIndex]);
+
+  latestUpdate.current = updateImage;
+  useEffect(() => () => clearTimeout(preview.current), []);
 
   const controlPointsRef = useRef(controlPoints);
   const splineKsRef = useRef(splineKs);
@@ -159,6 +181,9 @@ const CurveControl = ({
     ref,
     () => ({
       reset: () => {
+        clearTimeout(preview.current);
+        drag.current = null;
+
         const ks = generateCubicSplineFromPoints(initialPoints);
 
         // update the refs now so the curve function is the identity before the next render
@@ -175,7 +200,7 @@ const CurveControl = ({
   );
 
   const cubicSplinesInterpolation = useCallback((x: number): number => {
-    const ps = generateSafePoints(controlPointsRef.current);
+    const ps = controlPointsRef.current;
     const ks = splineKsRef.current;
     let i = 0;
 
@@ -206,31 +231,45 @@ const CurveControl = ({
     return q;
   }, []);
 
+  const applyPoints = useCallback((points: IPoint[], index: null | number) => {
+    const ks = generateCubicSplineFromPoints(points);
+
+    // Both the final apply and the preview may read the mapping before a render.
+    controlPointsRef.current = points;
+    splineKsRef.current = ks;
+    selectingIndexRef.current = index;
+    setControlPoints(points);
+    setSplineKs(ks);
+    setSelectingIndex(index);
+  }, []);
+
+  const refresh = useCallback((defer = false) => {
+    clearTimeout(preview.current);
+
+    if (defer) preview.current = setTimeout(() => latestUpdate.current(), 90);
+    else latestUpdate.current();
+  }, []);
+
   const deleteControlPoint = useCallback(() => {
-    const pts = controlPointsRef.current;
-    const idx = selectingIndexRef.current;
+    const points = controlPointsRef.current;
+    const index = selectingIndexRef.current;
 
-    if (idx != null && pts.length > 2) {
-      const newPoints = [...pts];
+    if (index === null || points.length <= 2) return;
 
-      newPoints.splice(idx, 1);
-
-      const ks = generateCubicSplineFromPoints(newPoints);
-
-      // The preview reads the curve synchronously, before these state updates render.
-      controlPointsRef.current = newPoints;
-      splineKsRef.current = ks;
-      selectingIndexRef.current = null;
-      setControlPoints(newPoints);
-      setSelectingIndex(null);
-      setDraggingIndex(null);
-      setSplineKs(ks);
-      updateImage();
-    }
-  }, [updateImage]);
+    drag.current = null;
+    setDraggingIndex(null);
+    applyPoints(
+      points.filter((_, i) => i !== index),
+      null,
+    );
+    refresh();
+  }, [applyPoints, refresh]);
 
   useEffect(() => {
     updateCurveFunction(cubicSplinesInterpolation);
+  }, [updateCurveFunction, cubicSplinesInterpolation]);
+
+  useEffect(() => {
     shortcuts.off(['Delete', 'Backspace']);
     shortcuts.on(['Delete', 'Backspace'], deleteControlPoint);
 
@@ -238,173 +277,245 @@ const CurveControl = ({
       shortcuts.off(['Delete', 'Backspace']);
       shortcuts.on(['Delete', 'Backspace'], () => svgEditor.deleteSelected());
     };
-  }, [updateCurveFunction, cubicSplinesInterpolation, deleteControlPoint]);
+  }, [deleteControlPoint]);
 
-  const onBackgroundMouseDown = (e: React.MouseEvent) => {
-    const target = e.target as Element;
+  const selected = selectingIndex === null ? undefined : controlPoints[selectingIndex];
+  const minimum = selectingIndex !== null && selectingIndex > 0 ? controlPoints[selectingIndex - 1].x + 1 : 0;
+  const maximum =
+    selectingIndex !== null && selectingIndex < controlPoints.length - 1
+      ? controlPoints[selectingIndex + 1].x - 1
+      : 255;
 
-    if (target.tagName === 'rect') {
-      const index = Number.parseInt(target.id, 10);
+  const move = (index: number, x: number, y: number) => {
+    const points = [...controlPoints];
+    const next = { x, y };
 
-      if (!controlPoints[index]) return;
+    points[index] = next;
+    points.sort((a, b) => a.x - b.x);
 
-      setDraggingIndex(index);
-      setDragStartPoint({ x: e.clientX, y: e.clientY });
-      setOriginalPoint({ ...controlPoints[index] });
-      setSelectingIndex(index);
-    } else {
-      setSelectingIndex(null);
+    const position = points.indexOf(next);
+
+    applyPoints(points, position);
+    refresh(true);
+
+    return position;
+  };
+
+  const adjust = (axis: 'x' | 'y', value: null | number) => {
+    if (selectingIndex === null || !selected || value === null) return;
+
+    if (axis === 'x') move(selectingIndex, clamp(value, minimum, maximum), selected.y);
+    else move(selectingIndex, selected.x, clamp(value));
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<SVGGElement>, index: number) => {
+    const step = event.shiftKey ? 10 : 1;
+    const { key } = event;
+
+    if (key === 'Delete' || key === 'Backspace') {
+      event.stopPropagation();
+      event.preventDefault();
+      deleteControlPoint();
+
+      return;
     }
+
+    if (!['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(key)) return;
+
+    event.stopPropagation();
+    event.preventDefault();
+
+    const point = controlPoints[index];
+
+    if (key === 'ArrowLeft' || key === 'ArrowRight') adjust('x', point.x + (key === 'ArrowLeft' ? -step : step));
+    else adjust('y', point.y + (key === 'ArrowDown' ? -step : step));
+  };
+
+  const onMouseDown = (event: React.MouseEvent<SVGGElement>, index: number) => {
+    event.currentTarget.focus();
+    drag.current = { original: controlPoints[index], x: event.clientX, y: event.clientY };
+    setDraggingIndex(index);
+    setSelectingIndex(index);
   };
 
   const onMouseUp = () => {
-    if (typeof draggingIndex === 'number') {
-      updateImage();
-    }
+    if (!drag.current) return;
 
+    drag.current = null;
     setDraggingIndex(null);
+    refresh();
   };
 
-  const onMouseMove = (e: React.MouseEvent) => {
-    if (typeof draggingIndex !== 'number' || !dragStartPoint || !originalPoint) return;
+  const onMouseMove = (event: React.MouseEvent) => {
+    if (draggingIndex === null || !drag.current) return;
 
-    const newPoints = [...controlPoints];
-    const dX = e.clientX - dragStartPoint.x;
-    const dY = e.clientY - dragStartPoint.y;
-    let x = Math.min(255, Math.max(0, originalPoint.x + dX));
-    const y = Math.min(255, Math.max(0, originalPoint.y - dY));
-    let newDraggingIndex = draggingIndex;
+    const { original, x, y } = drag.current;
+    const target = clamp(original.x + event.clientX - x);
+    // A drag can cross several anchors in one frame, but must not duplicate an input.
+    const occupied = controlPoints.some((point, i) => i !== draggingIndex && point.x === target);
 
-    if (newDraggingIndex > 0 && x <= newPoints[newDraggingIndex - 1].x) {
-      if (x === newPoints[newDraggingIndex - 1].x) {
-        x += 1;
-      } else {
-        const p = newPoints[newDraggingIndex];
+    setDraggingIndex(
+      move(draggingIndex, occupied ? controlPoints[draggingIndex].x : target, clamp(original.y + y - event.clientY)),
+    );
+  };
 
-        newPoints[newDraggingIndex] = newPoints[newDraggingIndex - 1];
-        newPoints[newDraggingIndex - 1] = p;
-        newDraggingIndex -= 1;
-      }
-    } else if (newDraggingIndex < newPoints.length - 1 && x >= newPoints[newDraggingIndex + 1].x) {
-      if (x === newPoints[newDraggingIndex + 1].x) {
-        x -= 1;
-      } else {
-        const p = newPoints[newDraggingIndex];
+  const addPoint = (x: number) => {
+    const existing = controlPoints.findIndex((point) => point.x === x);
 
-        newPoints[newDraggingIndex] = newPoints[newDraggingIndex + 1];
-        newPoints[newDraggingIndex + 1] = p;
-        newDraggingIndex += 1;
+    if (existing >= 0) {
+      setSelectingIndex(existing);
+
+      return;
+    }
+
+    const point = { x, y: cubicSplinesInterpolation(x) };
+    const points = [...controlPoints, point].sort((a, b) => a.x - b.x);
+
+    focusNewPoint.current = true;
+    applyPoints(points, points.indexOf(point));
+
+    // Adding a point inside a spline preserves the curve. Outside the existing
+    // endpoint range it can change the interpolation.
+    if (x < controlPoints[0].x || x > controlPoints.at(-1)!.x) refresh();
+  };
+
+  const addOnCurve = (event: React.MouseEvent<SVGPathElement>) => {
+    const bounds = event.currentTarget.ownerSVGElement!.getBoundingClientRect();
+    const mouseX = clamp(event.clientX - bounds.left);
+    const mouseY = clamp(255 - event.clientY + bounds.top);
+    let nearest = mouseX;
+    let distance = Math.abs(cubicSplinesInterpolation(mouseX) - mouseY);
+    const end = Math.min(255, Math.floor(mouseX + distance));
+
+    for (let x = Math.max(0, Math.ceil(mouseX - distance)); x <= end; ++x) {
+      const next = Math.hypot(x - mouseX, cubicSplinesInterpolation(x) - mouseY);
+
+      if (next < distance) {
+        distance = next;
+        nearest = x;
       }
     }
 
-    newPoints[newDraggingIndex] = { x, y };
-    setControlPoints(newPoints);
-    setDraggingIndex(newDraggingIndex);
-    setSelectingIndex(newDraggingIndex);
-    setSplineKs(generateCubicSplineFromPoints(newPoints));
+    addPoint(nearest);
   };
 
-  const addControlPoint = (e: React.MouseEvent) => {
-    if (typeof draggingIndex === 'number') return;
+  const addInGap = () => {
+    const inputs = [-1, ...controlPoints.map((point) => point.x), 256];
+    let start = 0;
+    let widest = 1;
 
-    const getClosestPoint = (): IPoint => {
-      const bounds = e.currentTarget.closest('svg')?.getBoundingClientRect();
-      const leftBound = Math.round(bounds?.left ?? 0);
-      const topBound = Math.round(bounds?.top ?? 0);
-      const mouseX = Math.round(Math.min(255, Math.max(0, e.clientX - leftBound)));
-      const mouseY = Math.min(255, Math.max(0, 255 - (e.clientY - topBound)));
-      let y = cubicSplinesInterpolation(mouseX);
-      let minDist = Math.abs(y - mouseY);
-      let minDistPoints = { x: mouseX, y };
-      const startX = Math.max(0, Math.ceil(mouseX - minDist));
-      const endX = Math.min(255, Math.floor(mouseX + minDist));
+    for (let i = 1; i < inputs.length; ++i) {
+      const gap = inputs[i] - inputs[i - 1];
 
-      for (let x = startX; x <= endX; x += 1) {
-        y = cubicSplinesInterpolation(x);
-
-        const dist = Math.hypot(mouseX - x, mouseY - y);
-
-        if (dist < minDist) {
-          minDist = dist;
-          minDistPoints = { x, y };
-        }
+      if (gap > widest) {
+        widest = gap;
+        start = inputs[i - 1];
       }
-
-      return minDistPoints;
-    };
-
-    const clickPoint = getClosestPoint();
-    const existingPointIndex = controlPoints.findIndex((p) => isPointEqual(p, clickPoint));
-
-    if (existingPointIndex < 0) {
-      const newPoints = [...controlPoints, clickPoint].sort((a, b) => a.x - b.x);
-
-      setControlPoints(newPoints);
-      setSelectingIndex(null);
-      setSplineKs(generateCubicSplineFromPoints(newPoints));
-    } else {
-      setSelectingIndex(existingPointIndex);
     }
+
+    if (widest > 1) addPoint(Math.round(start + widest / 2));
   };
 
-  const renderCurve = () => {
-    const ps = controlPoints;
-    let d = `M 0,${255 - ps[0].y} `;
+  let line = `M 0,${255 - controlPoints[0].y}`;
 
-    for (let { x } = ps[0]; x < ps[ps.length - 1].x; x += 0.5) {
-      const y = cubicSplinesInterpolation(x);
-
-      d += `L ${x},${255 - y} `;
-    }
-    d += `L ${ps[ps.length - 1].x},${255 - ps[ps.length - 1].y} L 256,${255 - ps[ps.length - 1].y}`;
-
-    return [
-      <path d={d} fill="none" key="show" stroke="#000000" />,
-      <path d={d} fill="none" key="invisible" onClick={addControlPoint} stroke="transparent" strokeWidth="7" />,
-    ];
-  };
-
-  const renderControlPoints = () =>
-    controlPoints.map((p: IPoint, index: number) => {
-      const fillOpacity = index === selectingIndex ? 1 : 0;
-
-      return (
-        <rect
-          fill="#000000"
-          fillOpacity={fillOpacity}
-          height={6}
-          id={index.toString()}
-          key={`${p.x},${p.y}`}
-          stroke="#000000"
-          width={6}
-          x={p.x - 3}
-          y={255 - p.y - 3}
-        />
-      );
-    });
+  for (let x = controlPoints[0].x; x < controlPoints.at(-1)!.x; x += 0.5) {
+    line += ` L ${x},${255 - cubicSplinesInterpolation(x)}`;
+  }
+  line += ` L ${controlPoints.at(-1)!.x},${255 - controlPoints.at(-1)!.y} L 256,${255 - controlPoints.at(-1)!.y}`;
 
   return (
-    <div
-      style={{
-        height: 260,
-        width: 260,
-      }}
-    >
+    <div className={styles.editor}>
       <svg
-        className="curve-control-svg"
-        onMouseDown={onBackgroundMouseDown}
+        aria-label={t.curve_histogram}
+        className={`curve-control-svg ${styles.plot}`}
+        height={256}
         onMouseLeave={onMouseUp}
         onMouseMove={onMouseMove}
         onMouseUp={onMouseUp}
-        style={{
-          border: '2px solid #b3b3b3',
-          height: 260,
-          width: 260,
-        }}
+        ref={plot}
+        width={256}
       >
-        {renderCurve()}
-        {renderControlPoints()}
+        <path className={styles.grid} d="M64 0v256 M128 0v256 M192 0v256 M0 64h256 M0 128h256 M0 192h256" />
+        <path className={styles.histogram} d={histogram} />
+        <path className={styles.reference} d="M0 255L255 0" />
+        {selected && <path className={styles.guides} d={`M${selected.x} 256V${255 - selected.y}H0`} />}
+        <path className={styles.line} d={line} fill="none" />
+        <path
+          className={styles.target}
+          d={line}
+          fill="none"
+          onClick={addOnCurve}
+          stroke="transparent"
+          strokeWidth="14"
+        />
+        {controlPoints.map((point, index) => (
+          <g
+            aria-label={`${t.curve_input} ${point.x}, ${t.curve_output} ${Math.round(point.y)}`}
+            aria-pressed={index === selectingIndex}
+            className={styles.node}
+            key={index}
+            onFocus={() => setSelectingIndex(index)}
+            onKeyDown={(event) => onKeyDown(event, index)}
+            onMouseDown={(event) => onMouseDown(event, index)}
+            role="button"
+            tabIndex={0}
+          >
+            <circle cx={point.x} cy={255 - point.y} r={10} />
+            <rect
+              fillOpacity={index === selectingIndex ? 1 : 0}
+              height={6}
+              id={index.toString()}
+              rx={3}
+              width={6}
+              x={point.x - 3}
+              y={255 - point.y - 3}
+            />
+          </g>
+        ))}
       </svg>
+      <div aria-hidden className={styles.tones}>
+        <span>0</span>
+        <span>128</span>
+        <span>255</span>
+      </div>
+      <div className={styles.values}>
+        {(['x', 'y'] as const).map((axis) => {
+          const label = axis === 'x' ? t.curve_input : t.curve_output;
+
+          return (
+            <label key={axis}>
+              {label}
+              <InputNumber
+                aria-label={label}
+                controls={false}
+                disabled={!selected}
+                max={axis === 'x' ? maximum : 255}
+                min={axis === 'x' ? minimum : 0}
+                onChange={(value) => adjust(axis, value)}
+                placeholder="—"
+                precision={0}
+                value={selected ? Math.round(selected[axis]) : null}
+              />
+            </label>
+          );
+        })}
+        <Tooltip title={t.curve_add_point}>
+          <Button
+            aria-label={t.curve_add_point}
+            disabled={controlPoints.length === 256}
+            icon={<PlusOutlined />}
+            onClick={addInGap}
+          />
+        </Tooltip>
+        <Tooltip title={t.curve_remove_point}>
+          <Button
+            aria-label={t.curve_remove_point}
+            disabled={!selected || controlPoints.length <= 2}
+            icon={<MinusOutlined />}
+            onClick={deleteControlPoint}
+          />
+        </Tooltip>
+      </div>
     </div>
   );
 };

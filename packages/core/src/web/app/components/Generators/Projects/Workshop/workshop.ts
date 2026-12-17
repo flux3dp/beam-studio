@@ -64,7 +64,8 @@ export const pencils: Builder = ({ values: { allowance, diameter, length, rows, 
 };
 
 export const gauge: Builder = ({ values: { depth, each, step, stock } }) => {
-  if (stock - step * each < 0.5) return null;
+  // Stock and increment are entered in hundredths of a millimetre.
+  if (Math.round(stock * 100) - Math.round(step * 100) * each < 50) return null;
 
   const pitch = Math.max(14, stock + step * each + 5);
   const width = (2 * each + 1) * pitch + 6;

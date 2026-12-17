@@ -1,5 +1,7 @@
+import { editorModuleUrl } from '@core/helpers/swiftray-editor/client';
+
 import createStampWorker from './createStampWorker';
-import { assertRasterSize, type Size, type StampRaster } from './raster';
+import { fitRaster, type Size, type StampRaster } from './raster';
 import type { StampOptions } from './store/types';
 
 export interface RasterSource {
@@ -8,7 +10,7 @@ export interface RasterSource {
   rgba: Uint8ClampedArray;
 }
 
-export type Request = RasterSource | StampOptions;
+export type Request = (RasterSource & { url: string }) | StampOptions;
 export type Response = { error: 'failed' | 'limit' } | { raster: StampRaster };
 
 export async function decodeSource(src: string, mm: Size): Promise<RasterSource> {
@@ -18,9 +20,7 @@ export async function decodeSource(src: string, mm: Size): Promise<RasterSource>
   image.src = src;
   await image.decode();
 
-  const pixels = { height: image.naturalHeight, width: image.naturalWidth };
-
-  assertRasterSize(pixels);
+  const pixels = fitRaster({ height: image.naturalHeight, width: image.naturalWidth });
 
   const surface = document.createElement('canvas');
 
@@ -29,7 +29,8 @@ export async function decodeSource(src: string, mm: Size): Promise<RasterSource>
 
   const ctx = surface.getContext('2d', { willReadFrequently: true })!;
 
-  ctx.drawImage(image, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(image, 0, 0, pixels.width, pixels.height);
 
   const rgba = ctx.getImageData(0, 0, pixels.width, pixels.height).data;
 
@@ -45,14 +46,18 @@ export function stampCanvas({ gray, pixels: { height, width } }: StampRaster): H
   canvas.height = height;
 
   const ctx = canvas.getContext('2d')!;
-  const frame = ctx.createImageData(width, height);
+  const frame = ctx.createImageData(width, Math.min(height, 64));
 
-  for (let i = 0; i < gray.length; i++) {
-    frame.data[4 * i] = frame.data[4 * i + 1] = frame.data[4 * i + 2] = gray[i];
-    frame.data[4 * i + 3] = 255;
+  for (let top = 0; top < height; top += frame.height) {
+    const rows = Math.min(height - top, frame.height);
+
+    for (let i = 0; i < rows * width; i++) {
+      frame.data[4 * i] = frame.data[4 * i + 1] = frame.data[4 * i + 2] = gray[top * width + i];
+      frame.data[4 * i + 3] = 255;
+    }
+
+    ctx.putImageData(frame, 0, top, 0, 0, width, rows);
   }
-
-  ctx.putImageData(frame, 0, 0);
 
   return canvas;
 }
@@ -88,7 +93,7 @@ export function startStampTask(source: RasterSource, publish: (options: StampOpt
 
     if (latest) publish(latest, { error: 'failed' });
   };
-  worker.postMessage(source, [source.rgba.buffer]);
+  worker.postMessage({ ...source, url: editorModuleUrl() }, [source.rgba.buffer]);
 
   return { close: () => worker.terminate(), request };
 }

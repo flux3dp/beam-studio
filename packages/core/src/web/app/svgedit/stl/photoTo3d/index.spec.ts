@@ -1,3 +1,4 @@
+import i18n from '@core/helpers/i18n';
 import type { StlObject } from '@core/app/stores/stlStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 
@@ -27,8 +28,12 @@ jest.mock('./runPhotoTo3d', () => ({
   PhotoTo3dCancelledError: class PhotoTo3dCancelledError extends Error {},
   runPhotoTo3d: (...args: unknown[]) => mockRunPhotoTo3d(...args),
 }));
+
+const raster = () => ({ data: new Uint8ClampedArray(16), height: 2, width: 2 });
+const mockLoadRaster = jest.fn(async () => raster());
+
 jest.mock('../photoPointCloudGenerator', () => ({
-  loadRasterData: async () => ({ data: new Uint8ClampedArray(16), height: 2, width: 2 }),
+  loadRasterData: () => mockLoadRaster(),
 }));
 jest.mock('@core/app/actions/progress-caller', () => ({
   openSteppingProgress: jest.fn(),
@@ -44,18 +49,6 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 jest.mock('@core/helpers/image-edit', () => ({
   generateBase64Image: async () => 'data:image/png;base64,cut-out',
   getImageAttributes: () => ({ isFullColor: false }),
-}));
-jest.mock('@core/helpers/i18n', () => ({
-  lang: {
-    inner_engraving_settings: {
-      photo_to_3d: 'Convert to 3D',
-      photo_to_3d_failed: 'Conversion failed',
-      photo_to_3d_flat: 'flat',
-      photo_to_3d_no_points: 'no points',
-      photo_to_3d_processing: 'processing',
-      photo_to_3d_too_many_points: 'too many',
-    },
-  },
 }));
 
 const mockIsUvDev = jest.fn();
@@ -134,6 +127,7 @@ describe('photo to 3D', () => {
     mockGetObjectLayer.mockReturnValue(undefined);
     // world points: X and Y centred on the 20 × 10 mm photo, Z within its 4.4 mm relief
     mockRunPhotoTo3d.mockResolvedValue(Float32Array.from([10, -5, 0, -10, 5, 4.4]));
+    URL.revokeObjectURL = jest.fn();
     URL.createObjectURL = jest.fn(() => 'blob:cut-out');
     document.body.innerHTML = `<svg id="svgcontent"><image id="photo" data-stl-photo="1"
       data-stl-photo-width="40" data-stl-photo-height="20" xlink:href="data:image/png;base64,photo" /></svg>`;
@@ -256,13 +250,82 @@ describe('photo to 3D', () => {
 
     await expect(convert(true)).resolves.toBe(false);
 
-    expect(mockPopUpError).toHaveBeenCalledWith({ message: 'Conversion failed: boom' });
+    expect(mockPopUpError).toHaveBeenCalledWith({
+      message: i18n.lang.inner_engraving_settings.photo_to_3d_failed + ': boom',
+    });
     expect(elem.getAttribute('xlink:href')).toBe('data:image/png;base64,photo');
     expect(elem.hasAttribute('data-stl-depth')).toBe(false);
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
 
     await expect(convert(true)).resolves.toBe(true);
     expect(mockProcessImageWithAiJson).toHaveBeenCalledTimes(1);
+  });
+
+  test('submits only one paid depth job for concurrent conversion clicks', async () => {
+    elem.setAttribute('origImage', 'blob:double');
+    mockProcessImageWithAiJson.mockResolvedValue(response());
+    await Promise.all([convert(), convert()]);
+    expect(mockProcessImageWithAiJson).toHaveBeenCalledTimes(1);
+    expect(mockApplyPhotoPointCloud).toHaveBeenCalledTimes(1);
+  });
+
+  test('refuses an oversized dot grid at submission before requesting depth', async () => {
+    elem.setAttribute('origImage', 'blob:too-large');
+    mockPointSpacing.mockReturnValue(0.001);
+    mockProcessImageWithAiJson.mockResolvedValue(response());
+    await convert();
+    expect(mockProcessImageWithAiJson).not.toHaveBeenCalled();
+    expect(mockPopUpError).toHaveBeenCalled();
+  });
+
+  test('a failed depth upload resolves as a retryable conversion failure', async () => {
+    elem.setAttribute('origImage', 'blob:offline');
+    mockProcessImageWithAiJson.mockRejectedValueOnce(new Error('offline'));
+    await expect(convert()).resolves.toBe(false);
+    expect(mockPopUpError).toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('does not attach a computed cloud to a different photo reused under the same id', async () => {
+    elem.setAttribute('origImage', 'blob:before');
+    mockProcessImageWithAiJson.mockResolvedValue(response());
+    mockRunPhotoTo3d.mockImplementationOnce(async () => {
+      elem.replaceWith(elem.cloneNode(true));
+
+      return new Float32Array([1, 2, 3]);
+    });
+    await expect(convert()).resolves.toBe(false);
+    expect(mockApplyPhotoPointCloud).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('losing the geometry allocation leaves the original photo editable', async () => {
+    elem.setAttribute('origImage', 'blob:rollback');
+    window.svgedit.transformlist = { removeElementFromListMap: jest.fn() };
+    elem.setAttribute('width', '200');
+    elem.setAttribute('height', '100');
+    mockProcessImageWithAiJson.mockResolvedValue(response('iVBORw0KGgo='));
+    mockApplyPhotoPointCloud.mockImplementationOnce(() => {
+      throw new Error('cannot allocate geometry');
+    });
+    await expect(convert(true)).resolves.toBe(false);
+    expect(elem.hasAttribute('data-stl-depth')).toBe(false);
+    expect(elem.getAttribute('origImage')).toBe('blob:rollback');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:cut-out');
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('keeps paid depth for either background choice across failed cloud computations', async () => {
+    elem.setAttribute('origImage', 'blob:options');
+    mockProcessImageWithAiJson
+      .mockResolvedValueOnce(response())
+      .mockResolvedValueOnce(response('iVBORw0KGgo='))
+      .mockResolvedValue(response());
+    mockRunPhotoTo3d.mockRejectedValueOnce(new Error('no points')).mockRejectedValueOnce(new Error('too many'));
+    await expect(convert()).resolves.toBe(false);
+    await expect(convert(true)).resolves.toBe(false);
+    await expect(convert()).resolves.toBe(true);
+    expect(mockProcessImageWithAiJson).toHaveBeenCalledTimes(2);
   });
 
   describe('a converted photo', () => {
@@ -349,6 +412,22 @@ describe('photo to 3D', () => {
       };
       const points = Float32Array.from([10, -5, 0, -10, 5, 4.4]);
 
+      test('a late texture decode cannot replace the newer worker for the same photo', async () => {
+        const load = Promise.withResolvers<ReturnType<typeof raster>>();
+
+        mockLoadRaster.mockReturnValueOnce(load.promise);
+
+        const older = updatePhotoTo3d(elem, { sharpenAmount: 2 }, 'new');
+        const current = updatePhotoTo3d(elem, { sharpenAmount: 3 }, 'new');
+
+        await Promise.resolve();
+        load.resolve(raster());
+        await expect(older).rejects.toBeInstanceOf(PhotoTo3dCancelledError);
+        await expect(current).resolves.toBe(true);
+        expect(mockRunPhotoTo3d).toHaveBeenCalledTimes(1);
+        expect(mockRunPhotoTo3d.mock.calls[0][1].params.sharpenAmount).toBe(3);
+      });
+
       test('is dropped when the conversion was undone meanwhile', async () => {
         const run = deferred();
 
@@ -418,6 +497,11 @@ describe('photo to 3D', () => {
         mockRunPhotoTo3d.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
 
         const older = updatePhotoTo3d(elem, { sharpenAmount: 2 }, 'new');
+
+        // Exercise two running workers, not a superseded texture read.
+        await Promise.resolve();
+        expect(mockRunPhotoTo3d).toHaveBeenCalledTimes(1);
+
         const newer = updatePhotoTo3d(elem, { sharpenAmount: 3 }, 'new');
 
         await new Promise((resolve) => setTimeout(resolve));
@@ -474,6 +558,31 @@ describe('photo to 3D', () => {
       beforeEach(() => jest.useFakeTimers());
       afterEach(() => jest.useRealTimers());
 
+      test('refreshes an already stale point cloud when the 3D canvas mounts', async () => {
+        mockPointSpacing.mockReturnValue(0.25);
+
+        const stop = watchStalePhotoTo3d();
+
+        await flush();
+        stop();
+        expect(elem.getAttribute('data-stl-depth-grid')).toBe('80,40');
+        expect(mockRunPhotoTo3d).toHaveBeenCalledTimes(1);
+      });
+
+      test('allows a failed spacing again after reverting to the saved grid', async () => {
+        const stop = watchStalePhotoTo3d();
+
+        mockRunPhotoTo3d.mockRejectedValueOnce(new Error('out of memory'));
+        for (const spacing of [0.25, 0.5, 0.25]) {
+          mockPointSpacing.mockReturnValue(spacing);
+          document.getElementById('svgcontent')!.setAttribute('data-stl-point-spacing', String(spacing));
+          await flush();
+        }
+        stop();
+        expect(mockRunPhotoTo3d).toHaveBeenCalledTimes(2);
+        expect(elem.getAttribute('data-stl-depth-grid')).toBe('80,40');
+      });
+
       test('a changed layer point spacing recomputes the cloud once it settles, folded into that step', async () => {
         const layer = document.getElementById('svgcontent')!;
         const stop = watchStalePhotoTo3d();
@@ -514,7 +623,9 @@ describe('photo to 3D', () => {
         await flush();
         expect(mockRunPhotoTo3d).toHaveBeenCalledTimes(1);
         expect(mockPopUpError).toHaveBeenCalledTimes(1);
-        expect(mockPopUpError).toHaveBeenCalledWith({ message: 'too many' });
+        expect(mockPopUpError).toHaveBeenCalledWith({
+          message: i18n.lang.inner_engraving_settings.photo_to_3d_too_many_points,
+        });
         expect(elem.getAttribute('data-stl-depth-grid')).toBe('40,20');
 
         // another grid is tried again, and reported again when it fails too

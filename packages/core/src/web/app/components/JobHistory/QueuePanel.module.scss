@@ -1,0 +1,252 @@
+@use '@core/styles/variables' as variables;
+
+// Keep the controls and page navigation in place. The file list takes the
+// remaining height, accounting for wrapped toolbars and translated text.
+@media screen and (min-height: 540px) {
+  .queueDialog:global(.ant-modal-content) {
+    max-height: calc(100vh - 88px);
+    max-height: calc(100dvh - 88px);
+  }
+
+  .queueBody,
+  .queueBody :global(.ant-tabs),
+  .queueBody :global(.ant-tabs-content-holder),
+  .queueBody :global(.ant-tabs-content),
+  .queueBody :global(.ant-tabs-tabpane-active) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .queueBody :global(.ant-tabs-nav) {
+    margin-bottom: 10px;
+  }
+
+  .queueBody .panel {
+    min-height: 0;
+  }
+
+  .panel > :global(.ant-alert) {
+    max-height: 18vh;
+    overflow: auto;
+  }
+
+  .panel > :not(.list) {
+    flex-shrink: 0;
+  }
+
+  .panel .list {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.toolbar,
+.controls,
+.bulk,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.controls {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.picker {
+  width: min(200px, 52vw);
+}
+
+.bulk {
+  padding: 0 12px;
+  min-height: 36px;
+  color: variables.$tertiary-gray;
+  background: variables.$backgroundColor;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: -6px 0 0;
+}
+
+.row {
+  padding: 5px 12px;
+  border-bottom: 1px solid variables.$panelBorderColor;
+
+  > img {
+    cursor: zoom-in;
+  }
+
+  &:hover {
+    background: #fafafa;
+  }
+
+  &[data-selected='true'] {
+    background: #f0f6ff;
+  }
+}
+
+.title {
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  font-size: 12px;
+  color: variables.$tertiary-gray;
+  font-variant-numeric: tabular-nums;
+}
+
+.notice {
+  flex: 1;
+  min-height: min(160px, 25vh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: variables.$tertiary-gray;
+
+  > :global(.anticon) {
+    font-size: 30px;
+  }
+}
+
+.summary {
+  max-height: 40vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+@media screen and (max-width: 620px) {
+  .queueDialog:global(.ant-modal-content) {
+    width: calc(100vw - 32px);
+    padding-inline: 14px;
+  }
+
+  .toolbar,
+  .row,
+  .bulk {
+    gap: 6px;
+  }
+
+  .picker {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .toolbar .controls {
+    flex: 1 1 150px;
+  }
+
+  .bulk,
+  .row {
+    padding: 6px 0;
+
+    :global(.ant-checkbox-wrapper) {
+      width: 32px;
+      min-height: 32px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    :global(.ant-btn) {
+      min-width: 32px;
+      min-height: 32px;
+    }
+  }
+
+  .bulk {
+    padding-block: 2px;
+
+    .controls {
+      gap: 0;
+      max-width: 60%;
+      flex-wrap: nowrap;
+
+      :global(.ant-btn) {
+        height: auto;
+        white-space: normal;
+        line-height: 16px;
+      }
+
+      :global(.ant-btn-dangerous) > span:not(:global(.ant-btn-icon)) {
+        display: none;
+      }
+    }
+  }
+
+  .row {
+    padding-block: 4px;
+
+    .title {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 54px;
+    }
+
+    .name {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-height: 17px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .row .meta {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row .controls {
+    gap: 2px;
+    flex-wrap: nowrap;
+
+    :global(.ant-btn) {
+      padding: 0;
+      width: 32px;
+      font-size: 16px;
+    }
+
+    :global(.ant-btn) > span:not(:global(.ant-btn-icon)) {
+      display: none;
+    }
+  }
+}

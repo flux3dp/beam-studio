@@ -67,7 +67,7 @@ export const standCheck: Check = (v) => {
 export const houseCheck: Check = ({ depth, lamp, mode, stock, width, windows }) => {
   const interval = (depth - 2 * stock) / windows;
 
-  if (interval - 2 * Math.max(2, stock * 0.7) < 4) {
+  if (interval - 2 * Math.max(2, stock * 0.7) < 4 - 1e-9) {
     return {
       key: 'windows',
       message: ['Use fewer windows or increase the house depth.', '窗間木料不足，請減少窗數或增加屋深。'],

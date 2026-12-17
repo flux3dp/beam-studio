@@ -5,6 +5,7 @@ import alertConstants from '@core/app/constants/alert-constants';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { getLayerColorBarLabels } from '@core/app/lang/layerColorBarLabels';
 import type { StlObject } from '@core/app/stores/stlStore';
 import { installBitmaps, snapshotBitmaps } from '@core/app/svgedit/bitmapInstances/copy';
 import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
@@ -20,7 +21,12 @@ import selectionManager from '@core/app/svgedit/selection';
 import { createClonedStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
 import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
-import { getSymbolDefsOnLayers, normalizeSymbolLayers, renameSymbolLayers } from '@core/app/svgedit/symbolDef/layerOps';
+import {
+  getSymbolDefsOnLayers,
+  normalizeSymbolLayers,
+  preparePlacedSymbolsForMerge,
+  renameSymbolLayers,
+} from '@core/app/svgedit/symbolDef/layerOps';
 import { unlinkInstanceGroup } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
@@ -301,8 +307,24 @@ export const setLayersLock = (layerNames: string[], isLocked: boolean): IBatchCo
   return batchCmd;
 };
 
+export const showUnavailableLayer = (name: string) => {
+  alertCaller.popUp({
+    message: sprintf(getLayerColorBarLabels(i18n.lang).layer_unavailable, escapeHtml(toDisplayLayerName(name))),
+  });
+};
+
 export const showMergeAlert = async (baseLayerName: string, layerNames: string[]): Promise<boolean> => {
-  const targetModule = getData(layerManager.getLayerElementByName(baseLayerName)!, 'module') as LayerModuleType;
+  const base = layerManager.getLayerElementByName(baseLayerName);
+
+  if (!base) return false;
+
+  if (base.getAttribute('data-lock') === 'true') {
+    showUnavailableLayer(baseLayerName);
+
+    return false;
+  }
+
+  const targetModule = getData(base, 'module') as LayerModuleType;
   const isPrinting = printingModules.has(targetModule);
   const shouldShowAlert = layerNames.some((layerName) => {
     const module = getData(layerManager.getLayerElementByName(layerName)!, 'module')!;
@@ -396,6 +418,10 @@ export const mergeLayers = async (layerNames: string[], baseLayerName?: string):
   if (!res) {
     return null;
   }
+
+  const removed = layerNames.filter((name) => name !== mergeBase);
+
+  if (!(await preparePlacedSymbolsForMerge(removed, batchCmd))) return null;
 
   // symbols on the merged layers now belong to the base layer (docs/prd/symbol.md S7)
   const symbolDefs = getSymbolDefsOnLayers(layerNames);
@@ -606,8 +632,19 @@ export const confirmPrintingBoundary = (
  * and a non-printing layer: then the directional printing-conversion dialog asks once for the whole move.
  */
 export const moveToOtherLayer = (destLayer: string, callback: () => void): void => {
+  const destination = layerManager.getLayerElementByName(destLayer);
+
+  if (!destination) return;
+
+  if (destination.getAttribute('data-lock') === 'true' || destination.getAttribute('display') === 'none') {
+    showUnavailableLayer(destLayer);
+
+    return;
+  }
+
   const moveToLayer = async () => {
-    await moveSelectedToLayer(destLayer);
+    if (!(await moveSelectedToLayer(destLayer))) return;
+
     layerManager.setSelectedLayers([destLayer]);
     callback?.();
   };

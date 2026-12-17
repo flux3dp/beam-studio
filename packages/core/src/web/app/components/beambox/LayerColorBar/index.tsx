@@ -194,9 +194,11 @@ const LayerColorBar = (): React.ReactNode => {
       className={styles.list}
       id={LIST_ID}
       onKeyDown={(event) => {
+        // The open chooser owns keyboard input. In particular, Delete must not erase the
+        // artwork that the user is choosing a colour for.
+        event.stopPropagation();
+
         if (event.key === 'Escape') {
-          // only closes the list; the editor's own Escape would also drop the selection
-          event.stopPropagation();
           closeList();
         } else {
           moveFocus(event, LIST_COLUMNS);

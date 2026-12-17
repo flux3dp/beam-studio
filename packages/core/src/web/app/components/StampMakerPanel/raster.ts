@@ -1,3 +1,6 @@
+import type { Engine } from '@core/helpers/swiftray-editor/engine';
+
+import { sampleContact } from './components/contact';
 import type { StampOptions } from './store/types';
 
 export type Size = { height: number; width: number };
@@ -19,32 +22,99 @@ export interface StampRaster {
 }
 
 // A 16 MP distance pass needs up to 64 MiB of scratch space, in addition to the source and preview.
+const MAX_SIDE = 16384;
+const MAX_AREA = 16777216;
+
+function fits({ height, width }: Size): boolean {
+  return width <= MAX_SIDE && height <= MAX_SIDE && width * height <= MAX_AREA;
+}
+
+// Only the sampling grid changes. Document dimensions and the local transform are independent.
+export function fitRaster({ height, width }: Size): Size {
+  const scale = Math.min(1, MAX_SIDE / Math.max(width, height), Math.sqrt(MAX_AREA / (width * height)));
+  const pixels = { height: Math.max(1, Math.floor(height * scale)), width: Math.max(1, Math.floor(width * scale)) };
+
+  if (!(width > 0 && height > 0)) throw new RangeError('Invalid stamp size');
+
+  assertRasterSize(pixels);
+
+  return pixels;
+}
+
 export function assertRasterSize({ height, width }: Size): void {
-  if (
-    !Number.isInteger(width) ||
-    !Number.isInteger(height) ||
-    width < 1 ||
-    height < 1 ||
-    width > 16384 ||
-    height > 16384 ||
-    width * height > 16777216
-  ) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || !fits({ height, width })) {
     throw new RangeError('Invalid stamp raster size');
   }
 }
 
-function prepare({ rgba }: Source, options: StampOptions) {
+// Reserve enough whole pixels for the widest possible border on each side.
+// Integer rounding for the shoulder, clearance and inked border happens separately.
+export function fitWithPadding({ mm, pixels }: Pick<Source, 'mm' | 'pixels'>, options: StampOptions) {
+  const extent = (count: number, length: number) => {
+    const step = length / count;
+    const extra = Math.ceil(options.bevelRadius / step - EPSILON) + Math.ceil(options.margin / step - EPSILON);
+    const border = Math.ceil((options.paddingWidth ?? 0) / step - EPSILON);
+    const growth = Math.floor(Math.max(0, options.widening) / step + EPSILON);
+
+    return count + 2 * Math.max(growth + extra, border + (options.paddingInk ? extra : 0));
+  };
+  const allowed = ({ height, width }: Size) =>
+    fits({ height: extent(height, mm.height), width: extent(width, mm.width) });
+
+  assertRasterSize(pixels);
+
+  if (allowed(pixels)) return pixels;
+
+  const longest = Math.max(pixels.width, pixels.height);
+  const scaled = (side: number) => ({
+    height: Math.max(1, Math.round((side * pixels.height) / longest)),
+    width: Math.max(1, Math.round((side * pixels.width) / longest)),
+  });
+  let low = 1;
+  let high = longest;
+
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2);
+
+    if (allowed(scaled(mid))) low = mid;
+    else high = mid;
+  }
+
+  if (!allowed(scaled(low))) throw new RangeError('Invalid physical stamp dimensions');
+
+  return scaled(low);
+}
+
+/** Cache only opaque luminance in the worker. The transferred RGBA buffer can be released. */
+export function compactSource({ mm, pixels, rgba }: Source) {
+  assertRasterSize(pixels);
+
+  if (rgba.length !== pixels.width * pixels.height * 4) throw new RangeError('Invalid stamp buffer');
+
   const gray = new Uint8ClampedArray(rgba.length / 4);
 
   for (let i = 0; i < rgba.length; i += 4) {
     const luminance = (299 * rgba[i] + 587 * rgba[i + 1] + 114 * rgba[i + 2]) / 1000;
-    const onWhite = Math.round(255 - ((255 - luminance) * rgba[i + 3]) / 255);
-    const value = options.binary ? (onWhite < options.threshold ? 0 : 255) : onWhite;
 
-    gray[i / 4] = options.inverted ? 255 - value : value;
+    gray[i / 4] = Math.round(255 - ((255 - luminance) * rgba[i + 3]) / 255);
   }
 
-  return gray;
+  return { gray, mm, pixels };
+}
+
+type CompactSource = ReturnType<typeof compactSource>;
+
+function prepare({ gray, pixels }: CompactSource, target: Size, options: StampOptions) {
+  const tones =
+    pixels === target ? gray.slice() : sampleContact({ contact: gray, pixels }, target.width, target.height);
+
+  for (let i = 0; i < tones.length; i++) {
+    const value = options.binary ? (tones[i] < options.threshold ? 0 : 255) : tones[i];
+
+    tones[i] = options.inverted ? 255 - value : value;
+  }
+
+  return tones;
 }
 
 /**
@@ -212,16 +282,59 @@ function addShoulder(gray: Uint8ClampedArray, pixels: Size, pitch: Size, { bevel
   });
 }
 
-export function renderStamp(source: Source, options: StampOptions): StampRaster {
-  const { mm, pixels: original, rgba } = source;
+function tryBevel(
+  engine: Engine,
+  gray: Uint8ClampedArray,
+  pixels: Size,
+  pitch: Size,
+  { bevelRadius, profile }: StampOptions,
+): boolean {
+  try {
+    const ptr = engine.stampInput(pixels.width, pixels.height);
 
-  assertRasterSize(original);
+    if (!ptr) return false;
 
-  const pitch = { height: mm.height / original.height, width: mm.width / original.width };
+    const input = new Uint8Array(engine.memory.buffer, ptr, gray.length);
+    const shape = { broad: 1, linear: 0, steep: 2 }[profile];
+
+    input.set(gray);
+
+    if (engine.stampBevel(pitch.width, pitch.height, bevelRadius, shape) !== 0) return false;
+
+    gray.set(input);
+
+    return true;
+  } catch {
+    // Only copy completed results back. A failed module leaves the JS input intact.
+    return false;
+  }
+}
+
+// User padding extends the source on every side, even if it already includes
+// whitespace. The minimum clear margin around the bevel is calculated later.
+function extend(gray: Uint8ClampedArray, original: Size, x: number, y: number) {
+  const pixels = { height: original.height + 2 * y, width: original.width + 2 * x };
+
+  assertRasterSize(pixels);
+
+  if (!x && !y) return { data: gray, pixels };
+
+  const data = new Uint8ClampedArray(pixels.width * pixels.height);
+
+  for (let row = 0; row < original.height; row++) {
+    const start = row * original.width;
+
+    data.set(gray.subarray(start, start + original.width), (row + y) * pixels.width + x);
+  }
+
+  return { data, pixels };
+}
+
+export function renderStamp(source: CompactSource | Source, options: StampOptions, engine?: Engine): StampRaster {
+  const { mm } = source;
 
   if (
-    rgba.length !== original.width * original.height * 4 ||
-    !(pitch.width > 0 && pitch.height > 0 && Number.isFinite(mm.width + mm.height)) ||
+    !(mm.width > 0 && mm.height > 0 && Number.isFinite(mm.width + mm.height)) ||
     !(options.threshold >= 1 && options.threshold <= 255) ||
     !(options.bevelRadius >= 0 && options.margin >= 0 && Number.isFinite(options.bevelRadius + options.margin)) ||
     !Number.isFinite(options.widening)
@@ -229,25 +342,29 @@ export function renderStamp(source: Source, options: StampOptions): StampRaster 
     throw new RangeError('Invalid stamp source or settings');
   }
 
-  const prepared = prepare(source, options);
+  const width = options.paddingWidth ?? 0;
+
+  if (!Number.isFinite(width) || width < 0) throw new RangeError('Invalid stamp padding');
+
+  const original = fitWithPadding(source, options);
+  const pitch = { height: mm.height / original.height, width: mm.width / original.width };
+  const prepared = prepare('rgba' in source ? compactSource(source) : source, original, options);
   const uniform = prepared.every((tone) => tone === prepared[0]);
 
   if (options.widening < 0) erode(prepared, original, pitch, -options.widening);
 
-  const padding = paddingFor(prepared, original, pitch, options);
-  const pixels = { height: original.height + 2 * padding.y, width: original.width + 2 * padding.x };
-
-  assertRasterSize(pixels);
-
-  const gray = padding.x || padding.y ? new Uint8ClampedArray(pixels.width * pixels.height) : prepared;
-
-  if (gray !== prepared) {
-    for (let y = 0; y < original.height; y++) {
-      const start = y * original.width;
-
-      gray.set(prepared.subarray(start, start + original.width), (y + padding.y) * pixels.width + padding.x);
-    }
-  }
+  const xPad = Math.ceil(width / pitch.width - EPSILON);
+  const yPad = Math.ceil(width / pitch.height - EPSILON);
+  const needed = paddingFor(prepared, original, pitch, options);
+  const external = (step: number) =>
+    options.paddingInk && width > 0
+      ? Math.ceil(options.bevelRadius / step - EPSILON) + Math.ceil(options.margin / step - EPSILON)
+      : 0;
+  const padding = {
+    x: Math.max(needed.x, xPad + external(pitch.width)),
+    y: Math.max(needed.y, yPad + external(pitch.height)),
+  };
+  const { data: gray, pixels } = extend(prepared, original, padding.x, padding.y);
 
   if (options.widening > 0) {
     const limit = options.widening ** 2 * (1 + EPSILON);
@@ -255,6 +372,24 @@ export function renderStamp(source: Source, options: StampOptions): StampRaster 
     visitDistances(gray, pixels, pitch, true, (i, site, squared) => {
       if (squared <= limit) gray[i] = gray[site];
     });
+  }
+
+  // Adjust the artwork stroke independently. An inked border keeps its chosen
+  // width and cannot bleed inward or make an empty source appear printable.
+  if (options.paddingInk && (xPad || yPad)) {
+    const left = padding.x - xPad;
+    const right = padding.x + original.width;
+
+    for (let row = padding.y - yPad; row < padding.y + original.height + yPad; row++) {
+      const start = row * pixels.width;
+
+      if (row < padding.y || row >= padding.y + original.height) {
+        gray.fill(255, start + left, start + right + xPad);
+      } else {
+        gray.fill(255, start + left, start + padding.x);
+        gray.fill(255, start + right, start + right + xPad);
+      }
+    }
   }
 
   // Proof the original artwork before generating slopes. Added black padding must not hide a blank design.
@@ -286,7 +421,9 @@ export function renderStamp(source: Source, options: StampOptions): StampRaster 
     }
   }
 
-  if (options.bevelRadius > 0 && max > 0) addShoulder(gray, pixels, pitch, options);
+  if (options.bevelRadius > 0 && max > 0 && !(engine && tryBevel(engine, gray, pixels, pitch, options))) {
+    addShoulder(gray, pixels, pitch, options);
+  }
 
   // Reflect the finished channels so even a tie between two different gray levels reflects exactly.
   if (options.horizontalFlip) {
@@ -310,7 +447,10 @@ export function renderStamp(source: Source, options: StampOptions): StampRaster 
 }
 
 /** Apply in the original local axes. Equal padding on either side keeps the rotation pivot stationary. */
-export function placement(image: SVGImageElement, { padding, pixels }: StampRaster): Record<string, number> {
+export function placement(
+  image: SVGImageElement,
+  { padding, pixels }: Pick<StampRaster, 'padding' | 'pixels'>,
+): Record<string, number> {
   if (!padding.x && !padding.y) return {};
 
   const read = (name: string) => Number.parseFloat(image.getAttribute(name) ?? '0');

@@ -50,7 +50,12 @@ jest.mock('uuid', () => ({ v4: () => mockUuid() }));
 
 import history from '@core/app/svgedit/history/history';
 
-import { completePastedInstances, createPasteSymbolContext, preparePastedSymbols } from './paste';
+import {
+  completePastedInstances,
+  createPasteSymbolContext,
+  getPastedSymbolLayers,
+  preparePastedSymbols,
+} from './paste';
 
 const parse = (markup: string): Element => {
   const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -80,6 +85,14 @@ describe('preparePastedSymbols', () => {
         </defs></svg>
       </svg>
     `;
+  });
+
+  test('preflights all destination layers of nested instances before pasting', () => {
+    const copy = parse('<g><g data-symbol-instance="old" data-symbol-ref="def-b" /></g>');
+
+    expect(getPastedSymbolLayers([copy])).toEqual(new Set(['Cut', 'Engrave']));
+    mockIsInnerEngravingActive.mockReturnValue(true);
+    expect(getPastedSymbolLayers([copy]).size).toBe(0);
   });
 
   test('rebuilds an instance from the current definition and returns its layer', () => {

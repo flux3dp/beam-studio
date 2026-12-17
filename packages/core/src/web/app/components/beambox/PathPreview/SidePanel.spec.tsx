@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import i18n from '@core/helpers/i18n';
+import shortcuts from '@core/helpers/shortcuts';
 import { queryRequired } from '@mocks/queryRequired';
 
 import SidePanel from './SidePanel';
@@ -63,7 +64,7 @@ describe('side panel test', () => {
     rerender(<SidePanel {...props} onPrepareTask={onPrepareTask} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prepare job file…' }));
     expect(onPrepareTask).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: 'Send to Machine…' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start entire job' })).toBeNull();
     expect(handleStartHere).not.toHaveBeenCalled();
   });
 
@@ -87,7 +88,7 @@ describe('side panel test', () => {
 
     expect(container).toMatchSnapshot();
 
-    const buttons = container.querySelectorAll('.ant-btn-default');
+    const buttons = container.querySelectorAll('button.ant-btn');
 
     fireEvent.click(buttons[0]);
     expect(handleStartHere).toHaveBeenCalledTimes(1);
@@ -116,7 +117,7 @@ describe('side panel test', () => {
 
     expect(container).toMatchSnapshot();
 
-    const buttons = container.querySelectorAll('.ant-btn-default');
+    const buttons = container.querySelectorAll('button.ant-btn');
 
     fireEvent.click(buttons[0]);
     expect(handleStartHere).toHaveBeenCalledTimes(0);
@@ -323,7 +324,7 @@ describe('side panel test', () => {
   describe('send to machine', () => {
     const renderSend = (props: Partial<React.ComponentProps<typeof SidePanel>>) => {
       const handleStartHere = jest.fn();
-      const utils = render(
+      const panel = (overrides: Partial<React.ComponentProps<typeof SidePanel>> = {}) => (
         <SidePanel
           {...displayProps}
           currentPosition="50, 50 mm"
@@ -337,11 +338,15 @@ describe('side panel test', () => {
           sendState="whole"
           size="100 x 100 mm"
           {...props}
-        />,
+          {...overrides}
+        />
       );
-      const button = screen.getByRole('button', { name: /Send to Machine…/ });
+      const utils = render(panel());
+      const rerenderSend = (overrides: Partial<React.ComponentProps<typeof SidePanel>>) =>
+        utils.rerender(panel(overrides));
+      const button = screen.getByRole('button', { name: /Start (?:entire job|from)/ });
 
-      return { ...utils, button, handleStartHere };
+      return { ...utils, button, handleStartHere, rerenderSend };
     };
 
     it.each([
@@ -364,6 +369,85 @@ describe('side panel test', () => {
 
       fireEvent.click(button);
       expect(handleStartHere).toHaveBeenCalledTimes(enabled ? 1 : 0);
+    });
+
+    it.each([
+      [100, 'Start entire job'],
+      [0, 'Start from 0%'],
+    ] as const)('labels the endpoint at %i%%', (sendPercent, label) => {
+      const { button } = renderSend({ sendPercent, sendState: 'whole' });
+
+      expect(button).toHaveTextContent(label);
+      expect(button).toBeEnabled();
+    });
+
+    it.each(['whole', 'from'] as const)(
+      'offers all canvases from %s independently of the current slice',
+      async (sendState) => {
+        const onUploadCanvases = jest.fn();
+        const onOutput = jest.fn();
+
+        renderSend({ onOutput, onUploadCanvases, sendState });
+        fireEvent.click(screen.getByRole('button', { name: /Upload to machine · / }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Upload canvases to queue…' }));
+        expect(onUploadCanvases).toHaveBeenCalledWith('all');
+        fireEvent.click(screen.getByRole('button', { name: /Upload to machine · / }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Upload current canvas to queue' }));
+        expect(onUploadCanvases).toHaveBeenCalledWith('current');
+        expect(onOutput).not.toHaveBeenCalled();
+      },
+    );
+
+    it('keeps both main actions whole and offers the remaining interval only inside the timeline', async () => {
+      const onOutput = jest.fn();
+      const { button } = renderSend({ onOutput, sendPercent: 47, sendState: 'from' });
+
+      expect(button).toHaveTextContent('Start from 47%');
+      fireEvent.click(screen.getByRole('button', { name: 'Upload to machine' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Export FLUX task (.fc)' }));
+      expect(onOutput.mock.calls).toEqual([
+        ['upload', 'whole'],
+        ['export', 'whole'],
+      ]);
+      fireEvent.click(screen.getByRole('button', { name: /Export FLUX task .*From 1:27/ }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'From 1:27' }));
+      expect(onOutput).toHaveBeenLastCalledWith('export', 'from');
+      expect(shortcuts.isInBaseScope()).toBe(true);
+    });
+
+    it.each(['sending', 'playing'] as const)('releases the output menu shortcuts when %s', async (sendState) => {
+      const onOutput = jest.fn();
+      const { rerenderSend } = renderSend({ onOutput, sendPercent: 47, sendState: 'from' });
+
+      fireEvent.click(screen.getByRole('button', { name: /Upload to machine .*From 1:27/ }));
+      expect(await screen.findByRole('menuitem')).toBeInTheDocument();
+      expect(shortcuts.isInBaseScope()).toBe(false);
+      rerenderSend({ sendState });
+      expect(shortcuts.isInBaseScope()).toBe(true);
+      expect(onOutput).not.toHaveBeenCalled();
+    });
+
+    it('uses Escape to dismiss the output menu before exiting Preview', async () => {
+      const exit = jest.fn();
+      const unsubscribe = shortcuts.on(['Escape'], exit);
+      const onOutput = jest.fn();
+      const escape = () => {
+        fireEvent.keyDown(window, { key: 'Escape', keyCode: 27 });
+        fireEvent.keyUp(window, { key: 'Escape', keyCode: 27 });
+      };
+
+      try {
+        renderSend({ onOutput, sendPercent: 47, sendState: 'from' });
+        fireEvent.click(screen.getByRole('button', { name: /Export FLUX task .*From 1:27/ }));
+        expect(await screen.findByRole('menuitem')).toBeInTheDocument();
+        escape();
+        expect(exit).not.toHaveBeenCalled();
+        expect(onOutput).not.toHaveBeenCalled();
+        escape();
+        expect(exit).toHaveBeenCalledTimes(1);
+      } finally {
+        unsubscribe();
+      }
     });
 
     it('shows loading and keeps the text of what is being sent while sending', () => {
@@ -402,8 +486,8 @@ describe('side panel test', () => {
       expect(screen.getByRole('button', { name: i18n.lang.beambox.path_preview.start_here })).toBeVisible();
     });
 
-    it('hides the button and hint for Promark', () => {
-      mockModel = 'fpm1';
+    it.each(['fpm1', 'fbg1'])('hides start, upload and export controls for %s', (model) => {
+      mockModel = model;
 
       const { container } = render(
         <SidePanel
@@ -413,6 +497,8 @@ describe('side panel test', () => {
           estTime="60 s"
           handleStartHere={jest.fn()}
           lightTime="30 s"
+          onOutput={jest.fn()}
+          onUploadCanvases={jest.fn()}
           rapidDist="30 mm"
           rapidTime="10 s"
           sendElapsed="0:00"
@@ -421,7 +507,9 @@ describe('side panel test', () => {
         />,
       );
 
-      expect(screen.queryByRole('button', { name: 'Send to Machine…' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Start entire job' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Upload to machine' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Export FLUX task/ })).toBeNull();
       expect(container.querySelector('#path-preview-send-hint')).toBeNull();
     });
   });

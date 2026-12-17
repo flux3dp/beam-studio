@@ -72,6 +72,36 @@ describe('project template catalog', () => {
     expect(mockGetStarterExampleKey).toHaveBeenCalledWith('fbm1');
   });
 
+  test('HEXA RF shares each Beambox II pick and layout but launches into its own work area', () => {
+    const date = new Date(2026, 11, 11);
+    const bb = getCatalogView('fbb2', projectTemplates, date);
+    const rf = getCatalogView('fhx2rf', projectTemplates, date);
+
+    expect(bb.sections.length).toBeGreaterThan(0);
+    expect(rf.sections).toEqual(
+      bb.sections.map(({ entries, group }) => ({
+        entries: entries.map((entry) => {
+          if (entry.kind !== 'template') throw new Error('Expected a FLUX pick');
+
+          return {
+            ...entry,
+            key: `template:${entry.item.id}:hexa-rf`,
+            variant: { ...entry.variant, id: 'hexa-rf', workarea: 'fhx2rf' },
+            workarea: 'fhx2rf',
+          };
+        }),
+        group,
+      })),
+    );
+
+    const entry = rf.sections[0].entries[0];
+    const request = toLaunchRequest(entry);
+
+    expect(resolveLaunchRequest(request)).toEqual(entry);
+    expect(resolveLaunchRequest({ ...request, revision: -1 })).toBeNull();
+    expect(resolveLaunchRequest({ ...request, variantId: 'hexa-rf_30' })).toBeNull();
+  });
+
   test('a model without a starter or an approved variant has nothing to offer', () => {
     expect(getCatalogView('fuv1', [makeTemplate()])).toEqual({ examples: [], sections: [], templates: [] });
   });

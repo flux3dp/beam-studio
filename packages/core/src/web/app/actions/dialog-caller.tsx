@@ -34,6 +34,7 @@ import SocialMediaModal from '@core/app/components/dialogs/SocialMediaModal';
 import SvgNestButtons from '@core/app/components/dialogs/SvgNestButtons';
 import ImageEditPanel from '@core/app/components/ImageEditPanel';
 import StampMakerPanel from '@core/app/components/StampMakerPanel';
+import { openStamp } from '@core/app/components/StampMakerPanel/openStamp';
 import TabPanel from '@core/app/components/TabPanel';
 import InterfaceTour from '@core/app/components/tutorials/InterfaceTour';
 import Tutorial from '@core/app/components/tutorials/Tutorial';
@@ -54,7 +55,7 @@ import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import deviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
-import { PATH_SEPARATORS } from '@core/helpers/file/export/utils/fileStem';
+import { DOWNLOAD_INVALID_CHARACTERS } from '@core/helpers/file/export/utils/fileStem';
 import i18n from '@core/helpers/i18n';
 import versionChecker from '@core/helpers/version-checker';
 import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
@@ -246,7 +247,7 @@ export default {
             popDialogById('scene-download-name');
             resolve(fileName);
           }}
-          separators={PATH_SEPARATORS}
+          separators={DOWNLOAD_INVALID_CHARACTERS}
           suffix=".beam"
           title={title}
         />,
@@ -519,6 +520,7 @@ export default {
     onFontSelect: (fontFamily: string) => void,
     initialPreviewText = '',
     onClosed?: () => void,
+    getDocumentFonts?: React.ComponentProps<typeof GoogleFontsPanel>['getDocumentFonts'],
   ): void => {
     const id = 'google-fonts-panel';
 
@@ -529,6 +531,7 @@ export default {
     addDialogComponent(
       id,
       <GoogleFontsPanel
+        getDocumentFonts={getDocumentFonts}
         initialPreviewText={initialPreviewText}
         onClose={() => {
           popDialogById(id);
@@ -745,30 +748,20 @@ export default {
       return;
     }
 
-    if (selectionManager.isMultiSelecting) {
-      return;
-    }
-
-    const element = selectionManager.getSelectedElements()[0];
-
-    if (!element || !isBitmap(element)) {
-      return;
-    }
-
-    const src = originalUrl(element);
-
-    addDialogComponent(
-      'stamp-maker-panel',
-      <StampMakerPanel
-        image={element as SVGImageElement}
-        onClose={() => {
-          onClose();
-          ObjectPanelController.updateActiveKey(null);
-          popDialogById('stamp-maker-panel');
-        }}
-        src={src!}
-      />,
-    );
+    void openStamp((props, release) => {
+      addDialogComponent(
+        'stamp-maker-panel',
+        <StampMakerPanel
+          {...props}
+          onClose={() => {
+            release();
+            onClose();
+            ObjectPanelController.updateActiveKey(null);
+            popDialogById('stamp-maker-panel');
+          }}
+        />,
+      );
+    });
   },
   showSvgNestButtons: (): void => {
     if (isIdExist('svg-nest')) {

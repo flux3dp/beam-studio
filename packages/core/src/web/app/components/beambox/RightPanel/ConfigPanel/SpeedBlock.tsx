@@ -156,12 +156,21 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [isPromark, isLaser, hasVector, hasVectorLimit, vectorSpeedLimit, type, value, hasMultiValue, selectedLayers]);
 
+  const isBelowSpeedWarning =
+    minSpeedWarning &&
+    (type !== 'modal' && hasMultiValue
+      ? selectedLayers.some((name) => {
+          const speed = getData(layerManager.getLayerElementByName(name), 'speed');
+
+          return speed !== undefined && speed < minSpeedWarning;
+        })
+      : value < minSpeedWarning);
   let warningText = '';
 
   if (!isPromark && workarea !== 'fbg1' && isLaser) {
     if (isVectorCapped) {
       warningText = vectorSpeedWarning;
-    } else if (minSpeedWarning && value < minSpeedWarning) {
+    } else if (isBelowSpeedWarning) {
       warningText = t.low_speed_warning;
     } else if (addOnInfo.multiModules && isNormalLaser && hasModuleAddon && value > moduleSpeedLimit) {
       warningText = moduleSpeedWarning;

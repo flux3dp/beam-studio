@@ -15,6 +15,9 @@ jest.mock('@core/helpers/api/ai-image-process', () => ({
 }));
 
 const mockJimpColorInvert = jest.fn();
+const mockEditBitmap = jest.fn();
+
+jest.mock('@core/helpers/swiftray-editor/client', () => ({ tryEditBitmap: mockEditBitmap }));
 
 jest.mock('@core/helpers/jimp-helper', () => ({ colorInvert: (...args: unknown[]) => mockJimpColorInvert(...args) }));
 
@@ -37,7 +40,9 @@ const mockPopById = jest.fn();
 
 jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: (...args: unknown[]) => mockOpenProgress(...args),
+  openSteppingProgress: jest.fn(),
   popById: (...args: unknown[]) => mockPopById(...args),
+  update: jest.fn(),
 }));
 
 const mockImageData = jest.fn();
@@ -80,7 +85,10 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { makeUse } from '@core/app/svgedit/bitmapInstances/model';
 import selectionManager from '@core/app/svgedit/selection';
 
+import { processImageWithAi } from './api/ai-image-process';
+import i18n from './i18n';
 import imageEdit from './image-edit';
+import { prepareAlphaOutline } from './swiftray-trace/oneClick';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -120,7 +128,7 @@ describe('one-click Swiftray tracing', () => {
     await imageEdit.traceImage();
 
     expect(mockSession).toHaveBeenCalledWith(pixels, 'vector');
-    expect(trace).toHaveBeenCalledWith({ cutoff: 0, optimize: 0.2, smoothing: 1, speckle: 0, threshold: 79 });
+    expect(trace).toHaveBeenCalledWith({ cutoff: 0, optimize: 0.2, smoothing: 1, speckle: 10, threshold: 79 });
     expect(mockMaskWorker).not.toHaveBeenCalled();
     expect(path()?.getAttribute('d')).toBe(result.d);
     expect(mockDeleteElements).toHaveBeenCalledWith([img], true);
@@ -158,6 +166,12 @@ describe('one-click Swiftray tracing', () => {
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 
+  test('an explicitly false background-removal flag still traces the original luminance', async () => {
+    img.setAttribute('data-no-bg', 'false');
+    await imageEdit.potrace(img);
+    expect(post).toHaveBeenCalledWith({ image: pixels, noBackground: false }, [pixels.data.buffer]);
+  });
+
   test('outline keeps the original, accepts gradient and tries the next mask only if empty', async () => {
     img.setAttribute('data-shading', 'true');
     img.setAttribute('data-no-bg', 'true');
@@ -173,6 +187,42 @@ describe('one-click Swiftray tracing', () => {
     expect(mockDeleteElements).not.toHaveBeenCalled();
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
+
+  test('prepares an explicit alpha mask without starting a trace or touching the source', async () => {
+    const before = img.outerHTML;
+    const preview = await prepareAlphaOutline(img, new AbortController().signal);
+
+    expect(post).toHaveBeenCalledWith({ image: pixels, noBackground: 'alpha' }, [pixels.data.buffer]);
+    expect(preview?.image).toBe(pixels);
+    expect(preview?.target.element).toBe(img);
+    expect(preview?.canvas).toBeInstanceOf(HTMLCanvasElement);
+    expect(img.outerHTML).toBe(before);
+    expect(terminate).toHaveBeenCalledTimes(1);
+    expect(mockSession).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test.each([{ thresholds: [] }, { thresholds: [42, 159] }])(
+    'empty outlines preserve the source and explain the next step ($thresholds)',
+    async ({ thresholds }) => {
+      mockMaskWorker.mockImplementationOnce(() => ({
+        postMessage(this: Worker) {
+          this.onmessage?.(new MessageEvent('message', { data: { image: pixels, thresholds } }));
+        },
+        terminate,
+      }));
+      trace.mockResolvedValue({ contours: 0, d: '', segments: 0 });
+      await imageEdit.potrace(img);
+
+      expect(trace).toHaveBeenCalledTimes(thresholds.length);
+      expect(mockOpenMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ content: i18n.lang.trace_preview.outline_empty }),
+      );
+      expect(path()).toBeNull();
+      expect(mockDeleteElements).not.toHaveBeenCalled();
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    },
+  );
 
   test('zero threshold and gradient do not start one-click Vectorize', async () => {
     img.setAttribute('data-threshold', '0');
@@ -206,6 +256,12 @@ describe('one-click Swiftray tracing', () => {
       expect(mockDeleteElements).not.toHaveBeenCalled();
       expect(mockSelectOnly).not.toHaveBeenCalled();
       expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+
+      if (reason === 'empty') {
+        expect(mockOpenMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ content: i18n.lang.trace_preview.empty }),
+        );
+      }
 
       if (reason === 'cancel') expect(mockPopById).not.toHaveBeenCalled();
       else expect(mockPopById).toHaveBeenCalledWith('vectorize-image');
@@ -259,6 +315,14 @@ describe('one-click Swiftray tracing', () => {
 });
 
 describe('colorInvert', () => {
+  const fetchOriginal = global.fetch;
+  const sourceBlob = new Blob(['source']);
+  const result = {
+    display: new Blob(['png'], { type: 'image/png' }),
+    hasMixedAlpha: false,
+    isBlank: false,
+    original: new Blob(['inverted']),
+  };
   const MIXED = new Uint8ClampedArray([0, 0, 0, 0, 0, 0, 0, 255]);
   const OPAQUE = new Uint8ClampedArray([0, 0, 0, 255, 0, 0, 0, 255]);
   const BLANK = new Uint8ClampedArray([0, 0, 0, 0, 0, 0, 0, 0]);
@@ -266,7 +330,7 @@ describe('colorInvert', () => {
 
   /** the source decodes to `source`, the rendered inverted image to `result` */
   const setup = (source: Uint8ClampedArray, result: Uint8ClampedArray) => {
-    mockImageData.mockImplementation((url: string, { onComplete }: { onComplete: (r: unknown) => void }) =>
+    mockImageData.mockImplementation(async (url: string, { onComplete }: { onComplete: (r: unknown) => void }) =>
       onComplete(
         url === 'blob:inverted'
           ? { imageBinary: result, pngBase64: 'data:new' }
@@ -279,8 +343,103 @@ describe('colorInvert', () => {
     jest.clearAllMocks();
     img = document.createElementNS(SVG_NS, 'image') as SVGImageElement;
     img.setAttribute('origImage', 'blob:source');
+    document.body.append(img);
+    global.fetch = jest.fn().mockResolvedValue({ blob: async () => sourceBlob, ok: true });
+    global.URL.createObjectURL = jest.fn(() => 'blob:worker');
+    global.URL.revokeObjectURL = jest.fn();
+    mockEditBitmap.mockResolvedValue(null);
     mockJimpColorInvert.mockResolvedValue('blob:inverted');
     mockFinishUndoableChange.mockReturnValue({ isEmpty: () => true });
+  });
+
+  afterEach(() => {
+    global.fetch = fetchOriginal;
+    img.remove();
+  });
+
+  test.each([true, false])(
+    'worker inverts RGB at the original geometry and keeps the gradient rule (%s)',
+    async (shading) => {
+      img.setAttribute('width', '127.5');
+      img.setAttribute('height', '200');
+      img.setAttribute('transform', 'rotate(15)');
+      img.setAttribute('data-shading', String(shading));
+      img.setAttribute('data-threshold', '76');
+      mockEditBitmap.mockResolvedValueOnce(result);
+      await imageEdit.colorInvert(img);
+      expect(mockEditBitmap).toHaveBeenCalledWith(sourceBlob, 'invert', { shading, threshold: shading ? 76 : 180 });
+      expect(img.getAttribute('origImage')).toBe('blob:worker');
+      expect(img.getAttribute('xlink:href')).toBe('data:image/png;base64,cG5n');
+      expect(img.getAttribute('width')).toBe('127.5');
+      expect(img.getAttribute('height')).toBe('200');
+      expect(img.getAttribute('transform')).toBe('rotate(15)');
+      expect(img.getAttribute('data-threshold')).toBe(shading ? '76' : '180');
+      expect(mockJimpColorInvert).not.toHaveBeenCalled();
+      expect(mockImageData).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each([false, true])('updates the rendered SVG href on invert, with xlink present = %s', async (legacy) => {
+    img.setAttribute('href', 'blob:display');
+
+    if (legacy) img.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', 'blob:display');
+
+    mockEditBitmap.mockResolvedValueOnce(result);
+    await imageEdit.colorInvert(img);
+    expect(img.getAttribute('href')).toBe('data:image/png;base64,cG5n');
+    expect(img.getAttribute('xlink:href')).toBe(legacy ? img.getAttribute('href') : null);
+    expect(mockBeginUndoableChange).toHaveBeenCalledWith('href', [img]);
+  });
+
+  test.each(['removeBackground', 'upscaleImage'] as const)(
+    '%s discards a stale result after replacement',
+    async (operation) => {
+      jest.mocked(processImageWithAi).mockImplementationOnce(async () => {
+        img.setAttribute('origImage', 'blob:replacement');
+
+        return new Blob(['output']);
+      });
+      mockImageData.mockImplementation(async (_, options) => options.onComplete({ pngBase64: 'stale' }));
+
+      if (operation === 'removeBackground') await imageEdit.removeBackground(img);
+      else await imageEdit.upscaleImage(img, 2, { height: 4, width: 4 });
+
+      expect(img.getAttribute('origImage')).toBe('blob:replacement');
+      expect(mockBeginUndoableChange).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test('inversion does not write to a layer locked while the worker was busy', async () => {
+    mockEditBitmap.mockImplementationOnce(async () => {
+      img.setAttribute('data-lock', 'true');
+
+      return result;
+    });
+    await imageEdit.colorInvert(img);
+    expect(img.getAttribute('origImage')).toBe('blob:source');
+    expect(mockBeginUndoableChange).not.toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:worker');
+  });
+
+  test('a mixed-alpha blank display uses the worker flags without decoding twice', async () => {
+    mockEditBitmap.mockResolvedValueOnce({ ...result, hasMixedAlpha: true, isBlank: true });
+    await imageEdit.colorInvert(img);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(mockImageData).not.toHaveBeenCalled();
+  });
+
+  test('a replacement while processing keeps the newer pixels and releases the unused URL', async () => {
+    mockEditBitmap.mockImplementationOnce(async () => {
+      img.setAttribute('origImage', 'blob:new');
+
+      return result;
+    });
+    await imageEdit.colorInvert(img);
+    expect(img.getAttribute('origImage')).toBe('blob:new');
+    expect(global.URL.revokeObjectURL).toHaveBeenCalledWith('blob:worker');
+    expect(mockBeginUndoableChange).not.toHaveBeenCalled();
+    expect(mockPopById).toHaveBeenCalledTimes(1);
   });
 
   test('a blank result from a partly transparent source shows one hint', async () => {
@@ -319,4 +478,25 @@ describe('colorInvert', () => {
     expect(mockOpenMessage).not.toHaveBeenCalled();
     expect(mockPopById).toHaveBeenCalledWith('photo-edit-processing');
   });
+});
+
+test.each([
+  [12, 1, 0],
+  [1, 12, 3],
+])('trapezoid keeps a finite scanline and matching control points for a %i by %i image', (width, height, dir) => {
+  const image = document.createElement('canvas');
+
+  image.width = width;
+  image.height = height;
+
+  const output = imageEdit.trapezoid(image, { dir, returnType: 'canvas' }) as HTMLCanvasElement;
+  const args = jest.mocked(output.getContext('2d')!.drawImage).mock.calls[0].slice(1);
+
+  expect(args.every(Number.isFinite)).toBe(true);
+  expect(
+    imageEdit
+      .calculateTrapezoidPoints([[0, 0]], width, height, { dir })
+      .flat()
+      .every(Number.isFinite),
+  ).toBe(true);
 });

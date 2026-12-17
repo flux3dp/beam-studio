@@ -536,6 +536,54 @@ describe('test CropPanel', () => {
     expect(mockRevokeObjectURL).not.toHaveBeenCalledWith('blob:crop');
   });
 
+  test('does not leave an unusable crop dialog open after the initial photo decode fails', async () => {
+    mockPreprocessByUrl.mockRejectedValueOnce(new Error('broken source'));
+    render(<CropPanel image={image} onClose={mockOnClose} src="mock-src" />);
+    await waitFor(() => expect(mockPopById).toHaveBeenCalledTimes(1));
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+    expect(mockHandleFinish).not.toHaveBeenCalled();
+  });
+
+  test('a selection smaller than one preview pixel hides the previous size and disables crop actions', async () => {
+    const { baseElement, getByRole, mockCropperInstance } = await setupRoundedPreview();
+
+    mockCropperInstance.getData.mockReturnValue({ height: 30, width: 0.3, x: 15, y: 20 });
+    act(() => mockCropper.mock.lastCall[1].cropend());
+
+    expect(baseElement.querySelector('output')).toHaveTextContent('—');
+    expect(getByRole('button', { name: 'OK' })).toBeDisabled();
+    expect(getByRole('button', { name: 'Crop and Continue' })).toBeDisabled();
+    mockCropperInstance.getData.mockReturnValue({ height: 30, width: 3, x: 15, y: 20 });
+    act(() => mockCropper.mock.lastCall[1].cropend());
+    expect(getByRole('button', { name: 'OK' })).toBeEnabled();
+  });
+
+  test('a letterboxed crop keeps the source pixel size and aligned left margin', async () => {
+    image.setAttribute('preserveAspectRatio', 'xMaxYMid meet');
+    mockPreprocessByUrl.mockResolvedValue({
+      blobUrl: 'mock-url-1',
+      dimension: { height: 100, width: 100, x: 0, y: 0 },
+      originalHeight: 200,
+      originalWidth: 200,
+    });
+
+    const { baseElement, getByText, img, mockCropperInstance } = await setupLoadedPanel('600', '400');
+
+    jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(100);
+    jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(100);
+    mockCropperInstance.getData.mockReturnValue({ height: 50, width: 50, x: 25, y: 25 });
+    act(() => mockCropper.mock.lastCall[1].ready());
+    mockCropImage.mockResolvedValueOnce('blob:crop');
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockHandleFinish).toHaveBeenCalledWith(image, 'blob:crop', 'mock-base64-2', {
+      height: 200,
+      width: 200,
+      x: 300,
+      y: 100,
+    });
+    expect(baseElement.querySelector('output')).toHaveTextContent('20.00 × 20.00 mm');
+  });
+
   test('an invalid box or failed crop never reaches the write boundary and can be retried', async () => {
     const { getByText, mockCropperInstance } = await setupRoundedPreview();
 

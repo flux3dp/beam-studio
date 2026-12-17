@@ -1,3 +1,6 @@
+import { registerMeasurePoints, stopMeasurePoints } from '@core/app/components/beambox/MeasurePoints/openState';
+import { setSampleDialogOpen } from '@core/app/components/dialogs/MaterialTestGeneratorPanel/samples/openState';
+
 const mockOn = jest.fn();
 
 jest.mock('@core/implementations/menuEventListenerFactory', () => ({
@@ -103,21 +106,52 @@ describe('AbstractMenu menu clicks', () => {
     expect(mockDelete).toHaveBeenCalledTimes(1);
   });
 
-  test('native accelerators cannot delete or undo the source image while cropping', () => {
-    mockDialogOpen.mockImplementation((id) => id === 'image-crop');
+  test('protects the original layer while comparing a sample', () => {
+    setSampleDialogOpen(true);
     try {
       onMenuClick(null, { id: 'DELETE' });
       onMenuClick(null, { id: 'UNDO' });
       expect(mockDelete).not.toHaveBeenCalled();
       expect(mockUndo).not.toHaveBeenCalled();
     } finally {
-      mockDialogOpen.mockReturnValue(false);
+      setSampleDialogOpen(false);
     }
-    onMenuClick(null, { id: 'DELETE' });
-    onMenuClick(null, { id: 'UNDO' });
-    expect(mockDelete).toHaveBeenCalledTimes(1);
-    expect(mockUndo).toHaveBeenCalledTimes(1);
   });
+
+  test('measurement blocks native edits and can be closed from View', () => {
+    const close = jest.fn();
+
+    registerMeasurePoints(close);
+    try {
+      onMenuClick(null, { id: 'DELETE' });
+      onMenuClick(null, { id: 'UNDO' });
+      expect(mockDelete).not.toHaveBeenCalled();
+      expect(mockUndo).not.toHaveBeenCalled();
+      onMenuClick(null, { id: 'MEASURE_POINTS' });
+      expect(close).toHaveBeenCalledTimes(1);
+    } finally {
+      stopMeasurePoints();
+    }
+  });
+
+  test.each(['image-crop', 'paste-with-layers', 'export-selected-svg'])(
+    'native accelerators cannot edit under %s',
+    (dialog) => {
+      mockDialogOpen.mockImplementation((id) => id === dialog);
+      try {
+        onMenuClick(null, { id: 'DELETE' });
+        onMenuClick(null, { id: 'UNDO' });
+        expect(mockDelete).not.toHaveBeenCalled();
+        expect(mockUndo).not.toHaveBeenCalled();
+      } finally {
+        mockDialogOpen.mockReturnValue(false);
+      }
+      onMenuClick(null, { id: 'DELETE' });
+      onMenuClick(null, { id: 'UNDO' });
+      expect(mockDelete).toHaveBeenCalledTimes(1);
+      expect(mockUndo).toHaveBeenCalledTimes(1);
+    },
+  );
 
   test('native editing commands leave the draft intact and another command cancels it before dispatch', () => {
     const element = document.createElementNS('http://www.w3.org/2000/svg', 'rect');

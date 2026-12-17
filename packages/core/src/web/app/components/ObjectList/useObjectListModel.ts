@@ -16,14 +16,27 @@ import type { ObjectEntry, Projection, Row } from './types';
 
 /** Attributes that change what a row says or whether it can be used; geometry and transforms are not among them */
 const OBSERVED_ATTRIBUTES = [
+  'data-bitmap',
   'data-color',
+  'data-dxf',
+  'data-fit-text',
+  'data-imageborder',
   'data-fullcolor',
   'data-lock',
   'data-next-sibling',
   'data-object-name',
   'data-original-layer',
+  'data-params-label',
+  'data-pass-through',
+  'data-svg',
+  'data-symbol-instance',
+  'data-tempgroup',
+  'data-textpath',
+  'data-textpath-g',
   'display',
   'id',
+  'style',
+  'visibility',
 ];
 
 export interface RevealRequest {
@@ -168,7 +181,11 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
 
   const [reveal, setReveal] = useState<null | RevealRequest>(null);
   const expectedSignature = useRef<null | string>(null);
-  const signature = useMemo(() => signatureOf(selectedKeys), [selectedKeys]);
+  // A move from the Objects panel can keep the same selection in a newly collapsed layer.
+  const signature = useMemo(
+    () => signatureOf([...selectedKeys].map((key) => `${projection.byKey.get(key)?.layerKey}/${key}`)),
+    [projection, selectedKeys],
+  );
 
   const revealSelection = useCallback(() => {
     if (selectedKeys.size === 0) return;
@@ -190,10 +207,10 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
   }, [projection, selectedKeys]);
 
   // the first opening in a document starts with the current layer and the selection's layers open
-  const isReady = isActive && projection !== emptyProjection;
+  const readyScope = isActive && projection !== emptyProjection ? getScopeKey() : null;
 
   useEffect(() => {
-    if (!isReady) return;
+    if (!readyScope) return;
 
     const store = useObjectListStore.getState();
 
@@ -207,9 +224,9 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
 
     revealSelection();
     expectedSignature.current = null;
-    // only when the list opens
+    // Only on open or when another canvas or document replaces the current rows.
     // eslint-disable-next-line hooks/exhaustive-deps
-  }, [isReady]);
+  }, [readyScope]);
 
   // a selection made on the canvas (or anywhere but the list) is revealed: its layers open, its first row scrolls into view
   const previousSignature = useRef(signature);
@@ -234,7 +251,7 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
   );
 
   const noteListSelection = useCallback((entries: ObjectEntry[]) => {
-    expectedSignature.current = signatureOf(entries.map(({ key }) => key));
+    expectedSignature.current = signatureOf(entries.map(({ key, layerKey }) => `${layerKey}/${key}`));
   }, []);
 
   return {

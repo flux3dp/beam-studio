@@ -38,6 +38,21 @@ describe('test UnitInput', () => {
     expect(getByRole('spinbutton', { name: 'Speed' })).toHaveAccessibleDescription('mm/s');
   });
 
+  test('Escape discards an edit and still allows the following blur to commit', () => {
+    const { getByRole } = render(<UnitInput cancelOnEscape onChange={mockOnChange} value={10} />);
+    const input = getByRole('spinbutton');
+
+    input.focus();
+    fireEvent.change(input, { target: { value: '25' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(mockOnChange).not.toHaveBeenCalled();
+    expect(input).not.toHaveFocus();
+    input.focus();
+    fireEvent.change(input, { target: { value: '12' } });
+    fireEvent.blur(input);
+    expect(mockOnChange).toHaveBeenCalledWith(12);
+  });
+
   test('onChange without fireOnChage', () => {
     const { getByRole } = render(<UnitInput id="test" onChange={mockOnChange} value={0} />);
     const input = getByRole('spinbutton');
@@ -56,6 +71,15 @@ describe('test UnitInput', () => {
     fireEvent.change(input, { target: { value: '1' } });
     expect(mockOnChange).toHaveBeenCalledTimes(1);
     expect(mockOnChange).toHaveBeenCalledWith(1);
+  });
+
+  test('exposes the displayed inch values to assistive technology', () => {
+    const { getByRole } = render(<UnitInput isInch max={20} min={-25.4} value={7.62} />);
+    const input = getByRole('spinbutton');
+
+    expect(input).toHaveAttribute('aria-valuenow', '0.3');
+    expect(input).toHaveAttribute('aria-valuemin', '-1');
+    expect(input).toHaveAttribute('aria-valuemax', '0.7874');
   });
 
   test('inch conversion', () => {
@@ -269,18 +293,32 @@ describe('test UnitInput', () => {
       expect(mockOnOutOfRange).not.toHaveBeenCalled();
     });
 
-    test('text that is not a number keeps the previous value and reports invalid', () => {
+    test.each(['abc', '1.2.3', '7a8', '5,2,5', '10+2'])('keeps the previous value for invalid %s', (raw) => {
       const { getByRole } = render(
         <UnitInput id="test" max={100} onChange={mockOnChange} onOutOfRange={mockOnOutOfRange} value={10} />,
       );
       const input = getByRole('spinbutton');
 
       fireEvent.focus(input);
-      fireEvent.change(input, { target: { value: 'abc' } });
+      fireEvent.change(input, { target: { value: raw } });
       fireEvent.blur(input);
       expect(mockOnChange).not.toHaveBeenCalled();
-      expect(mockOnOutOfRange).toHaveBeenCalledWith({ kind: 'invalid', raw: 'abc' });
+      expect(mockOnOutOfRange).toHaveBeenCalledWith({ kind: 'invalid', raw });
       expect(input).toHaveValue('10');
+    });
+
+    test('requires a matching suffix on range-checked fields', () => {
+      const { getByRole } = render(
+        <UnitInput onChange={mockOnChange} onOutOfRange={mockOnOutOfRange} unit="mm" value={5} />,
+      );
+      const input = getByRole('spinbutton');
+
+      fireEvent.change(input, { target: { value: '3in' } });
+      fireEvent.blur(input);
+      expect(mockOnChange).not.toHaveBeenCalled();
+      fireEvent.change(input, { target: { value: '3 mm' } });
+      fireEvent.blur(input);
+      expect(mockOnChange).toHaveBeenCalledWith(3);
     });
 
     test('an untouched field commits and reports nothing', () => {

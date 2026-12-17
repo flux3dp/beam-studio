@@ -1,0 +1,136 @@
+@use '@core/styles/variables' as variables;
+
+.expanded :global(.react-draggable) {
+  width: min(800px, calc(100vw - 32px));
+  min-width: 0 !important;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: 20px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+
+  @media (max-width: 740px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.axes,
+.values > div,
+.context,
+.footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.axes {
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.values {
+  margin: 8px 0 12px;
+
+  > div {
+    padding: 4px 0;
+    border-bottom: 1px solid variables.$panelBorderColor;
+  }
+
+  dd {
+    margin: 0 0 0 auto;
+    font-weight: 500;
+  }
+}
+
+.scroll {
+  overflow: auto;
+  max-height: min(50vh, 400px);
+  scroll-padding: 48px 8px 8px 60px;
+}
+
+.grid {
+  border-collapse: separate;
+  border-spacing: 4px;
+  margin: 0 auto;
+
+  th {
+    font-size: 12px;
+    padding: 8px 4px;
+    text-align: center;
+    position: sticky;
+    z-index: 1;
+    background: var(--sample-background);
+  }
+
+  thead th {
+    top: 0;
+  }
+
+  tr > th:first-child {
+    left: 0;
+  }
+
+  thead th:first-child {
+    z-index: 2;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-width: 36px;
+    height: 36px;
+    color: inherit;
+    background: transparent;
+    border: 1px solid variables.$panelBorderColor;
+    border-radius: 4px;
+    cursor: pointer;
+
+    @media (pointer: coarse) {
+      min-width: 44px;
+      height: 44px;
+    }
+
+    &:hover,
+    &[aria-pressed='true'] {
+      background: rgba(variables.$primary-blue, 0.1);
+      border-color: variables.$primary-blue;
+    }
+
+    &[aria-pressed='true'] {
+      border-width: 2px;
+      color: variables.$primary-blue;
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.footer {
+  justify-content: flex-end;
+  align-items: center;
+
+  button {
+    height: auto;
+    min-height: 32px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.marker {
+  position: fixed;
+  pointer-events: none;
+  border: 2px solid variables.$primary-blue;
+  outline: 2px solid white;
+  border-radius: 4px;
+}

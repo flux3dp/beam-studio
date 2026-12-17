@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
+import shortcuts from '@core/helpers/shortcuts';
 import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 
@@ -211,6 +212,8 @@ const ObjectTree = ({
 
     setScrollTop(next);
   }, [isSearching, rows]);
+
+  useEffect(() => (menuKey !== null ? shortcuts.enterScope() : undefined), [menuKey]);
 
   // a row that went away (deleted, filtered out, another document) takes its menu or name field with it
   useEffect(() => {

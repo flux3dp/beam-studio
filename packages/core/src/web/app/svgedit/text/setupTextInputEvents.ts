@@ -78,18 +78,12 @@ export const setupTextInputEvents = () => {
   textInput.addEventListener('keydown', (evt: KeyboardEvent) => {
     evt.stopPropagation();
 
-    if (evt.key === 'ArrowUp') {
+    if (['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(evt.key)) {
       evt.preventDefault();
-      textActions.onUpKey();
-    } else if (evt.key === 'ArrowDown') {
-      evt.preventDefault();
-      textActions.onDownKey();
-    } else if (evt.key === 'ArrowLeft') {
-      evt.preventDefault();
-      textActions.onLeftKey();
-    } else if (evt.key === 'ArrowRight') {
-      evt.preventDefault();
-      textActions.onRightKey();
+
+      const mac = getOS() === 'MacOS';
+
+      textActions.onArrowKey(evt.key, evt.shiftKey, evt.metaKey && mac, mac ? evt.altKey : evt.ctrlKey);
     } else if (evt.key === 'Escape') {
       textActions.toSelectMode();
     }
@@ -99,27 +93,20 @@ export const setupTextInputEvents = () => {
     if ((isMobile() || evt.shiftKey) && evt.key === 'Enter') {
       evt.preventDefault();
       textActions.newLine();
-      textedit.setTextContent(textInput.value);
       wasNewLineAdded = true;
     } else if (isFunctionKeyPressed && evt.key === 'c') {
       evt.preventDefault();
       textActions.copyText();
     } else if (isFunctionKeyPressed && evt.key === 'x') {
       evt.preventDefault();
-      textActions.cutText();
-      textedit.setTextContent(textInput.value);
+      void textActions.cutText();
     } else if (isFunctionKeyPressed && evt.key === 'v') {
       evt.preventDefault();
-      textActions.pasteText();
-      textedit.setTextContent(textInput.value);
+      void textActions.pasteText();
     } else if (isFunctionKeyPressed && evt.key === 'a') {
       evt.preventDefault();
       textActions.selectAll();
       textedit.setTextContent(textInput.value);
-    } else if (isFunctionKeyPressed && evt.key === 'z') {
-      if (getOS() === 'MacOS') {
-        evt.preventDefault();
-      }
     }
   });
 

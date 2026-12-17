@@ -9,7 +9,7 @@ import history from '../history/history';
 import undoManager from '../history/undoManager';
 import selectionManager from '../selection';
 import { setFitTextBBox } from '../text/fitText';
-import { isFitText } from '../text/textedit/getters';
+import { getIsVertical, isFitText } from '../text/textedit/getters';
 import { getBBox } from '../utils/getBBox';
 
 import { scaleFromPoint } from './scaleFromPoint';
@@ -44,8 +44,13 @@ export function makeSameSize(axis: 'height' | 'width'): void {
 
       const factor = target / box[axis];
       // A circle's dimension field is its radius, so resizing either axis changes the diameter.
-      const proportional = element.tagName === 'circle' || element.getAttribute('data-ratiofixed') === 'true';
-      const command = isFitText(element)
+      // Scaling only the dynamic axis of a text box rewraps the text at the
+      // old constraint. Scale the constraint too so the line count stays fixed.
+      const fitText = isFitText(element);
+      const dynamicAxis = fitText && axis === (getIsVertical(element as SVGTextElement) ? 'width' : 'height');
+      const proportional =
+        dynamicAxis || element.tagName === 'circle' || element.getAttribute('data-ratiofixed') === 'true';
+      const command = fitText
         ? setFitTextBBox(
             element as SVGTextElement,
             proportional ? { height: box.height * factor, width: box.width * factor } : { [axis]: target },

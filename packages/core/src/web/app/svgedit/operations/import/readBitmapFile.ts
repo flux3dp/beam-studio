@@ -1,8 +1,12 @@
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import history from '@core/app/svgedit/history/history';
 import updateElementColor from '@core/helpers/color/updateElementColor';
-import getExifRotationFlag from '@core/helpers/image/getExifRotationFlag';
+import { displaySize } from '@core/helpers/image/displaySize';
+import { blobToDataUrl } from '@core/helpers/image/originalColors';
 import imageData from '@core/helpers/image-data';
+import { reportImageEditError } from '@core/helpers/image-edit-panel/useImageEditTask';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import { tryImportGrayscale } from '@core/helpers/swiftray-editor/client';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
@@ -37,6 +41,7 @@ const readBitmapFile = async (
   file: Blob | File,
   opts?: {
     beforeInsert?: () => void;
+    fit?: { height: number; width: number };
     gray?: boolean;
     offset?: number[];
     parentCmd?: IBatchCommand;
@@ -45,7 +50,7 @@ const readBitmapFile = async (
   },
 ): Promise<null | SVGImageElement> => {
   const { isCurrent } = captureImportDestination();
-  const { gray = true, offset = [0, 0], parentCmd, waitForImage = false } = opts ?? {};
+  const { fit, gray = true, offset = [0, 0], parentCmd, waitForImage = false } = opts ?? {};
   const reader = new FileReader();
   const arrayBuffer = await new Promise<ArrayBuffer>((resolve, reject) => {
     reader.onloadend = (e) => {
@@ -57,14 +62,22 @@ const readBitmapFile = async (
 
   if (!isCurrent()) return null;
 
-  // TODO: comment out this until more precise spec is defined
-  // const [dpmmX, dpmmY] = await getDpmm(arrayBuffer, file.type);
-  const [dpmmX, dpmmY] = [10, 10];
-  const scaleX = 10 / dpmmX;
-  const scaleY = 10 / dpmmY;
-  const rotationFlag = getExifRotationFlag(arrayBuffer);
   const img = new Image();
-  let source = URL.createObjectURL(new Blob([arrayBuffer]));
+  let original = new Blob([arrayBuffer]);
+  let source = URL.createObjectURL(original);
+  let display: null | string = null;
+  const renderDisplay = () =>
+    new Promise<string>((resolve, reject) => {
+      const rendering = imageData(source, {
+        grayscale: gray ? { is_rgba: true, is_shading: true, is_svg: false, threshold: 254 } : undefined,
+        height: img.naturalHeight,
+        onComplete: ({ pngBase64 }) => resolve(pngBase64),
+        onError: reject,
+        width: img.naturalWidth,
+      });
+
+      rendering?.catch(reject);
+    });
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -75,12 +88,28 @@ const readBitmapFile = async (
     });
 
     if (file.type === 'image/webp' && isCurrent()) {
-      const pngBlob = await imageToPngBlob(img);
-      const newSrc = URL.createObjectURL(pngBlob);
+      original = await imageToPngBlob(img);
+
+      const newSrc = URL.createObjectURL(original);
 
       URL.revokeObjectURL(source);
       source = newSrc;
     }
+
+    // Keep small imports, full-color layers and embedded artwork on their existing paths.
+    // Finish background work before insertion so users never edit a half-loaded bitmap.
+    const { naturalHeight: h, naturalWidth: w } = img;
+
+    if (fit && gray && isCurrent() && w * h >= 1_000_000 && w * h <= 64 * 1024 * 1024 && Math.max(w, h) <= 32768) {
+      const size = displaySize(w, h, useGlobalPreferenceStore.getState()['image_downsampling']);
+      const png = await tryImportGrayscale(original, size.width, size.height);
+
+      if (png && isCurrent()) display = await blobToDataUrl(png).catch(() => null);
+    }
+
+    // A 3D photo needs its texture immediately. Never leave an untracked image
+    // in the document if rendering fails or the destination changes.
+    if (waitForImage && !display && isCurrent()) display = await renderDisplay();
 
     if (!isCurrent()) {
       URL.revokeObjectURL(source);
@@ -95,57 +124,52 @@ const readBitmapFile = async (
     throw error;
   }
 
-  const { height, width } = img;
+  // The decoder already applied EXIF. Only the SVG frame shrinks, never the original pixels.
+  const { naturalHeight: height, naturalWidth: width } = img;
+  const scale = fit ? Math.min(1, fit.width / width, fit.height / height) : 1;
   const newImage = svgCanvas.addSvgElementFromJson({
     attr: {
       'data-ratiofixed': true,
       'data-shading': true,
       'data-threshold': 254,
-      height: (rotationFlag <= 4 ? height : width) * scaleY,
+      height: height * scale,
       id: svgCanvas.getNextId(),
       origImage: source,
       preserveAspectRatio: 'none',
       style: 'pointer-events:inherit',
-      width: (rotationFlag <= 4 ? width : height) * scaleX,
+      width: width * scale,
       x: offset[0],
       y: offset[1],
     },
     element: 'image',
   });
 
-  let imageReady = Promise.resolve();
+  if (display) {
+    svgCanvas.setHref(newImage, display);
+  } else {
+    void renderDisplay()
+      .then((pixels) => {
+        // A user can already have replaced the image or applied a new threshold.
+        if (
+          newImage.getAttribute('origImage') === source &&
+          !newImage.hasAttribute('href') &&
+          !newImage.hasAttribute('xlink:href')
+        ) {
+          svgCanvas.setHref(newImage, pixels);
+        }
+      })
+      .catch(reportImageEditError);
+  }
 
-  await new Promise<void>((resolve) => {
-    imageReady = new Promise<void>((resolveImage) => {
-      imageData(newImage.getAttribute('origImage')!, {
-        grayscale: gray ? { is_rgba: true, is_shading: true, is_svg: false, threshold: 254 } : undefined,
-        height,
-        onComplete: (result: any) => {
-          svgCanvas.setHref(newImage, result.pngBase64);
-          resolveImage();
-        },
-        rotationFlag,
-        width,
-      });
-    });
-    updateElementColor(newImage);
-    selectionManager.selectOnly([newImage]);
+  if ((fit || waitForImage) && gray) updateElementColor(newImage, { grayscalePrepared: true });
+  else updateElementColor(newImage);
 
-    const cmd = new history.InsertElementCommand(newImage);
+  selectionManager.selectOnly([newImage]);
 
-    if (!parentCmd) undoManager.addCommandToHistory(cmd);
-    else parentCmd.addSubCommand(cmd);
+  const cmd = new history.InsertElementCommand(newImage);
 
-    if (!offset) {
-      svgCanvas.alignSelectedElements('l', 'page');
-      svgCanvas.alignSelectedElements('t', 'page');
-    }
-
-    resolve();
-  });
-
-  // for callers that read the processed image right away, e.g. as the texture of a photo plane
-  if (waitForImage) await imageReady;
+  if (!parentCmd) undoManager.addCommandToHistory(cmd);
+  else parentCmd.addSubCommand(cmd);
 
   return isCurrent() ? (newImage as SVGImageElement) : null;
 };

@@ -88,11 +88,11 @@ export const handlePastedRef = async (
     const clipPath = element.querySelector(':scope > clipPath');
 
     if (clipPath) {
-      (element.childNodes as NodeListOf<SVGGraphicsElement>).forEach((child: SVGGraphicsElement) => {
+      for (const child of element.children) {
         if (child.getAttribute('clip-path')?.startsWith('url')) {
           child.setAttribute('clip-path', `url(#${clipPath.id})`);
         }
-      });
+      }
     }
   });
 

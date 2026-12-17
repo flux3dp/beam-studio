@@ -1,0 +1,220 @@
+@use 'workbench';
+
+.modal {
+  --craft-muted: var(--bs-text-secondary, #595f66);
+  --craft-accent: var(--bs-action, #0958d9);
+  --craft-divider: color-mix(in srgb, var(--bs-divider, #d6dade) 70%, transparent);
+  --craft-dot: color-mix(in srgb, var(--craft-muted) 18%, transparent);
+
+  :global(.ant-modal-close) {
+    top: 20px;
+    inset-inline-end: 20px;
+  }
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-right: 32px;
+}
+
+.tabs {
+  font-weight: 500;
+
+  :global(.ant-segmented-item-label) {
+    padding-inline: 12px;
+  }
+
+  :global(.ant-segmented-item-selected) {
+    color: var(--craft-accent);
+  }
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+  height: min(700px, calc(100dvh - 144px));
+  min-height: 240px;
+  color: var(--bs-text, #1e1e1e);
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+
+  > :global(.ant-empty) {
+    margin-block: auto;
+  }
+
+  strong,
+  b {
+    font-weight: 600;
+  }
+
+  :global(.ant-btn-primary) {
+    font-weight: 500;
+  }
+
+  :global(.ant-checkbox-wrapper),
+  :global(.ant-segmented) {
+    font-size: 13px;
+  }
+
+  :global(.ant-input-number-input) {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 4px 4px 0;
+  margin-block: -4px;
+  overscroll-behavior: contain;
+
+  &:has(> :global(.ant-empty)),
+  &:has(> :global(.ant-alert)) {
+    display: grid;
+    place-items: center;
+  }
+
+  > :global(.ant-alert) {
+    max-width: 640px;
+    overflow-wrap: anywhere;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.resume {
+  position: fixed;
+  left: 50%;
+  bottom: 56px;
+  z-index: 395;
+  transform: translateX(-50%);
+}
+
+.bar,
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+
+.bar {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--craft-muted);
+
+  strong {
+    margin-right: 12px;
+    color: var(--bs-text, #1e1e1e);
+  }
+}
+
+.samples {
+  @include workbench.layout;
+}
+
+.visual {
+  @include workbench.preview;
+
+  > svg {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    user-select: none;
+    touch-action: none;
+
+    // Native SVG outlines scale with the drawing. Keep focus strokes at screen size.
+    rect[role='button']:focus {
+      outline: none;
+    }
+
+    rect[role='button']:focus-visible {
+      stroke: var(--craft-accent);
+      stroke-width: 2;
+      stroke-dasharray: 5 3;
+    }
+  }
+
+  strong {
+    max-width: 100%;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+
+  > .line:first-child {
+    flex-wrap: nowrap;
+    min-height: 32px;
+  }
+
+  > .line:not(:first-child) {
+    font-weight: 500;
+    text-align: center;
+
+    > span {
+      flex: 1;
+    }
+  }
+}
+
+.fields {
+  @include workbench.column;
+
+  > section {
+    @include workbench.scroll;
+
+    > strong {
+      font-size: 14px;
+    }
+  }
+
+  p {
+    margin: 0;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--craft-muted);
+  }
+}
+
+.grid {
+  @include workbench.grid;
+}
+
+.cell {
+  @include workbench.field;
+}
+
+@media (max-width: workbench.$stack) {
+  .modal :global(.ant-modal-content) {
+    padding-inline: 16px;
+  }
+
+  .heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tabs {
+    :global(.ant-segmented-item-icon) {
+      display: none;
+    }
+
+    :global(.ant-segmented-item-icon) + * {
+      margin-inline-start: 0;
+    }
+  }
+}

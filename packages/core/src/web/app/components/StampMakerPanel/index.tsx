@@ -11,12 +11,13 @@ import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
 import { getRoleColor } from '@core/helpers/designTokens';
 import useKonvaCanvas from '@core/helpers/hooks/konva/useKonvaCanvas';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
-import handleFinish from '@core/helpers/image-edit-panel/handle-finish';
 import { useImageEditTask } from '@core/helpers/image-edit-panel/useImageEditTask';
 import shortcuts from '@core/helpers/shortcuts';
 import units from '@core/helpers/units';
 import useI18n from '@core/helpers/useI18n';
 
+import type { StampSelection } from './artwork';
+import { commitStamp } from './commit';
 import { physicalSize } from './components/bitmap';
 import Sider from './components/Sider';
 import TopBar from './components/TopBar';
@@ -30,6 +31,7 @@ import { bedOverflow } from './workarea';
 interface StampMakerPanelProps {
   image: SVGImageElement;
   onClose: () => void;
+  selection: StampSelection;
   src: string;
 }
 
@@ -50,7 +52,7 @@ function displaySize(size: null | Size | undefined, inch: boolean) {
   return `${distance(size.width, inch)} × ${distance(size.height, inch)}\u00A0${inch ? 'in' : 'mm'}`;
 }
 
-function StampMakerPanel({ image, onClose, src }: StampMakerPanelProps) {
+function StampMakerPanel({ image, onClose, selection, src }: StampMakerPanelProps) {
   const {
     stamp_maker_panel: lang,
     support: { stamp, stamp_ui },
@@ -61,9 +63,9 @@ function StampMakerPanel({ image, onClose, src }: StampMakerPanelProps) {
   const [showBounds, setShowBounds] = useState(false);
   const editing = mode === 'design';
   const heading = { '3d': stamp.model, design: undefined, imprint: stamp_ui.imprint, photo: stamp.photo }[mode];
-  const mm = useMemo(() => physicalSize(image), [image]);
+  const mm = useMemo(() => selection.mm ?? physicalSize(image), [image, selection]);
   const { busy, error, result } = useStampBitmap(src, mm, options);
-  const { run } = useImageEditTask(image, src);
+  const { run } = useImageEditTask(selection.element, selection.original);
   const bitmap = result?.bitmap ?? null;
   const changes = useMemo(() => {
     if (!result) return null;
@@ -74,7 +76,7 @@ function StampMakerPanel({ image, onClose, src }: StampMakerPanelProps) {
       return null;
     }
   }, [image, result]);
-  const outside = useMemo(() => (changes ? bedOverflow(image, changes) : []), [image, changes]);
+  const outside = useMemo(() => (changes ? bedOverflow(selection.element, changes) : []), [selection, changes]);
   const outputSize = displaySize(bitmap?.mm, isInch);
   const growth =
     changes?.width && bitmap && mm
@@ -153,7 +155,7 @@ function StampMakerPanel({ image, onClose, src }: StampMakerPanelProps) {
   }, [handleResetZoom]);
 
   const handleComplete = () => {
-    if (disabled || !result || result.options !== useStampMakerPanelStore.getState().options) return;
+    if (disabled || !result || options !== useStampMakerPanelStore.getState().options) return;
 
     void run(
       async (isCurrent) => {
@@ -170,7 +172,7 @@ function StampMakerPanel({ image, onClose, src }: StampMakerPanelProps) {
 
         if (options.bevelRadius > 0 || !options.binary) attributes['data-shading'] = 'true';
 
-        handleFinish(image, url, url, attributes);
+        commitStamp(image, url, attributes, Boolean(options.cutLine), selection);
         onClose();
       },
       { id: 'stamp-maker' },
@@ -239,6 +241,16 @@ function StampMakerPanel({ image, onClose, src }: StampMakerPanelProps) {
                           y={-height / 2}
                         />
                       )}
+                      {editing && bitmap && options.cutLine && (
+                        <Rect
+                          height={height}
+                          stroke={getRoleColor('danger', 'light')}
+                          strokeWidth={2 / zoomScale}
+                          width={width}
+                          x={-width / 2}
+                          y={-height / 2}
+                        />
+                      )}
                       {editing && growth && showBounds && mm && (
                         <Rect
                           dash={[6 / zoomScale, 4 / zoomScale]}
@@ -264,6 +276,7 @@ function StampMakerPanel({ image, onClose, src }: StampMakerPanelProps) {
                 <div className={styles.legend}>
                   <span>{stamp_ui.raised}</span>
                   <span>{stamp_ui.recessed}</span>
+                  {options.cutLine && <span className={styles.cut}>{stamp_ui.cut_layer}</span>}
                   {growth && (
                     <Checkbox checked={showBounds} onChange={(e) => setShowBounds(e.target.checked)}>
                       {stamp_ui.original}

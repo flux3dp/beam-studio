@@ -1,3 +1,4 @@
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
 
@@ -18,7 +19,7 @@ export const getScopedLayers = (): ScopedLayer[] =>
   layerManager.getAllLayers().map((layer) => ({ group: layer.getGroup(), name: layer.getName() }));
 
 /**
- * Identifies the document (and later the canvas) the list is showing. View state, pending edits and
+ * Identifies the document (and the canvas) the list is showing. View state, pending edits and
  * confirmations made in one scope are dropped when it changes.
  */
-export const getScopeKey = (): string => `${getDocumentGeneration()}`;
+export const getScopeKey = (): string => `${getDocumentGeneration()}:${useCanvasesStore.getState().activeCanvasId}`;

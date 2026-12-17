@@ -64,6 +64,34 @@ describe('Smart Nest placement', () => {
     expect(inspectPlacement({ ...zero, parts }, sheet(a, { ...b, x: 50, y: 50 })).type).toBe('invalid');
   });
 
+  test('preserves contact along a slanted edge on the solver grid', () => {
+    const parts = [
+      {
+        label: 'a',
+        points: [
+          { x: 0, y: 0 },
+          { x: 1000, y: 0 },
+          { x: 0, y: 100 },
+        ],
+      },
+      {
+        label: 'b',
+        points: [
+          { x: 500, y: 0 },
+          { x: 500, y: 50 },
+          { x: 0, y: 50 },
+        ],
+      },
+    ];
+    const zero = { ...job, parts, spacing: 0 };
+    // Both hypotenuses lie on x + 10y = 1000.
+    const first = { ...a, x: 0, y: 0 };
+    const second = { ...b, x: 100.000006, y: 39.9999994 };
+
+    expect(inspectPlacement(zero, sheet(first, second)).type).toBe('ready');
+    expect(inspectPlacement(zero, sheet(first, { ...second, y: second.y - 0.001 })).type).toBe('invalid');
+  });
+
   test('checks the actual clearance inside a concave part with overlapping bounding boxes', () => {
     const parts = [
       {
@@ -82,5 +110,42 @@ describe('Smart Nest placement', () => {
 
     expect(inspectPlacement({ ...job, parts }, sheet(a, { ...b, x: 90, y: 90 })).type).toBe('ready');
     expect(inspectPlacement({ ...job, parts }, sheet(a, { ...b, x: 89.9, y: 90 })).type).toBe('invalid');
+  });
+});
+
+describe('Smart Nest custom stock', () => {
+  const stock = {
+    holes: [rectangle(10, 10).map(({ x, y }) => ({ x: x + 50, y: y + 50 }))],
+    outline: [
+      [0, 0],
+      [200, 0],
+      [200, 200],
+      [130, 200],
+      [130, 100],
+      [110, 100],
+      [110, 200],
+      [0, 200],
+    ].map(([x, y]) => ({ x, y })),
+  };
+  const check = (x: number, y: number, w: number, h: number, spacing = 0) =>
+    inspectPlacement(
+      { ...job, parts: [{ label: 'part', points: rectangle(w, h) }], spacing, stock },
+      sheet({ ...a, x, y }),
+    ).type;
+
+  test('checks the entire outline, including a notch between two vertices and a covered hole', () => {
+    expect(check(90, 150, 60, 20)).toBe('invalid');
+    expect(check(40, 40, 30, 30)).toBe('invalid');
+    expect(check(50, 50, 10, 10)).toBe('invalid');
+    expect(check(10, 10, 20, 20)).toBe('ready');
+  });
+
+  test('enforces clearance at the outer edge, concave edges and holes', () => {
+    expect(check(0, 0, 20, 20)).toBe('ready');
+    expect(check(9, 10, 20, 20, 10)).toBe('invalid');
+    expect(check(80, 150, 20, 20, 10)).toBe('ready');
+    expect(check(81, 150, 20, 20, 10)).toBe('invalid');
+    expect(check(70, 40, 20, 40, 10)).toBe('ready');
+    expect(check(69, 40, 20, 40, 10)).toBe('invalid');
   });
 });

@@ -5,6 +5,10 @@ import classNames from 'classnames';
 
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
 import svgEditor from '@core/app/actions/beambox/svg-editor';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import useBoxgenWorkarea from '@core/app/components/boxgen/useBoxgenWorkarea';
+import { CraftEntry } from '@core/app/components/CraftTools/entry';
+import { hasLaserModule } from '@core/app/components/CraftTools/sampleLimits';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import { LaserType } from '@core/app/constants/promark-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
@@ -14,7 +18,6 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import createNewText from '@core/app/svgedit/text/createNewText';
-import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import workareaManager from '@core/app/svgedit/workarea';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import updateElementColor from '@core/helpers/color/updateElementColor';
@@ -36,6 +39,8 @@ import type { SvgInfo } from './generateSvgInfo';
 import generateSvgInfo from './generateSvgInfo';
 import styles from './index.module.scss';
 import { paramString } from './paramString';
+import type { Block, Preview } from './samples/session';
+import { captureOrigin, publishGrid } from './samples/session';
 import { getTableSetting } from './TableSetting';
 import TableSettingForm from './TableSettingForm';
 import { getTextSetting } from './TextSetting';
@@ -54,22 +59,36 @@ getSVGAsync(({ Canvas }) => {
 
 const { dpmm } = constant;
 
-/** Rendered width of each paramString title, in mm, to centre it over its axis. */
-const paramWidth = {
-  fillDwellTime: 87.3,
-  fillInterleave: 141.62,
-  fillInterval: 96.77,
-  frequency: 97.31,
-  pulseWidth: 97.79,
-  qPulseWidth: 79.22,
-  repeat: 42.63,
-  speed: 81.61,
-  strength: 60.66,
-} as const;
+const frameLength = (block: BlockInfo) =>
+  50 + block.count.value * block.size.value + (block.count.value - 1) * block.spacing.value;
 
-const getTextAdjustment = (rawText: number | string) => (rawText.toString().length * 2.7) / 2;
-const getEnd = (start: number, block: BlockInfo) =>
-  start + (block.count.value - 1) * (block.spacing.value + block.size.value);
+const pitch = (block: BlockInfo) => block.size.value + block.spacing.value;
+
+// Fit the actual font bounds before rotation. Each axis has a 20 mm title
+// band and a 20 mm band of values, followed by 10 mm beyond the last cell.
+const drawLabel = (
+  text: string,
+  fontSize: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  angle: number,
+) => {
+  const label = createNewText(0, 0, { fill: '#000', fontSize, isDefaultFont: true, text }) as SVGTextElement;
+  const bounds = label.getBBox();
+
+  if (!bounds.width || !bounds.height) return;
+
+  const scale = Math.min(1, (width * dpmm) / bounds.width, (height * dpmm) / bounds.height);
+  const centerX = bounds.x + bounds.width / 2;
+  const centerY = bounds.y + bounds.height / 2;
+
+  label.setAttribute(
+    'transform',
+    `translate(${x * dpmm} ${y * dpmm}) rotate(${angle}) scale(${scale}) translate(${-centerX} ${-centerY})`,
+  );
+};
 
 const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
   const t = useI18n();
@@ -87,6 +106,17 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
   const [blockOption, setBlockOption] = useState<'cut' | 'engrave'>('cut');
   const [tableSetting, setTableSetting] = useState(getTableSetting(workarea, { laserType }));
   const [blockSetting, setBlockSetting] = useState(getBlockSetting);
+  const {
+    workarea: { canvasHeight, canvasWidth },
+  } = useBoxgenWorkarea();
+  const frameWidth = frameLength(blockSetting.row);
+  const frameHeight = frameLength(blockSetting.column);
+  const outside = frameWidth > canvasWidth + 1e-6 || frameHeight > canvasHeight + 1e-6;
+  const svgInfos = useMemo(
+    () => generateSvgInfo({ blockSetting, tableSetting, withStaticParams: isPromarkUV }),
+    [blockSetting, tableSetting, isPromarkUV],
+  );
+  const repeated = new Set(svgInfos.map(({ name }) => name)).size < svgInfos.length;
   const [textSetting, setTextSetting] = useState(getTextSetting(workarea));
   const blockOptions = [
     { label: t.material_test_generator.cut, value: 'cut' },
@@ -95,22 +125,18 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
   const batchCmd = useRef(new history.BatchCommand('Material Test Generator'));
   // what Cancel puts back: the selection, the layer selection and the view from before the dialog opened
   const [editorState] = useState(() => captureEditorState({ withView: true }));
+  const [origin] = useState(captureOrigin);
+  const preview = useRef<null | Preview>(null);
   const [collapsed, setCollapsed] = useState(false);
   const hintId = useId();
 
   const generateText = (svgInfos: SvgInfo[], blockSetting: BlockSetting, batchCmd: IBatchCommand) => {
     const { column, row } = blockSetting;
-    const [startPadding, endPadding] = [30, 10];
-    const [right, bottom] = [row, column].map((block) => getEnd(startPadding, block));
-    const [width, height] = [
-      (right + row.size.value + endPadding * 2) * dpmm,
-      (bottom + column.size.value + endPadding * 2) * dpmm,
-    ];
     const [colParam, rowParam] = Object.entries(tableSetting).sort(
       ([, { selected: a }], [, { selected: b }]) => a - b,
-    ) as unknown as [[keyof typeof paramWidth, { selected: number }], [keyof typeof paramWidth, { selected: number }]];
+    ) as Array<[keyof typeof paramString, unknown]>;
 
-    createLayer('Material Test - Frame', {
+    const { layer: frame } = createLayer('Material Test - Frame', {
       hexCode: '#000',
       initConfig: true,
       parentCmd: batchCmd,
@@ -120,12 +146,12 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       attr: {
         fill: 'none',
         'fill-opacity': 0,
-        height,
+        height: frameHeight * dpmm,
         id: svgCanvas.getNextId(),
         opacity: 1,
         rx: 50,
         stroke: '#000',
-        width,
+        width: frameWidth * dpmm,
         x: 0,
         y: 0,
       },
@@ -144,71 +170,33 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
 
     if (isPromarkUV) writeDataLayer(infoLayer, 'frequency', uvPowerToFrequency(textSetting.power));
 
-    // rowText
-    createNewText(
-      (startPadding + (right - startPadding) / 2 - paramWidth[rowParam[0]] / 2) * dpmm,
-      (startPadding / 2) * dpmm,
-      {
-        fill: '#000',
-        fontSize: 130,
-        isDefaultFont: true,
-        text: paramString[rowParam[0]],
-      },
-    );
+    // Leave the top-left corner clear where the two titles would otherwise overlap.
+    drawLabel(paramString[rowParam[0]], 130, (frameWidth + 20) / 2, 10, frameWidth - 28, 16, 0);
+    drawLabel(paramString[colParam[0]], 130, 10, (frameHeight + 20) / 2, frameHeight - 28, 16, -90);
 
-    const colText = createNewText(
-      // magic number to align the text
-      (-(paramWidth[colParam[0]] * 0.55) + 13.19) * dpmm,
-      (startPadding + (bottom - startPadding) / 2 + paramWidth[colParam[0]] / 10) * dpmm,
-      {
-        fill: '#000',
-        fontSize: 130,
-        isDefaultFont: true,
-        text: paramString[colParam[0]],
-      },
-    );
+    for (let i = 0; i < row.count.value; i++) {
+      const value = svgInfos[i][rowParam[0]];
+      const x = 40 + row.size.value / 2 + pitch(row) * i;
 
-    setRotationAngle(colText, -90, { addToHistory: false });
+      drawLabel(String(value), 48, x, 30, 17, pitch(row) * 0.85, 90);
+    }
 
-    Array.from({ length: row.count.value }).forEach((_, index) => {
-      const rowText = createNewText(
-        (startPadding +
-          (row.size.value + row.spacing.value) * index +
-          row.size.value / 2 -
-          getTextAdjustment(svgInfos[index][rowParam[0]]!) +
-          10) *
-          dpmm,
-        startPadding * dpmm,
-        {
-          fill: '#000',
-          fontSize: 48,
-          isDefaultFont: true,
-          text: svgInfos[index][rowParam[0]]!.toString(),
-        },
-      );
+    for (let i = 0; i < column.count.value; i++) {
+      const value = svgInfos[i * row.count.value][colParam[0]];
+      const y = 40 + column.size.value / 2 + pitch(column) * i;
 
-      setRotationAngle(rowText, 90, { addToHistory: false });
-    });
+      drawLabel(String(value), 48, 30, y, 17, pitch(column) * 0.85, 0);
+    }
 
-    Array.from({ length: column.count.value }).forEach((_, index) => {
-      createNewText(
-        (startPadding - 10) * dpmm,
-        (startPadding + (column.size.value + column.spacing.value) * index + column.size.value / 2 + 4 / 2 + 10) * dpmm,
-        {
-          fill: '#000',
-          fontSize: 48,
-          isDefaultFont: true,
-          text: svgInfos[index * row.count.value][colParam[0]]!.toString(),
-        },
-      );
-    });
+    return { frame, info: infoLayer };
   };
 
   const generateBlocks = (svgInfos: SvgInfo[], blockSetting: BlockSetting, batchCmd: IBatchCommand) => {
     const { column, row } = blockSetting;
-    const startPadding = 30;
+    const blocks: Block[] = [];
     const [width, height] = [row.size.value, column.size.value].map((value) => value * dpmm);
-    const [right, bottom] = [row, column].map((block) => getEnd(startPadding, block) + 10);
+    const right = frameWidth - 10 - row.size.value;
+    const bottom = frameHeight - 10 - column.size.value;
     let [x, y] = [right, bottom].map((value) => value * dpmm);
 
     [...svgInfos]
@@ -281,21 +269,26 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
           }
 
           updateElementColor(newRect);
+
+          // Keep the row-major cell index. Layers are created from bottom right to top left.
+          if (origin) blocks[svgInfos.length - 1 - index] = { layer, rect: newRect };
         },
       );
+
+    return blocks;
   };
 
   const handlePreview = () => {
-    const svgInfos = generateSvgInfo({ blockSetting, tableSetting, withStaticParams: isPromarkUV });
-
     batchCmd.current.unapply();
     // to prevent layer id conflict
     layerManager.identifyLayers();
 
     batchCmd.current = new history.BatchCommand('Material Test Generator');
 
-    generateBlocks(svgInfos, blockSetting, batchCmd.current);
-    generateText(svgInfos, blockSetting, batchCmd.current);
+    const blocks = generateBlocks(svgInfos, blockSetting, batchCmd.current);
+    const labels = generateText(svgInfos, blockSetting, batchCmd.current);
+
+    if (origin) preview.current = { ...labels, blocks, svgInfos };
   };
 
   const handleExport = () => {
@@ -303,6 +296,17 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
 
     svgEditor.updateContextPanel();
     layerManager.resync();
+
+    if (origin && preview.current) {
+      // Comparing a sample is optional. An unreadable grid must never interrupt import.
+      try {
+        if (publishGrid(origin, preview.current, blockSetting.row.count.value, tableSetting, blockOption)) {
+          MessageCaller.openMessage({ content: t.test_grid_reuse.ready, level: MessageLevel.INFO });
+        }
+      } catch (error) {
+        console.warn('Could not capture the material test grid', error);
+      }
+    }
 
     onClose();
   };
@@ -337,7 +341,7 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
         collapsed ? null : (
           <GeneratorFooter>
             <Button onClick={handleCancel}>{t.global.cancel}</Button>
-            <Button onClick={handleExport} type="primary">
+            <Button disabled={outside} onClick={handleExport} type="primary">
               {t.material_test_generator.export}
             </Button>
           </GeneratorFooter>
@@ -358,6 +362,8 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       <CanvasPreviewToggle collapsed={collapsed} hintId={hintId} onToggle={() => setCollapsed((value) => !value)} />
       {/* hidden, not unmounted, so the settings survive the toggle */}
       <div hidden={collapsed}>
+        {hasLaserModule(workarea) && <CraftEntry beforeOpen={handleCancel} tool="sample" />}
+        {origin?.previous && <p>{t.test_grid_reuse.replace}</p>}
         <Flex className={styles.workareaRow}>
           <WorkAreaInfo isInch={isInch} />
           <Radio.Group
@@ -370,6 +376,8 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
           />
         </Flex>
 
+        {outside && <div role="alert">{t.topbar.alerts.outside_work_area_message}</div>}
+        {repeated && <div role="alert">{t.material_test_generator.repeated_values}</div>}
         <TableSettingForm
           axisHeadings
           blockOption={blockOption}

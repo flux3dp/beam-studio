@@ -4,6 +4,8 @@ import { subscribeWithSelector } from 'zustand/middleware';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import type { Hexa2RfWatt } from '@core/helpers/device/deviceStore';
 
+import { leavePaths } from './previewNavigation';
+
 export type CanvasMouseOperationMode =
   | 'auto-focus'
   | 'curve-engraving'
@@ -49,6 +51,8 @@ interface CanvasStore {
   drawerMode: CanvasDrawerMode;
   mode: CanvasMode;
   mouseMode: CanvasMouseMode;
+  /** Keep a template's chosen wattage if discovery restores the remembered machine after import. */
+  rfTemplateDevice?: { generation: number; uuid: string };
   setDrawerMode: (mode: CanvasDrawerMode) => void;
   setMode: (mode: CanvasMode) => void;
   setSpaceKey: (spaceKey: boolean) => void;
@@ -67,7 +71,7 @@ interface CanvasStore {
 }
 
 export const useCanvasStore = create(
-  subscribeWithSelector<CanvasStore>((set) => ({
+  subscribeWithSelector<CanvasStore>((set, get) => ({
     drawerMode: 'none',
     mode: CanvasMode.Draw,
     mouseMode: 'select',
@@ -77,8 +81,10 @@ export const useCanvasStore = create(
     spaceKey: false,
     toggleDrawerMode: (mode: CanvasDrawerMode) =>
       set((state) => ({ drawerMode: state.drawerMode === mode ? 'none' : mode })),
-    togglePathPreview: () =>
-      set((state) => ({ mode: state.mode === CanvasMode.PathPreview ? CanvasMode.Draw : CanvasMode.PathPreview })),
+    togglePathPreview: () => {
+      if (get().mode === CanvasMode.PathPreview) leavePaths(() => set({ mode: CanvasMode.Draw }));
+      else set({ mode: CanvasMode.PathPreview });
+    },
     watt: 30,
   })),
 );

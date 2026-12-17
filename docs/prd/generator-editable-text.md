@@ -2,7 +2,7 @@
 
 | Status | Owner | Updated | Scope | Related code |
 | --- | --- | --- | --- | --- |
-| Implemented | Editor | 2026-12-14 | Core, Web and Electron | `RecipeGenerator`, `Generators/Projects`, `KeyChainGenerator`, `StampGenerator`, `helpers/generator` |
+| Implemented | Editor | 2026-12-16 | Core, Web and Electron | `RecipeGenerator`, `Generators/Projects`, `KeyChainGenerator`, `StampGenerator`, `helpers/generator`, `app/components/dialogs/CodeGenerator/svgOperation.ts` |
 
 ## Goal and limits
 
@@ -18,16 +18,32 @@ Keep an independent inscription editable after inserting a design. Preview and s
 
 Keep preview paths for existing geometry callers. Carry source text and fitting information alongside the build, scoped to that build. Materialize editable text only on insertion using native text and curve conventions. Give paths and text the same placement offset and history batch. Reuse existing SVG attributes. No server change or rollout flag.
 
+### Inverted barcodes
+
+In the QR & Barcode Generator, enable Text and Invert. Import a barcode containing
+an 8. Its bars and caption must be cut out of the background, with the two enclosed
+regions of the 8 still filled. Use the same subtraction for hidden variable replacements.
+Preserve the existing group translations and use the original nonzero winding of the
+combined bars and glyph outlines. Try [local shape subtraction](boolean-preview.md)
+for plain geometry. Unsupported transforms or an unavailable engine keep the Paper.js
+route. An empty subtraction is a valid result. Normal editable captions bypass subtraction.
+
 ## Regression checks
 
 | Change | Callers and invariant |
 | --- | --- |
 | Recipe build and geometry | Projects, coaster and nameplate dialogs keep preview, fit checks and cut paths. Model slicer and layered cutting still accept path-only plans. |
 | Generator export | Keep path-only callers, current-layer color, history, selection and relative placement. Keep stamp and keychain preview state reusable. |
-| Code Generator | Keep QR behavior, physical dimensions, variable replacement with hidden imports and inverted silhouettes. |
+| `CodeGenerator/svgOperation.ts` through `CodeGenerator/index.tsx` | Keep QR behavior, physical dimensions, regular editable captions, history and inverted silhouettes. |
+| `CodeGenerator/svgOperation.ts` through `helpers/variableText.tsx` | Preserve hidden imports, variable replacement and the caller’s history batch. |
+| `CodeGenerator/svgOperation.spec.ts` | Preserve XML escaping, caption placement and existing generator import checks. |
 
 Run focused in-band tests for geometry, insertion and history, then inspect the development bundles. Browser font metrics may vary by installed face. Recheck editable text after a font substitution.
 
 ## Verification
 
 On 2026-12-14 local Chrome inserted native text for a nameplate, a mirrored stamp, a multiline keychain, static barcode captions and ten labels across three polygon box sheets. The nameplate appeared centered and the inspector used its caption as its default name. Unit tests cover repeated tickets, rotated ruler text, label placement, independent hidden curve guides, stroke-only cuts, rollback and barcode XML escaping. Long positive stamp inscriptions shrink uniformly to fit their guide in both the preview and the inserted text. Inverted faces keep their original vertical compensation. No physical cutting was performed.
+
+On 2026-12-16, generator and variable data tests covered barcode inversion, nonzero
+winding, fallback and hidden imports. A direct check of the packaged WASM with a
+synthetic two-hole glyph kept both interiors filled after subtracting its outline.

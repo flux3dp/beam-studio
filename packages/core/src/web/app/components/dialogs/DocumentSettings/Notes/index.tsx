@@ -9,7 +9,9 @@ import {
   PictureOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons';
+import type { InputRef } from 'antd';
 import { Button, Input } from 'antd';
+import { flushSync } from 'react-dom';
 
 import { MiscEvents } from '@core/app/constants/ipcEvents';
 import { type FileNotes, imageBytes, MAX_MARKDOWN, MAX_TOTAL_BYTES } from '@core/app/svgedit/fileNotes/storage';
@@ -46,9 +48,16 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
   const [tooLong, setTooLong] = useState(false);
   const [error, setError] = useState('');
   const [url, setUrl] = useState<null | string>(null);
+  const [noteFocused, setNoteFocused] = useState(false);
   const [invalidLink, setInvalidLink] = useState(false);
   const [activeTool, setActiveTool] = useState(0);
   const [formats, setFormats] = useState<string[]>([]);
+
+  const pending = busy || url !== null;
+
+  useEffect(() => {
+    onPending(pending);
+  }, [pending, onPending]);
 
   const rememberSelection = useCallback(() => {
     const sel = window.getSelection();
@@ -108,11 +117,28 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
   // Native rich-text commands keep text, formatting and attachment insertions in the editor's undo history.
   const command = (name: string, value?: string) => {
     restoreSelection();
+
+    // Notes store flat Markdown blocks. Chrome otherwise wraps the whole list in a heading.
+    if (name === 'formatBlock') {
+      for (const list of ['insertOrderedList', 'insertUnorderedList']) {
+        if (document.queryCommandState(list)) document.execCommand(list);
+      }
+    } else if ((name === 'insertOrderedList' || name === 'insertUnorderedList') && formats.includes('h2')) {
+      document.execCommand('formatBlock', false, 'p');
+    }
+
     document.execCommand(name, false, value);
     changed();
   };
 
+  const linkInput = useRef<InputRef>(null);
   const beginLink = () => {
+    if (url !== null) {
+      linkInput.current?.focus();
+
+      return;
+    }
+
     restoreSelection();
 
     const range = window.getSelection()!.getRangeAt(0);
@@ -127,6 +153,13 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
 
     if (link && range.collapsed) linkRange.current.selectNodeContents(link);
   };
+  // The link edits a live Range. Keep its text in place until the user finishes the form.
+  const closeLink = () => flushSync(() => setUrl(null));
+  const cancelLink = () => {
+    selection.current = linkRange.current;
+    closeLink();
+    restoreSelection();
+  };
   const applyLink = () => {
     const href = url?.trim() || '';
 
@@ -136,6 +169,7 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
       return;
     }
 
+    closeLink();
     selection.current = linkRange.current;
 
     if (selection.current?.collapsed) {
@@ -147,8 +181,6 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
     } else {
       command('createLink', href);
     }
-
-    setUrl(null);
   };
 
   const insertImages = async (files: File[]) => {
@@ -156,7 +188,6 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
 
     importing.current = true;
     setBusy(true);
-    onPending(true);
     setError('');
     try {
       for (const file of files) {
@@ -190,7 +221,6 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
 
       if (editor.current) {
         setBusy(false);
-        onPending(false);
       }
     }
   };
@@ -244,6 +274,9 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
           aria-label={t.toolbar}
           className={styles.toolbar}
           onKeyDown={(event) => {
+            // The toolbar owns editing and navigation keys while the canvas selection is retained.
+            if (event.key !== 'Escape' && event.key !== 'Tab') event.stopPropagation();
+
             const delta = event.key === 'ArrowLeft' ? -1 : Number(event.key === 'ArrowRight');
 
             if (!delta) return;
@@ -261,13 +294,14 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
               aria-keyshortcuts={shortcut}
               aria-label={label}
               aria-pressed={mark ? formats.includes(mark) : undefined}
+              disabled={url !== null && run !== beginLink}
               icon={icon}
               key={label}
               loading={i === tools.length - 1 && busy}
               onClick={run}
               onFocus={() => setActiveTool(i)}
               onMouseDown={(event) => event.preventDefault()}
-              tabIndex={i === activeTool ? 0 : -1}
+              tabIndex={(url === null ? i === activeTool : run === beginLink) ? 0 : -1}
               title={label}
               type="text"
             />
@@ -277,10 +311,10 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
           <form
             className={styles.link}
             onKeyDown={(event) => {
+              if (event.key !== 'Tab') event.stopPropagation();
+
               if (event.key === 'Escape') {
-                event.stopPropagation();
-                setUrl(null);
-                restoreSelection();
+                cancelLink();
               }
             }}
             onSubmit={(event) => {
@@ -297,18 +331,14 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
                 setInvalidLink(false);
               }}
               placeholder="https://"
+              readOnly={noteFocused}
+              ref={linkInput}
               value={url}
             />
             <Button htmlType="submit" size="small" type="primary">
               {global.apply}
             </Button>
-            <Button
-              onClick={() => {
-                setUrl(null);
-                restoreSelection();
-              }}
-              size="small"
-            >
+            <Button onClick={cancelLink} size="small">
               {global.cancel}
             </Button>
             {invalidLink && <span role="alert">{t.link_error}</span>}
@@ -318,11 +348,15 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
           aria-labelledby="file-notes-title"
           aria-multiline="true"
           aria-placeholder={t.placeholder}
+          aria-readonly={url !== null}
           className={styles.editor}
-          contentEditable
+          contentEditable={url === null}
           data-empty={empty}
           data-placeholder={t.placeholder}
-          onBlur={rememberSelection}
+          onBlur={() => {
+            setNoteFocused(false);
+            rememberSelection();
+          }}
           onClick={(event) => {
             const link = (event.target as Element).closest('a');
 
@@ -340,6 +374,8 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
             event.preventDefault();
             event.stopPropagation();
 
+            if (url !== null) return;
+
             const range = document.caretRangeFromPoint?.(event.clientX, event.clientY);
 
             if (range && editor.current?.contains(range.commonAncestorContainer)) selection.current = range;
@@ -347,19 +383,39 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
             if (event.dataTransfer.files.length) void insertImages(Array.from(event.dataTransfer.files));
             else command('insertText', event.dataTransfer.getData('text/plain'));
           }}
+          onFocus={() => setNoteFocused(true)}
           onInput={changed}
           onKeyDown={(event) => {
+            if (url !== null) {
+              if (event.key !== 'Tab') {
+                event.stopPropagation();
+                event.preventDefault();
+              }
+
+              if (event.key === 'Escape') cancelLink();
+
+              return;
+            }
+
             // The canvas has window-level shortcuts for Space, Backspace, Undo and Select All.
             if (event.key !== 'Escape' && event.key !== 'Tab') event.stopPropagation();
 
             if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
               // Chromium copies the formatting around the caret into the new line, even after Cmd+B turned it off.
+              const anchor = window.getSelection()?.anchorNode;
+              const element = anchor instanceof Element ? anchor : anchor?.parentElement;
+              const heading = element?.closest('h2');
               const typing = (['bold', 'italic'] as const).map(
                 (name) => [name, document.queryCommandState(name)] as const,
               );
 
               setTimeout(() => {
+                if (document.activeElement !== editor.current) return;
+
                 typing.forEach(([name, on]) => {
+                  // A heading's computed weight is not an explicit request for a bold paragraph.
+                  if (name === 'bold' && heading && !element?.closest('b,strong')) return;
+
                   if (document.queryCommandState(name) !== on) document.execCommand(name);
                 });
               });
@@ -382,6 +438,9 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
           onPaste={(event) => {
             event.preventDefault();
             event.stopPropagation();
+
+            if (url !== null) return;
+
             rememberSelection();
 
             const files = event.clipboardData.files.length
@@ -395,6 +454,7 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
           }}
           ref={editor}
           role="textbox"
+          tabIndex={url !== null ? -1 : undefined}
         />
         <input
           accept="image/jpeg,image/png,image/webp,image/gif"

@@ -8,26 +8,35 @@ import DraggableModal from '@core/app/widgets/DraggableModal';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import { MAX_TRACE_PIXELS, type TraceOptions } from '@core/helpers/swiftray-trace';
 import { applyTrace, type TraceBitmap } from '@core/helpers/swiftray-trace/bitmap';
+import { DEFAULT_SPECKLE_AREA } from '@core/helpers/swiftray-trace/defaults';
+import type { AlphaOutline } from '@core/helpers/swiftray-trace/oneClick';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './TracePreview.module.scss';
 import { defaultOptions, useTrace } from './useTrace';
 
 interface TracePreviewProps {
+  alpha?: AlphaOutline;
+  centerline?: boolean;
   onClose: () => void;
   target: TraceBitmap;
 }
 
-const TracePreview = ({ onClose, target }: TracePreviewProps) => {
-  const { alert, global, trace_preview: t } = useI18n();
-  const [options, setOptions] = useState(() => defaultOptions(target.element));
+const TracePreview = ({ alpha, centerline = false, onClose, target }: TracePreviewProps) => {
+  const { alert, beambox, global, trace_preview: t } = useI18n();
+  const title = alpha ? t.alpha : centerline ? t.centerline : t.title;
+  const [options, setOptions] = useState<TraceOptions>(() =>
+    alpha
+      ? { cutoff: 0, optimize: 0.2, smoothing: 1, speckle: DEFAULT_SPECKLE_AREA, threshold: alpha.threshold }
+      : defaultOptions(target.element, centerline),
+  );
   const [keep, setKeep] = useState(false);
-  const [fade, setFade] = useState(true);
+  const [fade, setFade] = useState(!alpha);
   const [zoom, setZoom] = useState(1);
   const viewport = useRef<HTMLDivElement>(null);
   const previousZoom = useRef(1);
   const drag = useRef<null | { pointer: number; x: number; y: number }>(null);
-  const { canvas, error, overlay, ready, retry, setError, trace } = useTrace(target, options);
+  const { canvas, error, overlay, ready, retry, setError, trace } = useTrace(target, options, alpha?.image, centerline);
 
   useNewShortcutsScope();
 
@@ -47,12 +56,13 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
   const apply = () => {
     if (!ready || !trace?.d) return;
 
-    if (applyTrace(target, trace.d, ready.transform, keep)) onClose();
+    if (applyTrace(target, trace.d, ready.transform, Boolean(alpha) || keep, centerline)) onClose();
     else setError('changed');
   };
 
-  const control = (key: keyof TraceOptions, max: number, step = 1, min = 0) => {
+  const control = (key: Exclude<keyof TraceOptions, 'invert'>, max: number, step = 1, min = 0) => {
     const value = options[key];
+    const label = centerline && key === 'optimize' ? t.centerline_simplify : t[key];
     const onChange = (next: null | number) => {
       if (next !== null && next !== value && next >= min && next <= max) {
         setOptions((current) => ({ ...current, [key]: next }));
@@ -61,7 +71,7 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
 
     return (
       <div className={styles.control}>
-        <label htmlFor={`trace-${key}`}>{t[key]}</label>
+        <label htmlFor={`trace-${key}`}>{label}</label>
         <InputNumber
           id={`trace-${key}`}
           max={max}
@@ -80,7 +90,7 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
           step={step}
           tooltip={{ open: false }}
           value={value}
-          {...({ ariaLabelForHandle: t[key] } as object)}
+          {...({ ariaLabelForHandle: label } as object)}
         />
       </div>
     );
@@ -109,7 +119,9 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
       );
     }
 
-    return trace.d ? sprintf(t.counts, trace.contours, trace.segments) : t.empty;
+    if (trace.d) return sprintf(centerline ? t.centerline_counts : t.counts, trace.contours, trace.segments);
+
+    return alpha ? t.outline_empty : centerline ? t.centerline_empty : t.empty;
   };
 
   return (
@@ -122,10 +134,10 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
       onOk={apply}
       open
       scrollableContent
-      title={t.title}
-      width={880}
+      title={title}
+      width={alpha ? 680 : 880}
     >
-      <div className={styles.layout}>
+      <div className={alpha ? styles.alpha : styles.layout}>
         <div className={styles.preview}>
           <div className={styles.toolbar}>
             <Checkbox checked={fade} onChange={(event) => setFade(event.target.checked)}>
@@ -154,7 +166,7 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
             </div>
           </div>
           <div
-            aria-label={t.title}
+            aria-label={title}
             className={styles.viewport}
             onLostPointerCapture={() => {
               drag.current = null;
@@ -183,7 +195,11 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
             tabIndex={0}
           >
             <div className={styles.surface} style={{ height: `${zoom * 100}%`, width: `${zoom * 100}%` }}>
-              <canvas ref={canvas} style={{ opacity: fade ? 0.35 : 1 }} />
+              {alpha ? (
+                <div ref={(node) => node?.replaceChildren(alpha.canvas)} style={{ opacity: fade ? 0.35 : 1 }} />
+              ) : (
+                <canvas ref={canvas} style={{ opacity: fade ? 0.35 : 1 }} />
+              )}
               {ready && overlay && (
                 <svg aria-hidden viewBox={`0 0 ${ready.width} ${ready.height}`}>
                   <path
@@ -207,27 +223,44 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
             )}
           </div>
         </div>
-        <div className={styles.settings}>
-          {control('cutoff', options.threshold)}
-          {control('threshold', 255, 1, options.cutoff)}
-          {control('speckle', 1000)}
-          <Typography.Text className={styles.hint} type="secondary">
-            {t.speckle_hint}
+        {alpha ? (
+          <Typography.Text type="secondary">
+            {t.alpha_hint} {t.keep_hint}
           </Typography.Text>
-          {control('smoothing', 1.334, 0.01)}
-          {control('optimize', 5, 0.01)}
-          <div className={styles.output}>
-            <Checkbox checked={keep} onChange={(event) => setKeep(event.target.checked)}>
-              {t.keep}
-            </Checkbox>
+        ) : (
+          <div className={styles.settings}>
+            {centerline && (
+              <>
+                <Typography.Text type="secondary">{t.centerline_description}</Typography.Text>
+                <Checkbox
+                  checked={Boolean(options.invert)}
+                  onChange={({ target: { checked } }) => setOptions((current) => ({ ...current, invert: checked }))}
+                >
+                  {beambox.right_panel.object_panel.actions_panel.invert}
+                </Checkbox>
+              </>
+            )}
+            {control('cutoff', options.threshold)}
+            {control('threshold', 255, 1, options.cutoff)}
+            {control('speckle', 1000)}
             <Typography.Text className={styles.hint} type="secondary">
-              {keep ? t.keep_hint : t.replace_hint}
+              {t.speckle_hint}
             </Typography.Text>
+            {!centerline && control('smoothing', 1.334, 0.01)}
+            {control('optimize', 5, 0.01)}
+            <div className={styles.output}>
+              <Checkbox checked={keep} onChange={(event) => setKeep(event.target.checked)}>
+                {t.keep}
+              </Checkbox>
+              <Typography.Text className={styles.hint} type="secondary">
+                {keep ? t.keep_hint : centerline ? t.centerline_replace : t.replace_hint}
+              </Typography.Text>
+            </div>
+            <Button onClick={() => setOptions(defaultOptions(target.element, centerline))} size="small" type="link">
+              {global.editing.reset}
+            </Button>
           </div>
-          <Button onClick={() => setOptions(defaultOptions(target.element))} size="small" type="link">
-            {global.editing.reset}
-          </Button>
-        </div>
+        )}
       </div>
     </DraggableModal>
   );

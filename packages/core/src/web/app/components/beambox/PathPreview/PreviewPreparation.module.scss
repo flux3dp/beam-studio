@@ -1,0 +1,167 @@
+@use '@core/styles/tokens' as tokens;
+
+.preparation {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  background: tokens.role(surface-raised);
+  color: tokens.role(text);
+  container-type: size;
+}
+
+.field {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 156px 90px, transparent 82%, currentColor 150%);
+}
+
+.wave {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  place-items: center;
+  width: clamp(740px, 117cqw, 1500px);
+  aspect-ratio: 1152 / 700;
+  transform: rotate(-18deg);
+  mask-image: radial-gradient(ellipse 50% 50%, currentColor 42%, transparent);
+
+  @container (width < 560px) {
+    transform: rotate(-42deg);
+  }
+}
+
+// Each 40-unit mask is centred in a 16-unit column. The extra width lets
+// the dots lean across their neighbours without clipping.
+.column {
+  --period: 4.8s;
+  width: 250%;
+  aspect-ratio: 40 / 392;
+  background: tokens.role(action);
+  mask: url('./wave-column.svg?url') center / contain no-repeat;
+  animation: flow var(--period) cubic-bezier(0.37, 0, 0.63, 1) calc(var(--phase) * var(--period)) infinite;
+}
+
+@keyframes flow {
+  0%,
+  100% {
+    opacity: 0.63;
+    transform: translateY(-22%) scale(1.1);
+  }
+
+  50% {
+    opacity: 0.36;
+    transform: translateY(22%) scale(0.8);
+  }
+}
+
+.readout {
+  position: relative;
+  width: min(222px, calc(100cqw - 48px));
+  display: grid;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.counter {
+  color: tokens.role(text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.meter {
+  display: flex;
+  gap: 4px;
+
+  > span {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: tokens.role(control-border-raised);
+    overflow: hidden;
+
+    > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: tokens.role(action);
+      transition: width 140ms ease-out;
+    }
+  }
+}
+
+.pending {
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
+.cancel {
+  justify-self: center;
+  margin-top: 4px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  padding: 6px 14px;
+  color: tokens.role(text-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+
+  &:disabled {
+    visibility: hidden;
+  }
+
+  &:hover {
+    color: tokens.role(text);
+    background: tokens.role(surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid tokens.role(focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column {
+    animation: none;
+    opacity: 0.46;
+    transform: translateY(calc(-22% * cos(var(--phase) * 1turn)));
+  }
+
+  .pending {
+    animation: none;
+    opacity: 0.6;
+  }
+
+  .meter > span > span {
+    transition: none;
+  }
+}

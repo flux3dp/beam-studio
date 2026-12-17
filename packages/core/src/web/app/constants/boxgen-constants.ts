@@ -27,6 +27,13 @@ export const BOLT_THICK = {
   M8: 6.5,
 };
 
+// Includes the nut clearance used when drawing the T-slot.
+export const nutPocketDepth = (diameter: number) => {
+  const thickness = BOLT_THICK[`M${diameter}` as keyof typeof BOLT_THICK];
+
+  return thickness === undefined ? diameter : thickness + 0.3;
+};
+
 export const BOLT_HEX_WIDTH = {
   M2: 4,
   'M2.5': 5,

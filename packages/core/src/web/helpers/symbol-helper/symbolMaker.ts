@@ -569,8 +569,8 @@ const switchImageSymbol = (elem: SVGUseElement, shouldUseImage: boolean): IBatch
   return null;
 };
 
-const switchImageSymbolForAll = (shouldUseImage: boolean): void => {
-  Progress.openNonstopProgress({ id: 'switch-all-symbol' });
+const switchImageSymbolForAll = (shouldUseImage: boolean, showProgress = true): void => {
+  if (showProgress) Progress.openNonstopProgress({ id: 'switch-all-symbol' });
 
   const layers = $('#svgcontent > g.layer').toArray();
 
@@ -581,7 +581,8 @@ const switchImageSymbolForAll = (shouldUseImage: boolean): void => {
       switchImageSymbol(use, shouldUseImage);
     });
   });
-  Progress.popById('switch-all-symbol');
+
+  if (showProgress) Progress.popById('switch-all-symbol');
 };
 
 const symbolMaker = {

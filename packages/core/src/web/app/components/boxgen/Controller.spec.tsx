@@ -136,3 +136,21 @@ describe('test Controller', () => {
     expect(container.textContent).toContain('(300 × 210\u00A0mm)');
   });
 });
+
+test('clearing custom thickness forgets the last entry before adding an option', () => {
+  const { container, getByText } = render(<Controller />);
+
+  fireEvent.mouseDown(container.querySelector('.ant-select-selector')!);
+
+  const input = document.querySelector('.ant-select-dropdown input[type="number"]')!;
+
+  typeInto(input, 4.45);
+
+  const add = getByText('Add Option').closest('button');
+
+  expect(add).toBeEnabled();
+  fireEvent.change(input, { target: { value: '' } });
+  expect(add).toBeDisabled();
+  typeInto(input, 4.7);
+  expect(add).toBeEnabled();
+});

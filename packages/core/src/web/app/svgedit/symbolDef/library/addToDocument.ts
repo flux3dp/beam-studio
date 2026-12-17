@@ -5,16 +5,17 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
-import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
 import i18n from '@core/helpers/i18n';
 import { postPresetChange, toggleModuleAfterWorkareaChange } from '@core/helpers/layer/layer-config-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { copySymbolLayerParams, symbolLayerKey } from '../canvasLayers';
 import { SymbolAttr } from '../constants';
 import { getUniqueSymbolName } from '../convertToSymbol';
 import { copyWithNewIds } from '../copyContent';
@@ -78,15 +79,8 @@ export const askLayerConflict = (layerName: string): Promise<LayerConflictChoice
 const getLayerTitle = (layer: Element): string => layer.querySelector(':scope > title')?.textContent ?? '';
 
 export const copyLayerParams = (elem: SVGGElement, fileLayer: Element | undefined): void => {
-  if (fileLayer) {
-    // only the layer parameters (data-*, color included); the layer state on the canvas is its own
-    Array.from(fileLayer.attributes)
-      .filter(({ name: attr }) => attr.startsWith('data-') && attr !== 'data-lock')
-      .forEach(({ name: attr, value }) => elem.setAttribute(attr, value));
-  }
-
+  copySymbolLayerParams(elem, fileLayer);
   updateLayerColor(elem);
-  updateLayerColorFilter(elem);
 };
 
 /** A new canvas layer carrying the parameters of `fileLayer` (none: default parameters) */
@@ -125,22 +119,24 @@ const decide = async (
   for (const group of getDefLayerGroups(parsed.def)) {
     const from = group.getAttribute(SymbolAttr.defLayer)!;
 
-    if (!layerManager.hasLayer(from)) {
-      layers.push({ create: true, from, to: from });
+    const to = symbolLayerKey(from);
+
+    if (!layerManager.getLayerByName(to)) {
+      layers.push({ create: true, from, to });
       continue;
     }
 
     if (adoptLayers) {
-      layers.push({ adopt: true, create: false, from, to: from });
+      layers.push({ adopt: true, create: false, from, to });
       continue;
     }
 
-    const choice = await askLayerConflict(from);
+    const choice = await askLayerConflict(toDisplayLayerName(from));
 
     if (choice === 'cancel') return null;
 
     // a new layer with the symbol parameters gets a suffixed name (§5.11 A)
-    layers.push({ create: choice === 'symbol', from, to: from });
+    layers.push({ create: choice === 'symbol', from, to });
   }
 
   return { layers, name };

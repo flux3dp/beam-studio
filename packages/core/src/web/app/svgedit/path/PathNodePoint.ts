@@ -9,7 +9,8 @@ import SegmentControlPoint from './SegmentControlPoint';
 
 const { svgedit } = window;
 const { NS } = svgedit;
-const GRIP_SIZE = navigator.maxTouchPoints > 0 ? 8 : 6;
+
+export const GRIP_SIZE = navigator.maxTouchPoints > 0 ? 8 : 6;
 
 export default class PathNodePoint implements IPathNodePoint {
   x: number;
@@ -33,6 +34,8 @@ export default class PathNodePoint implements IPathNodePoint {
   linkType: NodeLinkType;
 
   isSelected = false;
+
+  private showHandles = false;
 
   index = -1;
 
@@ -95,7 +98,6 @@ export default class PathNodePoint implements IPathNodePoint {
       svgedit.utilities.assignAttributes(point, {
         cursor: 'move',
         display: 'block',
-        fill: '#ffffff',
         id,
         r: GRIP_SIZE,
         stroke: SELECTION_COLOR,
@@ -103,23 +105,17 @@ export default class PathNodePoint implements IPathNodePoint {
         style: 'pointer-events:all',
       });
       point = pointGripContainer.appendChild(point);
-
-      const i = this.index;
-      const elem = $(`#${id}`);
-
-      elem.dblclick(() => {
-        if (svgedit.path.path) {
-          svgedit.path.path.createControlPointsAtGrip(i);
-        }
-      });
     }
 
     svgedit.utilities.assignAttributes(point, {
       cx: x,
       cy: y,
       display: 'block',
+      fill: this.isSelected && this.path.selectedControlPoint?.nodePoint !== this ? SELECTION_COLOR : '#ffffff',
     });
     this.elem = point;
+
+    if (this.showHandles) this.controlPoints.forEach((cp) => cp.show());
   }
 
   hide(): void {
@@ -160,20 +156,27 @@ export default class PathNodePoint implements IPathNodePoint {
     const id = `pathpointgrip_${this.index}`;
     const point = document.getElementById(id);
 
-    if (!point) this.show();
+    if (!point && isHighlighted) this.show();
 
     if (point) {
       point.setAttribute('fill', isHighlighted ? SELECTION_COLOR : '#ffffff');
     }
   }
 
-  setSelected(isSelected: boolean): void {
+  setSelected(isSelected: boolean, showHandles = true): void {
     this.isSelected = isSelected;
+
+    // A box can select unsampled anchors. When their grips become visible, show()
+    // restores the handles. Shift-selection still highlights anchors only.
+    this.showHandles = isSelected && showHandles;
+
+    if (!this.elem) return;
+
     this.setHighlight(isSelected);
     this.controlPoints.forEach((cp) => {
-      if (isSelected) {
+      if (this.showHandles) {
         cp.show();
-      } else {
+      } else if (cp.elem) {
         cp.hide();
       }
     });
@@ -206,7 +209,8 @@ export default class PathNodePoint implements IPathNodePoint {
       segChanges[controlPoint.seg.index][`x${controlPoint.index}`] = controlPoint.x;
       segChanges[controlPoint.seg.index][`y${controlPoint.index}`] = controlPoint.y;
     }
-    this.update();
+
+    if (this.elem) this.update();
 
     return segChanges;
   }
@@ -275,7 +279,9 @@ export default class PathNodePoint implements IPathNodePoint {
 
     newControlPoints.forEach((cp) => {
       this.addControlPoint(cp);
-      cp.show();
+      this.showHandles = true;
+
+      if (this.elem) cp.show();
     });
     this.update();
 

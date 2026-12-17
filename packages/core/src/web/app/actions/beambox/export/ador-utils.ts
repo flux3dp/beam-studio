@@ -2,11 +2,11 @@ import constant from '@core/app/actions/beambox/constant';
 import deviceMaster from '@core/helpers/device-master';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
-export const getAdorPaddingAccel = async (device: IDeviceInfo | null): Promise<null | number> => {
+export const getAdorPaddingAccel = async (device: IDeviceInfo | null, showProgress = true): Promise<null | number> => {
   if (!device || !constant.adorModels.includes(device.model)) return null;
 
   try {
-    await deviceMaster.select(device);
+    await deviceMaster.select(device, { showProgress });
 
     const deviceDetailInfo = await deviceMaster.getDeviceDetailInfo();
     const xAcc = Number.parseInt(deviceDetailInfo.x_acc, 10);

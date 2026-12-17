@@ -7,6 +7,7 @@ import { syncStlTransformsFromRects } from '@core/app/svgedit/stl/clipboard';
 import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 
+import { shiftVtOffsets } from '../helpers/shiftVtOffsets';
 import type { Point } from '../utils/circularArray';
 import { normalizeAngle, rotatePoint } from '../utils/circularArray';
 
@@ -38,14 +39,6 @@ const getPivot = (elem: SVGElement): Point => {
   return { x: x + width / 2, y: y + height / 2 };
 };
 
-const shiftVariableTextOffset = (elem: Element, offset: number) => {
-  const targets = elem.getAttribute('data-vt-offset') ? [elem] : Array.from(elem.querySelectorAll('[data-vt-offset]'));
-
-  targets.forEach((target) => {
-    target.setAttribute('data-vt-offset', `${Number(target.getAttribute('data-vt-offset')) + offset}`);
-  });
-};
-
 /**
  * Copies of the selection placed around a centre. The original stays in place; copy k is the selection
  * rotated by `angles[k - 1]` about `center`. Rotation uses `setRotationAngle`, the same path as the object
@@ -61,69 +54,75 @@ export const generateSelectedElementCircularArray = async (
 
   if (!cache?.isCurrent()) return null;
 
-  for (let i = 0; i < total; i++) {
-    const angle = angles[i];
-    const pasteRes = await pasteElements({
-      cache,
-      isSubCmd: true,
-      selectElement: false,
-      type: 'inPlace',
-    });
+  try {
+    for (let i = 0; i < total; i++) {
+      const angle = angles[i];
+      const pasteRes = await pasteElements({
+        cache,
+        isSubCmd: true,
+        selectElement: false,
+        type: 'inPlace',
+      });
 
-    if (!cache.isCurrent()) {
-      pasteRes?.cmd.unapply(undefined);
-      batchCmd.unapply();
+      if (!cache.isCurrent()) {
+        pasteRes?.cmd.unapply(undefined);
+        batchCmd.unapply();
 
-      return null;
-    }
-
-    if (pasteRes) {
-      const { cmd: pasteCmd, elems } = pasteRes;
-
-      if (pasteCmd && !pasteCmd.isEmpty()) batchCmd.addSubCommand(pasteCmd);
-
-      elems.forEach((elem) => shiftVariableTextOffset(elem, i + 1));
-
-      let dx: number[];
-      let dy: number[];
-
-      if (rotateCopies) {
-        const pivots = elems.map((elem) => getPivot(elem as SVGElement));
-
-        elems.forEach((elem) => {
-          const value = normalizeAngle(getRotationAngle(elem as SVGElement) + angle);
-
-          setRotationAngle(elem as SVGElement, value, { parentCmd: batchCmd });
-        });
-
-        // Individual transforms bypass the temporary group's rotation path. Remember the
-        // same turn once per outer group so the next absolute angle uses the right baseline.
-        rotateWholeGroups(elems, angle).forEach(({ elem, oldAngles, oldIds }) => {
-          batchCmd.addSubCommand(
-            new history.ChangeElementCommand(elem, { [GROUP_ANGLES_ATTR]: oldAngles, [GROUP_IDS_ATTR]: oldIds }),
-          );
-        });
-
-        const targets = pivots.map((pivot) => rotatePoint(pivot, center, angle));
-
-        dx = targets.map((target, j) => target.x - pivots[j].x);
-        dy = targets.map((target, j) => target.y - pivots[j].y);
-      } else {
-        const target = rotatePoint(selectionCenter, center, angle);
-
-        dx = Array(elems.length).fill(target.x - selectionCenter.x);
-        dy = Array(elems.length).fill(target.y - selectionCenter.y);
+        return null;
       }
 
-      const moveCmd = moveElements(dx, dy, elems, false, true);
+      if (pasteRes) {
+        const { cmd: pasteCmd, elems } = pasteRes;
 
-      if (moveCmd && !moveCmd.isEmpty()) batchCmd.addSubCommand(moveCmd);
+        if (pasteCmd && !pasteCmd.isEmpty()) batchCmd.addSubCommand(pasteCmd);
 
-      // the move was applied to the projection rects only; the 3D objects have to follow
-      syncStlTransformsFromRects(elems, batchCmd);
+        shiftVtOffsets(elems, i + 1);
+
+        let dx: number[];
+        let dy: number[];
+
+        if (rotateCopies) {
+          const pivots = elems.map((elem) => getPivot(elem as SVGElement));
+
+          elems.forEach((elem) => {
+            const value = normalizeAngle(getRotationAngle(elem as SVGElement) + angle);
+
+            setRotationAngle(elem as SVGElement, value, { parentCmd: batchCmd });
+          });
+
+          // Individual transforms bypass the temporary group's rotation path. Remember the
+          // same turn once per outer group so the next absolute angle uses the right baseline.
+          rotateWholeGroups(elems, angle).forEach(({ elem, oldAngles, oldIds }) => {
+            batchCmd.addSubCommand(
+              new history.ChangeElementCommand(elem, { [GROUP_ANGLES_ATTR]: oldAngles, [GROUP_IDS_ATTR]: oldIds }),
+            );
+          });
+
+          const targets = pivots.map((pivot) => rotatePoint(pivot, center, angle));
+
+          dx = targets.map((target, j) => target.x - pivots[j].x);
+          dy = targets.map((target, j) => target.y - pivots[j].y);
+        } else {
+          const target = rotatePoint(selectionCenter, center, angle);
+
+          dx = Array(elems.length).fill(target.x - selectionCenter.x);
+          dy = Array(elems.length).fill(target.y - selectionCenter.y);
+        }
+
+        const moveCmd = moveElements(dx, dy, elems, false, true);
+
+        if (moveCmd && !moveCmd.isEmpty()) batchCmd.addSubCommand(moveCmd);
+
+        // the move was applied to the projection rects only; the 3D objects have to follow
+        syncStlTransformsFromRects(elems, batchCmd);
+      }
+
+      onProgress?.(i + 1, total);
     }
+  } catch (error) {
+    batchCmd.unapply();
 
-    onProgress?.(i + 1, total);
+    throw error;
   }
 
   if (!cache.isCurrent()) {

@@ -10,6 +10,7 @@ import { sprintf } from 'sprintf-js';
 import { compactDropdownTheme } from '@core/app/constants/antd-config';
 import type { CanvasRecord } from '@core/app/svgedit/canvases/constants';
 import menuStyles from '@core/app/widgets/ContextMenu.module.scss';
+import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './CanvasesPanel.module.scss';
@@ -126,7 +127,11 @@ const RenameInput = ({
         onKeyDown={(e) => {
           e.stopPropagation();
 
+          if (e.nativeEvent.isComposing) return;
+
           if (e.key === 'Enter') {
+            // Commit restores focus to the row button. Do not activate it with the same Enter.
+            e.preventDefault();
             commit();
           } else if (e.key === 'Escape') {
             isDone.current = true;
@@ -192,6 +197,7 @@ const CanvasRow = ({
   const menuLabel = sprintf(lang.actions_for_canvas, canvas.name);
 
   useRowVisibility(canvas.id, rowRef);
+  useEffect(() => (isMenuOpen ? shortcuts.enterScope() : undefined), [isMenuOpen]);
 
   return (
     <li

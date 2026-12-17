@@ -4,7 +4,14 @@ import { fireEvent, render } from '@testing-library/react';
 
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 
+import initState from './initState';
 import SaveConfigButton from './SaveConfigButton';
+
+const mockHistory = jest.fn();
+
+jest.mock('@core/app/svgedit/history/history', () => ({ BatchCommand: jest.fn() }));
+jest.mock('@core/app/svgedit/history/undoManager', () => ({ addCommandToHistory: (...args) => mockHistory(...args) }));
+jest.mock('./initState', () => jest.fn());
 
 const mockPopUp = jest.fn();
 
@@ -96,7 +103,12 @@ describe('test SaveConfigButton', () => {
       zStep: 0.1,
     });
     expect(mockWriteData).toHaveBeenCalledTimes(1);
-    expect(mockWriteData).toHaveBeenLastCalledWith('layer1', 'configName', 'new_config_name');
+    expect(mockHistory).toHaveBeenCalledTimes(1);
+
+    const batchCmd = mockHistory.mock.calls[0][0];
+
+    expect(batchCmd.onAfter).toBe(initState);
+    expect(mockWriteData).toHaveBeenLastCalledWith('layer1', 'configName', 'new_config_name', { batchCmd });
     expect(mockRename).toHaveBeenCalledTimes(1);
     expect(mockRename).toHaveBeenLastCalledWith('new_config_name');
   });

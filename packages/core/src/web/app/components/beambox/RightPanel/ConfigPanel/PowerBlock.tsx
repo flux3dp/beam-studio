@@ -132,19 +132,30 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     module: module?.value,
     power: power.value,
   });
-  const showLowPowerWarning = power.value < (workareaObj.minPower ?? -1);
-  const warningText = highPowerWarning
-    ? highPowerWarning === 'module'
-      ? t.high_power_module_warning
-      : t.high_power_warning
-    : showLowPowerWarning
-      ? t.low_power_warning
-      : null;
+  const minPower = workareaObj.minPower ?? -1;
+  const showLowPowerWarning =
+    type !== 'modal' && power.hasMultiValue && !isPromarkUV
+      ? selectedLayers.some((name) => {
+          const layer = layerManager.getLayerElementByName(name);
+
+          if (!layer || layer.getAttribute('display') === 'none') return false;
+
+          const strength = getData(layer, 'power');
+
+          return strength !== undefined && strength < minPower;
+        })
+      : power.value < minPower;
+  const highWarning = highPowerWarning === 'module' ? t.high_power_module_warning : t.high_power_warning;
+  const warningText =
+    [highPowerWarning && highWarning, showLowPowerWarning && t.low_power_warning].filter(Boolean).join(' ') || null;
   const warningId = useId();
   const [preview, setPreview] = useState<null | number>(null);
+  // Keep the saved precision visible, particularly around the 70% warning threshold.
+  const decimal = String(power.value).split('.')[1]?.length ?? 1;
+
   // a mistyped power is refused, not clamped: 250 must not become 100%
   const rangeNotice = useRangeNotice({
-    decimal: 1,
+    decimal,
     field: t.strength,
     hasMultiValue: power.hasMultiValue,
     max,
@@ -184,7 +195,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         <ConfigValueDisplay
           ariaDescribedBy={describedBy}
           ariaLabel={t.strength}
-          decimal={1}
+          decimal={decimal}
           hasMultiValue={preview === null && power.hasMultiValue}
           inputId="power-input"
           max={max}

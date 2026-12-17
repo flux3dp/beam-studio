@@ -1,6 +1,8 @@
+import type { SVGPathData } from 'svg-pathdata';
+
 import { crc32 } from '@core/helpers/fcode/crc32';
 
-import { nodeEditPath, renderCorners, transformSource, vertexList } from './utils/geometry';
+import { eligibleCorners, nodeEditPath, renderCorners, transformSource, vertexList } from './utils/geometry';
 import type { Corner, CornerModel, CornerStyle } from './utils/geometry';
 
 export const cornerAttribute = 'data-vertex-corners';
@@ -109,11 +111,27 @@ export function setCorners(
   return { ...model, corners };
 }
 
+// When disassembling a trace we already have its absolute commands. Retain
+// only eligible indices, never the command objects or the current selection.
+const mappedCorners = new WeakMap<Element, { eligible: Set<number>; source: string }>();
+
+export function rememberMappedCorners(elem: Element, source: string, commands: SVGPathData['commands']) {
+  mappedCorners.set(elem, { eligible: eligibleCorners(commands), source });
+}
+
 export function cornerSelection(elem: Element, selected?: number[]) {
   try {
     const model = shapeModel(elem);
 
     if (!model) return null;
+
+    const mapped = mappedCorners.get(elem);
+
+    if (mapped?.source === model.source) {
+      const indices = selected ? selected.filter((i) => mapped.eligible.has(i)) : [...mapped.eligible];
+
+      return indices.length ? { indices, model } : null;
+    }
 
     const vertices = vertexList(model.source);
     const targets = selected ?? vertices.map((_, i) => i);

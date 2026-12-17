@@ -2,9 +2,15 @@ import React from 'react';
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+
+const mockLeaveScope = jest.fn();
+const mockEnterScope = jest.fn(() => mockLeaveScope);
+
+jest.mock('@core/helpers/shortcuts', () => ({ enterScope: () => mockEnterScope() }));
 
 const mockGetSelectedElements = jest.fn((): SVGElement[] => []);
 const mockSelectOnly = jest.fn();
@@ -151,6 +157,21 @@ describe('ObjectListPanel', () => {
     });
   });
 
+  test('reveals a selected row moved to another layer from outside the list', async () => {
+    renderPanel();
+    reportSelection([element('photo')]);
+    expect(row('Cut, 2 objects')).toHaveAttribute('aria-expanded', 'false');
+    element('rect').parentElement!.appendChild(element('photo'));
+    expect(await screen.findByRole('treeitem', { name: 'Image, Cut' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('refreshes the row type after converting a text label to a text box in place', async () => {
+    renderPanel();
+    expect(row('Front plate, Text, Mark')).toBeInTheDocument();
+    element('label').setAttribute('data-fit-text', '1');
+    expect(await screen.findByRole('treeitem', { name: 'Front plate, Text Box, Mark' })).toBeInTheDocument();
+  });
+
   test('opens beside the toolbar with layers frontmost first and the current layer open', () => {
     renderPanel();
 
@@ -166,6 +187,20 @@ describe('ObjectListPanel', () => {
     ]);
     expect(row('Mark, 2 objects')).toHaveAttribute('aria-expanded', 'true');
     expect(row('Cut, 2 objects')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('switching canvas clears the old search and expands the new current layer', () => {
+    renderPanel();
+    act(() => useObjectListStore.getState().setQuery('plate'));
+
+    act(() => {
+      document.getElementById('svgcontent')!.innerHTML = '<g class="layer"><title>Back@@c-back</title><rect/></g>';
+      useCanvasesStore.setState({ activeCanvasId: 'c-back' });
+      useLayerStore.setState({ currentLayerName: 'Back@@c-back', layers: [{} as never] });
+    });
+    reportSelection([]);
+    expect(useObjectListStore.getState().query).toBe('');
+    expect(row('Back, 1 object')).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('stays closed outside Draw and when another drawer owns the slot', () => {
@@ -265,6 +300,20 @@ describe('ObjectListPanel', () => {
     expect(mockSelectOnly).not.toHaveBeenCalled();
   });
 
+  test.each(['ArrowDown', 'Enter'])('search handles %s before it can reach canvas shortcuts', (key) => {
+    renderPanel();
+
+    const search = screen.getByRole('textbox', { name: 'Search objects' });
+    const shortcut = jest.fn();
+
+    document.addEventListener('keydown', shortcut);
+    fireEvent.change(search, { target: { value: 'plate' } });
+    fireEvent.keyDown(search, { key });
+    document.removeEventListener('keydown', shortcut);
+    expect(tree()).toHaveFocus();
+    expect(shortcut).not.toHaveBeenCalled();
+  });
+
   test('search keeps headings for matches, says when nothing matches, and Clear search restores the list', () => {
     renderPanel();
 
@@ -283,6 +332,20 @@ describe('ObjectListPanel', () => {
 
     expect(search).toHaveValue('');
     expect(screen.getAllByRole('treeitem')).toHaveLength(4);
+  });
+
+  test('a changed query reveals matches even in a layer collapsed during the last search', () => {
+    renderPanel('Cut');
+
+    const search = screen.getByRole('textbox', { name: 'Search objects' });
+
+    fireEvent.change(search, { target: { value: 'Mark' } });
+    fireEvent.click(row('Mark, 2 objects'));
+    expect(row('Mark, 2 objects')).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.change(search, { target: { value: 'plate' } });
+    expect(row('Front plate, Text, Mark')).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: '' } });
+    expect(row('Mark, 2 objects')).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('a search that hides part of the selection says so', () => {
@@ -426,7 +489,11 @@ describe('ObjectListPanel', () => {
       fireEvent.keyDown(tree(), { key: 'ArrowDown' });
       fireEvent.keyDown(tree(), { key: 'F10', shiftKey: true });
 
-      fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+      const rename = await screen.findByRole('menuitem', { name: 'Rename' });
+
+      expect(mockEnterScope).toHaveBeenCalledTimes(1);
+      fireEvent.click(rename);
+      expect(mockLeaveScope).toHaveBeenCalledTimes(1);
       expect(nameField()).toHaveValue('Image');
     });
 
@@ -466,6 +533,60 @@ describe('ObjectListPanel', () => {
       expect(await screen.findByRole('menuitem', { name: /Bring Forward/ })).toHaveAttribute('aria-disabled', 'true');
       fireEvent.click(screen.getByRole('menuitem', { name: /Send Backward/ }));
       expect(markOrder()).toEqual(['', 'photo', 'label']);
+    });
+
+    test('a selected row moves the whole run and keeps the keyboard focus, with no multi-row drag', async () => {
+      element('photo').insertAdjacentHTML('afterend', '<rect id="front"/>');
+      renderPanel();
+      reportSelection([element('photo'), element('label')]);
+
+      const photo = row('Image, Mark');
+
+      expect(photo.querySelector('[class*="grip"]')).toBeNull();
+      fireEvent.click(within(photo).getByRole('button'));
+      expect(await screen.findByRole('menuitem', { name: /Send Backward/ })).toHaveTextContent('Already at the back');
+      expect(screen.getByRole('menuitem', { name: /Move to Layer/ })).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(screen.getByRole('menuitem', { name: /Bring Forward/ }));
+      expect(markOrder()).toEqual(['', 'front', 'label', 'photo']);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(tree());
+      await waitFor(() => expect(photo).toHaveAttribute('aria-posinset', '1'));
+      fireEvent.keyDown(tree(), { altKey: true, key: 'ArrowDown' });
+      expect(markOrder()).toEqual(['', 'label', 'photo', 'front']);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(2);
+    });
+
+    test('an unselected row, a search and a cross-layer selection explain why a pair cannot move', async () => {
+      element('photo').insertAdjacentHTML('afterend', '<rect id="front"/>');
+      renderPanel();
+      reportSelection([element('label'), element('front')]);
+      fireEvent.contextMenu(row('Image, Mark'));
+
+      const forward = () => screen.findByRole('menuitem', { name: /Bring Forward/ });
+
+      expect(await forward()).toHaveTextContent('Open the menu on a selected object');
+      reportSelection([element('photo'), element('rect')]);
+      expect(await forward()).toHaveTextContent('Select adjacent objects in the same layer');
+      reportSelection([element('label'), element('photo')]);
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search objects' }), { target: { value: 'Image' } });
+      expect(await forward()).toHaveTextContent('Clear the search to reorder objects');
+      expect(await forward()).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.keyDown(tree(), { altKey: true, key: 'ArrowUp' });
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    test('an adjacent object replaced since the menu opened is not moved', async () => {
+      element('photo').insertAdjacentHTML('afterend', '<rect id="front"/>');
+      renderPanel();
+      reportSelection([element('photo'), element('label')]);
+      fireEvent.contextMenu(row('Image, Mark'));
+
+      const forward = await screen.findByRole('menuitem', { name: /Bring Forward/ });
+
+      element('front').replaceWith(element('front').cloneNode());
+      fireEvent.click(forward);
+      expect(markOrder()).toEqual(['', 'label', 'photo', 'front']);
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
     });
 
     test('dragging a grip below another row restacks behind it and selects the dragged object', () => {

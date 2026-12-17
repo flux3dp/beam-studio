@@ -53,6 +53,24 @@ describe('test Connection', () => {
     expect(getByLabelText('Machine IP address 1')).toHaveValue('192.168.2.2');
   });
 
+  test('keeps one editable blank row after all machine addresses were cleared', () => {
+    mockStorage['poke-ip-addr'] = '';
+
+    const { container } = render(<Connection setWarnings={setWarnings} />);
+
+    expect(getInputs(container)).toHaveLength(1);
+    expect(getInputs(container)[0]).toHaveValue('');
+  });
+
+  test('keeps the add button in place until the click moves focus to the new row', () => {
+    const { getByRole } = render(<Connection setWarnings={setWarnings} />);
+    const add = getByRole('button', { name: 'Add IP address' });
+
+    expect(fireEvent.mouseDown(add)).toBe(false);
+    fireEvent.click(add);
+    expect(getByRole('textbox', { name: 'Machine IP address 2' })).toHaveFocus();
+  });
+
   test('an invalid address stays as typed, is marked, and blocks Apply until fixed', () => {
     const { container, getByRole, queryByRole } = render(<Connection setWarnings={setWarnings} />);
     const [input] = getInputs(container);
@@ -90,6 +108,20 @@ describe('test Connection', () => {
     fireEvent.change(input, { target: { value: 'abc' } });
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
     expect(getByRole('alert')).toBeInTheDocument();
+  });
+
+  test('stages each machine address once, in first-entry order', () => {
+    const { container, getByRole } = render(<Connection setWarnings={setWarnings} />);
+
+    for (const value of ['192.168.2.3', '192.168.2.2']) {
+      fireEvent.click(getByRole('button', { name: 'Add IP address' }));
+
+      const input = getInputs(container).at(-1)!;
+
+      fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+    }
+    expect(useSettingStore.getState().configChanges['poke-ip-addr']).toBe('192.168.2.2,192.168.2.3');
   });
 
   test('a valid address is staged, blank rows are left out', () => {

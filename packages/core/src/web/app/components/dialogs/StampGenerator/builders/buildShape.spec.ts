@@ -2,7 +2,7 @@ import paper from 'paper';
 
 import { STAMP_TEMPLATES } from '../templates';
 
-import { invertFace, knockoutText } from './buildShape';
+import { extendsOutsideCut, invertFace, knockoutText } from './buildShape';
 import { parseTemplate } from './buildTemplate';
 
 jest.mock('./buildText', () => ({ buildTextPaths: jest.fn() }));
@@ -121,4 +121,14 @@ describe('knockoutText', () => {
 
     expect(knockoutText([ring], glyph)).toBeNull();
   });
+});
+
+test('detects oversized icons and corners crossing the round stamp before inversion', () => {
+  paper.setup(document.createElement('canvas'));
+
+  const cut = new paper.Path.Circle(new paper.Point(50, 50), 50);
+
+  expect(extendsOutsideCut(cut, square(110))).toBe(true);
+  expect(extendsOutsideCut(cut, square(80))).toBe(true);
+  expect(extendsOutsideCut(cut, square(30))).toBe(false);
 });

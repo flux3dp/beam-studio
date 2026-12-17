@@ -101,12 +101,15 @@ import { MouseInteraction } from './interaction/mouse';
 import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
 import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, toDisplayLayerName } from './layer/layerNames';
+import { placeSubpath, subpathAttributes } from './operations/decomposePath';
+import { copyPathMetadata, groupLeaves, simplifyForHistory } from './operations/elementUtils';
 import setSvgContent from './operations/import/setSvgContent';
 import { prepareDividedPaths } from './operations/import/vectorImport/preparePaths';
 import { makeSameSize } from './operations/makeSameSize';
 import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
 import { scaleFromPoint } from './operations/scaleFromPoint';
+import { stackSelection } from './operations/stackSelection';
 import selectionManager from './selection';
 import { copyForBackgroundSave } from './selection/tempGroupFreeScene';
 import selector from './selector';
@@ -119,6 +122,7 @@ import { getRotationAngle, setRotationAngle } from './transform/rotation';
 import findDefs from './utils/findDef';
 import { getBBox, getBBoxFromElements } from './utils/getBBox';
 import getMouseTargetSearchRegion from './utils/getMouseTargetSearchRegion';
+import { copyPreparedPath } from './utils/preparedPath';
 import { cornerAttribute, readCorners } from './vertexCorners/model';
 import workareaManager from './workarea';
 
@@ -384,6 +388,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   // import from svgutils.js
   svgedit.utilities.init({
+    copyPreparedPath,
     getDOMContainer: function () {
       return container;
     },
@@ -1493,24 +1498,30 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       return sanitized;
     };
 
-    let scene: Element;
-
-    try {
-      const prepared = opts.expandDashes
-        ? prepareCutScene(source, canvasId, workarea, workareaManager.taskMinY)
-        : source;
-
-      scene = bitmapScene(prepared, canvasId, opts.expandDashes || Boolean(opts.prepareJobScene));
+    const finish = (prepared: Element) => {
+      let scene = bitmapScene(prepared, canvasId, opts.expandDashes || Boolean(opts.prepareJobScene));
 
       if (!opts.prepareJobScene) return serialize(scene);
 
       if (scene === svgcontent) scene = scene.cloneNode(true) as Element;
+
+      // Release live defs before clipping or rotary work can inspect the document.
+      return Promise.resolve(scene)
+        .then(opts.prepareJobScene)
+        .then(() => serialize(scene));
+    };
+
+    try {
+      const prepared = opts.expandDashes
+        ? prepareCutScene(source, canvasId, workarea, workareaManager.taskMinY, opts.signal)
+        : source;
+
+      // Only detached scenes can await the worker. Finish solid jobs synchronously
+      // while their definitions are still present, before restoring the editor.
+      return prepared instanceof Promise ? prepared.then(finish) : finish(prepared);
     } finally {
       if (!keepEditing) svgedit.utilities.moveDefsOutfromSvgContent();
     }
-
-    // Clipping may await bitmap work. Release the live defs before handing off the detached scene.
-    return opts.prepareJobScene(scene).then(() => serialize(scene));
   };
 
   // Function: svgToString
@@ -1871,7 +1882,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     }
 
     // A job scene prepared asynchronously is never a file, so it never carries the notes.
-    if (opts.prepareJobScene) return this.svgCanvasToString(opts);
+    if (opts.prepareJobScene || opts.expandDashes) return Promise.resolve(this.svgCanvasToString(opts));
 
     const scene = this.svgCanvasToString(opts);
 
@@ -2338,13 +2349,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.setElemsFill = function (elems: Element[]) {
     const batchCmd = new history.BatchCommand('set elems fill');
 
-    for (let i = 0; i < elems.length; ++i) {
-      const elem = elems[i];
-
-      if (elem == null) {
-        break;
-      }
-
+    for (const elem of groupLeaves(elems)) {
       if (CanvasElements.fillableElems.includes(elem.tagName)) {
         if (this.calcElemFilledInfo(elem).isAllFilled) {
           continue;
@@ -2354,8 +2359,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         const cmd = this.setElementFill(elem, color);
 
         if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
-      } else if (elem.tagName === 'g') {
-        this.setElemsFill(elem.childNodes);
       } else {
         console.log(`Not support type: ${elem.tagName}`);
       }
@@ -2392,13 +2395,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.setElemsUnfill = function (elems: Element[]) {
     const batchCmd = new history.BatchCommand('set elems unfill');
 
-    for (let i = 0; i < elems.length; ++i) {
-      const elem = elems[i];
-
-      if (elem == null) {
-        break;
-      }
-
+    for (const elem of groupLeaves(elems)) {
       if (CanvasElements.fillableElems.includes(elem.tagName)) {
         if (!this.calcElemFilledInfo(elem).isAnyFilled) {
           continue;
@@ -2408,8 +2405,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         const cmd = this.setElementUnfill(elem, color);
 
         if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
-      } else if (elem.tagName === 'g') {
-        this.setElemsUnfill(elem.childNodes);
       } else {
         console.log(`Not support type: ${elem.tagName}`);
       }
@@ -2480,6 +2475,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     );
 
     if (path) {
+      copyPathMetadata(elem, path);
+
       copyGroupIds(elem, path);
 
       if (selectionManager.getSelectedElements().includes(elem)) selectionManager.selectOnly([path]);
@@ -2677,19 +2674,19 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     elems.forEach((elem) => {
       if (elem?.tagName !== 'path') return;
 
-      const originD = elem.getAttribute('d')!;
+      const originD = simplifyForHistory(elem, pathActions.simplifyPath);
+
+      if (!originD) return;
+
       const corners = elem.getAttribute(cornerAttribute);
-      const d = pathActions.simplifyPath(elem);
 
-      elem.setAttribute('d', d);
-
-      if (corners && d !== originD) elem.removeAttribute(cornerAttribute);
+      if (corners) elem.removeAttribute(cornerAttribute);
 
       batchCmd.addSubCommand(new history.ChangeElementCommand(elem, { [cornerAttribute]: corners, d: originD }));
-      console.log('Path compressed', (d.length / originD.length).toFixed(3));
     });
 
-    addCommandToHistory(batchCmd);
+    if (!batchCmd.isEmpty()) addCommandToHistory(batchCmd);
+
     selectionManager.multiSelect(elems);
 
     return batchCmd;
@@ -2705,24 +2702,14 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         return;
       }
 
-      const angle = getRotationAngle(elem);
-
-      setRotationAngle(elem, 0, { addToHistory: false });
-
       const dAbs: string = svgedit.utilities.convertPath(elem);
       const subPaths = dAbs.split('M').filter((d) => d.length);
 
-      if (subPaths.length === 1) return;
+      if (subPaths.length < 2 || !elem.parentNode) return;
 
+      const angle = getRotationAngle(elem);
       const newPaths: SVGPathElement[] = [];
-      const layer = LayerHelper.getObjectLayer(elem)!.elem;
-      const attrs = {
-        fill: $(elem).attr('fill') || 'none',
-        'fill-opacity': $(elem).attr('fill-opacity') || '0',
-        stroke: $(elem).attr('stroke') || '#333333',
-        'stroke-opacity': $(elem).attr('stroke-opacity') || '1',
-        transform: $(elem).attr('transform') || '',
-      };
+      const attrs = subpathAttributes(elem);
 
       subPaths.forEach((d) => {
         const id = getNextId();
@@ -2731,12 +2718,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
             ...attrs,
             d: `M${d}`,
             id,
-            'vector-effect': 'non-scaling-stroke',
           },
           element: 'path',
         });
 
-        layer.appendChild(path);
+        placeSubpath(elem, path);
         newPaths.push(path);
         batchCmd.addSubCommand(new history.InsertElementCommand(path));
       });
@@ -2752,7 +2738,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
         const g = selectionManager.getSelectedElements()[0];
 
-        setRotationAngle(g, angle, { addToHistory: false });
+        if (angle) setRotationAngle(g, angle, { parentCmd: batchCmd });
+
         allNewPaths.push(...newPaths);
       }
     });
@@ -3029,30 +3016,18 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // Parameters:
   // dir - String that's either 'top' or 'bottom'
   this.moveTopBottomSelected = function (dir) {
-    const selected = selectionManager.getSelectedElements(true)[0];
+    const selected = selectionManager.getSelectedElements(true);
+    const command = new history.BatchCommand('Move ' + dir);
 
-    if (!selected) {
-      return;
-    }
+    stackSelection(selected, dir, (elem, next, parent) => {
+      command.addSubCommand(new history.MoveElementCommand(elem, next, parent, 'Move ' + dir));
+    });
 
-    let t = selected;
-    const oldParent = t.parentNode!;
-    const oldNextSibling = t.nextSibling;
+    selectionManager.tempGroupSelectedElements();
 
-    if (dir === 'bottom') {
-      let firstChild = t.parentNode!.firstChild;
-
-      while (CanvasElements.defElems.includes(firstChild.tagName)) {
-        firstChild = firstChild.nextSibling;
-      }
-      t = t.parentNode!.insertBefore(t, firstChild);
-    } else {
-      t = t.parentNode!.appendChild(t);
-    }
-
-    if (oldNextSibling !== t.nextSibling) {
-      addCommandToHistory(new history.MoveElementCommand(t, oldNextSibling, oldParent, 'Move ' + dir));
-      call('changed', [t]);
+    if (!command.isEmpty()) {
+      addCommandToHistory(command);
+      call('changed', selected);
     }
   };
 
@@ -3191,6 +3166,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       bboxes[i] = getBBoxFromElements(unit as unknown as SVGGraphicsElement[], {
         ignoreRotation: false,
+        useShapeBounds: true,
         withStroke: true,
       });
 

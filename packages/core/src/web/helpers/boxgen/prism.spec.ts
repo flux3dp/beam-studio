@@ -45,6 +45,7 @@ test('matches cap slots to wall tabs and leaves a flat open rim', () => {
 
 test('uses the apothem for inside side length, subtracting only installed caps', () => {
   expect(boxInsets(box).width).toBeCloseTo(2 * 3 * Math.tan(Math.PI / 6));
+  expect(boxInsets({ ...DEFAULT_CONTROLLER_MM, cover: false })).toEqual({ height: 3, width: 6 });
   expect(boxInsets(box).height).toBe(6);
   expect(boxInsets({ ...box, cover: false }).height).toBe(3);
 });
@@ -94,4 +95,61 @@ test.each([
   expect(prismDimensions(invalid)).toBeNull();
   expect(prismWarning(invalid, workarea)).toBe('polygon_size_warning');
   expect(getLayouts(300, 210, invalid, options).pages).toHaveLength(0);
+});
+
+test.each(['width', 'depth', 'height'])('rejects a basic box with zero internal %s before offsetting', (axis) => {
+  const data = { ...DEFAULT_CONTROLLER_MM, [axis]: 6, sheetThickness: 3 };
+
+  expect(prismWarning(data, workarea)).toBe('polygon_size_warning');
+  expect(getLayouts(300, 210, data, options).pages).toHaveLength(0);
+  expect(prismWarning({ ...data, [axis]: 7 }, workarea)).toBeUndefined();
+});
+
+test('checks the outside dimensions and kerf of each basic box panel before pagination', () => {
+  const basic = { ...DEFAULT_CONTROLLER_MM, depth: 216 };
+
+  expect(getLayouts(300, 210, basic, options).pages).toHaveLength(0);
+  expect(getLayouts(300, 210, { ...basic, depth: 210 }, options).pages).toHaveLength(0);
+  expect(getLayouts(300, 210, { ...basic, depth: 210 }, { ...options, compRadius: 0 }).pages.length).toBeGreaterThan(0);
+});
+
+test('a T-slot needs room past the stock for the nut pocket', () => {
+  const data = { ...DEFAULT_CONTROLLER_MM, joint: 't-slot' as const, sheetThickness: 12, tSlotDiameter: 3 };
+
+  expect(prismWarning({ ...data, tSlotLength: 10 }, workarea)).toBe('tSlot_length_warning');
+  expect(prismWarning({ ...data, tSlotLength: 14 }, workarea)).toBe('tSlot_length_warning');
+  expect(prismWarning({ ...data, tSlotLength: 16 }, workarea)).toBeUndefined();
+  expect(prismWarning({ ...data, tSlotDiameter: 6, tSlotLength: 16 }, workarea)).toBe('tSlot_length_warning');
+});
+
+test('panel labels fit even the narrowest side of a small box', () => {
+  const panels = getLayouts(
+    300,
+    210,
+    { ...DEFAULT_CONTROLLER_MM, depth: 18, height: 18, teethLength: 5, width: 18 },
+    options,
+  ).pages[0].label;
+
+  expect(panels).toHaveLength(6);
+  for (const { props } of panels) {
+    expect(props.fontSize).toBeGreaterThan(0);
+    expect(props.fontSize * props.children.length).toBeLessThan(18);
+  }
+});
+
+test('opposite screw slots must not sever the front and back panels', () => {
+  const data = {
+    ...DEFAULT_CONTROLLER_MM,
+    depth: 35,
+    height: 35,
+    joint: 't-slot' as const,
+    teethLength: 35 / 3,
+    tSlotCount: 1,
+    width: 35,
+  };
+
+  expect(prismWarning({ ...data, tSlotLength: 30 }, workarea)).toBe('tSlot_overlap_warning');
+  expect(prismWarning({ ...data, tSlotLength: 17.5 }, workarea)).toBe('tSlot_overlap_warning');
+  expect(prismWarning({ ...data, tSlotLength: 12 }, workarea)).toBeUndefined();
+  expect(prismWarning({ ...data, cover: false, depth: 80, tSlotLength: 20 }, workarea)).toBeUndefined();
 });

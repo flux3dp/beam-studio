@@ -16,6 +16,8 @@ import { create } from 'zustand';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { subscribeDocumentSignals } from '@core/helpers/browserCopies/signals';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
 import { renderCanvasThumbnail } from './renderCanvasThumbnail';
 
@@ -59,13 +61,14 @@ const setThumbnail = (canvasId: string, thumbnail: CanvasThumbnail | null): void
 };
 
 /** A new document was opened in this tab: forget every picture of the old one */
-const checkDocument = (): void => {
+const checkDocument = (replaced = false): void => {
   const root = document.getElementById('svgcontent');
 
-  if (root === documentRoot) return;
+  if (!replaced && root === documentRoot) return;
 
   documentRoot = root;
   generation += 1;
+  stale.clear();
   Object.keys(useCanvasThumbnailStore.getState().thumbnails).forEach((id) => setThumbnail(id, null));
   useCanvasesStore.getState().canvases.forEach(({ id }) => stale.add(id));
 };
@@ -136,7 +139,8 @@ const run = async (): Promise<void> => {
 
       if (timings.length > 50) timings.shift();
 
-      if (startGeneration !== generation) {
+      // A delete can land while the SVG is decoding. Never revive a removed canvas's picture.
+      if (startGeneration !== generation || !useCanvasesStore.getState().canvases.some(({ id }) => id === canvasId)) {
         if (thumbnail.url) URL.revokeObjectURL(thumbnail.url);
 
         continue;
@@ -173,7 +177,9 @@ export const setCanvasRowVisible = (canvasId: string, isVisible: boolean): void 
   else visibleRows.delete(canvasId);
 
   if (isVisible) {
-    if (!useCanvasThumbnailStore.getState().thumbnails[canvasId]) stale.add(canvasId);
+    const picture = useCanvasThumbnailStore.getState().thumbnails[canvasId];
+
+    if (!picture || (count === 1 && picture.status === 'failed')) stale.add(canvasId);
 
     if (stale.has(canvasId)) schedule();
   }
@@ -200,6 +206,17 @@ export const startCanvasThumbnails = (): void => {
 
   isStarted = true;
   lastMembership = getMembership();
+  subscribeDocumentSignals((signal) => {
+    if (signal.type !== 'replaced') return;
+
+    // File > New and some loads reuse the SVG root and canvas IDs.
+    checkDocument(true);
+    schedule();
+  });
+  // Changing the bed dimensions or origin changes the framing of every picture.
+  eventEmitterFactory.createEventEmitter('canvas').on('canvas-change', () => {
+    invalidateCanvasThumbnails(useCanvasesStore.getState().canvases.map(({ id }) => id));
+  });
   // an edit, undo or redo is on the active canvas (undo and redo show the canvas they affect
   // first); a step that moves, adds or removes layers also changes another canvas's layer list
   // (checked once the step has settled: undo and redo resync the layers after the history changes)

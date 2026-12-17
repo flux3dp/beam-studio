@@ -68,6 +68,7 @@ export interface IDialog {
     filters?: DialogFilter[];
     properties?: OpenDialogProperties[];
   }): Promise<File>;
+  getFilesFromDialog(options: { filters: DialogFilter[] }): Promise<File[]>;
   showOpenDialog(options: {
     defaultPath?: string;
     filters?: DialogFilter[];

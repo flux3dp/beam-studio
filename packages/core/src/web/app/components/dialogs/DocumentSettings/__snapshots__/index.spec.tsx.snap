@@ -203,7 +203,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
                         >
                           <label
                             class="title"
-                            for="dpi-select"
+                            for="document-dpi-select"
                           >
                             Resolution for all layers
                           </label>
@@ -222,14 +222,14 @@ exports[`test DocumentSettings should render correctly 1`] = `
                                 >
                                   <input
                                     aria-autocomplete="list"
-                                    aria-controls="dpi-select_list"
+                                    aria-controls="document-dpi-select_list"
                                     aria-describedby="dpi-default-hint"
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    aria-owns="dpi-select_list"
+                                    aria-owns="document-dpi-select_list"
                                     autocomplete="off"
                                     class="ant-select-selection-search-input"
-                                    id="dpi-select"
+                                    id="document-dpi-select"
                                     readonly=""
                                     role="combobox"
                                     style="opacity: 0;"
@@ -787,6 +787,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
                           aria-labelledby="file-notes-title"
                           aria-multiline="true"
                           aria-placeholder="Add setup details, material notes or a reference photo…"
+                          aria-readonly="false"
                           class="editor"
                           contenteditable="true"
                           data-empty="true"
@@ -1040,7 +1041,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                         >
                           <label
                             class="title"
-                            for="dpi-select"
+                            for="document-dpi-select"
                           >
                             Resolution for all layers
                           </label>
@@ -1059,14 +1060,14 @@ exports[`test DocumentSettings should render correctly 2`] = `
                                 >
                                   <input
                                     aria-autocomplete="list"
-                                    aria-controls="dpi-select_list"
+                                    aria-controls="document-dpi-select_list"
                                     aria-describedby="dpi-default-hint"
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    aria-owns="dpi-select_list"
+                                    aria-owns="document-dpi-select_list"
                                     autocomplete="off"
                                     class="ant-select-selection-search-input"
-                                    id="dpi-select"
+                                    id="document-dpi-select"
                                     readonly=""
                                     role="combobox"
                                     style="opacity: 0;"
@@ -1933,6 +1934,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                           aria-labelledby="file-notes-title"
                           aria-multiline="true"
                           aria-placeholder="Add setup details, material notes or a reference photo…"
+                          aria-readonly="false"
                           class="editor"
                           contenteditable="true"
                           data-empty="true"
@@ -2866,7 +2868,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                         >
                           <label
                             class="title"
-                            for="dpi-select"
+                            for="document-dpi-select"
                           >
                             Resolution for all layers
                           </label>
@@ -2885,14 +2887,14 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                                 >
                                   <input
                                     aria-autocomplete="list"
-                                    aria-controls="dpi-select_list"
+                                    aria-controls="document-dpi-select_list"
                                     aria-describedby="dpi-default-hint"
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    aria-owns="dpi-select_list"
+                                    aria-owns="document-dpi-select_list"
                                     autocomplete="off"
                                     class="ant-select-selection-search-input"
-                                    id="dpi-select"
+                                    id="document-dpi-select"
                                     readonly=""
                                     role="combobox"
                                     style="opacity: 0;"
@@ -3450,6 +3452,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                           aria-labelledby="file-notes-title"
                           aria-multiline="true"
                           aria-placeholder="Add setup details, material notes or a reference photo…"
+                          aria-readonly="false"
                           class="editor"
                           contenteditable="true"
                           data-empty="true"
@@ -4317,7 +4320,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                         >
                           <label
                             class="title"
-                            for="dpi-select"
+                            for="document-dpi-select"
                           >
                             Resolution for all layers
                           </label>
@@ -4336,14 +4339,14 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                                 >
                                   <input
                                     aria-autocomplete="list"
-                                    aria-controls="dpi-select_list"
+                                    aria-controls="document-dpi-select_list"
                                     aria-describedby="dpi-default-hint"
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    aria-owns="dpi-select_list"
+                                    aria-owns="document-dpi-select_list"
                                     autocomplete="off"
                                     class="ant-select-selection-search-input"
-                                    id="dpi-select"
+                                    id="document-dpi-select"
                                     readonly=""
                                     role="combobox"
                                     style="opacity: 0;"
@@ -5237,6 +5240,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                           aria-labelledby="file-notes-title"
                           aria-multiline="true"
                           aria-placeholder="Add setup details, material notes or a reference photo…"
+                          aria-readonly="false"
                           class="editor"
                           contenteditable="true"
                           data-empty="true"
@@ -6104,7 +6108,7 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         >
                           <label
                             class="title"
-                            for="dpi-select"
+                            for="document-dpi-select"
                           >
                             Resolution for all layers
                           </label>
@@ -6123,14 +6127,14 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                                 >
                                   <input
                                     aria-autocomplete="list"
-                                    aria-controls="dpi-select_list"
+                                    aria-controls="document-dpi-select_list"
                                     aria-describedby="dpi-default-hint"
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    aria-owns="dpi-select_list"
+                                    aria-owns="document-dpi-select_list"
                                     autocomplete="off"
                                     class="ant-select-selection-search-input"
-                                    id="dpi-select"
+                                    id="document-dpi-select"
                                     readonly=""
                                     role="combobox"
                                     style="opacity: 0;"
@@ -6820,6 +6824,7 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                           aria-labelledby="file-notes-title"
                           aria-multiline="true"
                           aria-placeholder="Add setup details, material notes or a reference photo…"
+                          aria-readonly="false"
                           class="editor"
                           contenteditable="true"
                           data-empty="true"
@@ -7835,7 +7840,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                         >
                           <label
                             class="title"
-                            for="dpi-select"
+                            for="document-dpi-select"
                           >
                             Resolution for all layers
                           </label>
@@ -7854,14 +7859,14 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                                 >
                                   <input
                                     aria-autocomplete="list"
-                                    aria-controls="dpi-select_list"
+                                    aria-controls="document-dpi-select_list"
                                     aria-describedby="dpi-default-hint"
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    aria-owns="dpi-select_list"
+                                    aria-owns="document-dpi-select_list"
                                     autocomplete="off"
                                     class="ant-select-selection-search-input"
-                                    id="dpi-select"
+                                    id="document-dpi-select"
                                     readonly=""
                                     role="combobox"
                                     style="opacity: 0;"
@@ -8359,6 +8364,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                           aria-labelledby="file-notes-title"
                           aria-multiline="true"
                           aria-placeholder="Add setup details, material notes or a reference photo…"
+                          aria-readonly="false"
                           class="editor"
                           contenteditable="true"
                           data-empty="true"

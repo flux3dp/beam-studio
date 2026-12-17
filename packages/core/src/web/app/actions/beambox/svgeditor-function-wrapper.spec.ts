@@ -48,14 +48,21 @@ jest.mock('@core/helpers/hashHelper', () => ({
 }));
 
 const mockGetFileFromDialog = jest.fn();
+const mockGetFilesFromDialog = jest.fn();
+const mockImportMultiple = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/import/multiFile', () => ({
+  importMultipleFiles: (...args: unknown[]) => mockImportMultiple(...args),
+}));
 
 jest.mock('@core/implementations/dialog', () => ({
   getFileFromDialog: (...args: unknown[]) => mockGetFileFromDialog(...args),
+  getFilesFromDialog: (...args: unknown[]) => mockGetFilesFromDialog(...args),
 }));
 
 import funcs from './svgeditor-function-wrapper';
 
-const getFilter = () => mockGetFileFromDialog.mock.calls[0][0].filters[0];
+const getFilter = () => (mockGetFileFromDialog.mock.calls[0] ?? mockGetFilesFromDialog.mock.calls[0])[0].filters[0];
 
 describe('svgeditor-function-wrapper file pickers', () => {
   beforeEach(() => {
@@ -65,10 +72,50 @@ describe('svgeditor-function-wrapper file pickers', () => {
     mockCheckFpm1UV.mockReturnValue(true);
     mockIsInnerEngravingActive.mockReturnValue(false);
     mockGetFileFromDialog.mockResolvedValue(null);
+    mockGetFilesFromDialog.mockResolvedValue([]);
+    mockImportMultiple.mockResolvedValue(true);
+  });
+
+  it.each(['importArtwork', 'importEditorImage'] as const)(
+    'routes a mixed selection through %s exactly once',
+    async (action) => {
+      const files = [
+        new File(['scene'], 'design.beam'),
+        new File(['art'], 'logo.svg'),
+        new File(['photo'], 'photo.png'),
+      ];
+
+      mockGetFilesFromDialog.mockResolvedValue(files);
+      await funcs[action]();
+
+      expect(mockImportMultiple).toHaveBeenCalledTimes(1);
+      expect(mockImportMultiple).toHaveBeenCalledWith(files);
+      expect(mockHandleFile).not.toHaveBeenCalled();
+      expect(mockClickSelect).toHaveBeenCalledWith(false);
+    },
+  );
+
+  it('does not replace the project or clear the selection on batch cancel', async () => {
+    mockGetFilesFromDialog.mockResolvedValue([new File([], 'a.beam'), new File([], 'b.beam')]);
+    mockImportMultiple.mockResolvedValue(false);
+    await funcs.importEditorImage();
+    expect(mockClickSelect).not.toHaveBeenCalled();
+    expect(mockHandleFile).not.toHaveBeenCalled();
+  });
+
+  it('keeps a single BEAM additive under Import and on the regular loader under Image', async () => {
+    const file = new File([], 'scene.beam');
+
+    mockGetFilesFromDialog.mockResolvedValue([file]);
+    await funcs.importArtwork();
+    expect(mockImportMultiple).toHaveBeenCalledWith([file]);
+    expect(mockHandleFile).not.toHaveBeenCalled();
+    await funcs.importEditorImage();
+    expect(mockHandleFile).toHaveBeenCalledWith(file);
   });
 
   describe('importArtwork (File > Import)', () => {
-    it('offers bitmaps, SVG and 2D vector documents on a 2D canvas, but no STL or scene file', async () => {
+    it('offers BEAM artwork, bitmaps, SVG and 2D vector documents on a 2D canvas', async () => {
       await funcs.importArtwork();
 
       const { extensions, name } = getFilter();
@@ -76,7 +123,7 @@ describe('svgeditor-function-wrapper file pickers', () => {
       expect(name).toBe('Artwork for this canvas');
       expect(extensions).toEqual(expect.arrayContaining(['png', 'jpg', 'webp', 'svg', 'dxf', 'ai', 'pdf']));
       expect(extensions).not.toContain('stl');
-      expect(extensions).not.toContain('beam');
+      expect(extensions).toContain('beam');
       expect(extensions).not.toContain('bvg');
     });
 
@@ -106,7 +153,7 @@ describe('svgeditor-function-wrapper file pickers', () => {
     it('hands the picked file to handleFile as additive only', async () => {
       const file = new File(['a'], 'logo.svg');
 
-      mockGetFileFromDialog.mockResolvedValue(file);
+      mockGetFilesFromDialog.mockResolvedValue([file]);
 
       await funcs.importArtwork();
 
@@ -120,7 +167,7 @@ describe('svgeditor-function-wrapper file pickers', () => {
 
       await funcs.importArtwork();
 
-      expect(mockGetFileFromDialog).not.toHaveBeenCalled();
+      expect(mockGetFilesFromDialog).not.toHaveBeenCalled();
       expect(mockHandleFile).not.toHaveBeenCalled();
     });
 

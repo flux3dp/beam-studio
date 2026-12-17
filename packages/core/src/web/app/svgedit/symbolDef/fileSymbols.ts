@@ -1,13 +1,16 @@
 import { v4 as uuid } from 'uuid';
 
 import history from '@core/app/svgedit/history/history';
+import layerManager from '@core/app/svgedit/layer/layerManager';
 import { deleteElements } from '@core/app/svgedit/operations/delete';
 import selectionManager from '@core/app/svgedit/selection';
 import workareaManager from '@core/app/svgedit/workarea';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import { showUnavailableLayer } from '@core/helpers/layer/layer-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
-import { getDefLayerGroups, getInstanceGroups, getSymbolDef } from './getters';
+import { symbolLayerKey } from './canvasLayers';
+import { getDefLayerNames, getInstanceGroups, getSymbolDef } from './getters';
 import { getPlacementTransform, placeInstance } from './instance';
 
 /** The canvas point at the center of what the user currently sees */
@@ -38,7 +41,23 @@ export const insertSymbolInstance = (
 ): null | { cmd: IBatchCommand; instance: SVGGElement; parts: SVGGElement[] } => {
   const def = getSymbolDef(defId);
 
-  if (!def || !getDefLayerGroups(def).length || isInnerEngravingActive()) return null;
+  if (!def || isInnerEngravingActive()) return null;
+
+  const names = getDefLayerNames(def);
+
+  if (!names.length) return null;
+
+  // Resolve every part on the active canvas before creating any of the missing layers.
+  for (const source of names) {
+    const name = symbolLayerKey(source);
+    const layer = layerManager.getLayerElementByName(name);
+
+    if (layer?.matches('[display="none"], [data-lock="true"]')) {
+      showUnavailableLayer(name);
+
+      return null;
+    }
+  }
 
   const batchCmd = new history.BatchCommand('Insert Symbol');
   const parts = placeInstance(

@@ -24,6 +24,7 @@ import { PX_TO_MM_RATIO } from './constants';
 import type { KeyChainCategory, KeyChainShape, KeyChainState } from './types';
 
 interface StoreState {
+  baseline: KeyChainState | null;
   // Paper.js cache (runtime-only, not serializable)
   basePath: null | paper.PathItem;
   // Counter incremented at the start of every async buildBaseShape call
@@ -33,7 +34,6 @@ interface StoreState {
   category: KeyChainCategory;
   // Paper.js cache for inner path, path for other layer decoration elements (e.g. text-body glyphs)
   innerPath: null | paper.PathItem;
-  isModified: boolean;
   project: null | paper.Project;
   resultPath: null | paper.PathItem;
   // Computed result consumed by Preview and exportToCanvas
@@ -47,11 +47,11 @@ interface StoreState {
 }
 
 const initialState: StoreState = {
+  baseline: null,
   basePath: null,
   buildVersion: 0,
   category: getDefaultCategory(),
   innerPath: null,
-  isModified: false,
   project: null,
   resultPath: null,
   shape: null,
@@ -135,7 +135,10 @@ const useKeychainShapeStore = create(
 
       // Apply all hole boolean ops on a clone of the cached base path
       const holeDefs = options.holes ?? [];
-      const resultBasePath = applyHoles(basePath.clone(), state, holeDefs, sizeRatio);
+      let invalidPunch = false;
+      const resultBasePath = applyHoles(basePath.clone(), state, holeDefs, sizeRatio, () => {
+        invalidPunch = true;
+      });
       const bounds = resultBasePath.bounds;
 
       // Build decoration nodes (text + element shapes + decoration paths)
@@ -162,6 +165,7 @@ const useKeychainShapeStore = create(
         designSvg,
         explodedSvg,
         innerPath: innerPathClone,
+        invalidPunch,
         resultBasePath,
       };
 
@@ -304,7 +308,7 @@ const useKeychainShapeStore = create(
      * rebuilt by the preview as usual. Not counted as a modification.
      */
     restoreState: (state: KeyChainState) => {
-      set({ category: resolveCategory(getCategoryById(state.categoryId), state.variantKey), isModified: false, state });
+      set({ baseline: state, category: resolveCategory(getCategoryById(state.categoryId), state.variantKey), state });
     },
 
     setCategoryState: (category: KeyChainCategory) => {
@@ -317,10 +321,10 @@ const useKeychainShapeStore = create(
       shape?.innerPath?.remove();
       project?.remove();
       set({
+        baseline: null,
         basePath: null,
         category: resolveCategory(category),
         innerPath: null,
-        isModified: false,
         project: null,
         shape: null,
         state: getStateForCategory(category),
@@ -357,7 +361,7 @@ const useKeychainShapeStore = create(
     },
 
     updateState: (updates: Partial<KeyChainState>) => {
-      set((prev) => ({ isModified: true, state: { ...prev.state, ...updates } }));
+      set((prev) => ({ state: { ...prev.state, ...updates } }));
     },
   })),
 );

@@ -10,6 +10,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { getBBox } from '../utils/getBBox';
+import { remapPreparedPath } from '../utils/preparedPath';
 
 import { getTransformList } from './transformlist';
 
@@ -36,7 +37,6 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
   const finishUp = () => {
     svgedit.utilities.assignAttributes(selected, changes, 1000, true);
   };
-  const box = getBBox(selected as SVGGraphicsElement, { ignoreTransform: true });
   const getSvgRoot = () => document.getElementById('svgroot') as unknown as SVGSVGElement;
 
   for (let i = 0; i < 2; i++) {
@@ -154,6 +154,7 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
       break;
     }
     case 'circle': {
+      const box = getBBox(selected as SVGCircleElement, { ignoreTransform: true });
       const c = remap(changes.cx, changes.cy);
 
       changes.cx = c.x;
@@ -229,7 +230,7 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
       break;
     }
     case 'path': {
-      if (remapCorners(selected, m)) break;
+      if (remapCorners(selected, m) || remapPreparedPath(selected, m, svgedit.math.transformPoint)) break;
 
       const segList = (selected as any).pathSegList;
       const len = segList.numberOfItems;

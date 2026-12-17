@@ -5,14 +5,16 @@ import { Button, Checkbox, ConfigProvider, Popover, Segmented, Switch, Tooltip }
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
-import { useShallow } from 'zustand/shallow';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { modelsWithModules, promarkModels } from '@core/app/actions/beambox/constant';
 import { switchInnerEngravingMode } from '@core/app/actions/canvas/innerEngravingMode';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import rotaryAxis from '@core/app/actions/canvas/rotary-axis';
+import initConfigPanel from '@core/app/components/beambox/RightPanel/ConfigPanel/initState';
+import { applyDpiOverrides } from '@core/app/components/beambox/RightPanel/ConfigPanel/sideEffects';
 import MachineModelIcon, { GenericMachineIcon } from '@core/app/components/common/MachineModelIcon';
+import type { RotaryDraft } from '@core/app/components/dialogs/RotarySettings';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import alertConstants from '@core/app/constants/alert-constants';
 import { CanvasMode } from '@core/app/constants/canvasMode';
@@ -38,6 +40,8 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { useStorageStore } from '@core/app/stores/storageStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { getFileNotes, MAX_MARKDOWN, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
+import history from '@core/app/svgedit/history/history';
+import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import { dimensions } from '@core/app/svgedit/rotary/document';
@@ -63,6 +67,8 @@ import {
   getModulesTranslations,
   hasModuleLayer,
 } from '@core/helpers/layer-module/layer-module-helper';
+import { switchPresetDpiGroup } from '@core/helpers/materials/material-apply';
+import { regulateEngraveDpiOption } from '@core/helpers/regulateEngraveDpi';
 import units from '@core/helpers/units';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
@@ -291,7 +297,8 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
 
     return getDpiFromGroups(layerManager.getDocumentLayers().map((l) => l.getGroup()));
   });
-  const [dpiValue, setDpiValue] = useState<'mixed' | EngraveDpiOption>(initialDpi);
+  const [requestedDpi, setDpiValue] = useState<'mixed' | EngraveDpiOption>(initialDpi);
+  const dpiValue = requestedDpi === 'mixed' ? 'mixed' : regulateEngraveDpiOption(workarea, requestedDpi);
   // a document opened with mixed layer resolutions keeps Mixed selectable, so a pick can be undone
   const openedMixed = initialDpi === 'mixed';
 
@@ -311,22 +318,17 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
   // saving a single resolution also becomes the default for new layers (engrave_dpi preference)
   const showDpiDefaultHint = dpiValue !== 'mixed' && dpiValue !== prefDpi;
 
-  const {
-    autoFeederHeight,
-    autoFeederScale,
-    passThroughHeight,
-    rotaryMode: storeRotaryMode,
-    rotaryType: storeRotaryType,
-  } = useDocumentStore(
-    useShallow((state) => ({
+  const [rotaryDraft, setRotaryDraft] = useState<RotaryDraft>({});
+  const [feed, setFeed] = useState(() => {
+    const state = useDocumentStore.getState();
+
+    return {
       autoFeederHeight: state['auto-feeder-height'],
       autoFeederScale: state['auto-feeder-scale'],
       passThroughHeight: state['pass-through-height'],
-      rotaryMode: state.rotary_mode,
-      rotaryType: state['rotary-type'],
-    })),
-  );
-
+    };
+  });
+  const { autoFeederHeight, autoFeederScale, passThroughHeight } = feed;
   const hasCurveEngravingData = useCurveEngravingStore((state) => state.hasData);
   const mode = useCanvasStore((state) => state.mode);
   const isCurveEngraving = useMemo(() => {
@@ -388,9 +390,6 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
     if (innerEngraving) applyExclusiveDraft('inner-engraving');
   }, [applyExclusiveDraft, innerEngraving]);
 
-  useEffect(() => setRotaryMode(storeRotaryMode), [storeRotaryMode]);
-  useEffect(() => setRotaryType(storeRotaryType), [storeRotaryType]);
-
   useEffect(() => {
     if (workarea !== 'fpm1') return;
 
@@ -438,8 +437,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
     const origState = useDocumentStore.getState();
     const newPassThrough = Boolean(showPassThrough && passThrough);
     const newAutoFeeder = Boolean(showAutoFeeder && autoFeeder);
-    let passThroughHeight = origState['pass-through-height'];
-    let autoFeederHeight = origState['auto-feeder-height'];
+    let { autoFeederHeight, passThroughHeight } = feed;
 
     if (newPassThrough && (!passThroughHeight || passThroughHeight < minHeight)) passThroughHeight = minHeight;
 
@@ -457,10 +455,11 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
         : origState['customized-dimension'],
       // printing off takes beamo II's printing band away, so artwork in it is reviewed like any other
       'enable-4c': enable4C,
-      'extend-rotary-workarea': origState['extend-rotary-workarea'],
+      'extend-rotary-workarea': rotaryDraft['extend-rotary-workarea'] ?? origState['extend-rotary-workarea'],
       'pass-through': newPassThrough,
       'pass-through-height': passThroughHeight,
-      rotary_mode: rotaryMode,
+      // A work area without a rotary (BeamGo) must not inherit the previous toggle.
+      rotary_mode: Boolean(addOnInfo.rotary && rotaryMode),
     };
   };
 
@@ -495,7 +494,10 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
     let customDimensionChanged = false;
     const { update, ...origState } = useDocumentStore.getState();
 
-    const rotaryChanged = rotaryMode !== origState.rotary_mode;
+    const rotaryChanged =
+      rotaryMode !== origState.rotary_mode ||
+      (rotaryDraft['extend-rotary-workarea'] !== undefined &&
+        rotaryDraft['extend-rotary-workarea'] !== origState['extend-rotary-workarea']);
     const newInnerEngraving = Boolean(supportsInnerEngraving && innerEngraving);
     const modeChanged = newInnerEngraving !== Boolean(origState['inner-engraving']);
     const isPromark = promarkModels.has(workarea);
@@ -561,8 +563,11 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
       newState['customized-dimension'] = { ...origVal, [workarea]: customDimension[workarea] };
     }
 
-    // the draft keeps the last toggle; a work area without a rotary (BeamGo) must not inherit it
-    newState.rotary_mode = Boolean(addOnInfo.rotary && rotaryMode);
+    const draft = getDraftWorkareaState();
+
+    if (addOnInfo.rotary) Object.assign(newState, rotaryDraft);
+
+    newState.rotary_mode = draft.rotary_mode;
     newState['inner-engraving'] = newInnerEngraving;
 
     if (addOnInfo.rotary?.chuck) newState['rotary-type'] = rotaryType;
@@ -579,27 +584,28 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
       if (rotaryDimensions.diameter !== current.diameter) newState['rotary-chuck-obj-d'] = rotaryDimensions.diameter;
     }
 
-    const newPassThrough = Boolean(showPassThrough && passThrough);
-    const passThroughChanged = newPassThrough !== origPassThrough;
-    const newAutoFeeder = Boolean(showAutoFeeder && autoFeeder);
-    const autoFeederChanged = newAutoFeeder !== origAutoFeeder;
+    const passThroughChanged =
+      draft['pass-through'] !== origPassThrough ||
+      (draft['pass-through'] && origState['pass-through-height'] !== draft['pass-through-height']);
+    const autoFeederChanged =
+      draft['auto-feeder'] !== origAutoFeeder ||
+      (draft['auto-feeder'] &&
+        (origState['auto-feeder-height'] !== draft['auto-feeder-height'] ||
+          origState['auto-feeder-scale'] !== autoFeederScale));
 
-    newState['pass-through'] = newPassThrough;
+    newState['pass-through'] = draft['pass-through'];
+    newState['auto-feeder'] = draft['auto-feeder'];
 
-    if (showPassThrough && newPassThrough) {
-      if (!origState['pass-through-height'] || origState['pass-through-height'] < minHeight) {
-        newState['pass-through-height'] = minHeight;
-      }
+    if (draft['pass-through'] && origState['pass-through-height'] !== draft['pass-through-height']) {
+      newState['pass-through-height'] = draft['pass-through-height'];
     }
 
-    newState['auto-feeder'] = newAutoFeeder;
-
-    if (showAutoFeeder && newAutoFeeder) {
-      if (!origState['auto-feeder-height'] || origState['auto-feeder-height'] < minHeight) {
-        newState['auto-feeder-height'] = minHeight;
-      } else if (origState['auto-feeder-height'] > addOnInfo.autoFeeder!.maxHeight) {
-        newState['auto-feeder-height'] = addOnInfo.autoFeeder!.maxHeight;
+    if (draft['auto-feeder']) {
+      if (origState['auto-feeder-height'] !== draft['auto-feeder-height']) {
+        newState['auto-feeder-height'] = draft['auto-feeder-height'];
       }
+
+      if (origState['auto-feeder-scale'] !== autoFeederScale) newState['auto-feeder-scale'] = autoFeederScale;
     }
 
     newState['enable-job-origin'] = enableJobOrigin;
@@ -616,15 +622,54 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
 
     update(newState);
 
-    if (objectChanged || rotaryChanged || (rotaryMode && rotaryType !== origState['rotary-type'])) {
+    const rotaryOptionsChanged = (Object.keys(rotaryDraft) as Array<keyof RotaryDraft>).some(
+      (key) => rotaryDraft[key] !== origState[key],
+    );
+
+    if (
+      (!modeChanged && workareaChanged) ||
+      Boolean(newState['enable-autofocus']) !== Boolean(origState['enable-autofocus']) ||
+      Boolean(newState['enable-diode']) !== Boolean(origState['enable-diode']) ||
+      objectChanged ||
+      rotaryChanged ||
+      rotaryOptionsChanged ||
+      (rotaryMode && rotaryType !== origState['rotary-type']) ||
+      passThroughChanged ||
+      autoFeederChanged ||
+      (dpiValue !== 'mixed' && dpiValue !== initialDpi)
+    ) {
       currentFileManager.setHasUnsavedChanges(true);
     }
 
     if (dpiValue !== 'mixed') {
+      // Resolution and any preset adjustments are one edit, just as in the layer panel.
+      const batchCmd = new history.BatchCommand('Change document resolution');
+      let refreshPanel = false;
+
       layerManager.getDocumentLayers().forEach((layer) => {
-        writeDataLayer(layer.getGroup(), 'dpi', dpiValue);
+        const group = layer.getGroup();
+        const previous = getData(group, 'dpi') ?? defaultEngraveDpiOptions[0];
+
+        writeDataLayer(group, 'dpi', dpiValue, { batchCmd });
+
+        if (previous === dpiValue) return;
+
+        if (
+          switchPresetDpiGroup(group, dpiValue, { batchCmd }) ||
+          applyDpiOverrides(group, previous, dpiValue, workarea, batchCmd)
+        ) {
+          refreshPanel = true;
+        }
       });
-      useConfigPanelStore.getState().change({ dpi: dpiValue });
+
+      if (!batchCmd.isEmpty() && !modeChanged && !workareaChanged && dpiValue !== initialDpi) {
+        batchCmd.onAfter = initConfigPanel;
+        undoManager.addCommandToHistory(batchCmd);
+      }
+
+      if (refreshPanel) initConfigPanel();
+      else useConfigPanelStore.getState().change({ dpi: dpiValue });
+
       useGlobalPreferenceStore.getState().set('engrave_dpi', dpiValue);
     }
 
@@ -748,9 +793,12 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
                   className={styles.icon}
                   icon={<SettingOutlined />}
                   onClick={() =>
-                    autoFeeder
-                      ? showPassthroughSettings({ workarea })
-                      : showPassthroughSettings({ isManualMode: true, workarea })
+                    showPassthroughSettings({
+                      draft: feed,
+                      isManualMode: !autoFeeder,
+                      onSave: (values) => setFeed((current) => ({ ...current, ...values })),
+                      workarea,
+                    })
                   }
                   size="small"
                   type="text"
@@ -961,13 +1009,13 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
             <h3 className={styles.sectionHeading}>{tDocument.engraving}</h3>
             <div className={styles.block}>
               <div className={classNames(styles.row, styles.wrap)}>
-                <label className={styles.title} htmlFor="dpi-select">
+                <label className={styles.title} htmlFor="document-dpi-select">
                   {tDocument.resolution_all_layers}
                 </label>
                 <Select
                   aria-describedby={showDpiDefaultHint ? 'dpi-default-hint' : undefined}
                   className={styles.control}
-                  id="dpi-select"
+                  id="document-dpi-select"
                   onChange={(val) => setDpiValue(val)}
                   options={dpiOptions}
                   value={dpiValue}
@@ -1177,10 +1225,12 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
               lengthDisplay={lengthDisplay}
               renderWarningIcon={renderWarningIcon}
               rotaryDimensions={rotaryDimensions}
+              rotaryDraft={rotaryDraft}
               rotaryMode={rotaryMode}
               rotaryType={rotaryType}
               setBorderless={setBorderless}
               setRotaryDimensions={setRotaryDimensions}
+              setRotaryDraft={setRotaryDraft}
               setRotaryMode={setRotaryMode}
               setRotaryType={setRotaryType}
               workarea={workarea}

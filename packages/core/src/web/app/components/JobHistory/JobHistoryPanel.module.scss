@@ -2,7 +2,7 @@
 
 .container {
   // job, machine, sent, result, actions; one grid for header, groups and runs, so the columns line up
-  --history-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto;
+  --history-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.8fr) 152px;
 
   display: flex;
   flex-direction: column;
@@ -24,17 +24,6 @@
   gap: 8px 16px;
 }
 
-.heading {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-
-  &:focus-visible {
-    outline: 2px solid variables.$focus-edge-color;
-    outline-offset: 2px;
-  }
-}
-
 .filter {
   display: flex;
   align-items: center;
@@ -42,7 +31,8 @@
 }
 
 .select {
-  min-width: 160px;
+  width: 200px;
+  max-width: 50vw;
 }
 
 .scope {
@@ -121,6 +111,13 @@
   padding-left: 16px;
 }
 
+.artwork {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 .job {
   display: flex;
   flex-direction: column;
@@ -149,6 +146,7 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
 }
@@ -156,7 +154,7 @@
 // The Dashboard's History tab: one machine, so no machine column. The tab pane has a fixed height: the
 // toolbar stays put and the list scrolls under its sticky column header, like the File tab's tiles.
 .dashboard {
-  --history-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto;
+  --history-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) 152px;
 
   height: 100%;
   min-height: 0;

@@ -5,6 +5,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import i18n from '@core/helpers/i18n';
 
 import DxfUnitDialog from '.';
+import { inspectEndpoints } from './inspectEndpoints';
 import { parseScale } from './utils';
 
 const t = i18n.lang.beambox.popup.import_dxf;
@@ -249,4 +250,32 @@ describe('test parseScale', () => {
     expect(parseScale('1e3', '.')).toBeNull();
     expect(parseScale('9'.repeat(400), '.')).toBeNull();
   });
+});
+
+test('editing a custom scale hides stale gaps without discarding endpoint inspection and zoom', async () => {
+  const endpoints = inspectEndpoints({
+    entities: [
+      {
+        type: 'LWPOLYLINE',
+        vertices: [
+          { x: 0, y: 0 },
+          { x: 2, y: 0 },
+        ],
+      },
+    ],
+  });
+  const { findByRole, getByLabelText, getByRole, getByText, queryByRole } = render(
+    <DxfUnitDialog bbox={bbox} endpoints={endpoints} insunits={9} onCancel={jest.fn()} onOk={jest.fn()} />,
+  );
+
+  fireEvent.click(getByText(/Check endpoints/));
+  fireEvent.click(await findByRole('button', { name: i18n.lang.topbar.menu.zoom_in }));
+
+  const scale = getByLabelText(t.custom_scale);
+
+  fireEvent.change(scale, { target: { value: '' } });
+  expect(queryByRole('img', { name: /mm/ })).toBeNull();
+  fireEvent.change(scale, { target: { value: '3' } });
+  expect(getByRole('img', { name: /6.00 mm/ }).closest('details')).toHaveProperty('open', true);
+  expect(getByRole('button', { name: i18n.lang.topbar.menu.zoom_out })).toHaveAttribute('aria-pressed', 'true');
 });

@@ -23,10 +23,25 @@ export const customPixelSize = (image: SVGImageElement, source: Size): null | Si
     image.tagName !== 'image' ||
     is3dProjection(image) ||
     image.hasAttribute('data-trapezoid') ||
-    image.closest('symbol, defs, clipPath, mask, pattern, [clip-path], [mask], [transform]:not([transform=""])') ||
-    image.style.transform
+    image.closest('symbol, defs, clipPath, mask, pattern')
   ) {
     return null;
+  }
+
+  // The editor's layer clip describes the workspace, not an image crop.
+  for (
+    let node: Element | null = image;
+    node instanceof SVGElement && node.id !== 'svgcontent';
+    node = node.parentElement
+  ) {
+    const clip = (node.style.clipPath || node.getAttribute('clip-path'))?.replaceAll('"', '');
+    const mask = node.style.mask || node.style.maskImage || node.getAttribute('mask');
+
+    if (clip && clip !== 'none' && !(node.matches('g.layer') && clip === 'url(#scene_mask)')) return null;
+
+    if (mask && mask !== 'none') return null;
+
+    if (node.getAttribute('transform') || (node.style.transform && node.style.transform !== 'none')) return null;
   }
 
   const width = Number(image.getAttribute('width')) / source.width;

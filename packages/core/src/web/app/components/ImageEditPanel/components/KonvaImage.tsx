@@ -1,40 +1,42 @@
-import React, { useEffect, useImperativeHandle, useRef } from 'react';
+import React, { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 
 import type Konva from 'konva';
 import type { Filter } from 'konva/lib/Node';
 import { Image } from 'react-konva';
-import useImage from 'use-image';
+
+import { pixelMask, type ShapeMask } from '../shapeMask/geometry';
 
 interface Props {
   cornerRadius?: number;
   filters?: Filter[];
-  src: string;
+  image?: HTMLImageElement;
+  shapeMask?: null | ShapeMask;
 }
 
-export type KonvaImageRef = Konva.Image & { useImageStatus: 'failed' | 'loaded' | 'loading' };
-
-const KonvaImage = ({ cornerRadius = 0, filters, ref, src }: Props & { ref?: React.Ref<KonvaImageRef> }) => {
-  const [image, useImageStatus] = useImage(src, 'anonymous');
+const KonvaImage = ({ cornerRadius = 0, filters, image, ref, shapeMask }: Props & { ref?: React.Ref<Konva.Image> }) => {
   const imageRef = useRef<Konva.Image>(null);
+  // Clip while building the image cache. This keeps sampling, the eraser
+  // composite and full-resolution output on the same pixels.
+  const sceneFunc = useMemo(() => {
+    if (!shapeMask || !image) return undefined;
 
-  useImperativeHandle(
-    ref,
-    () =>
-      Object.assign(imageRef.current!, {
-        _getCachedSceneCanvas: imageRef.current!._getCachedSceneCanvas,
-        // these methods are under 3 levels of prototype chain, so expose them explicitly
-        isCached: imageRef.current!.isCached,
-        useImageStatus,
-      }),
-    [useImageStatus],
-  );
+    const path = pixelMask(shapeMask, image.naturalWidth, image.naturalHeight);
+
+    return (context: Konva.Context, shape: Konva.Shape) => {
+      context.save();
+      context.clip(path, shapeMask.rule);
+      (shape as Konva.Image)._sceneFunc(context);
+      context.restore();
+    };
+  }, [image, shapeMask]);
+
+  useImperativeHandle(ref, () => imageRef.current!, []);
 
   useEffect(() => {
     if (image) {
       imageRef.current!.cache({ pixelRatio: 1 });
     }
-    // force redraw when image or cornerRadius changes
-  }, [image, cornerRadius]);
+  }, [image, cornerRadius, sceneFunc]);
 
   // The layer holds the manual erase mask. Only the filtered, rounded image
   // supplies colour, and it can never exceed its original opacity.
@@ -45,6 +47,7 @@ const KonvaImage = ({ cornerRadius = 0, filters, ref, src }: Props & { ref?: Rea
       globalCompositeOperation="source-out"
       image={image}
       ref={imageRef}
+      sceneFunc={sceneFunc}
     />
   );
 };

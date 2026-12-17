@@ -14,6 +14,7 @@ export interface KeyChainShape {
   explodedSvg: SVGSVGElement;
   /** Clone of the cached inner path (text glyphs). null when there is no inner geometry. */
   innerPath: null | paper.PathItem;
+  invalidPunch?: boolean;
   /** Clone of basePath after holes are punched. Used for layer 1 export and SVG generation. */
   resultBasePath: paper.PathItem;
 }

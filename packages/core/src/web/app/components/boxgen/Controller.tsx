@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import { PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { Button, Divider, Form, InputNumber, Radio, Slider, Space, Switch, Tooltip } from 'antd';
-import type { InputNumberProps } from 'antd';
 import type { DefaultOptionType } from 'antd/es/select';
 import { round } from 'remeda';
 import { sprintf } from 'sprintf-js';
@@ -18,84 +17,12 @@ import {
 import { useBoxgenStore } from '@core/app/stores/boxgenStore';
 import Select from '@core/app/widgets/AntdSelect';
 import { boxInsets, prismFingerLimit, prismWarning } from '@core/helpers/boxgen/prism';
-import { formatBound } from '@core/helpers/formatRange';
 import useI18n from '@core/helpers/useI18n';
 import type { IController } from '@core/interfaces/IBoxgen';
 
 import styles from './Controller.module.scss';
-import type { LengthUnit } from './useBoxgenWorkarea';
+import LengthInputItem from './LengthInputItem';
 import useBoxgenWorkarea from './useBoxgenWorkarea';
-
-const LengthInputItem = ({
-  hidden,
-  label,
-  lengthUnit,
-  max,
-  min = 0,
-  name,
-  step = 1,
-}: {
-  hidden?: boolean;
-  label: string;
-  lengthUnit: LengthUnit;
-  max?: number;
-  min?: number;
-  name: string;
-  step?: number;
-}) => {
-  const { unit_input: tUnitInput } = useI18n();
-  const { decimal, unit, unitRatio } = lengthUnit;
-  // the number last typed, in mm: InputNumber pulls an out-of-range value back into range on blur without a word
-  const typed = useRef<null | number>(null);
-  const [notice, setNotice] = useState<string | undefined>(undefined);
-  // Both keep their identity between renders: InputNumber puts the committed value back in the field
-  // whenever it is handed a new formatter, which wiped what was being typed as soon as a render came
-  // in the middle of it (the note below clearing, or the first digit reaching the store)
-  const formatter = useCallback<NonNullable<InputNumberProps<number>['formatter']>>(
-    (value, { input, userTyping }) => (userTyping ? input : (Number(value) / unitRatio).toFixed(decimal)),
-    [decimal, unitRatio],
-  );
-  const parser = useCallback((text?: string) => Number(text) * unitRatio, [unitRatio]);
-
-  const explainClamp = () => {
-    const value = typed.current;
-
-    typed.current = null;
-
-    if (value === null || Number.isNaN(value)) return;
-
-    // the note sits under one of three narrow fields: the number and its unit stay on one line
-    const format = (limit: number) =>
-      formatBound(limit, { decimal, isInch: unit === 'inch', unit }).replace(' ', '\u00A0');
-
-    if (max !== undefined && value > max) {
-      setNotice(sprintf(tUnitInput.adjusted_to_maximum, { value: format(max) }));
-    } else if (value < min) {
-      setNotice(sprintf(tUnitInput.adjusted_to_minimum, { value: format(min) }));
-    }
-  };
-
-  return (
-    <Form.Item help={notice} hidden={hidden} label={label} name={name} validateStatus={notice ? 'warning' : undefined}>
-      <InputNumber<number>
-        addonAfter={unit}
-        className={styles['number-input']}
-        formatter={formatter}
-        max={max}
-        min={min}
-        onBlur={explainClamp}
-        onInput={(text) => {
-          setNotice(undefined);
-          typed.current = text.trim() === '' ? null : Number(text) * unitRatio;
-        }}
-        onPressEnter={explainClamp}
-        parser={parser}
-        step={step * unitRatio}
-        type="number"
-      />
-    </Form.Item>
-  );
-};
 
 function formValues(data: IController) {
   if (data.volume === 'outer') return data;
@@ -125,10 +52,10 @@ const Controller = (): React.JSX.Element => {
   const [thicknessOptions, setOptions] = useState<DefaultOptionType[]>([]);
   const [jointWarning, setJointWarning] = useState<string | undefined>(undefined);
   const canAddCustomThickness = useMemo(() => {
-    if (customThickness <= 0) return false;
+    if (customThickness <= 0 || boxData.sheetThickness === round(customThickness * unitRatio, 3)) return false;
 
     return !thicknessOptions.some((option) => option.value === round(customThickness * unitRatio, 3));
-  }, [customThickness, thicknessOptions, unitRatio]);
+  }, [boxData.sheetThickness, customThickness, thicknessOptions, unitRatio]);
 
   const screwSizes = isMM ? SCREW_SIZE_MM : SCREW_SIZE_INCH;
   const screwLens = isMM ? SCREW_LENGTH_MM : SCREW_LENGTH_INCH;
@@ -136,6 +63,15 @@ const Controller = (): React.JSX.Element => {
   useEffect(() => {
     setOptions(isMM ? SHEET_THICKNESS_MM : SHEET_THICKNESS_INCH);
   }, [isMM]);
+
+  // Switching box type remounts the form, but its selected stock is stored in mm.
+  const stockOptions = useMemo(() => {
+    const value = boxData.sheetThickness;
+
+    if (thicknessOptions.some((option) => option.value === value)) return thicknessOptions;
+
+    return [...thicknessOptions, { label: `${+(value / unitRatio).toFixed(decimal)} ${unit}`, value }];
+  }, [boxData.sheetThickness, thicknessOptions, unitRatio, decimal, unit]);
 
   const maxTSlotCount = useMemo(
     () => Math.floor(Math.min(boxData.width, boxData.height, boxData.depth) / 30),
@@ -189,7 +125,7 @@ const Controller = (): React.JSX.Element => {
         form.setFieldValue('joint', joint);
         setJointWarning(lang.finger_warning);
       } else {
-        teethLength = Math.min(teethLength, maxTeethLength);
+        teethLength = Math.min(Math.max(teethLength, 1), maxTeethLength);
         form.setFieldValue('teethLength', teethLength);
       }
     }
@@ -314,7 +250,7 @@ const Controller = (): React.JSX.Element => {
                     defaultValue={customThickness}
                     min={0}
                     onChange={(v) => {
-                      if (v !== null) setCustomThickness(v);
+                      setCustomThickness(v ?? 0);
                     }}
                     onPressEnter={addThicknessOptions}
                     type="number"
@@ -331,7 +267,7 @@ const Controller = (): React.JSX.Element => {
                 </Space>
               </>
             )}
-            options={thicknessOptions}
+            options={stockOptions}
             popupMatchSelectWidth={false}
           />
         </Form.Item>
@@ -354,6 +290,7 @@ const Controller = (): React.JSX.Element => {
           <div className={styles.teethLengthControls}>
             <Form.Item name="teethLength" noStyle>
               <Slider
+                disabled={maxTeethLength <= 1}
                 max={maxTeethLength}
                 min={maxTeethLength === 1 ? 0 : 1}
                 step={0.1 * unitRatio}

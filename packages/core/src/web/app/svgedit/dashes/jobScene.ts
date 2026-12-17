@@ -4,9 +4,11 @@ import NS from '@core/app/constants/namespaces';
 import { pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import { cornerAttribute } from '@core/app/svgedit/vertexCorners/model';
 import i18n from '@core/helpers/i18n';
+import { tryDashOutlines } from '@core/helpers/swiftray-editor/client';
+import type { DashOutline } from '@core/helpers/swiftray-editor/engine';
 
 import { DashDensityError, elementMatrix, segmentPath, shapePath } from './geometry';
-import { dashArray, dashedShapeSelector, dashOffset, hasDashedShapes, readPattern } from './pattern';
+import { cuttingPattern, dashArray, dashedShapeSelector, dashOffset, hasDashedShapes, readPattern } from './pattern';
 
 // Detached paths already contain calibrated cuts. Re-parsing them through the general SVG
 // serializer rounds relative coordinates and can erase short cuts on scaled elements.
@@ -47,7 +49,12 @@ function bedMatrix(elem: Element, root: Element, base: paper.Matrix): paper.Matr
   return ancestors.reverse().reduce((matrix, node) => elementMatrix(node, matrix), base);
 }
 
-function expand(elem: Element, matrix: paper.Matrix) {
+interface PendingOutline {
+  outline: DashOutline;
+  path: Element;
+}
+
+function queueOutline(elem: Element, matrix: paper.Matrix, pending: PendingOutline[]) {
   const pattern = readPattern(elem);
 
   if (!pattern.length || elem.closest('[data-fullcolor="1"],[data-stl]')) return;
@@ -71,8 +78,40 @@ function expand(elem: Element, matrix: paper.Matrix) {
   }
   path.setAttribute('fill', 'none');
   path.setAttribute('stroke-width', '1');
+
+  const offset = Number(elem.getAttribute(dashOffset));
+
+  pending.push({
+    outline: {
+      matrix: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
+      offset: Number.isFinite(offset) ? offset : 0,
+      pattern: cuttingPattern(pattern),
+      source: shapePath(elem),
+    },
+    path,
+  });
+  segmentedPaths.add(path);
+  elem.replaceWith(path);
+}
+
+// One worker per detached scene, independent of the eventual converter.
+// An unavailable module falls back to the same physical pattern in Paper.
+async function expand(root: Element, pending: PendingOutline[], signal?: AbortSignal) {
+  const result = await tryDashOutlines(
+    pending.map(({ outline }) => outline),
+    signal,
+  );
+
+  if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
+
   try {
-    path.setAttribute('d', segmentPath(shapePath(elem), pattern, Number(elem.getAttribute(dashOffset)), matrix));
+    if (result === 'dense') throw new DashDensityError();
+
+    for (const [index, { outline, path }] of pending.entries()) {
+      const { matrix, offset, pattern, source } = outline;
+
+      path.setAttribute('d', result?.[index] ?? segmentPath(source, pattern, offset, new paper.Matrix(...matrix)));
+    }
   } catch (error) {
     if (error instanceof DashDensityError) {
       throw new TypeError(i18n.lang.beambox.right_panel.object_panel.option_panel.dash.dense);
@@ -80,8 +119,8 @@ function expand(elem: Element, matrix: paper.Matrix) {
 
     throw error;
   }
-  segmentedPaths.add(path);
-  elem.replaceWith(path);
+
+  return root;
 }
 
 /** Preserve internal clips, gradients and scoped CSS when another instance needs different cut positions. */
@@ -135,13 +174,19 @@ function inactive(elem: Element) {
 }
 
 /** The no-dash fast path returns the very same root for the ordinary serializer. */
-export function dashedJobScene(source: Element, canvasId?: string, reuseDetached = false): Element {
+export function dashedJobScene(
+  source: Element,
+  canvasId?: string,
+  reuseDetached = false,
+  signal?: AbortSignal,
+): Element | Promise<Element> {
   if (!hasDashedShapes(source)) return source;
 
   const root = reuseDetached && !source.isConnected ? source : (source.cloneNode(true) as Element);
 
   if (canvasId !== undefined) pruneToCanvas(root, canvasId);
 
+  const pending: PendingOutline[] = [];
   const identity = new paper.Matrix();
   const leaves = Array.from(root.querySelectorAll(dashedShapeSelector));
   const definitions = new Set<Element>();
@@ -152,7 +197,7 @@ export function dashedJobScene(source: Element, canvasId?: string, reuseDetached
     if (symbol) {
       definitions.add(symbol);
     } else if (!elem.closest('defs,clipPath,mask,pattern,marker') && !inactive(elem)) {
-      expand(elem, bedMatrix(elem, root, identity));
+      queueOutline(elem, bedMatrix(elem, root, identity), pending);
     }
   }
 
@@ -212,21 +257,21 @@ export function dashedJobScene(source: Element, canvasId?: string, reuseDetached
 
       for (const elem of instance.querySelectorAll(dashedShapeSelector)) {
         if (!elem.closest('clipPath,mask,pattern,marker') && !inactive(elem)) {
-          expand(elem, bedMatrix(elem, instance, matrix));
+          queueOutline(elem, bedMatrix(elem, instance, matrix), pending);
         }
       }
     });
   }
 
-  return root;
+  return pending.length ? expand(root, pending, signal) : root;
 }
 
 /** Generated task scenes (e.g. Print and Cut calibration) bypass the editor serializer. */
-export function expandGeneratedScene(svg: string): string {
+export async function expandGeneratedScene(svg: string): Promise<string> {
   if (!svg.includes(dashArray)) return svg;
 
   const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
-  const job = dashedJobScene(root);
+  const job = await dashedJobScene(root);
 
   return job === root ? svg : new XMLSerializer().serializeToString(job);
 }

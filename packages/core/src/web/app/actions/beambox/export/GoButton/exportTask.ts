@@ -11,17 +11,10 @@ import { hasVariableText } from '@core/helpers/variableText';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { ILang } from '@core/interfaces/ILang';
 
-export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: ILang): Promise<void> => {
+export const warnJobOrigin = async (device: IDeviceInfo, lang: ILang): Promise<void> => {
   const { model } = device;
   const addOnInfo = getAddOnInfo(model);
   const documentState = useDocumentStore.getState();
-  // the hard blocks (firmware, work area) already ran in checkExportBlockers
-  // BeamGo has its own firmware line: the Beambox old-firmware suggestion does not apply
-  const res = model === 'fbg1' || (await checkOldFirmware(device.version));
-
-  if (!res) {
-    return;
-  }
 
   if (addOnInfo.jobOrigin && documentState['enable-job-origin'] && !alertConfig.read('skip-job-origin-warning')) {
     await new Promise((resolve) => {
@@ -39,6 +32,25 @@ export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: 
       });
     });
   }
+};
+
+export const exportTask = async (
+  device: IDeviceInfo,
+  byHandler: boolean,
+  lang: ILang,
+  signal?: AbortSignal,
+): Promise<void> => {
+  // the hard blocks (firmware, work area) already ran in checkExportBlockers
+  // BeamGo has its own firmware line, so the Beambox update suggestion does not apply.
+  const res = device.model === 'fbg1' || (await checkOldFirmware(device.version));
+
+  if (!res || signal?.aborted) {
+    return;
+  }
+
+  await warnJobOrigin(device, lang);
+
+  if (signal?.aborted) return;
 
   if (hasVariableText({ visibleOnly: true }) && !alertConfig.read('skip_variable_text_warning')) {
     await new Promise((resolve) => {
@@ -57,7 +69,11 @@ export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: 
     });
   }
 
+  if (signal?.aborted) return;
+
   promarkButtonHandler.setStatus('uploading');
   progressCaller.popById('preparing-export');
-  await ExportFuncs.uploadFcode(device, byHandler);
+
+  if (signal) await ExportFuncs.uploadFcode(device, byHandler, signal);
+  else await ExportFuncs.uploadFcode(device, byHandler);
 };

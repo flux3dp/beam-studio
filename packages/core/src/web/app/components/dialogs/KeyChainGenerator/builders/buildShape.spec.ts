@@ -1,3 +1,5 @@
+import type paper from 'paper';
+
 import type { KeyChainState } from '../types';
 
 const mockOffset = jest.fn();
@@ -12,6 +14,8 @@ const mockRemove = jest.fn();
 const mockImportSVG = jest.fn();
 
 class MockPath {
+  contains = jest.fn().mockReturnValue(true);
+  getNearestPoint = jest.fn().mockReturnValue({ getDistance: () => 100 });
   children: any[] = [];
   curves: any[] = [];
   segments: any[] = [];
@@ -197,6 +201,24 @@ describe('applyHoles', () => {
     expect(mockUnite).toHaveBeenCalled();
     expect(mockSubtract).toHaveBeenCalled();
     expect(result).toBe(subtractedResult);
+  });
+
+  it('rejects a punch that would cut through the body edge', () => {
+    setupMockOffsetPath();
+
+    const invalid = jest.fn();
+    const base = new MockPath();
+
+    base.getNearestPoint.mockReturnValue({ getDistance: () => 10 });
+    applyHoles(
+      base as unknown as paper.Path,
+      createHoleState({ diameter: 5, type: 'punch' }),
+      defaultHoleDefs,
+      1,
+      invalid,
+    );
+    expect(invalid).toHaveBeenCalled();
+    expect(mockSubtract).not.toHaveBeenCalled();
   });
 
   it('should skip outer circle for punch holes', () => {

@@ -190,18 +190,44 @@ describe('text to path with web fonts', () => {
     );
   };
 
-  // Assert the given element is a <path> with a non-empty `d` attribute.
-  const assertIsRealPath = (selector: string) =>
-    cy.get(selector, { timeout: 15000 }).should(($el) => {
-      expect($el[0].tagName.toLowerCase(), 'element is a path').to.eq('path');
-
-      const d = $el.attr('d');
-
-      expect(d, 'path d attribute').to.exist.and.not.be.empty;
+  // The temporary selection bounds cover the entire original text.
+  const converted = '#svgcontent g[data-tempgroup="true"]';
+  const assertPaths = (count: number) =>
+    cy.get(converted, { timeout: 15000 }).find('path').should('have.length', count).each(($path) => {
+      expect($path.attr('d'), 'converted path data').to.exist.and.not.be.empty;
     });
 
   beforeEach(() => {
     cy.landingEditor();
+  });
+
+  it('keeps ABCDEFGHIJK closed and independently nestable after changing from a single-line font', () => {
+    drawText('ABCDEFGHIJK');
+    cy.get('#svg_1').invoke('attr', 'data-single-line', 'true');
+    selectFont(FIRA_SANS);
+    cy.get('#svg_1').should('not.have.attr', 'data-single-line');
+    waitForFontLoaded(FIRA_SANS.family);
+    cy.get('#to_path').click();
+    cy.waitForProgress(30000);
+    assertPaths(11);
+    cy.get<SVGPathElement>(converted + ' path').should(($paths) => {
+      const contours = Array.from($paths, (p) => {
+        const d = p.getAttribute('d')!;
+        const moves = d.match(/[Mm]/g)!.length;
+
+        expect(d.match(/[Zz]/g)).to.have.length(moves);
+
+        return moves;
+      });
+
+      // The bundled Fira Sans build has 16 contours spread over these 11 glyphs.
+      expect(contours.sort()).to.deep.equal([1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 3]);
+    });
+    cy.get('[title^="Undo ("]').click();
+    cy.get('text#svg_1').should('have.text', 'ABCDEFGHIJK');
+    cy.get('[title^="Redo ("]').click();
+    cy.get('body').type('{esc}');
+    cy.get('#svgcontent > g.layer > path').should('have.length', 11);
   });
 
   // Coverage 1 & 2: each bundled web font must convert to a path whose bbox matches
@@ -223,14 +249,12 @@ describe('text to path with web fonts', () => {
         // The web-font fetch shows a stepping-progress overlay; wait it out.
         cy.waitForProgress(30000);
 
-        // Conversion replaces the <text> (#svg_1) with a <path> (#svg_2).
-        assertIsRealPath('#svg_2');
-        cy.get('#svg_2').click({ force: true });
-        cy.getElementTitle().should('have.text', 'Layer 1 > Path');
+        assertPaths(6);
+        cy.get('#svg_1').should('not.exist');
 
         // The converted path bbox matches the original text bbox in scale/shape: the
         // path looks the same as what was displayed.
-        getBBox('#svg_2').then((pathBBox) => assertPathMatchesText(pathBBox, textBBox, 'text->path'));
+        getBBox(converted).then((pathBBox) => assertPathMatchesText(pathBBox, textBBox, 'text->path'));
       });
     });
   });
@@ -282,22 +306,14 @@ describe('text to path with web fonts', () => {
     cy.get('#to_path').click();
     cy.waitForProgress(30000);
 
-    // The pasted copy is now a path; the original text remains as text. The
-    // conversion mints a new path element, so identify it structurally as the single
-    // path in the layer rather than by the pre-conversion id.
+    // The pasted copy becomes the selected paths. The original remains editable.
     cy.get('g.layer').find('text').should('have.length', 1);
-    cy.get('g.layer').find('path').should('have.length', 1);
-    cy.get('g.layer path').should(($p) => {
-      const d = $p.attr('d');
-
-      expect(d, 'converted path d').to.exist.and.not.be.empty;
-    });
+    assertPaths(7);
 
     // The converted path still matches the displayed text bbox: paste-in-place +
     // convert did not corrupt the result.
     cy.get<DOMRect>('@originalBBox').then((originalBBox) => {
-      cy.get('g.layer path')
-        .then(($p) => ($p[0] as unknown as SVGGraphicsElement).getBBox())
+      getBBox(converted)
         .then((pathBBox) =>
           assertPathMatchesText(
             pathBBox,

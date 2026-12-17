@@ -11,6 +11,7 @@ import previewModeController from '@core/app/actions/beambox/preview-mode-contro
 import MachineModelIcon from '@core/app/components/common/MachineModelIcon';
 import { showMachineChecklistForDevice } from '@core/app/components/dialogs/MachineChecklist/showMachineChecklist';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
+import { openJobHistory } from '@core/app/components/JobHistory/open';
 import { autoFullAreaPreviewModels } from '@core/app/constants/autoFullAreaPreview';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
@@ -24,10 +25,12 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { getDeviceIdentityParts } from '@core/helpers/device/deviceIdentity';
 import getDevice from '@core/helpers/device/get-device';
 import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
+import { warnIfPreviewBusy } from '@core/helpers/device/previewSelection';
 import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
 import isWeb from '@core/helpers/is-web';
 import { machineKeyOf } from '@core/helpers/maintenance/records';
 import { useHasOverdueEssential } from '@core/helpers/maintenance/useHasOverdueEssential';
+import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -58,13 +61,12 @@ const itemIcon = (key: MachineMenuKey): React.JSX.Element => {
   );
 };
 
-/**
- * The machine menu replaces the picker on click only while a discovered machine is selected and the editor is in
- * normal drawing; read at click time, outside React state
- */
+const supportsMachineMenu = (mode: CanvasMode) => mode === CanvasMode.Draw || mode === CanvasMode.PathPreview;
+
+// Recheck at activation. In particular, a camera preview can start while the menu is open.
 const isMenuModeNow = (hasLiveDevice: boolean): boolean =>
   hasLiveDevice &&
-  useCanvasStore.getState().mode === CanvasMode.Draw &&
+  supportsMachineMenu(useCanvasStore.getState().mode) &&
   !previewModeController.isPreviewMode &&
   !previewModeController.isStarting &&
   getMouseMode() !== 'pre_preview';
@@ -118,13 +120,19 @@ function SelectMachineButton(): React.JSX.Element {
   const isPreviewMode = useCameraPreviewStore((state) => state.isPreviewMode);
   const isPreviewStarting = useCameraPreviewStore((state) => state.isStarting);
   const isMenuMode =
-    isFound && canvasMode === CanvasMode.Draw && !isPreviewMode && !isPreviewStarting && mouseMode !== 'pre_preview';
+    isFound && supportsMachineMenu(canvasMode) && !isPreviewMode && !isPreviewStarting && mouseMode !== 'pre_preview';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // the machine the open menu was opened for: a change of selection closes it without acting
   const menuUuid = useRef<null | string>(null);
   const isActing = useRef(false);
   const focusFirstItem = useRef(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Escape belongs to the dropdown first. Let Ant Design close it and restore focus.
+  useEffect(
+    () => (isMenuOpen && canvasMode === CanvasMode.PathPreview ? shortcuts.enterScope() : undefined),
+    [canvasMode, isMenuOpen],
+  );
 
   useEffect(() => {
     if (isMenuOpen && (!isMenuMode || menuUuid.current !== selectedUuid)) {
@@ -158,6 +166,8 @@ function SelectMachineButton(): React.JSX.Element {
   }, [isMobile, selectedDevice, i18n]);
 
   const handleClick = useCallback(async () => {
+    if (warnIfPreviewBusy()) return;
+
     const { device } = await getDevice(true);
 
     if (device && device.uuid !== selectedDevice?.uuid) {
@@ -268,7 +278,11 @@ function SelectMachineButton(): React.JSX.Element {
 
     if (key !== 'auto-photo') setIsMenuOpen(false);
 
-    if (isActing.current || !device || menuUuid.current !== device.uuid) return;
+    if (isActing.current || !isMenuOpen || !device || menuUuid.current !== device.uuid || !isMenuModeNow(isFound)) {
+      return;
+    }
+
+    if (key !== 'auto-photo' && key !== 'machine-list' && warnIfPreviewBusy()) return;
 
     isActing.current = true;
 
@@ -276,7 +290,7 @@ function SelectMachineButton(): React.JSX.Element {
       // the same actions the Machines menu runs for this machine
       await match(key as MachineMenuKey)
         .with('auto-photo', () => {
-          if (!isMenuOpen || !supportsAutoPhoto || !isMenuModeNow(isFound)) return;
+          if (!supportsAutoPhoto) return;
 
           // Settings and the background task both use this preference. The menu never starts a capture.
           const preferences = useGlobalPreferenceStore.getState();
@@ -284,6 +298,7 @@ function SelectMachineButton(): React.JSX.Element {
           preferences.set('auto-full-area-preview', !preferences['auto-full-area-preview']);
         })
         .with('dashboard', () => menuDeviceActions.DASHBOARD(device))
+        .with('job-history', () => openJobHistory({ machine: device }))
         .with('machine-list', openMachines)
         .with('machine-info', () => menuDeviceActions.MACHINE_INFO(device))
         .with('maintenance-checklist', () => showMaintenanceChecklist(machineKeyOf(device)))
@@ -327,6 +342,7 @@ function SelectMachineButton(): React.JSX.Element {
 
   const menuItems: MenuProps['items'] = [
     { icon: itemIcon('dashboard'), key: 'dashboard', label: i18n.topbar.menu.dashboard },
+    { icon: itemIcon('job-history'), key: 'job-history', label: i18n.job_history.job_history },
     { icon: itemIcon('machine-info'), key: 'machine-info', label: i18n.topbar.menu.machine_info },
     {
       // the same mark as the button, with the word the checklist's legend uses for it

@@ -39,7 +39,7 @@ interface Props {
   onLayerClick: (e: React.MouseEvent, layerName: string) => void;
   onLayerColorChange: (layerName: string, color: string) => void;
   onLayerDoubleClick: () => void;
-  onLayerDragEnd: (e: React.DragEvent) => void;
+  onLayerDragEnd: (dropped: boolean) => void;
   onLayerDragStart: (layerName: string, e: React.DragEvent) => void;
   onLayerTouchEnd: (e: React.TouchEvent) => void;
   onLayerTouchMove: (e: React.TouchEvent) => void;
@@ -167,7 +167,7 @@ const LayerList = ({
           key={layerName}
           onBlur={() => {}}
           onClick={(e: React.MouseEvent) => onLayerClick(e, layerName)}
-          onDragEnd={onLayerDragEnd}
+          onDragEnd={() => onLayerDragEnd(false)}
           onDragStart={(e: React.DragEvent) => {
             if (isPressingMenuButton.current) {
               e.preventDefault();
@@ -373,7 +373,17 @@ const LayerList = ({
   }
 
   return (
-    <div className={styles.list} id="layerlist" onDragOver={(e) => e.preventDefault()}>
+    <div
+      className={styles.list}
+      id="layerlist"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        if (draggingDestIndex === null) return;
+
+        e.preventDefault();
+        onLayerDragEnd(true);
+      }}
+    >
       {items}
     </div>
   );

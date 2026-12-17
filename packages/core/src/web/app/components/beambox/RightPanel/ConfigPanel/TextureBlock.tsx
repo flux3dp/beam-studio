@@ -86,10 +86,10 @@ const TextureBlock = ({ type = 'default' }: Props): React.JSX.Element => {
                 { label: t.texture_stripe, value: 2 },
               ]}
               optionType="button"
-              value={textureMode.value}
+              value={textureMode.hasMultiValue ? null : textureMode.value}
             />
           </div>
-          {textureMode.value === 1 ? (
+          {textureMode.hasMultiValue ? null : textureMode.value === 1 ? (
             <NumberBlock
               configKey="textureRandomIntensity"
               guide="intensity"

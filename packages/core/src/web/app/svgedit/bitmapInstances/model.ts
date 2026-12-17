@@ -10,7 +10,7 @@ export const isBitmapUse = (elem?: Element | null): boolean =>
 export const isBitmap = (elem?: Element | null): boolean => elem?.tagName === 'image' || isBitmapUse(elem);
 
 export const href = (elem: Element): string =>
-  elem.getAttributeNS(NS.XLINK, 'href') || elem.getAttribute('xlink:href') || elem.getAttribute('href') || '';
+  elem.getAttribute('href') ?? elem.getAttributeNS(NS.XLINK, 'href') ?? elem.getAttribute('xlink:href') ?? '';
 
 export const setHref = (elem: Element, value: string): void => {
   elem.removeAttribute('href');

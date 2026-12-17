@@ -327,13 +327,13 @@ Status on branch simon, 2026-12-11: step 1 **done**. Step 2 **not started**. Ste
 
 **2026-12-13 update.** Chat, generator and path preview controls now use shared colours for surfaces, text and status. Chat no longer has its own OS media rules. Light and dark visual review is still pending.
 
-**Literal inventory by owner** (hex colours the check allows today, from `helpers/designTokens/colourLiteralAllowances.json`; lexical counts as in §2, URL fragments and `&#…;` entities excluded, language files out of scope). As of 2026-12-16, 65 category rules include five unlimited sources for generated tokens and supplied artwork. The 468 per-file limits cover 169 files / 576 literals of **document** paint (including PCB layers, preview and export), 13 / 162 of **brand art** (including the board illustration), 2 / 10 of **tokens** mirrors (web entry and loading CSS), and the **legacy** UI literals below. Generator cut strokes and legend samples match the preview artwork. Model finishes, print colours and thumbnail illustrations remain independent of the active appearance. Each new exception retains a per-file cap.
+**Literal inventory by owner** (hex colours the check allows today, from `helpers/designTokens/colourLiteralAllowances.json`; lexical counts as in §2, URL fragments and `&#…;` entities excluded, language files out of scope). As of 2026-12-16, 67 category rules (5 unlimited for the manifest, generated Sass, optical figures, icon SVGs and illustration SVGs) and 459 per-file allowances cover 169 files / 571 literals of **document** paint, 12 / 158 of **brand art**, 2 / 10 of **tokens** mirrors and 276 / 1302 of **legacy** UI. Counts include the PCB board illustration, layer colours, preview and export. The black path fill in Swiftray tracing belongs to artwork. Generator cut strokes and legend samples match the preview artwork. Model finishes, print colours and thumbnail illustrations remain independent of the active appearance. Each new exception retains a per-file cap.
 
 | Owner | Files | Literals |
 | --- | ---: | ---: |
 | Web app global styles and entry (`apps/web/src`) | 25 | 218 |
-| Dialogs (`components/dialogs`) | 70 | 229 |
-| Right panels: layers, objects, parameters (`beambox/RightPanel`) | 36 | 160 |
+| Dialogs (`components/dialogs`) | 66 | 218 |
+| Right panels: layers, objects, parameters (`beambox/RightPanel`) | 34 | 101 |
 | Desktop legacy global styles (`apps/app/public/sass`) | 21 | 151 |
 | Pages: setup, Home, Welcome (`app/pages`) | 14 | 107 |
 | Other components (Generators, AiGenerate, common, …) | 33 | 152 |
@@ -345,9 +345,9 @@ Status on branch simon, 2026-12-11: step 1 **done**. Step 2 **not started**. Ste
 | Canvas chrome: zoom, DPI, time, rulers (`beambox/SvgEditor`) | 8 | 20 |
 | Path preview chrome (`beambox/PathPreview`) | 2 | 13 |
 | Chat host (`components/Chat`) | 0 | 0 |
-| Core helpers (`helpers/*`) | 7 | 18 |
+| Core helpers (`helpers/*`) | 6 | 16 |
 | Core Sass partial (`styles/_variables.scss`) | 1 | 9 |
-| Machine dashboard (`components/monitor`) | 10 | 59 |
+| Machine dashboard (`components/monitor`) | 9 | 55 |
 | Mobile shell (`components/mobile`) | 2 | 7 |
 | Left toolbar (`beambox/LeftPanel`) | 2 | 9 |
 | Desktop renderer and main (`apps/app/src`) | 2 | 3 |

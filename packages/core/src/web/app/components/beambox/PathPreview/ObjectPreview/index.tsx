@@ -106,13 +106,14 @@ function size({ height, width }: Bounds) {
 }
 
 interface ObjectPreviewProps {
+  action?: React.ReactNode;
   appearances: Map<string, Appearance>;
   canvasId: string;
   parts: Part[];
   rotary: boolean;
 }
 
-export default function ObjectPreview({ appearances, canvasId, parts, rotary }: ObjectPreviewProps) {
+export default function ObjectPreview({ action, appearances, canvasId, parts, rotary }: ObjectPreviewProps) {
   const labels = usePreviewLabels();
   const materials = useI18n().beambox.right_panel.laser_panel.dropdown.materials;
   const url = useCameraPreviewStore((state) => (state.isClean || state.isDrawing ? '' : state.backgroundUrl));
@@ -466,6 +467,7 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
         <section>
           <span>{labels.dimensions}</span>
           <strong>{model ? size(art ?? model.data.bounds) : '—'}</strong>
+          {action}
         </section>
         <section>
           <label htmlFor="preview-material">{labels.material}</label>

@@ -19,11 +19,11 @@ import { SettingSwitch, useSettingStore } from '../../shared';
 import styles from './Connection.module.scss';
 import { getIpWarningKey } from './ipWarnings';
 
-const parseIpList = (str: string): IpDraftItem[] =>
-  str
-    .split(/[,]\s*/)
-    .filter(Boolean)
-    .map((ip) => ({ error: false, id: uuidv4(), value: ip }));
+const parseIpList = (str: string): IpDraftItem[] => {
+  const addresses = str.split(/[,]\s*/).filter(Boolean);
+
+  return (addresses.length ? addresses : ['']).map((ip) => ({ error: false, id: uuidv4(), value: ip }));
+};
 
 const isInvalid = (value: string): boolean => value !== '' && !checkIPFormat(value);
 
@@ -64,13 +64,10 @@ function Connection({ setWarnings }: ConnectionProps): React.JSX.Element {
 
   const stage = (list: IpDraftItem[]): void => {
     setIpDraft(list);
-    setConfig(
-      'poke-ip-addr',
-      list
-        .map(({ value }) => value)
-        .filter((value) => value !== '' && checkIPFormat(value))
-        .join(','),
-    );
+
+    const addresses = list.map(({ value }) => value).filter((value) => value !== '' && checkIPFormat(value));
+
+    setConfig('poke-ip-addr', [...new Set(addresses)].join(','));
   };
 
   const setRowWarning = (rowId: string, hasError: boolean): void => {
@@ -219,6 +216,8 @@ function Connection({ setWarnings }: ConnectionProps): React.JSX.Element {
               className={styles['ip-button']}
               icon={<PlusOutlined />}
               onClick={handleAddIp}
+              // Move focus after the click. A blur warning would shift this button before mouseup.
+              onMouseDown={(event) => event.preventDefault()}
               title={lang.settings.add_ip}
               type="text"
             />
@@ -228,6 +227,7 @@ function Connection({ setWarnings }: ConnectionProps): React.JSX.Element {
               disabled={ipList.length <= 1}
               icon={<MinusOutlined />}
               onClick={handleRemoveIp}
+              onMouseDown={(event) => event.preventDefault()}
               ref={removeButtonRef}
               title={lang.settings.remove_ip}
               type="text"

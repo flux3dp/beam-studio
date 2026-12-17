@@ -129,6 +129,24 @@ describe('My Assets: favorites', () => {
     });
   });
 
+  test('keeps focus for repeated keyboard insertion if the drawer stays open', async () => {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify([builtin('basic/icon-circle')]));
+
+    const { getByRole } = renderMyAssets();
+    const button = getByRole('button', { name: 'Insert Circle' });
+
+    button.focus();
+    mockSelectElement.mockImplementationOnce(async () => {
+      button.blur();
+
+      return true;
+    });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(button).toHaveFocus();
+  });
+
   test('a failed insert keeps the row, says so, offers Retry and touches no history', async () => {
     localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify([builtin('basic/icon-circle')]));
     mockImportElementToCanvas.mockResolvedValue(null);
@@ -158,7 +176,11 @@ describe('My Assets: favorites', () => {
 
     const { getByRole, queryByRole } = renderMyAssets();
 
-    fireEvent.click(getByRole('button', { name: 'Remove Circle' }));
+    const trigger = getByRole('button', { name: 'Remove Circle' });
+
+    trigger.focus();
+    fireEvent.click(trigger);
+    trigger.blur();
 
     const alert = mockPopUp.mock.calls[0][0];
 
@@ -167,7 +189,8 @@ describe('My Assets: favorites', () => {
     expect(alert.buttons[0]).toMatchObject({ autoFocus: true, isDismiss: true, label: 'Cancel' });
 
     answerConfirm('Cancel');
-    await waitFor(() => expect(readFavorites()).toHaveLength(2));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(readFavorites()).toHaveLength(2);
 
     fireEvent.click(getByRole('button', { name: 'Remove Circle' }));
     answerConfirm('Remove');
@@ -233,6 +256,10 @@ describe('My Assets: favorites', () => {
     expect(getByText('No matching assets.')).toBeInTheDocument();
 
     fireEvent.click(getByRole('button', { name: 'Clear filter' }));
+    expect(filter).toHaveFocus();
+    fireEvent.change(filter, { target: { value: 'zzz' } });
+    fireEvent.keyDown(filter, { key: 'Escape' });
+    expect(filter).toHaveValue('');
 
     expect(getByRole('button', { name: 'Insert Circle' })).toBeInTheDocument();
     expect(getByRole('button', { name: 'Insert Triangle' })).toBeInTheDocument();
@@ -344,6 +371,16 @@ describe('My Assets: saved artwork', () => {
 
     fireEvent.click(getByRole('button', { name: 'Cancel' }));
 
+    expect(readArtwork()).toEqual([]);
+    expect(getByRole('button', { name: 'Save selection' })).toHaveFocus();
+  });
+
+  test('Escape cancels the naming form without closing the library', () => {
+    const { getByRole } = renderMyAssets();
+
+    select(group);
+    fireEvent.click(getByRole('button', { name: 'Save selection' }));
+    fireEvent.keyDown(getByRole('textbox', { name: 'Name' }), { key: 'Escape' });
     expect(readArtwork()).toEqual([]);
     expect(getByRole('button', { name: 'Save selection' })).toHaveFocus();
   });

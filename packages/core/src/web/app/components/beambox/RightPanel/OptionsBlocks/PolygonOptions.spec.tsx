@@ -95,6 +95,23 @@ describe('test PolygonOptions', () => {
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 
+  it('uses only whole side counts for manually entered decimals', () => {
+    const elem = document.createElement('polygon');
+
+    elem.setAttribute('sides', '5');
+
+    const { container } = render(
+      <ObjectPanelContext value={{ polygonSides: 5 } as any}>
+        <PolygonOptions elem={elem} />
+      </ObjectPanelContext>,
+    );
+    const input = container.querySelector('input')!;
+
+    fireEvent.change(input, { target: { value: '6.5' } });
+    fireEvent.blur(input);
+    expect(elem.getAttribute('sides')).toBe('7');
+  });
+
   test('should render correctly in mobile', async () => {
     useScreenStore.setState({ isMobile: true });
 
@@ -123,6 +140,22 @@ describe('test PolygonOptions', () => {
 
     expect(mockUpdatePolygonSides).toHaveBeenCalledTimes(1);
     expect(mockUpdatePolygonSides).toHaveBeenLastCalledWith(expect.anything(), -2, { parentCmd: mockBatchCmd });
+  });
+
+  test('bounds point generation even when a number control bypasses its range', () => {
+    useScreenStore.setState({ isMobile: false });
+
+    const onChange = jest.fn();
+    const { container } = render(
+      <ObjectPanelContext value={{ polygonSides: 0 } as any}>
+        <PolygonOptions elem={document.createElement('polygon')} sideControl={{ onChange, value: 5 }} />
+      </ObjectPanelContext>,
+    );
+    const input = container.querySelector('input')!;
+
+    fireEvent.change(input, { target: { value: '4294967296' } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenLastCalledWith(4096);
   });
 
   test('delegates side changes for an editable 3D source', () => {

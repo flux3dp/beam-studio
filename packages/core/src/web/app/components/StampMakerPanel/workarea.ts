@@ -1,7 +1,7 @@
 import workareaManager from '@core/app/svgedit/workarea';
 
 /** Overshoot in mm in bed coordinates. No new warning if no padding was needed. */
-export function bedOverflow(image: SVGImageElement, changes: Record<string, number>): Array<[string, number]> {
+export function bedOverflow(image: SVGGraphicsElement, changes: Record<string, number>): Array<[string, number]> {
   if (!changes.width) return [];
 
   const root = image.closest<SVGSVGElement>('#svgcontent')?.getCTM();

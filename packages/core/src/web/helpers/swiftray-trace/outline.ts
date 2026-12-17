@@ -42,23 +42,47 @@ function posterize(histogram: OutlineHistogram): number[] {
   return layers.sort((a, b) => b.opacity - a.opacity || a.threshold - b.threshold).map(({ threshold }) => threshold);
 }
 
+// Black composited on white has brightness 255 - alpha. Keep the original
+// alpha channel so an inclusive upper brightness of 127 selects alpha >= 128.
+function opacityMask(data: Uint8ClampedArray): number[] {
+  let visible = false;
+
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = data[i + 1] = data[i + 2] = 0;
+
+    if (data[i + 3] >= 128) visible = true;
+  }
+
+  return visible ? [127] : [];
+}
+
+// A transparent interior hole alone would trace the whole image rectangle.
+function hasTransparentEdge({ data, height, width }: ImageData): boolean {
+  const row = width * 4;
+  const lastRow = (height - 1) * row;
+
+  for (let x = 3; x < row; x += 4) {
+    if (data[x] < 128 || data[lastRow + x] < 128) return true;
+  }
+
+  for (let y = row; y < lastRow; y += row) {
+    if (data[y + 3] < 128 || data[y + row - 1] < 128) return true;
+  }
+
+  return false;
+}
+
 /** Convert the worker's RGBA buffer in place and rank inclusive upper bounds for the first nonempty trace. */
-export function prepareOutline({ data }: ImageData, noBackground: boolean): number[] {
-  // A cutout's matte describes its exterior even when the subject is white.
-  // Older documents can carry the flag on a flattened, opaque bitmap.
+export function prepareOutline(image: ImageData, noBackground: 'alpha' | boolean): number[] {
+  const { data } = image;
+
+  // Explicit transparency never falls back to brightness on an opaque bitmap.
+  if (noBackground === 'alpha') return hasTransparentEdge(image) ? opacityMask(data) : [];
+
+  // Older documents can carry the cutout flag on a flattened, opaque bitmap.
   if (noBackground) {
     for (let i = 3; i < data.length; i += 4) {
-      if (data[i] !== 0) continue;
-
-      let visible = false;
-
-      for (let j = 0; j < data.length; j += 4) {
-        data[j] = data[j + 1] = data[j + 2] = 0;
-
-        if (data[j + 3] >= 128) visible = true;
-      }
-
-      return visible ? [127] : [];
+      if (data[i] === 0) return opacityMask(data);
     }
   }
 

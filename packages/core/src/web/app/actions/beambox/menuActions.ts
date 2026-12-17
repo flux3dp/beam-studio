@@ -177,6 +177,11 @@ export default {
     elems: Element[];
   }> => cloneSelectedElements(20, 20),
   EXPORT_BVG: (): Promise<boolean> => exportAsBVG(),
+  EXPORT_CANVASES: async (): Promise<void> => {
+    const { showCanvasPngExport } = await import('@core/app/components/dialogs/CanvasPngExport/open');
+
+    showCanvasPngExport();
+  },
   EXPORT_FLUX_TASK: async (): Promise<void> => {
     if (isCanvasEmpty()) return;
 
@@ -237,6 +242,11 @@ export default {
   MACHINE_CHECKLIST: (): void => showMachineChecklistFromHelp(),
   MAINTENANCE_CHECKLIST: (): void => showMaintenanceChecklist(),
   MANAGE_ACCOUNT: (): Promise<void> => externalLinkMemberDashboard(),
+  MEASURE_POINTS: async (): Promise<void> => {
+    const { startMeasurePoints } = await import('@core/app/components/beambox/MeasurePoints');
+
+    startMeasurePoints();
+  },
   NETWORK_TESTING: (): void => {
     // prefill the machine selected in the top bar; never guess another one
     const ip = TopBarController.getSelectedDevice()?.ipaddr;
@@ -253,6 +263,11 @@ export default {
     cmd: IBatchCommand;
     elems: Element[];
   }> => pasteElements({ type: 'inPlace' }),
+  PASTE_WITH_LAYERS: async (): Promise<void> => {
+    const { pasteWithLayers } = await import('@core/app/svgedit/operations/clipboard/pasteWithLayers');
+
+    await pasteWithLayers();
+  },
   PCB_PROTOTYPE: async (): Promise<void> => {
     const { showPcb } = await import('@core/app/components/dialogs/PcbPrototype/show');
 

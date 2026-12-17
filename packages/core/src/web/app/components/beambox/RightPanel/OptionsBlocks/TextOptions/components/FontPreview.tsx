@@ -6,18 +6,23 @@ import { sprintf } from 'sprintf-js';
 import { type CatalogFont, TRADITIONAL } from '@core/helpers/fonts/fontCatalog';
 import useI18n from '@core/helpers/useI18n';
 
+import type { FontResult } from '../utils/documentFonts';
+
 import styles from './GoogleFontsPanel.module.scss';
 
-const getSampleText = ({ family, subsets }: CatalogFont, showJapanese: boolean): string => {
-  if (subsets.includes('japanese') && (showJapanese || !subsets.includes(TRADITIONAL))) return 'あいうえお';
+const getSampleText = ({ family, subsets }: CatalogFont, language: string): string => {
+  // Prefer the script selected by the user when a family covers several scripts.
+  const scripts = subsets.includes(language) ? [language] : subsets;
 
-  if (subsets.includes(TRADITIONAL) || subsets.includes('chinese-hongkong')) return '語言之美';
+  if (scripts.includes('japanese') && !scripts.includes(TRADITIONAL)) return 'あいうえお';
 
-  if (subsets.includes('chinese-simplified')) return '语言之美';
+  if (scripts.includes(TRADITIONAL) || scripts.includes('chinese-hongkong')) return '語言之美';
 
-  if (subsets.includes('korean')) return '아름다운 글자';
+  if (scripts.includes('chinese-simplified')) return '语言之美';
 
-  if (subsets.includes('arabic')) return 'جمال الحروف';
+  if (scripts.includes('korean')) return '아름다운 글자';
+
+  if (scripts.includes('arabic')) return 'جمال الحروف';
 
   if (/code|mono/i.test(family)) return 'const beam = { x: 120, y: 45 }';
 
@@ -26,27 +31,27 @@ const getSampleText = ({ family, subsets }: CatalogFont, showJapanese: boolean):
 
 interface FontPreviewProps {
   disabled?: boolean;
-  font: CatalogFont;
+  font: FontResult;
   isSelected: boolean;
+  language?: string;
   loadFont: (font: CatalogFont) => Promise<void>;
   onClick: () => void;
   previewText?: string;
   ref?: React.Ref<HTMLButtonElement>;
-  showJapanese?: boolean;
 }
 
 const FontPreview = ({
   disabled,
   font,
   isSelected,
+  language = '',
   loadFont,
   onClick,
   previewText,
   ref,
-  showJapanese = false,
 }: FontPreviewProps) => {
   const { google_font_panel: t } = useI18n();
-  const sample = previewText?.trim() ? previewText : getSampleText(font, showJapanese);
+  const sample = previewText?.trim() ? previewText : getSampleText(font, language);
   const styleCount = font.variants.length;
   const styleCountText = sprintf(styleCount === 1 ? t.style_count_one : t.style_count_other, styleCount);
   const category = t.categories[font.category as keyof typeof t.categories] ?? font.category;
@@ -54,6 +59,9 @@ const FontPreview = ({
   const [status, setStatus] = useState<'error' | 'loading' | 'ready'>('ready');
 
   useEffect(() => {
+    // File usage is a text-only reference. Even styling the sample with this family can load a web font.
+    if (font.usage) return;
+
     let current = true;
     // Avoid a flash on cache hits and while typing characters already in the current subset.
     const delay = window.setTimeout(() => setStatus('loading'), 150);
@@ -85,11 +93,12 @@ const FontPreview = ({
 
   return (
     <button
-      aria-busy={status === 'loading' || undefined}
+      aria-busy={(!font.usage && status === 'loading') || undefined}
       aria-pressed={isSelected}
       className={styles.fontCard}
+      data-document={font.usage && true}
       data-font={font.family}
-      disabled={disabled}
+      disabled={disabled || font.usage?.available === false}
       onClick={onClick}
       ref={ref}
       type="button"
@@ -103,10 +112,26 @@ const FontPreview = ({
             {font.family}
           </span>
         )}
-        <span className={styles.fontMeta}>{[styleCountText, category].filter(Boolean).join(' · ')}</span>
+        {font.usage ? (
+          !font.usage.available && <span className={styles.unavailable}>{t.font_unavailable}</span>
+        ) : (
+          <span className={styles.fontMeta}>{[styleCountText, category].filter(Boolean).join(' · ')}</span>
+        )}
         {isSelected && <CheckCircleFilled className={styles.check} />}
       </span>
-      {status === 'ready' ? (
+      {font.usage ? (
+        font.usage.sources.map(({ canvas, count, sample }) => (
+          <span className={styles.source} key={canvas}>
+            <span className={styles.sourceCanvas} title={canvas}>
+              {canvas}
+            </span>
+            <span dir="auto" title={sample}>
+              {sample}
+            </span>
+            {count > 1 && <span>+{count - 1}</span>}
+          </span>
+        ))
+      ) : status === 'ready' ? (
         <span className={styles.sampleText} dir="auto" style={{ fontFamily: `'${font.family}', sans-serif` }}>
           <span className={styles.sampleTextContent}>{sample}</span>
         </span>

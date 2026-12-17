@@ -245,7 +245,11 @@ const SettingsModal = ({
 
   // Esc that closes an open select belongs to the select, not to Preferences
   const handleContentKeyDown = (e: React.KeyboardEvent): void => {
-    if (e.key === 'Escape' && (e.target as HTMLElement).getAttribute?.('aria-expanded') === 'true') {
+    // Navigation and edit shortcuts in the panel must not reach the retained canvas selection.
+    if (
+      e.key !== 'Tab' &&
+      (e.key !== 'Escape' || (e.target as HTMLElement).getAttribute?.('aria-expanded') === 'true')
+    ) {
       e.stopPropagation();
     }
   };

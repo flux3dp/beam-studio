@@ -6,6 +6,7 @@ import type { DropdownProps, MenuProps } from 'antd';
 import classNames from 'classnames';
 
 import { compactDropdownTheme } from '@core/app/constants/antd-config';
+import shortcuts from '@core/helpers/shortcuts';
 import { isIOS } from '@core/helpers/system-helper';
 
 import styles from './ContextMenu.module.scss';
@@ -22,10 +23,12 @@ interface ContextMenuProps {
   /** Align to the trigger and the space above its group, including for a context click. */
   getAnchor?: () => MenuAnchor | undefined;
   getPopupContainer?: DropdownProps['getPopupContainer'];
-  items: MenuProps['items'];
+  /** Defer reading the live drawing until the menu opens. */
+  items: (() => MenuProps['items']) | MenuProps['items'];
   onClick?: MenuProps['onClick'];
   placement?: DropdownProps['placement'];
   rootClassName?: string;
+  suspendShortcuts?: boolean;
   trigger?: DropdownProps['trigger'];
 }
 
@@ -68,6 +71,7 @@ const ContextMenu = ({
   onClick,
   placement,
   rootClassName,
+  suspendShortcuts,
   trigger = ['contextMenu'],
 }: ContextMenuProps) => {
   const [open, setOpen] = useState(false);
@@ -83,6 +87,11 @@ const ContextMenu = ({
   useEffect(() => {
     if (disabled) changeOpen(false);
   }, [disabled, changeOpen]);
+
+  useEffect(
+    () => (suspendShortcuts && open && !disabled ? shortcuts.enterScope() : undefined),
+    [suspendShortcuts, open, disabled],
+  );
 
   useLayoutEffect(() => {
     if (!open || !getAnchor) return;
@@ -227,7 +236,13 @@ const ContextMenu = ({
         destroyPopupOnHide
         disabled={disabled}
         getPopupContainer={getPopupContainer}
-        menu={{ items, onClick, onOpenChange: setOpenKeys, openKeys, rootClassName: popupClass }}
+        menu={{
+          items: typeof items === 'function' ? (open ? items() : []) : items,
+          onClick,
+          onOpenChange: setOpenKeys,
+          openKeys,
+          rootClassName: popupClass,
+        }}
         onOpenChange={changeOpen}
         open={!disabled && open}
         overlayStyle={

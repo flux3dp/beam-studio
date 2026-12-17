@@ -56,6 +56,7 @@ import history from '@core/app/svgedit/history/history';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 
 import {
+  copyDefLayerContent,
   getInstanceGroupId,
   getPartLayerName,
   linkInstanceParts,
@@ -63,6 +64,7 @@ import {
   removeGroupIds,
   syncInstanceParts,
 } from './instance';
+import { setInstanceVtOffset } from './vtOffset';
 
 const byId = (id: string) => document.getElementById(id)!;
 const layerOf = (name: string) =>
@@ -91,6 +93,23 @@ beforeEach(() => {
 
     return { getGroup: () => layer };
   });
+});
+
+test('number and CSV fields without an explicit zero offset advance on both edit and rebuild', () => {
+  const part = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+  part.innerHTML = '<text data-vt-type="1"/><g><text data-vt-type="3"/><text data-vt-type="2"/></g>';
+
+  const original = part.cloneNode(true) as Element;
+  const offsets = (node: Element) =>
+    Array.from(node.querySelectorAll('text'), (text) => text.getAttribute('data-vt-offset'));
+  const cmd = setInstanceVtOffset([part], 4)!;
+
+  expect(offsets(part)).toEqual(['4', '4', null]);
+  cmd.unapply(undefined);
+  expect(offsets(part)).toEqual([null, null, null]);
+  part.replaceChildren(...copyDefLayerContent(original, 4));
+  expect(offsets(part)).toEqual(['4', '4', null]);
 });
 
 describe('removeGroupIds', () => {

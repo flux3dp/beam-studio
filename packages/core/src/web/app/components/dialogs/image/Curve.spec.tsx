@@ -43,6 +43,7 @@ jest.mock(
 );
 
 const mockCurveOperate = jest.fn();
+const mockTryColorEdit = jest.fn();
 
 jest.mock('@core/helpers/jimp-helper', () => ({
   curveOperate: (...args) => mockCurveOperate(...args),
@@ -55,6 +56,7 @@ jest.mock('@core/app/actions/progress-caller', () => ({
 
 jest.mock('@core/helpers/image-edit', () => ({
   addBatchCommand: mockAddBatchCommand,
+  tryColorEdit: mockTryColorEdit,
 }));
 
 jest.mock('@core/helpers/shortcuts', () => ({
@@ -70,7 +72,6 @@ import Curve from './Curve';
 
 const guide =
   'Dark tones are on the left, light tones on the right. Click the curve to add a point. Drag a point up to lighten those tones or down to darken them. Select a point and press Delete or Backspace to remove it.';
-const identityMap = [...Array(256).keys()];
 
 let image: SVGImageElement;
 
@@ -93,6 +94,7 @@ describe('test Curve', () => {
     global.URL.revokeObjectURL = jest.fn();
     mockCalculateImageData.mockReset().mockResolvedValue('png:corrected');
     mockCurveOperate.mockReset().mockResolvedValue('blob:preview');
+    mockTryColorEdit.mockReset().mockResolvedValue(null);
   });
 
   afterEach(() => image.remove());
@@ -107,6 +109,62 @@ describe('test Curve', () => {
     fireEvent.mouseUp(svg);
   };
 
+  it('adds a selected midtone, applies numeric edits and removes only a spare node', async () => {
+    const { container, getByRole } = renderCurve();
+    const add = getByRole('button', { name: 'Add point' });
+    const remove = getByRole('button', { name: 'Remove point' });
+    const input = getByRole('spinbutton', { name: 'Input' });
+    const output = getByRole('spinbutton', { name: 'Output' });
+
+    expect(input).toBeDisabled();
+    expect(remove).toBeDisabled();
+    fireEvent.click(add);
+    expect(input).toHaveValue('128');
+    expect(output).toHaveValue('128');
+    fireEvent.change(input, { target: { value: '92' } });
+    fireEvent.change(output, { target: { value: '138' } });
+    expect(container.querySelector('rect[x="89"][y="114"]')).not.toBeNull();
+    await waitFor(() => expect(mockCurveOperate).toHaveBeenCalledTimes(1));
+    expect(mockCurveOperate.mock.lastCall[1][92]).toBe(138);
+    await act(async () => fireEvent.click(remove));
+    expect(container.querySelectorAll('rect')).toHaveLength(2);
+    expect(remove).toBeDisabled();
+    expect(mockSetState).toHaveBeenLastCalledWith({ displaySrc: 'preview-src' });
+  });
+
+  it('nudges the focused point, constrains input and handles deletion from the keyboard', async () => {
+    const { container, getByRole } = renderCurve();
+
+    addPointOnDiagonal(container);
+
+    const node = getByRole('button', { name: 'Input 100, Output 100' });
+
+    expect(node).toHaveFocus();
+    fireEvent.keyDown(node, { key: 'ArrowUp' });
+    fireEvent.keyDown(node, { key: 'ArrowLeft', shiftKey: true });
+    expect(getByRole('spinbutton', { name: 'Input' })).toHaveValue('90');
+    expect(getByRole('spinbutton', { name: 'Output' })).toHaveValue('101');
+
+    for (let step = 0; step < 10; step++) {
+      fireEvent.keyDown(node, { key: 'ArrowLeft', shiftKey: true });
+    }
+
+    expect(getByRole('spinbutton', { name: 'Input' })).toHaveValue('1');
+    await act(async () => fireEvent.keyDown(node, { key: 'Delete' }));
+    expect(container.querySelectorAll('rect')).toHaveLength(2);
+    expect(mockCurveOperate).not.toHaveBeenCalled();
+  });
+
+  it('leaves the phone brightness and contrast controls in place', () => {
+    useScreenStore.setState({ isMobile: true });
+
+    const { container, getByText } = renderCurve();
+
+    expect(getByText('Brightness')).toBeInTheDocument();
+    expect(getByText('Contrast')).toBeInTheDocument();
+    expect(container.querySelector('.curve-control-svg')).toBeNull();
+  });
+
   it('deleting the selected point previews the updated curve immediately', async () => {
     const { container } = renderCurve();
 
@@ -114,7 +172,7 @@ describe('test Curve', () => {
     await waitFor(() => expect(mockSetState).toHaveBeenCalled());
     expect(mockCurveOperate.mock.lastCall[1][100]).toBe(120);
     await act(async () => mockShortcut.mock.lastCall[1]());
-    expect(mockCurveOperate).toHaveBeenLastCalledWith('preview-src', identityMap);
+    expect(mockSetState).toHaveBeenLastCalledWith({ displaySrc: 'preview-src' });
   });
 
   it('confirming the identity lookup keeps the shared bitmap and history intact', async () => {
@@ -125,6 +183,21 @@ describe('test Curve', () => {
     expect(mockCurveOperate).not.toHaveBeenCalled();
     expect(mockAddBatchCommand).not.toHaveBeenCalled();
     expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('commits the worker output directly without decoding the full photo again', async () => {
+    const { container, getByText } = renderCurve();
+
+    dragMidpoint(container);
+    await waitFor(() => expect(mockSetState).toHaveBeenCalled());
+    mockTryColorEdit.mockResolvedValue({ display: 'png:display', original: 'blob:full' });
+    await act(async () => fireEvent.click(getByText('commit')));
+    expect(mockTryColorEdit).toHaveBeenCalledWith(image, Uint8Array.from(mockCurveOperate.mock.calls[0][1]));
+    expect(mockCalculateImageData).not.toHaveBeenCalled();
+    expect(mockAddBatchCommand).toHaveBeenCalledWith('Curve Image', image, {
+      origImage: 'blob:full',
+      'xlink:href': 'png:display',
+    });
   });
 
   it('sends the adjusted original to history exactly once even on rapid OK', async () => {
@@ -145,7 +218,7 @@ describe('test Curve', () => {
       'xlink:href': 'png:corrected',
     });
     expect(mockOnClose).toHaveBeenCalledTimes(1);
-    expect(mockPopById).toHaveBeenCalledTimes(2);
+    expect(mockPopById).toHaveBeenCalledTimes(1);
   });
 
   it.each(['cancel', 'unmount', 'replace', 'remove'])('discards a delayed conversion after %s', async (action) => {
@@ -177,7 +250,7 @@ describe('test Curve', () => {
     expect(mockAddBatchCommand).not.toHaveBeenCalled();
     expect(mockOnClose).toHaveBeenCalledTimes(action === 'cancel' ? 1 : 0);
     expect(global.URL.revokeObjectURL).toHaveBeenCalledWith('blob:unused');
-    expect(mockPopById).toHaveBeenCalledTimes(2);
+    expect(mockPopById).toHaveBeenCalledTimes(1);
   });
 
   it('should render the guide and describe the plot with it', () => {
@@ -188,8 +261,6 @@ describe('test Curve', () => {
   });
 
   it('should enable Reset after a point is added and restore the identity curve', async () => {
-    mockCurveOperate.mockResolvedValue('reset-url');
-
     const { container, getByRole } = renderCurve();
     const resetButton = getByRole('button', { name: 'Reset' });
 
@@ -204,9 +275,8 @@ describe('test Curve', () => {
     await act(async () => {
       fireEvent.click(resetButton);
     });
-    expect(mockCurveOperate).toHaveBeenCalledTimes(1);
-    expect(mockCurveOperate).toHaveBeenLastCalledWith('preview-src', identityMap);
-    expect(mockSetState).toHaveBeenLastCalledWith({ displaySrc: 'reset-url' });
+    expect(mockCurveOperate).not.toHaveBeenCalled();
+    expect(mockSetState).toHaveBeenLastCalledWith({ displaySrc: 'preview-src' });
     expect(container.querySelectorAll('rect')).toHaveLength(2);
     expect(resetButton).toHaveAttribute('aria-disabled', 'true');
   });
@@ -216,9 +286,7 @@ describe('test Curve', () => {
 
     let resolveDragPreview: (url: string) => void;
 
-    mockCurveOperate
-      .mockImplementationOnce(() => new Promise((resolve) => (resolveDragPreview = resolve)))
-      .mockResolvedValueOnce('reset-url');
+    mockCurveOperate.mockImplementationOnce(() => new Promise((resolve) => (resolveDragPreview = resolve)));
 
     const { container, getByRole } = renderCurve();
 
@@ -236,9 +304,8 @@ describe('test Curve', () => {
     await act(async () => {
       fireEvent.click(getByRole('button', { name: 'Reset' }));
     });
-    expect(mockCurveOperate).toHaveBeenCalledTimes(2);
-    expect(mockCurveOperate).toHaveBeenLastCalledWith('preview-src', identityMap);
-    await waitFor(() => expect(mockSetState).toHaveBeenLastCalledWith({ displaySrc: 'reset-url' }));
+    expect(mockCurveOperate).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockSetState).toHaveBeenLastCalledWith({ displaySrc: 'preview-src' }));
 
     await act(async () => {
       resolveDragPreview('drag-url');

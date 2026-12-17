@@ -39,12 +39,12 @@ export const confirm = (message: string): Promise<boolean> =>
 const showMessage = (content: string, level = MessageLevel.SUCCESS) =>
   MessageCaller.openMessage({ content, duration: 3, level });
 
-/** `name`, or `name N` with the smallest N >= 2 free among `used` */
-const getUniqueName = (name: string, used: Set<string>): string => {
-  if (!used.has(name)) return name;
+/** `name`, or `name N` with the smallest free N >= 2. */
+const getUniqueName = (name: string, isTaken: (candidate: string) => boolean): string => {
+  if (!isTaken(name)) return name;
 
   for (let n = 2; ; n += 1) {
-    if (!used.has(`${name} ${n}`)) return `${name} ${n}`;
+    if (!isTaken(`${name} ${n}`)) return `${name} ${n}`;
   }
 };
 
@@ -95,18 +95,26 @@ export const insertLibrarySymbol = async (libraryId: string): Promise<boolean> =
 
 /** Adds a copy of a symbol of this file to the library (docs/prd/symbol.md S8) */
 export const addFileSymbolToLibrary = async (defId: string): Promise<boolean> => {
-  const data = await serializeFileSymbol(defId);
+  try {
+    const data = await serializeFileSymbol(defId);
 
-  if (!data) return false;
+    if (!data) return false;
 
-  const used = new Set((await symbolLibrary.list()).map(({ name }) => name));
-  const name = getUniqueName(data.name, used);
-  const content = name === data.name ? data.content : renameSymbolFile(data.content, name);
+    const used = new Set((await symbolLibrary.list()).map(({ name }) => name));
+    const name = getUniqueName(data.name, (candidate) => used.has(candidate));
+    const content = name === data.name ? data.content : renameSymbolFile(data.content, name);
 
-  await symbolLibrary.put({ content, id: uuid(), name, thumbnail: data.thumbnail });
-  showMessage(sprintf(i18n.lang.symbol.added_to_library, name));
+    await symbolLibrary.put({ content, id: uuid(), name, thumbnail: data.thumbnail });
+    showMessage(sprintf(i18n.lang.symbol.added_to_library, name));
 
-  return true;
+    return true;
+  } catch (error) {
+    const reason = escapeHtml(error instanceof Error ? error.message : String(error));
+
+    alertCaller.popUpError({ message: sprintf(i18n.lang.symbol.library_write_failed, reason) });
+
+    return false;
+  }
 };
 
 export const deleteLibrarySymbol = async (libraryId: string, name: string): Promise<boolean> => {
@@ -151,11 +159,19 @@ const toFileName = (name: string): string => name.replace(/[\\/:*?"<>|]/g, '_').
  * symbol file each. The layer parameters of the symbols of this file come from the canvas.
  */
 export const exportSymbols = async (sources: SymbolSource[]): Promise<void> => {
-  const items = (await Promise.all(sources.map(readSource))).filter(Boolean) as NamedContent[];
-
-  if (!items.length) return;
+  const results: Array<NamedContent | null> = await Promise.all(sources.map(readSource)).catch(() => []);
+  const items = results.filter((item): item is NamedContent => item !== null);
 
   const t = i18n.lang.symbol;
+
+  // Do not present a partial archive (or a single file) as the user's whole selection.
+  if (items.length !== sources.length) {
+    alertCaller.popUpError({ message: t.invalid_file });
+
+    return;
+  }
+
+  if (!items.length) return;
 
   if (items.length === 1) {
     const [{ content, name }] = items;
@@ -170,10 +186,13 @@ export const exportSymbols = async (sources: SymbolSource[]): Promise<void> => {
   const zip = new JSZip();
   const used = new Set<string>();
 
-  items.forEach(({ content, name }) => {
-    const fileName = getUniqueName(toFileName(name), used);
+  // The archive may be unpacked on a volume with case-insensitive, normalized filenames.
+  const fileKey = (name: string) => name.normalize().toLowerCase();
 
-    used.add(fileName);
+  items.forEach(({ content, name }) => {
+    const fileName = getUniqueName(toFileName(name), (candidate) => used.has(fileKey(candidate)));
+
+    used.add(fileKey(fileName));
     zip.file(`${fileName}.${SYMBOL_FILE_EXTENSION}`, content);
   });
 
@@ -207,7 +226,13 @@ const expandSources = async (sources: ImportSource[]): Promise<Array<{ name: str
         );
 
         for (const entry of entries) {
-          files.push({ name: `${name}/${entry.name}`, text: await entry.async('string') });
+          const path = `${name}/${entry.name}`;
+
+          try {
+            files.push({ name: path, text: await entry.async('string') });
+          } catch {
+            files.push({ name: path, text: '' });
+          }
         }
       } catch {
         files.push({ name, text: '' });
@@ -249,7 +274,7 @@ export const importSymbolSources = async (sources: ImportSource[]): Promise<numb
       continue;
     }
 
-    const name = getUniqueName(parsed.name, used);
+    const name = getUniqueName(parsed.name, (candidate) => used.has(candidate));
 
     used.add(name);
     await symbolLibrary.put({

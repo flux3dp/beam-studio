@@ -2,6 +2,7 @@ import createStampWorker from './createStampWorker';
 import { renderStamp } from './raster';
 import { stampCanvas, startStampTask } from './stampTask';
 import { useStampMakerPanelStore } from './store';
+import { createPreviewBitmap } from './useStampBitmap';
 
 jest.mock('./createStampWorker', () => jest.fn());
 
@@ -32,7 +33,10 @@ describe('stamp raster worker', () => {
     request(options);
     request({ ...options, threshold: 130 });
     request(latest);
-    expect(worker.postMessage.mock.calls).toEqual([[source, [source.rgba.buffer]], [options]]);
+    expect(worker.postMessage.mock.calls).toEqual([
+      [{ ...source, url: expect.stringContaining('swiftray-editor.wasm?v=') }, [source.rgba.buffer]],
+      [options],
+    ]);
     worker.onmessage({ data: { error: 'limit' } });
     expect(worker.postMessage).toHaveBeenLastCalledWith(latest);
     expect(publish).not.toHaveBeenCalled();
@@ -55,6 +59,15 @@ describe('stamp raster worker', () => {
     expect(worker.postMessage).toHaveBeenLastCalledWith(smaller);
     worker.onerror();
     expect(publish).toHaveBeenLastCalledWith(smaller, { error: 'failed' });
+  });
+
+  it('shares the original proof mask without enumerating pixels in component props', () => {
+    const raster = renderStamp(source, options);
+    const preview = createPreviewBitmap(raster);
+
+    expect(preview.contact).toBe(raster.contact);
+    expect(Object.keys(preview)).not.toContain('contact');
+    expect(preview.pixels).toEqual(raster.pixels);
   });
 
   it('exports the entire padded monochrome surface independently of preview resolution', () => {

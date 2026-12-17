@@ -72,6 +72,7 @@ describe('ActionsPanelStl', () => {
     render(<ActionsPanelStl ids={['mesh']} />);
 
     expect(screen.getByRole('heading', { level: 2, name: 'Actions' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Actions' })).toContainElement(document.querySelector('#stl-fit'));
     expect(screen.queryByText('ACTIONS')).toBeNull();
   });
 });

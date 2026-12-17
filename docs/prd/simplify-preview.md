@@ -7,6 +7,8 @@
 | Created | 2026-12-16 |
 | Target product | Beam Studio Web and Electron, desktop 2D editor |
 | Owner area | Vector editing and Object panel |
+| Companion PRD | [Swiftray editor operations](swiftray-editor.md) |
+| External repos | Swiftray |
 | Related code | `packages/core/src/web/app/components/beambox/RightPanel/ActionsPanel.tsx`, `packages/core/src/web/app/components/dialogs/SimplifyPreview/`, `packages/core/src/web/helpers/path/simplifyPath.ts`, `packages/core/src/web/helpers/path/bezier-fit-curve.ts` |
 
 ## Summary
@@ -31,7 +33,7 @@ Let the user decide whether a reduction in anchor count is worth the visible sha
 
 1. Select one dense path and choose **Object → Optimizations → Preview simplification…** on the right. The initial overlay shows a dashed original and a solid result in the same orientation as the canvas. Switch between original, overlay and result. Change strength, zoom, pan and reset. Both node counts reflect the actual paths, excluding control handles, close commands and repeated closing points. No change reaches the document.
 2. Apply a result with fewer nodes. The selected path keeps its identity, layer, transform and paint, and its path data matches the preview exactly. A warning precedes loss of editable corner metadata. One Undo restores original data and metadata. One Redo restores the result without shifting the pivot. Compound contours keep their order and open or closed state.
-3. Cancel, close or press Escape after changing strength. The canvas and history remain untouched. With a simple line the dialog explains that there is no reduction. With an unsupported or excessively large path the dialog reports that preview is unavailable. If the selection, source, transform, layer or document changes while inspecting, Apply cannot write to the old or new target.
+3. Cancel, close or press Escape after changing strength. The canvas and history remain untouched. With a simple line the dialog explains that there is no reduction. Open a traced path over 500,000 characters with thousands of contours. Its overlay must work with the installed Swiftray worker. During computation, changing strength or closing invalidates pending work. Only the latest successful result can apply. Unsupported input or a job beyond the worker budget leaves the document untouched. If the selection, source, transform, layer or document changes while inspecting, Apply cannot write to the old or new target.
 
 ## Must not change
 
@@ -45,7 +47,7 @@ Let the user decide whether a reduction in anchor count is worth the visible sha
 
 ## Design
 
-A modal with a private SVG overlays two local path strings under the same captured transform. The preview uses the existing Bézier fitter at standard strength. Gentle and Strong multiply the run length and internal fit threshold by 0.5 and 3 respectively. These are relative settings, with no physical units. Normalize SVG shorthand before fitting and keep the element transform separate. Fit each consecutive straight run from its own starting point, keeping both endpoints and all existing cubic, quadratic and arc geometry at full precision. Leave contours with no reduction alone. Count anchors using `vertexList` in `app/svgedit/vertexCorners/utils/geometry.ts`.
+A modal with a private SVG overlays two local path strings under the same captured transform. The preview sends the source, matrix and strength to the Swiftray worker. Fit long line and cubic runs while retaining isolated curves and subpath boundaries. Keep a bounded legacy fallback if the worker is unavailable. In the fallback, use the existing Bézier fitter at standard strength. Gentle and Strong multiply the run length and internal fit threshold by 0.5 and 3 respectively. These are relative settings, with no physical units. Normalize SVG shorthand before fitting and keep the element transform separate. The fallback fits consecutive straight runs, preserving both endpoints and all existing cubic, quadratic and arc geometry at full precision. In both modes use the same anchor-counting convention as `vertexList` in `app/svgedit/vertexCorners/utils/geometry.ts`.
 
 Apply checks the selection and captured source again, then changes the original element in place and records one command. Include the original pivot explicitly for replay as in `app/svgedit/operations/pathActions.ts`'s `straightenSegment`. Removing stale node indices and corner metadata is part of the same edit. Closing discards local state.
 
@@ -55,7 +57,7 @@ Local session state holds the original element, source data, transform, parent a
 
 ## Performance and packaging
 
-Use the existing SVG parser and fitter. The synchronous preview accepts at most 500,000 path-data characters, 12,000 parsed commands and 1,000 contours. These bounds apply only to the preview. Only strength changes trigger a new fit. Panning, zooming and switching display modes reuse the result.
+Prefer the worker for all strengths. Limit the synchronous fallback to 500,000 path-data characters, 12,000 parsed commands and 1,000 contours. These fallback limits do not gate the worker, which accepts up to 16 Mi characters and 500,000 commands. Retain only the final candidates for up to three strengths while the dialog is open. Returning to a completed strength, panning, zooming and switching display modes reuse the result.
 
 ## Rollout
 
@@ -67,9 +69,17 @@ One Beam Studio change with the optional action, dialog, localized strings and r
 
 ## Risks and follow-ups
 
-Some paths have few consecutive straight segments and cannot lose nodes at a given strength. Small details can move. Inspect the overlay before committing. Consider asynchronous fitting if larger selections become important.
+Already compact paths and isolated curves may not lose nodes at a given strength. Small details can move. Inspect the overlay before committing. A stale asynchronous result must never replace the latest candidate.
 
 ## Test plan
+
+The local Chrome test on 2026-12-16 confirmed that the shipped editor WASM loaded for all three previously rejected files. The overlay, zoom, strength changes, commit, Undo and Redo preserved the chosen data and original transform. Each output retained the original number of closed contours. The macOS Electron worker separately loaded its file URL and fitted a 12,501-node polyline.
+
+| Artwork | Original | Standard | Strong | Closed contours |
+| --- | ---: | ---: | ---: | ---: |
+| Lace | 8,489 | 8,395 | 7,952 | 1,218 |
+| Market | 95,980 | 95,044 | 92,727 | 17,641 |
+| Owl | 101,357 | 99,978 | 97,313 | 16,158 |
 
 On 2026-12-16, nine targeted Jest suites passed in band, with 151 tests and 27 snapshots. These included the preview, Actions panel, editor path operations, vertex corners, image editing, offset, Bézier fitting and locale registration.
 

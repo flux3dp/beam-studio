@@ -1,0 +1,40 @@
+@use '@core/styles/tokens' as tokens;
+
+.tile {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 5px;
+  background: tokens.role(surface-raised);
+  pointer-events: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #{tokens.role(text)} 12%, transparent);
+  }
+
+  .outline,
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  img {
+    background: tokens.role(canvas-bed);
+  }
+
+  .outline {
+    mask-size: 100% 100%;
+    background: color-mix(in srgb, currentColor 60%, #{tokens.role(text)});
+  }
+}
+
+:global(html[data-appearance='dark']) .tile .outline {
+  background: color-mix(in srgb, currentColor 35%, #{tokens.role(text)});
+}

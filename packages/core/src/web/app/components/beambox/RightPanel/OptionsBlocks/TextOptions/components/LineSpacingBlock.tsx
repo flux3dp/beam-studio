@@ -10,6 +10,8 @@ import useI18n from '@core/helpers/useI18n';
 
 import OptionsInput from '../../OptionsInput';
 
+import { pitchFontMm } from './baseline';
+import BaselineConverter from './BaselineConverter';
 import styles from './SpacingBlock.module.scss';
 
 const readValues = (textElements: SVGTextElement[]) => {
@@ -46,7 +48,23 @@ const LineSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactNod
     });
 
     for (const el of textElements) {
-      observer.observe(el, { attributeFilter: ['data-line-spacing'], attributes: true });
+      observer.observe(el, {
+        attributeFilter: [
+          'data-line-spacing',
+          'data-vt-type',
+          'data-params-label',
+          'data-textpath',
+          'data-verti',
+          'data-fit-text',
+          'font-size',
+          'transform',
+          'style',
+          'data-column-count',
+        ],
+        attributes: true,
+        childList: true,
+        subtree: true,
+      });
     }
 
     return () => observer.disconnect();
@@ -79,10 +97,16 @@ const LineSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactNod
     );
   }
 
+  const fontMm = textElements.length === 1 ? pitchFontMm(textElements[0]) : null;
+
   return (
     <div className={styles.container} title={t.line_spacing}>
       <div className={styles.label}>
-        <OptionPanelIcons.LineSpacing />
+        {fontMm === null ? (
+          <OptionPanelIcons.LineSpacing />
+        ) : (
+          <BaselineConverter element={textElements[0]} fontMm={fontMm} onApply={handleChange} ratio={state.value} />
+        )}
       </div>
       <OptionsInput
         aria-label={t.line_spacing}
@@ -92,6 +116,7 @@ const LineSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactNod
         id="line_spacing"
         min={0.8}
         onChange={handleChange}
+        outOfRange="clamp"
         precision={2}
         step={0.1}
         unit="×"

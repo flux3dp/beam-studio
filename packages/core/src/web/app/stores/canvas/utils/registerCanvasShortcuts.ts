@@ -78,7 +78,7 @@ const shortcutsMap: Array<{
   // like a right click: leaves node editing with the path still selected, keeps any other selection
   { callback: () => clickSelect(false), keys: ['v'] },
   { callback: () => useCanvasStore.getState().toggleDrawerMode('element-panel'), keys: ['e'] },
-  { callback: () => FnWrapper.importImage(), keys: ['i'] },
+  { callback: () => FnWrapper.importEditorImage(), keys: ['i'] },
   { callback: exitPathPreview, condition: { targetMode: CanvasMode.PathPreview }, keys: ['Escape'] },
 ];
 

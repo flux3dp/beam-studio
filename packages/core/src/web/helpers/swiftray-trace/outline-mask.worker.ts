@@ -1,6 +1,6 @@
 import { prepareOutline } from './outline';
 
-onmessage = ({ data }: MessageEvent<{ image: ImageData; noBackground: boolean }>) => {
+onmessage = ({ data }: MessageEvent<{ image: ImageData; noBackground: 'alpha' | boolean }>) => {
   const { image, noBackground } = data;
   const thresholds = prepareOutline(image, noBackground);
 

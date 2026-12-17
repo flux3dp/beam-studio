@@ -12,8 +12,10 @@ exports[`test MagicWand should render correctly 1`] = `
     </div>
     <div
       class="hint-text"
+      role="status"
     >
       <span
+        aria-hidden="true"
         aria-label="question-circle"
         class="anticon anticon-question-circle icon"
         role="img"
@@ -53,9 +55,9 @@ exports[`test MagicWand should render correctly 1`] = `
           >
             <label
               class=""
-              title="Tolerance:"
+              title="Tolerance"
             >
-              Tolerance:
+              Tolerance
             </label>
           </div>
           <div
@@ -79,20 +81,21 @@ exports[`test MagicWand should render correctly 1`] = `
                     />
                     <div
                       class="ant-slider-track"
-                      style="left: 0%; width: 19.19191919191919%;"
+                      style="left: 0%; width: 39.39393939393939%;"
                     />
                     <div
                       class="ant-slider-step"
                     />
                     <div
                       aria-disabled="false"
+                      aria-label="Tolerance"
                       aria-orientation="horizontal"
                       aria-valuemax="100"
                       aria-valuemin="1"
-                      aria-valuenow="20"
+                      aria-valuenow="40"
                       class="ant-slider-handle"
                       role="slider"
-                      style="left: 19.19191919191919%; transform: translateX(-50%);"
+                      style="left: 39.39393939393939%; transform: translateX(-50%);"
                       tabindex="0"
                     />
                   </div>
@@ -161,14 +164,15 @@ exports[`test MagicWand should render correctly 1`] = `
                       class="ant-input-number-input-wrap"
                     >
                       <input
+                        aria-label="Tolerance"
                         aria-valuemax="100"
                         aria-valuemin="1"
-                        aria-valuenow="20"
+                        aria-valuenow="40"
                         autocomplete="off"
                         class="ant-input-number-input"
                         role="spinbutton"
                         step="1"
-                        value="20"
+                        value="40"
                       />
                     </div>
                   </div>
@@ -179,6 +183,15 @@ exports[`test MagicWand should render correctly 1`] = `
         </div>
       </div>
     </form>
+    <button
+      class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block"
+      id="wand-preview"
+      type="button"
+    >
+      <span>
+        Preview selection
+      </span>
+    </button>
   </div>
 </div>
 `;

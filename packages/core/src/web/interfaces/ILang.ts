@@ -636,11 +636,14 @@ export interface ILang {
       wait_for_parsing_font: string;
     };
     path_preview: {
+      calculating_paths: string;
       current_position: string;
       cut_distance: string;
       cut_time: string;
       end_preview: string;
       estimated_time: string;
+      export_job: string;
+      from_time: string;
       invert: string;
       legend_head: string;
       legend_laser: string;
@@ -655,6 +658,7 @@ export interface ILang {
       rapid_distance: string;
       rapid_time: string;
       remark: string;
+      rendering_paths: string;
       send_empty_hint: string;
       send_end_hint: string;
       send_from_hint: string;
@@ -663,11 +667,13 @@ export interface ILang {
       settings_ends_preview: string;
       size: string;
       speed_value: string;
+      start_from: string;
       start_here: string;
       stop: string;
       timeline: string;
       timeline_value: string;
       travel_path: string;
+      upload_job: string;
     };
     photo_edit_panel: {
       aspect_ratio: string;
@@ -685,7 +691,12 @@ export interface ILang {
       crop_round: string;
       crop_size: string;
       curve: string;
+      curve_add_point: string;
       curve_hint: string;
+      curve_histogram: string;
+      curve_input: string;
+      curve_output: string;
+      curve_remove_point: string;
       diameter: string;
       free: string;
       invert: string;
@@ -744,12 +755,16 @@ export interface ILang {
       };
       failed_to_load_svg: string;
       import_dxf: {
+        check_endpoints: string;
         check_unit: string;
         cm: string;
         custom: string;
         custom_scale: string;
         drawing_unit: string;
         empty: string;
+        endpoint_closed: string;
+        endpoint_open: string;
+        endpoint_scope: string;
         excluded: string;
         ft: string;
         in: string;
@@ -950,6 +965,7 @@ export interface ILang {
       front: string;
       guidance: string;
       laser_on_time: string;
+      load_failed: string;
       loading: string;
       local_paths?: string;
       local_paths_hint?: string;
@@ -986,6 +1002,19 @@ export interface ILang {
         add_canvas_unavailable_inner_engraving: string;
         add_canvas_unavailable_print_and_cut: string;
         canvases: string;
+        compare: {
+          action: string;
+          alignment: string;
+          current: string;
+          empty: string;
+          failed: string;
+          hint: string;
+          overlay: string;
+          reference: string;
+          text: string;
+          title: string;
+          unsupported: string;
+        };
         default_name: string;
         delete: string;
         delete_confirm: string;
@@ -1467,6 +1496,8 @@ export interface ILang {
           letter_spacing: string;
           letter_spacing_value: string;
           line_spacing: string;
+          line_spacing_convert: string;
+          line_spacing_distance: string;
           line_spacing_value: string;
           number: string;
           offset: string;
@@ -1518,10 +1549,23 @@ export interface ILang {
           empty_hint_desktop: string;
           empty_hint_mobile: string;
           extend: string;
+          invalid_move: string;
+          mixed: string;
+          move_count: string;
+          node_position: string;
           node_type: string;
+          position_unavailable: string;
+          remove_segment: string;
           round: string;
           sharp: string;
           smooth: string;
+          straight: {
+            cut: string;
+            cut_segment: string;
+            move: string;
+            position: string;
+            preview: string;
+          };
           straighten: string;
           symmetric: string;
         };
@@ -1595,18 +1639,33 @@ export interface ILang {
     tool_panels: {
       _nest: {
         allow_rotation: string;
+        apply_close: string;
+        apply_layout: string;
+        camera_empty: string;
+        camera_find: string;
+        camera_hint: string;
+        camera_stale: string;
+        closed_path: string;
+        custom_hint: string;
+        custom_size: string;
         end: string;
         invalid_result: string;
+        invalid_size: string;
         invalid_spacing: string;
+        invalid_stock: string;
         locate: string;
+        merge_hint: string;
         no_element: string;
         no_result: string;
         other: string;
         oversized: string;
         rotations: string;
+        shape_hint: string;
         spacing: string;
         start_failed: string;
         start_nest: string;
+        stock: string;
+        stock_hint: string;
         stop_nest: string;
         this_sheet: string;
         unchanged: string;
@@ -1627,6 +1686,7 @@ export interface ILang {
         sharp: string;
         shrink: string;
       };
+      array_angle_overlap: string;
       array_angle_range_invalid: string;
       array_center_x: string;
       array_center_y: string;
@@ -1652,6 +1712,7 @@ export interface ILang {
       array_rectangular: string;
       array_rotate_copies: string;
       array_start_angle: string;
+      array_stationary: string;
       array_step_summary: string;
       array_total_size: string;
       cancel: string;
@@ -1776,6 +1837,8 @@ export interface ILang {
     title: string;
     tLength: string;
     tSlot: string;
+    tSlot_length_warning: string;
+    tSlot_overlap_warning: string;
     tSlot_warning: string;
     volume: string;
     workarea: string;
@@ -1824,7 +1887,7 @@ export interface ILang {
     usage: string;
     write_failed: string;
   };
-  bug_report_review?: {
+  bug_report_review: {
     antivirus: string;
     app: string;
     arch: string;
@@ -2345,6 +2408,19 @@ export interface ILang {
     setting_description: string;
     setting_label: string;
   };
+  export_selected_svg: {
+    changed: string;
+    download: string;
+    excluded: string;
+    failed: string;
+    menu: string;
+    outside: string;
+    restricted: string;
+    selected: string;
+    size: string;
+    title: string;
+    unsupported: string;
+  };
   find_in_beam_studio: {
     back: string;
     clear: string;
@@ -2688,6 +2764,9 @@ export interface ILang {
     };
     chinese_styles_label: string;
     clear_filters: string;
+    document_fonts: string;
+    document_fonts_empty: string;
+    font_unavailable: string;
     language_label: string;
     language_placeholder: string;
     language_unavailable_offline: string;
@@ -2747,13 +2826,29 @@ export interface ILang {
     };
     keep_editing: string;
     magic_wand: {
+      adjacent: string;
+      all_matching: string;
       description: string;
+      empty_warning: string;
+      preview: string;
+      remove_count: string;
+      sample_hint: string;
       title: string;
+      toggle_hint: string;
       tolerance: string;
     };
     rounded_corner: {
       description: string;
       radius: string;
+      title: string;
+    };
+    shape_mask: {
+      apply: string;
+      empty: string;
+      hint: string;
+      no_overlap: string;
+      none: string;
+      shape: string;
       title: string;
     };
     title: string;
@@ -3152,6 +3247,7 @@ export interface ILang {
     emboss: string;
     export_failed: string;
     hole: string;
+    hole_fit_warning: string;
     hole_options: {
       diameter: string;
       hole_type: string;
@@ -3545,6 +3641,7 @@ export interface ILang {
     | 'max'
     | 'min'
     | 'parameter'
+    | 'repeated_values'
     // table setting form
     | 'rows'
     | 'rows_y'
@@ -3559,6 +3656,19 @@ export interface ILang {
     | 'view_canvas',
     string
   >;
+  measure_points: {
+    ambiguous: string;
+    cancel: string;
+    different: string;
+    distance: string;
+    end: string;
+    free: string;
+    menu: string;
+    restart: string;
+    snapped: string;
+    start: string;
+    unavailable: string;
+  };
   measure_tool: {
     center: string;
     distance: string;
@@ -3819,6 +3929,28 @@ export interface ILang {
     USER_OPERATION_ROTARY_PAUSE: string;
     USER_OPERATION_USER_Z_AXIS_CHECK_REQUIRED: string;
   };
+  multi_file_import: {
+    auto: string;
+    auto_hint: string;
+    by_name: string;
+    by_settings: string;
+    designs: string;
+    failed: string;
+    files: string;
+    material: string;
+    merge: string;
+    min_spacing: string;
+    name_hint: string;
+    nest_hint: string;
+    oversized: string;
+    progress: string;
+    restricted: string;
+    separate: string;
+    separate_hint: string;
+    settings_hint: string;
+    title: string;
+    unavailable: string;
+  };
   my_assets: {
     added_to_favorites: string;
     asset_saved: string;
@@ -3927,8 +4059,14 @@ export interface ILang {
     layer_locked: string;
     layer_summary: string;
     match_count: string;
+    move_adjacent: string;
+    move_at_back: string;
+    move_at_front: string;
     move_backward: string;
     move_forward: string;
+    move_protected: string;
+    move_search: string;
+    move_selection: string;
     move_to: string;
     move_to_layer: string;
     name_field: string;
@@ -3943,6 +4081,26 @@ export interface ILang {
     tree_label: string;
     unavailable_during_guide: string;
     unavailable_during_preview: string;
+  };
+  output_review: {
+    checking: string;
+    empty: string;
+    excluded: string;
+    expected: string;
+    hint: string;
+    invalid: string;
+    locate: string;
+    missing_vectors: string;
+    outside: string;
+    partial: string;
+    reference: string;
+    selection: string;
+    title: string;
+    unknown: string;
+    unsupported: string;
+    view_layer: string;
+    zero_pass: string;
+    zero_power: string;
   };
   params_label: {
     check_all: string;
@@ -3977,7 +4135,28 @@ export interface ILang {
     title: string;
     workarea_height: string;
   };
-  pcb_prototype?: string;
+  paste_layers: {
+    advanced: string;
+    bounds: string;
+    changed: string;
+    confirm: string;
+    custom: string;
+    failed: string;
+    font: string;
+    hint: string;
+    incomplete: string;
+    menu: string;
+    mode: string;
+    overlap: string;
+    rename: string;
+    settings: string;
+    success: string;
+    summary: string;
+    target: string;
+    title: string;
+    unsupported: string;
+  };
+  pcb_prototype: string;
   print_and_cut: {
     align_progress: {
       calculating: string;
@@ -4061,6 +4240,34 @@ export interface ILang {
     use_layer_as_cut_path: string;
     uv_print_file_disabled: string;
   };
+  production_queue: {
+    action_failed: string;
+    add_to_queue: string;
+    complete: string;
+    completed: string;
+    confirm_delete: string;
+    confirm_start: string;
+    current: string;
+    document_changed: string;
+    empty: string;
+    folder: string;
+    load_failed: string;
+    no_content: string;
+    pending: string;
+    queue: string;
+    refresh: string;
+    select_all: string;
+    select_canvases: string;
+    select_machine: string;
+    selected: string;
+    sent_history: string;
+    start: string;
+    upload_all: string;
+    upload_current: string;
+    upload_failed: string;
+    uploaded: string;
+    variable_text: string;
+  };
   project_templates: {
     allow_new_tab: string;
     back: string;
@@ -4127,6 +4334,8 @@ export interface ILang {
     pitches?: Record<string, string>;
     preview_unavailable: string;
     project_templates: string;
+    rf_choose_watt: string;
+    rf_missing_presets: string;
     seasons: {
       christmas: string;
       halloween: string;
@@ -4526,8 +4735,6 @@ export interface ILang {
     confirm_remove_default: string;
     confirm_reset: string;
     continuous_drawing: string;
-    crop_task_thumbnail: string;
-    crop_task_thumbnail_tooltip: string;
     custom_preview_height: string;
     default_beambox_model: string;
     default_borderless_mode: string;
@@ -4656,6 +4863,10 @@ export interface ILang {
       general: string;
     };
     text_path_calc_optimization: string;
+    thumbnail_scope: string;
+    thumbnail_scope_content: string;
+    thumbnail_scope_description: string;
+    thumbnail_scope_workarea: string;
     top_down: string;
     trace_output: string;
     update_beta: string;
@@ -4719,6 +4930,7 @@ export interface ILang {
       engrave: string;
       mirrored: string;
     };
+    outside_cut: string;
     slots: {
       address: string;
       bar_text: string;
@@ -4890,6 +5102,9 @@ export interface ILang {
       binary_help: string;
       blank: string;
       broad: string;
+      cut_layer: string;
+      cut_line: string;
+      cut_line_help: string;
       die: string;
       failed: string;
       flip_help: string;
@@ -4905,6 +5120,10 @@ export interface ILang {
       original: string;
       output: string;
       outside: string;
+      padding: string;
+      padding_clear: string;
+      padding_help: string;
+      padding_ink: string;
       profile: string;
       profile_help: string;
       proof: string;
@@ -4927,6 +5146,7 @@ export interface ILang {
     apply_failed: string;
     applying: string;
     cancel_edit: string;
+    canvas_split: string;
     close_without_saving: string;
     continue_editing: string;
     convert_to_symbol: string;
@@ -4964,6 +5184,7 @@ export interface ILang {
     library_delete_confirm: string;
     library_empty: string;
     library_write_failed: string;
+    merge_unlink: string;
     more_actions: string;
     move_instance_confirm: string;
     move_rewrite: string;
@@ -5000,6 +5221,30 @@ export interface ILang {
     help_center: string;
     manual_mode: string;
     title: string;
+  };
+  test_grid_reuse: {
+    apply: string;
+    apply_failed: string;
+    compare: string;
+    conflict: string;
+    coordinates: string;
+    done: string;
+    entire_layer: string;
+    hint: string;
+    invalid_name: string;
+    legacy_hint: string;
+    library_changed: string;
+    no_target: string;
+    preset_changed: string;
+    ready: string;
+    replace: string;
+    save: string;
+    save_failed: string;
+    saved: string;
+    source: string;
+    stale: string;
+    target_changed: string;
+    updated: string;
   };
   tips: {
     canvas_hold_space_to_pan: string;
@@ -5123,6 +5368,9 @@ export interface ILang {
       example_files: string;
       export_BVG: string;
       export_calibration_data: string;
+      export_canvases: string;
+      export_canvases_changed: string;
+      export_canvases_variable: string;
       export_flux_task: string;
       export_JPG: string;
       export_PNG: string;
@@ -5337,6 +5585,17 @@ export interface ILang {
     version: string;
   };
   trace_preview: {
+    alpha: string;
+    alpha_hint: string;
+    alpha_options: string;
+    alpha_required: string;
+    centerline: string;
+    centerline_counts: string;
+    centerline_description: string;
+    centerline_empty: string;
+    centerline_replace: string;
+    centerline_simplify: string;
+    centerline_too_dense: string;
     changed: string;
     counts: string;
     cutoff: string;
@@ -5347,6 +5606,7 @@ export interface ILang {
     keep: string;
     keep_hint: string;
     optimize: string;
+    outline_empty: string;
     pending: string;
     replace_hint: string;
     smoothing: string;
@@ -5355,6 +5615,10 @@ export interface ILang {
     threshold: string;
     title: string;
     too_large: string;
+  };
+  trim_intersections: {
+    summary: string;
+    title: string;
   };
   tutorial: {
     ask_retry_calibration: string;

@@ -55,6 +55,23 @@ it('loads on demand, serializes work, transfers bytes and releases the idle heap
   expect(worker.terminate).toHaveBeenCalledTimes(1);
 });
 
+it('reports completed layers without completing the simulation or releasing its worker', async () => {
+  const report = jest.fn();
+  const simulation = simulate([], false, new AbortController().signal, report);
+
+  await jest.advanceTimersByTimeAsync(0);
+
+  const worker: TestWorker = launch.mock.calls[0][2];
+
+  expect(worker.postMessage.mock.calls[0][0]).toMatchObject({ kind: 'simulate', reportProgress: true });
+  worker.onmessage?.({ data: { kind: 'progress', percentage: 33 } });
+  expect(report).toHaveBeenCalledWith(33);
+  expect(worker.terminate).not.toHaveBeenCalled();
+  worker.onmessage?.({ data: { ok: true, records: new Float64Array([1, 2]) } });
+  await expect(simulation).resolves.toMatchObject({ ok: true });
+  expect(worker.onmessage).toBeNull();
+});
+
 it('aborts a running simulation and lets the next import use a clean worker', async () => {
   const controller = new AbortController();
   const simulation = simulate([], false, controller.signal);

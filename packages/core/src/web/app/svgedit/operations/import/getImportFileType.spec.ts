@@ -20,9 +20,11 @@ describe('test getImportFileType', () => {
     ['drawing.SVG', '', 'svg'],
     ['art.svg', 'application/octet-stream', 'svg'],
     ['drawing', 'image/vnd.dxf', 'dxf'],
+    ['image.PNG', '', 'bitmap'],
     ['photo.jpg', 'image/jpeg', 'bitmap'],
     ['presets.json', 'application/json', 'json'],
     ['manual.pdf', 'application/pdf', 'pdf'],
+    ['artwork.ai', 'image/x-illustrator', 'ai'],
     ['artwork.ai', '', 'ai'],
     ['notes.txt', 'text/plain', 'unknown'],
   ])('%s (%s) is %s', (name, type, expected) => {

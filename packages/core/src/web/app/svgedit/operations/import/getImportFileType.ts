@@ -36,6 +36,10 @@ export const getImportFileType = (file: File, path?: string): ImportFileType => 
 
   if (name.endsWith('.stl')) return 'stl';
 
+  if (name.endsWith('.pdf') || path?.toLowerCase().endsWith('.pdf')) return 'pdf';
+
+  if (name.endsWith('.ai') || path?.toLowerCase().endsWith('.ai')) return 'ai';
+
   if (type.includes('image')) {
     if (type.includes('svg')) return 'svg';
 
@@ -44,16 +48,14 @@ export const getImportFileType = (file: File, path?: string): ImportFileType => 
     return 'bitmap';
   }
 
+  if (/\.(?:png|jpe?g|jpe|jif|jfif|jfi|bmp|jp2|j2k|jpf|jpx|jpm|webp)$/i.test(name)) return 'bitmap';
+
   if (name.endsWith('.json')) return 'json';
 
   // A script is run as it is, with everything the page can do: the signed-in FLUX account and the
   // connected machine. That is a developer tool, so it takes developer mode; for everyone else a
   // dropped .js is an unsupported file like any other.
   if (name.endsWith('.js') && isDev()) return 'js';
-
-  if (name.endsWith('.pdf') || path?.toLowerCase().endsWith('.pdf')) return 'pdf';
-
-  if (name.endsWith('.ai') || path?.toLowerCase().endsWith('.ai')) return 'ai';
 
   return 'unknown';
 };

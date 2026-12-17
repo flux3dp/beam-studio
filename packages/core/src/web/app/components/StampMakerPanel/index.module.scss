@@ -136,5 +136,12 @@
     &:nth-child(2)::before {
       background: black;
     }
+
+    &.cut::before {
+      height: 10px;
+      border: 2px solid tokens.role(danger);
+      border-radius: 2px;
+      background: transparent;
+    }
   }
 }

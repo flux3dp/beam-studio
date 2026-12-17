@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 jest.mock('@core/app/actions/beambox/font-funcs', () => ({
   requestAvailableFontFamilies: () => ['Noto Sans'],
@@ -13,6 +13,7 @@ jest.mock('@core/helpers/fonts/renderTextOptions', () => ({
 }));
 
 import BarcodeGenerator from './BarcodeGenerator';
+import { defaultOptions } from './BarcodePreview';
 
 const renderGenerator = (props: Partial<React.ComponentProps<typeof BarcodeGenerator>> = {}) =>
   render(<BarcodeGenerator isInvert={false} setIsInvert={jest.fn()} setText={jest.fn()} text="" {...props} />);
@@ -81,4 +82,56 @@ describe('test BarcodeGenerator', () => {
 
     expect(screen.getByPlaceholderText('Enter numbers or text')).toBeInTheDocument();
   });
+
+  it('rejects a zero-height preview and identifies the negative text margin', () => {
+    const onArtworkSizeChange = jest.fn();
+
+    renderGenerator({
+      onArtworkSizeChange,
+      options: { ...defaultOptions, displayValue: true, textMargin: -80 },
+      text: 'ABC',
+    });
+
+    expect(onArtworkSizeChange).toHaveBeenLastCalledWith(null);
+    expect(screen.getByText(/Text Margin .*Enter a size greater than zero/)).toBeVisible();
+  });
+});
+
+test('ordinary imports measure the groups without the quiet zone and restore the preview background', () => {
+  const prototype = SVGSVGElement.prototype;
+  const original = Object.getOwnPropertyDescriptor(prototype, 'getBBox');
+  const onArtworkSizeChange = jest.fn();
+
+  Object.defineProperty(prototype, 'getBBox', {
+    configurable: true,
+    value(this: SVGSVGElement) {
+      return this.firstElementChild?.tagName === 'g' ? { height: 12.5, width: 85 } : { height: 0, width: 0 };
+    },
+  });
+  try {
+    const options = { ...defaultOptions, height: 12.5, width: 1.25 };
+    const { unmount } = renderGenerator({ onArtworkSizeChange, options, text: 'ABC' });
+
+    expect(onArtworkSizeChange).toHaveBeenLastCalledWith({ height: 12.5, width: 85 });
+    expect(document.querySelector('#barcode')?.firstElementChild?.tagName).toBe('rect');
+    unmount();
+    renderGenerator({ isInvert: true, onArtworkSizeChange, options, text: 'ABC' });
+    expect(onArtworkSizeChange).toHaveBeenLastCalledWith({ height: 32.5, width: 105 });
+  } finally {
+    if (original) Object.defineProperty(prototype, 'getBBox', original);
+    else Reflect.deleteProperty(prototype, 'getBBox');
+  }
+});
+
+test('a cleared caption size never sends null to JsBarcode', () => {
+  const onOptionsChange = jest.fn();
+
+  renderGenerator({ onOptionsChange, options: { ...defaultOptions, displayValue: true, fontSize: 24 }, text: 'ABC' });
+
+  const input = screen.getByDisplayValue('24');
+
+  fireEvent.change(input, { target: { value: '' } });
+  fireEvent.blur(input);
+  expect(input).toHaveValue('24');
+  expect(onOptionsChange).not.toHaveBeenCalled();
 });

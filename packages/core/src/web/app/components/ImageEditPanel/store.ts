@@ -3,6 +3,9 @@ import { match } from 'ts-pattern';
 import { create } from 'zustand';
 import { combine } from 'zustand/middleware';
 
+import type { ShapeMask } from './shapeMask/geometry';
+import type { WandPreview } from './utils/getMagicWandFilter';
+
 export interface LineItem {
   points: number[];
   restore?: boolean;
@@ -25,7 +28,13 @@ type CornerRadiusOperation = {
   oldValue: number;
 };
 
-type HistoryOperation = CornerRadiusOperation | EraserOperation | MagicWandOperation;
+type ShapeMaskOperation = {
+  mode: 'shapeMask';
+  newValue: null | ShapeMask;
+  oldValue: null | ShapeMask;
+};
+
+type HistoryOperation = CornerRadiusOperation | EraserOperation | MagicWandOperation | ShapeMaskOperation;
 
 interface HistoryState {
   index: number;
@@ -50,7 +59,9 @@ interface State {
   lines: LineItem[];
   restoreMiss: boolean;
   restoreSize: number;
+  shapeMask: null | ShapeMask;
   tolerance: number;
+  wandPreview: null | WandPreview;
 }
 
 const getDefaultState = (): State => ({
@@ -64,7 +75,9 @@ const getDefaultState = (): State => ({
   lines: [],
   restoreMiss: false,
   restoreSize: 36,
+  shapeMask: null,
   tolerance: 40,
+  wandPreview: null,
 });
 
 export const getBrushSize = (state: State): number =>
@@ -81,7 +94,9 @@ interface ImageEditPanelStore extends State {
   setBrushMode: (mode: State['brushMode']) => void;
   setBrushSize: (value: number) => void;
   setCornerRadius: (value: number, addToHistory?: boolean) => void;
+  setShapeMask: (value: null | ShapeMask) => void;
   setTolerance: (value: number) => void;
+  setWandPreview: (preview: null | WandPreview) => void;
   undo: () => void;
 }
 
@@ -102,7 +117,7 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
         const operation: HistoryOperation = { filter, mode: 'magicWand' };
         const newHistory = addItemToHistory(history, operation);
 
-        return { filters: [...filters, filter], history: newHistory };
+        return { filters: [...filters, filter], history: newHistory, wandPreview: null };
       }),
     addLine: (line: LineItem) =>
       set((state) => {
@@ -163,19 +178,25 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
           .with({ mode: 'magicWand' }, ({ filter }) => {
             filters.push(filter);
 
-            return { filters: [...filters], history: newHistory };
+            return { filters: [...filters], history: newHistory, wandPreview: null };
           })
           .with({ mode: 'eraser' }, ({ line }) => {
-            return { history: newHistory, lines: [...lines, line], restoreMiss: false };
+            return { history: newHistory, lines: [...lines, line], restoreMiss: false, wandPreview: null };
           })
           .with({ mode: 'cornerRadius' }, ({ newValue }) => {
             return {
               cornerRadius: newValue,
               currentCornerRadius: newValue,
               history: newHistory,
+              wandPreview: null,
             };
           })
-          .otherwise(() => state);
+          .with({ mode: 'shapeMask' }, ({ newValue }) => ({
+            history: newHistory,
+            shapeMask: newValue,
+            wandPreview: null,
+          }))
+          .exhaustive();
       }),
     resetState: () => set(getDefaultState()),
     setBrushMode: (brushMode: State['brushMode']) =>
@@ -203,7 +224,20 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
 
         return { cornerRadius: value, currentCornerRadius: value, history: newHistory };
       }),
+    setShapeMask: (shapeMask) =>
+      set((state) => {
+        if (shapeMask?.shape === state.shapeMask?.shape || state.currentLine) return state;
+
+        const history = addItemToHistory(state.history, {
+          mode: 'shapeMask',
+          newValue: shapeMask,
+          oldValue: state.shapeMask,
+        });
+
+        return { history, shapeMask, wandPreview: null };
+      }),
     setTolerance: (value: number) => set({ tolerance: value }),
+    setWandPreview: (wandPreview: null | WandPreview) => set({ wandPreview }),
     undo: () =>
       set((state) => {
         const { currentLine, filters, history, lines } = state;
@@ -217,7 +251,7 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
           .with({ mode: 'magicWand' }, () => {
             filters.pop();
 
-            return { filters: [...filters], history: newHistory };
+            return { filters: [...filters], history: newHistory, wandPreview: null };
           })
           .with({ mode: 'eraser' }, () => {
             return {
@@ -225,6 +259,7 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
               history: newHistory,
               lines: lines.slice(0, -1),
               restoreMiss: false,
+              wandPreview: null,
             };
           })
           .with({ mode: 'cornerRadius' }, ({ oldValue }) => {
@@ -232,9 +267,15 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
               cornerRadius: oldValue,
               currentCornerRadius: oldValue,
               history: newHistory,
+              wandPreview: null,
             };
           })
-          .otherwise(() => state);
+          .with({ mode: 'shapeMask' }, ({ oldValue }) => ({
+            history: newHistory,
+            shapeMask: oldValue,
+            wandPreview: null,
+          }))
+          .exhaustive();
       }),
   })),
 );

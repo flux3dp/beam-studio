@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as core;
 @use '@core/styles/tokens' as tokens;
 
 .layout {
@@ -100,4 +101,15 @@
   display: grid;
   gap: 4px;
   margin-top: 8px;
+}
+
+.alpha {
+  display: grid;
+  gap: 8px;
+  padding-block: 8px;
+
+  .viewport {
+    height: min(48vh, 400px);
+    @include core.transparency-checkerboard;
+  }
 }

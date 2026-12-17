@@ -151,6 +151,9 @@ export default class SegmentControlPoint {
   }
 
   update(): void {
+    // Unselected Bézier handles have no grip until show() positions it.
+    if (!this.elem) return;
+
     const id = `${this.seg.index}c${this.index}`;
     const { x, y } = svgedit.path.getGripPosition(this.x, this.y);
     const nodePointPosition = this.nodePoint ? this.nodePoint.getDisplayPosition() : { x, y };

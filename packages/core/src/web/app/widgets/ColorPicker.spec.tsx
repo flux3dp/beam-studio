@@ -63,6 +63,21 @@ describe('test ColorPicker', () => {
     expect(baseElement.querySelector('.preset')).not.toHaveClass('two-rows');
   });
 
+  test('dismissing a draft outside the picker never changes the next session', () => {
+    const { baseElement, getByText } = render(
+      <ColorPicker colorPresets="layer" initColor="#3168EB" onChange={mockOnChange} triggerType="fill" />,
+    );
+    const trigger = queryRequired(baseElement, '.trigger');
+
+    fireEvent.click(trigger);
+    fireEvent.click(queryRequired(baseElement, '.preset-block.color'));
+    fireEvent.mouseDown(document.body);
+    expect(mockOnChange).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    fireEvent.click(getByText('ok'));
+    expect(mockOnChange).toHaveBeenCalledWith('#3168EB');
+  });
+
   test('preset color and complete should work', () => {
     const { baseElement, container, getByText } = render(
       <ColorPicker allowClear initColor="#ff0000" onChange={mockOnChange} triggerType="fill" />,
@@ -150,6 +165,23 @@ describe('test ColorPicker', () => {
       fireEvent.click(button);
       expect(button).toHaveAttribute('aria-expanded', 'true');
       expect(onParentPress).not.toHaveBeenCalled();
+    });
+
+    test('after picking a draft colour, deletion stays in the picker and Escape cancels', () => {
+      const { baseElement, getByRole } = renderButton();
+      const button = getByRole('button', { name: 'Layer color for Layer 1' });
+      const onKey = jest.fn();
+
+      fireEvent.click(button);
+      fireEvent.click(queryRequired(baseElement, '.preset-block.color'));
+      expect(document.activeElement).toHaveClass('preset-block');
+      document.addEventListener('keydown', onKey);
+      fireEvent.keyDown(document.activeElement!, { key: 'Delete' });
+      document.removeEventListener('keydown', onKey);
+      expect(onKey).not.toHaveBeenCalled();
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(mockOnChange).not.toHaveBeenCalled();
     });
 
     test('closing with Cancel or Escape returns focus to the button', () => {

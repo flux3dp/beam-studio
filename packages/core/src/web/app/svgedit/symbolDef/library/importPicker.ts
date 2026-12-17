@@ -79,10 +79,14 @@ const readEntry = async (entry: FileSystemEntry): Promise<File[]> => {
 
 /** Imports what is dropped on the library: symbol files, zips and folders (docs/prd/symbol.md §6.3) */
 export const importDroppedSymbols = async (dataTransfer: DataTransfer): Promise<number> => {
-  const entries = Array.from(dataTransfer.items)
-    .map((item) => item.webkitGetAsEntry?.())
-    .filter(Boolean) as FileSystemEntry[];
-  const files = entries.length ? (await Promise.all(entries.map(readEntry))).flat() : Array.from(dataTransfer.files);
+  // Read all drag items before the first await. A browser can provide a directory entry
+  // for one item and only an ordinary File for the next.
+  const sources = Array.from(dataTransfer.items, (item) => item.webkitGetAsEntry?.() ?? item.getAsFile?.()).filter(
+    (source): source is File | FileSystemEntry => Boolean(source),
+  );
+  const files = sources.length
+    ? (await Promise.all(sources.map((source) => ('isFile' in source ? readEntry(source) : [source])))).flat()
+    : Array.from(dataTransfer.files);
 
   return importSymbolSources(await fromFiles(files));
 };

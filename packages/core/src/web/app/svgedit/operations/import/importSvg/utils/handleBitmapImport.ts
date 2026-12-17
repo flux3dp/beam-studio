@@ -13,6 +13,7 @@ export async function handleBitmapImport(
   batchCmd: IBatchCommand,
   hasExistingElements: boolean,
   lang: ILang,
+  waitForImage = false,
 ): Promise<null | SVGUseElement> {
   if (outputData.bitmap?.size > 0) {
     const isPrinting = printingModules.has(targetModule);
@@ -34,6 +35,7 @@ export async function handleBitmapImport(
       gray: !isPrinting,
       offset: outputData.bitmapOffset,
       parentCmd: batchCmd,
+      waitForImage,
     });
   }
 

@@ -602,4 +602,15 @@ describe('should render correctly', () => {
       expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id });
     }
   });
+
+  test('returns focus to the trigger before opening Find from a transient menu item', () => {
+    act(() => useMenuItemStatusStore.getState().enable(['FIND_IN_BEAM_STUDIO']));
+
+    const { getByRole, getByText } = render(<Menu />);
+    const button = getByRole('button', { name: 'Main menu' });
+
+    fireEvent.click(button);
+    fireEvent.click(getByText(/Find in Beam Studio/));
+    expect(button).toHaveFocus();
+  });
 });

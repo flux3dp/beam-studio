@@ -7,7 +7,7 @@ import PwmBlock from '@core/app/components/beambox/RightPanel/OptionsBlocks/Imag
 import ThresholdBlock from '@core/app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/ThresholdBlock';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { writableBitmap } from '@core/app/svgedit/bitmapInstances/changes';
-import { bitmapSource, originalUrl } from '@core/app/svgedit/bitmapInstances/model';
+import { bitmapSource, href, originalUrl } from '@core/app/svgedit/bitmapInstances/model';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
@@ -15,7 +15,6 @@ import { isPhotoPlaneProjection } from '@core/app/svgedit/stl/getters';
 import { photoPlaneEvents } from '@core/app/svgedit/stl/photoPlane';
 import { setHref } from '@core/app/svgedit/utils/href';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
-import { useAsyncTask } from '@core/helpers/hooks/useAsyncTask';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { trackBitmapProcessing } from '@core/helpers/image/bitmapProcessing';
 import ImageData from '@core/helpers/image-data';
@@ -36,6 +35,9 @@ const pixelSize = (size: null | string) => {
 
 const getCacheIndex = (isShading: boolean, threshold: number) => (isShading ? 0 : threshold);
 
+const cacheKey = (elem: Element) =>
+  JSON.stringify([originalUrl(elem), elem.getAttribute('width'), elem.getAttribute('height')]);
+
 interface Props {
   elem: Element;
 }
@@ -46,8 +48,7 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
   const { updateObjectPanel } = use(ObjectPanelContext);
   // thresholdCache: index 0 means gradient, 1-255 means threshold value
   const thresholdCache = useRef(Array.from<null | string>({ length: 256 }).fill(null));
-  const { checkIsLatestCall, getNextCallID } = useAsyncTask();
-  const elemRef = useRef(-1);
+  const lastRender = useRef(0);
   const cachedSource = useRef('');
   const workarea = useWorkarea();
   const isPromark = useMemo(() => promarkModels.has(workarea), [workarea]);
@@ -55,11 +56,16 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
   const threshold = Number.parseInt(elem.getAttribute('data-threshold') ?? '128', 10) || 128;
 
   useEffect(() => {
-    elemRef.current = getNextCallID();
-    cachedSource.current = originalUrl(elem);
+    cachedSource.current = cacheKey(elem);
     thresholdCache.current = Array.from<null | string>({ length: 256 }).fill(null);
-    thresholdCache.current[getCacheIndex(isGradient, threshold)] =
-      bitmapSource(elem)?.getAttribute('xlink:href') ?? null;
+
+    const source = bitmapSource(elem);
+
+    thresholdCache.current[getCacheIndex(isGradient, threshold)] = source ? href(source) : null;
+
+    return () => {
+      lastRender.current += 1;
+    };
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [elem]);
 
@@ -91,6 +97,12 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
       for (let i = 0; i < keys.length; i += 1) {
         const key = keys[i];
 
+        if (key === 'xlink:href' && target.hasAttribute('href')) {
+          setAttribute('href', changes[key]);
+
+          if (!target.hasAttribute(key) && !isPhotoPlaneProjection(elem)) continue;
+        }
+
         setAttribute(key, changes[key]);
       }
 
@@ -117,14 +129,15 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
     async (isShading: boolean, threshold: number): Promise<string> => {
       const source = originalUrl(elem);
 
-      // Replacement and undo can change pixels while keeping the same SVG node.
-      if (source !== cachedSource.current) {
-        cachedSource.current = source;
+      // Threshold and gradient share one display, including cached results.
+      const callID = ++lastRender.current;
+      const key = cacheKey(elem);
+
+      if (key !== cachedSource.current) {
+        cachedSource.current = key;
         thresholdCache.current.fill(null);
-        elemRef.current = getNextCallID();
       }
 
-      const callID = elemRef.current;
       const index = getCacheIndex(isShading, threshold);
 
       if (thresholdCache.current[index]) return thresholdCache.current[index];
@@ -152,15 +165,13 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
         return '';
       });
 
-      if (source !== originalUrl(elem)) return '';
+      if (callID !== lastRender.current || key !== cacheKey(elem)) return '';
 
-      if (checkIsLatestCall(callID)) {
-        thresholdCache.current[index] = pngBase64;
-      }
+      thresholdCache.current[index] = pngBase64;
 
       return pngBase64;
     },
-    [elem, checkIsLatestCall, getNextCallID],
+    [elem],
   );
 
   const content = useMemo(() => {

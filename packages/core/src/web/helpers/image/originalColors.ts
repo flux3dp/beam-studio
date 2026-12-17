@@ -13,9 +13,11 @@ export const blobUrlToDataUrl = async (url: string): Promise<string> => {
 
   if (!response.ok) throw new Error('Could not read the local image');
 
-  const blob = await response.blob();
+  return blobToDataUrl(await response.blob());
+};
 
-  return new Promise((resolve, reject) => {
+export const blobToDataUrl = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
     const reader = new FileReader();
 
     reader.onload = () => resolve(reader.result as string);
@@ -23,7 +25,6 @@ export const blobUrlToDataUrl = async (url: string): Promise<string> => {
     reader.onabort = () => reject(new Error('Image read cancelled'));
     reader.readAsDataURL(blob);
   });
-};
 
 /**
  * Map image element id → original image as data url, for contexts where blob

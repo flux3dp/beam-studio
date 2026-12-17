@@ -4,12 +4,14 @@ import type { MenuProps } from 'antd';
 import { useShallow } from 'zustand/shallow';
 
 import svgEditor from '@core/app/actions/beambox/svg-editor';
+import { getStackSteps, moveStack, stackItem } from '@core/app/components/ObjectList/stack';
 import { menuItems } from '@core/app/constants/menuItems';
 import { handleCanvasKeyDown } from '@core/app/stores/canvas/utils/registerCanvasShortcuts';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { observeDashDisplay } from '@core/app/svgedit/dashes/display';
+import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { groupSelectedElements, ungroupSelectedElement } from '@core/app/svgedit/group/group';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
@@ -96,6 +98,7 @@ interface State {
   menuDisabled: boolean;
   paste: boolean;
   select: boolean;
+  svgTarget?: null | SVGElement;
 }
 
 interface WorkareaProps {
@@ -106,7 +109,7 @@ interface WorkareaProps {
 }
 
 const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: WorkareaProps) => {
-  const [{ menuDisabled, paste, select }, setState] = useSetState<State>({
+  const [{ menuDisabled, paste, select, svgTarget }, setState] = useSetState<State>({
     menuDisabled: false,
     paste: false,
     select: false,
@@ -114,7 +117,7 @@ const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: Wor
   const { group, ungroup } = useSelectedElementStore(
     useShallow((state) => ({ group: state.canGroup, ungroup: state.canUngroup })),
   );
-  const lang = useI18n().beambox;
+  const { beambox: lang, export_selected_svg: exportSvg, object_list: list } = useI18n();
   const t = lang.context_menu;
   const isMobile = useIsMobile();
 
@@ -162,6 +165,17 @@ const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: Wor
     const layerNames = layerManager.getAllLayerNames();
     const selectedElems = selectionManager.getSelectedElements();
     const currentLayer = getCurrentLayer(selectedElems?.[0]);
+    const steps = select ? getStackSteps() : null;
+    const moveOneStep = (direction: 'backward' | 'forward') => {
+      if (steps) return moveStack(steps[direction]);
+
+      const live = selectionManager.getSelectedElements();
+
+      if (live.length !== 1 || live[0] !== selectedElems[0] || selectionManager.isTempGroup(live[0])) return;
+
+      if (direction === 'forward') svgCanvas.moveUpSelectedElement();
+      else svgCanvas.moveDownSelectedElement();
+    };
     // keyboard shortcut hints are shown on desktop and tablet only
     const withShortcut = (key: ShortcutKey) => {
       const shortcut = isMobile ? null : getShortcut(key);
@@ -187,6 +201,19 @@ const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: Wor
         label: t.duplicate,
         onClick: async () => cloneSelectedElements(20, 20),
       },
+      ...(select && svgTarget && selectedElems.some((el) => el.contains(svgTarget))
+        ? [
+            {
+              key: 'export_selected_svg',
+              label: <span data-testid="export-selected-svg">{exportSvg.menu}</span>,
+              onClick: async () => {
+                const { showSelectedSvg } = await import('./SelectedSvg');
+
+                showSelectedSvg(svgCanvas, svgTarget);
+              },
+            },
+          ]
+        : []),
       { type: 'divider' as const },
       {
         danger: true,
@@ -228,8 +255,16 @@ const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: Wor
         label: t.move_front,
         onClick: () => svgCanvas.moveTopBottomSelected('top'),
       },
-      { disabled: !select, key: 'move_up', label: t.move_up, onClick: () => svgCanvas.moveUpSelectedElement() },
-      { disabled: !select, key: 'move_down', label: t.move_down, onClick: () => svgCanvas.moveDownSelectedElement() },
+      {
+        key: 'move_up',
+        ...(steps ? stackItem(t.move_up, steps.forward, list) : { disabled: !select, label: t.move_up }),
+        onClick: () => moveOneStep('forward'),
+      },
+      {
+        key: 'move_down',
+        ...(steps ? stackItem(t.move_down, steps.backward, list) : { disabled: !select, label: t.move_down }),
+        onClick: () => moveOneStep('backward'),
+      },
       {
         disabled: !select,
         key: 'move_back',
@@ -250,17 +285,55 @@ const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: Wor
         popupClassName: styles['context-menu'],
       },
     ];
-  }, [t, lang, select, paste, group, ungroup, isMobile]);
+  }, [t, lang, list, select, paste, group, ungroup, isMobile, exportSvg, svgTarget]);
 
   return (
-    <ContextMenu disabled={menuDisabled} items={getMenuItems()} rootClassName={styles['context-menu']}>
+    <ContextMenu disabled={menuDisabled} items={getMenuItems} rootClassName={styles['context-menu']}>
       <div
         className={className}
         id="workarea"
         {...(isActiveSurface && {
           'aria-describedby': [KEYBOARD_SHAPE_HINT_ID, drawingHintId].filter(Boolean).join(' '),
           'aria-label': lang.accessibility.canvas,
+          onContextMenuCapture: (event: React.MouseEvent<HTMLDivElement>) => {
+            const { target } = event;
+            const selected = selectionManager.getSelectedElements();
+            const vector =
+              target instanceof SVGElement &&
+              target.matches(dashShapes) &&
+              selected.some((el) => el === target || (selectionManager.isTempGroup(el) && el.contains(target)));
+
+            setState({ svgTarget: !isMobile && vector ? target : null });
+          },
           onKeyDown: handleCanvasKeyDown,
+          onKeyDownCapture: (event: React.KeyboardEvent<HTMLDivElement>) => {
+            if (
+              isMobile ||
+              menuDisabled ||
+              !select ||
+              !(event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
+            ) {
+              return;
+            }
+
+            const selected = selectionManager.getSelectedElements()[0];
+            const target = selectionManager.isTempGroup(selected) ? selected.querySelector(dashShapes) : selected;
+
+            if (!(target instanceof SVGElement) || !target.matches(dashShapes)) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            const { left, top } = target.getBoundingClientRect();
+
+            target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: left, clientY: top }));
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLElement>('[data-testid="export-selected-svg"]')
+                ?.closest<HTMLElement>('[role="menuitem"]')
+                ?.focus(),
+            );
+          },
           role: 'main',
           tabIndex: 0,
           ...pointerFocusGuard,

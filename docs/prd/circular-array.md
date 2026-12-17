@@ -76,7 +76,11 @@ Non-goals
 Entry: select one or more objects, open Edit › Array (or the Array button in the object panel).
 
 - **A1 Mode switch.** The dialog opens with a full-width `Rectangular | Circular` switch above the form;
-  Rectangular is selected and its form is unchanged. Tab reaches the switch, arrow keys change it.
+  Both labels and their click targets fill exactly half of the inner track, including in English and
+  Traditional Chinese. Rectangular is selected. Tab reaches the switch, arrow keys change it.
+  Click either stepper on Columns and Rows and press the up/down keys. Each action changes only that
+  field by one, with a minimum of one. Starting at 3 × 3, incrementing Columns then Rows previews
+  12 then 16 objects, including the original. Decrementing both returns to 9.
   Switching to Circular shows, in order: Count, Center X, Center Y with a "Pick on Canvas" text button,
   Start Angle, End Angle, a "Rotate Copies" checkbox (checked). Every opening starts in Rectangular.
 - **A2 Defaults.** Count 8, Center X / Y = centre of the work area in the current unit, Start 0, End 360.
@@ -105,6 +109,9 @@ Entry: select one or more objects, open Edit › Array (or the Array button in t
   "Total size" line and the red out-of-work-area warning are the union of every copy's own rotated box
   (the box `getBBox` with rotation reports for it), computed from the objects measured on open, so they
   are the same with the preview on, off or paused.
+  In a valid Circular preview, a blue dot marks the centre. Editing the coordinates and picking on the
+  canvas move it to the same point the copies orbit. It stays the same screen size during zoom, ignores
+  pointer input, and disappears on preview off, invalid or paused preview, mode change, Cancel or Create.
 - **A8 Commit / cancel.** Create adds exactly one undo step (one Undo removes every copy, Redo brings them
   back) and selects original + copies. Cancel (button, ×, Esc) removes the preview and restores the
   selection. Large arrays behave as in Rectangular (pause above 500 new objects, question, stepping
@@ -151,6 +158,11 @@ Not touched: `rotation.ts`, `move.ts`, `getBBox.ts`,
     Include the old angles and IDs in the array history command for preview undo and redo.
   - Off: `moveElements` every pasted element by `rotatePoint(S) − S`, S = the selection's centre.
   - then `syncStlTransformsFromRects`. One `BatchCommand` holds everything.
+- **Controls and centre (2026-12-16).** Stretch the two segment labels across equal grid tracks.
+  Show the count steppers at rest and use one set of Ant Design controls for mouse and keyboard.
+  Render the centre with the editor selection colour and a white rim in `#selectorParentGroup` using
+  the same document point as the generator and the editor zoom. It stays outside the drawing,
+  history and output. No changes to the shared number widget or canvas event handling.
 - **Dialog:** `ArrayModal.tsx` keeps its rectangular code; a `mode` state and a `Segmented` switch choose
   the form, the preview generator, the volume (`selection.count × (N − 1)`) and the size line. On open,
   `measureSelection` also keeps, per selected object, the four corners of its own box after its whole
@@ -201,6 +213,12 @@ Other 21 languages are translated later (new keys fall back to English).
 - Unit: `utils/circularArray.spec.ts` (count, range, direction, full circle vs arc, rotate on/off
   bounds); `actions/circularArray.spec.ts` (paste count, rotation call, move deltas, progress);
   `ArrayModal.spec.tsx` (switch, defaults, validation, generator arguments, rectangular unchanged).
+- A1/A7 in Chrome: compare segment hit widths, exercise both step directions and the keyboard,
+  then check the dot against the picked point and ensure closing leaves no marker.
+- Verified A1/A7 in Chrome on 2026-12-16 (zh-TW). Each segment measured 134 px at 1280×880
+  and 114 px at 375×760. Stepping columns and rows up and down changed the preview count from 9 to
+  12, 16, 12 and 9. On desktop the dot stayed centred on the picked point after a 1.35× zoom.
+  Turning Preview off, cancelling and creating the array each removed the dot.
 - Browser (web build, 1280×768 and 375×760): A1–A9 with a rectangle, 8 / 360 / rotate on; 5 / 0–180 /
   rotate off; a text; a two-layer multi-selection; undo / redo; cancel; read positions and `transform`
   of the copies from the DOM.

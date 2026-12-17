@@ -8,6 +8,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { discoverManager } from '@core/helpers/api/discover';
 import backgroundTasks from '@core/helpers/device/background';
 import { setDefaultDelayTable } from '@core/helpers/device/defaultDelayTable';
+import { isPreviewMachineBusy, notifyPreviewMachineChange } from '@core/helpers/device/previewSelection';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
@@ -46,7 +47,13 @@ const isMachineInUse = (): boolean => {
   const { isPreviewMode, isStarting } = useCameraPreviewStore.getState();
   const { mode } = useCanvasStore.getState();
 
-  return isPreviewMode || isStarting || mode === CanvasMode.CurveEngraving || mode === CanvasMode.AutoFocus;
+  return (
+    isPreviewMode ||
+    isStarting ||
+    mode === CanvasMode.CurveEngraving ||
+    mode === CanvasMode.AutoFocus ||
+    isPreviewMachineBusy()
+  );
 };
 
 /**
@@ -62,6 +69,8 @@ export const commitEditorMachine = async (
   if (isMachineInUse()) return 'busy';
 
   const web = isWeb();
+  const inPreview = useCanvasStore.getState().mode === CanvasMode.PathPreview;
+  const previousUuid = inPreview ? TopBarController.getSelectedDevice()?.uuid : undefined;
   let device = candidate;
 
   if (!web) {
@@ -101,6 +110,8 @@ export const commitEditorMachine = async (
   rememberPokeIp(device.ipaddr);
 
   if (device.model === 'fhx2rf') await setDefaultDelayTable(device);
+
+  if (inPreview && previousUuid !== device.uuid) notifyPreviewMachineChange();
 
   // the linking prompt, when it showed, already named the machine
   if (!result.linkPromptShown) {

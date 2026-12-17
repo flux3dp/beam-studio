@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 
 import { DownloadOutlined } from '@ant-design/icons';
-import { Button, Form, InputNumber, Modal, Pagination, Switch } from 'antd';
+import { Button, Form, Modal, Pagination, Switch } from 'antd';
 
 import { getCutLayers, showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
 import { useBoxgenStore } from '@core/app/stores/boxgenStore';
@@ -22,6 +22,7 @@ import useI18n from '@core/helpers/useI18n';
 import type { IExportOptions } from '@core/interfaces/IBoxgen';
 
 import styles from './ExportButton.module.scss';
+import LengthInputItem from './LengthInputItem';
 import useBoxgenWorkarea from './useBoxgenWorkarea';
 
 interface ExportDialogProps {
@@ -36,8 +37,7 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
   const rememberedOptions = useBoxgenStore((state) => state.exportOptions);
   const setExportOptions = useBoxgenStore((state) => state.setExportOptions);
   const { lengthUnit, workarea } = useBoxgenWorkarea();
-  const { decimal, unit, unitRatio } = lengthUnit;
-  const isInch = useMemo(() => unit === 'inch', [unit]);
+  const isInch = lengthUnit.unit === 'inch';
   const [page, setPage] = useState(1);
   // the dialog is remounted on each opening: the choices of the last import (or the defaults after a reset), on page 1
   const [options, setOptions] = useState<IExportOptions>(rememberedOptions);
@@ -207,25 +207,16 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
         <Form.Item className={styles['form-item']} label={lang.text_label} name="textLabel" valuePropName="checked">
           <Switch />
         </Form.Item>
-        <Form.Item
+        <LengthInputItem
           className={styles['form-item']}
           label={lang.beam_radius}
+          lengthUnit={{ ...lengthUnit, decimal: lengthUnit.decimal + 2 }}
+          max={isInch ? 0.3048 : 0.3}
           name="compRadius"
+          size="small"
+          step={isInch ? 0.001 : 0.1}
           tooltip={lang.beam_radius_warning}
-        >
-          <InputNumber<number>
-            addonAfter={unit}
-            formatter={(v, { input, userTyping }) =>
-              userTyping ? input : ((v as number) / unitRatio).toFixed(decimal + 2)
-            }
-            max={isInch ? 0.3048 : 0.3}
-            min={0}
-            parser={(v) => Number(v) * unitRatio}
-            size="small"
-            step={isInch ? 0.001 * unitRatio : 0.1}
-            type="number"
-          />
-        </Form.Item>
+        />
       </Form>
     </Modal>
   );

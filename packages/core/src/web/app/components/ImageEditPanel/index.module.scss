@@ -29,8 +29,18 @@
 }
 
 .top-bar {
-  height: 54px;
-  padding: 12px 24px;
+  :global(html[data-appearance='dark']) & {
+    border-color: tokens.role(divider);
+    background: tokens.role(surface-raised);
+
+    :global(.ant-dropdown-trigger) {
+      color: tokens.role(text-secondary);
+
+      &:hover {
+        color: tokens.role(text);
+      }
+    }
+  }
 }
 
 .bdb {

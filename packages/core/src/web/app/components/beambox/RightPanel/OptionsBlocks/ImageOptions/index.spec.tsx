@@ -62,6 +62,7 @@ import ImageOptions from '.';
 describe('ImageOptions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockImageData.mockReset();
     mockUseInnerEngravingActive.mockReturnValue(false);
   });
 
@@ -114,5 +115,55 @@ describe('ImageOptions', () => {
 
     expect(elem.getAttribute('xlink:href')).toBe('data:image/png;base64,GRADIENT==');
     expect(mockPhotoPlaneEmit).toHaveBeenCalledWith('texture-changed', 'photo', 'data:image/png;base64,GRADIENT==');
+  });
+});
+
+describe('ImageOptions bitmap processing', () => {
+  let image: SVGImageElement;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockImageData.mockReset();
+    document.body.innerHTML = '<svg><image width="160" height="80" /></svg>';
+    image = document.querySelector('image')!;
+    image.setAttribute('origImage', 'blob:photo');
+    image.setAttribute('xlink:href', 'small');
+  });
+
+  it('recalculates a threshold cached before resizing the placement', async () => {
+    render(<ImageOptions elem={image} />);
+    expect(await mockGenerate(false, 128)).toBe('small');
+    image.setAttribute('width', '640');
+    image.setAttribute('height', '320');
+    mockImageData.mockImplementationOnce(async (_, { onComplete }) => onComplete({ pngBase64: 'large' }));
+    expect(await mockGenerate(false, 128)).toBe('large');
+    expect(mockImageData).toHaveBeenCalledWith('blob:photo', expect.objectContaining({ height: 320, width: 640 }));
+  });
+
+  it('drops an outstanding binary threshold when the user switches to gradient', async () => {
+    render(<ImageOptions elem={image} />);
+
+    let finish!: () => void;
+
+    mockImageData.mockImplementationOnce(async (_, { onComplete }) => {
+      finish = () => onComplete({ pngBase64: 'obsolete' });
+    });
+
+    const older = mockGenerate(false, 220);
+
+    mockImageData.mockImplementationOnce(async (_, { onComplete }) => onComplete({ pngBase64: 'gradient' }));
+    expect(await mockGenerate(true, 254)).toBe('gradient');
+    finish();
+    expect(await older).toBe('');
+  });
+
+  it('changes the visible image when the SVG 2 gradient switch is toggled', () => {
+    image.setAttribute('href', 'old');
+
+    const { getByTestId } = render(<ImageOptions elem={image} />);
+
+    fireEvent.click(getByTestId('gradient-block'));
+    expect(image.getAttribute('href')).toBe('data:image/png;base64,GRADIENT==');
+    expect(image.getAttribute('xlink:href')).toBe(image.getAttribute('href'));
   });
 });

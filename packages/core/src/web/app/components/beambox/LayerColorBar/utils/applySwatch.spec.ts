@@ -1,4 +1,13 @@
 const mockPopUp = jest.fn();
+const mockGetSymbolDefsOnLayers = jest.fn((): Element[] => []);
+
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({
+  getSymbolDefsOnLayers: () => mockGetSymbolDefsOnLayers(),
+}));
+
+const mockIsSymbolEditing = jest.fn(() => false);
+
+jest.mock('@core/app/svgedit/symbolDef/editMode/store', () => ({ isSymbolEditing: () => mockIsSymbolEditing() }));
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockPopUp(...args) }));
 
@@ -119,12 +128,13 @@ const mockMoveElementsToLayer = jest.fn((name: string, elements: SVGElement[]) =
   return { isEmpty: () => elements.length === 0, moved: name };
 });
 
-jest.mock(
-  '@core/helpers/layer/moveToLayer',
-  () =>
-    (...args: [string, SVGElement[]]) =>
-      mockMoveElementsToLayer(...args),
-);
+const mockMoveWithSymbols = jest.fn();
+
+jest.mock('@core/helpers/layer/moveToLayer', () => ({
+  __esModule: true,
+  default: (...args: [string, SVGElement[]]) => mockMoveElementsToLayer(...args),
+  moveWithSymbols: (...args: unknown[]) => mockMoveWithSymbols(...args),
+}));
 
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 
@@ -237,6 +247,45 @@ describe('applySwatch', () => {
   });
 
   describe('with objects selected', () => {
+    test('a symbol definition keeps its source layer even without any placed instances', () => {
+      const cut = mockMakeLayer('Cut', '#B53031');
+      const rect = addShape(layer1);
+
+      mockGetSymbolDefsOnLayers.mockReturnValueOnce([document.createElementNS(NS, 'symbol')]);
+      mockSelection = [rect];
+      applySwatch('#B53031', { name: 'Cut', type: 'layer' });
+      expect(rect.parentNode).toBe(cut);
+      expect(mockDeleteLayerByName).not.toHaveBeenCalled();
+      expect(layerNames()).toEqual(['Layer 1', 'Cut']);
+    });
+
+    test('during a symbol edit, a layer emptied by the move still belongs to the document', () => {
+      const cut = mockMakeLayer('Cut', '#B53031');
+      const rect = addShape(layer1);
+
+      mockIsSymbolEditing.mockReturnValueOnce(true);
+      mockSelection = [rect];
+      applySwatch('#B53031', { name: 'Cut', type: 'layer' });
+      expect(rect.parentNode).toBe(cut);
+      expect(mockDeleteLayerByName).not.toHaveBeenCalled();
+      expect(layerNames()).toEqual(['Layer 1', 'Cut']);
+    });
+
+    test('a symbol follows the same move confirmation as the Layers panel', async () => {
+      const instance = document.createElementNS(NS, 'g');
+
+      instance.setAttribute('data-symbol-instance', 'one');
+      layer1.append(instance);
+      mockSelection = [instance];
+      mockMoveWithSymbols.mockResolvedValue(null);
+      applySwatch('#B53031', { type: 'new' });
+      await Promise.resolve();
+      expect(mockMoveWithSymbols).toHaveBeenCalledTimes(1);
+      expect(mockMoveElementsToLayer).not.toHaveBeenCalled();
+      expect(mockCreateLayer).not.toHaveBeenCalled();
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
     test('a colour a layer has: the selection moves there as one undo step, kept selected, focus kept', () => {
       const cut = mockMakeLayer('Cut', '#B53031');
       const rect = addShape(layer1);
