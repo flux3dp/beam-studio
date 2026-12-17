@@ -188,6 +188,15 @@ export function prismWarning(
       return 'tSlot_length_warning';
     }
 
+    // The front and back each have opposing side slots, plus opposing
+    // vertical slots with a lid. A through-cut would split the panel.
+    if (
+      data.joint === 't-slot' &&
+      (data.tSlotLength * 2 >= data.depth || data.tSlotLength * (data.cover ? 2 : 1) >= data.height)
+    ) {
+      return 'tSlot_overlap_warning';
+    }
+
     const inset = boxInsets(data);
 
     return data.width > inset.width && data.depth > inset.width && data.height > inset.height

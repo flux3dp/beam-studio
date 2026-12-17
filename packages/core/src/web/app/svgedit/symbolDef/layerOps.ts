@@ -140,6 +140,41 @@ export const confirmDeleteSymbolLayers = async (layerNames: string[]): Promise<b
   });
 };
 
+// On a secondary canvas a layer can hold a copy without being the definition's source.
+// A merge there must not rewrite other canvases or leave a link that reverses the merge.
+export const preparePlacedSymbolsForMerge = async (removed: string[], batch: IBatchCommand): Promise<boolean> => {
+  const parts = getInstanceGroups();
+  const sources = new Set(getSymbolDefsOnLayers(removed).map((def) => def.getAttribute(SymbolAttr.def)));
+  const ids = new Set(
+    parts
+      .filter(
+        (part) => removed.includes(getPartLayerName(part) ?? '') && !sources.has(part.getAttribute(SymbolAttr.ref)),
+      )
+      .map((part) => part.getAttribute(SymbolAttr.instance)),
+  );
+
+  if (!ids.size) return true;
+
+  const confirmed = await new Promise<boolean>((resolve) => {
+    alertCaller.popUp({
+      buttonType: alertConstants.CONFIRM_CANCEL,
+      id: 'symbol-merge-layer',
+      message: i18n.lang.symbol.merge_unlink,
+      onCancel: () => resolve(false),
+      onClose: () => resolve(false),
+      onConfirm: () => resolve(true),
+    });
+  });
+
+  if (!confirmed) return false;
+
+  for (const part of parts) {
+    if (ids.has(part.getAttribute(SymbolAttr.instance))) batch.addSubCommand(unlinkInstanceGroup(part));
+  }
+
+  return true;
+};
+
 const removeElement = (elem: Element, batchCmd: IBatchCommand): void => {
   const { nextSibling, parentNode } = elem;
 

@@ -102,7 +102,7 @@ import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
 import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, toDisplayLayerName } from './layer/layerNames';
 import { placeSubpath, subpathAttributes } from './operations/decomposePath';
-import { copyPathMetadata, groupLeaves } from './operations/elementUtils';
+import { copyPathMetadata, groupLeaves, simplifyForHistory } from './operations/elementUtils';
 import setSvgContent from './operations/import/setSvgContent';
 import { prepareDividedPaths } from './operations/import/vectorImport/preparePaths';
 import { makeSameSize } from './operations/makeSameSize';
@@ -2673,19 +2673,19 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     elems.forEach((elem) => {
       if (elem?.tagName !== 'path') return;
 
-      const originD = elem.getAttribute('d')!;
+      const originD = simplifyForHistory(elem, pathActions.simplifyPath);
+
+      if (!originD) return;
+
       const corners = elem.getAttribute(cornerAttribute);
-      const d = pathActions.simplifyPath(elem);
 
-      elem.setAttribute('d', d);
-
-      if (corners && d !== originD) elem.removeAttribute(cornerAttribute);
+      if (corners) elem.removeAttribute(cornerAttribute);
 
       batchCmd.addSubCommand(new history.ChangeElementCommand(elem, { [cornerAttribute]: corners, d: originD }));
-      console.log('Path compressed', (d.length / originD.length).toFixed(3));
     });
 
-    addCommandToHistory(batchCmd);
+    if (!batchCmd.isEmpty()) addCommandToHistory(batchCmd);
+
     selectionManager.multiSelect(elems);
 
     return batchCmd;

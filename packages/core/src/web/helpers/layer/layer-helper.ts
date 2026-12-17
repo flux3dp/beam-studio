@@ -21,7 +21,12 @@ import selectionManager from '@core/app/svgedit/selection';
 import { createClonedStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
 import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
-import { getSymbolDefsOnLayers, normalizeSymbolLayers, renameSymbolLayers } from '@core/app/svgedit/symbolDef/layerOps';
+import {
+  getSymbolDefsOnLayers,
+  normalizeSymbolLayers,
+  preparePlacedSymbolsForMerge,
+  renameSymbolLayers,
+} from '@core/app/svgedit/symbolDef/layerOps';
 import { unlinkInstanceGroup } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
@@ -413,6 +418,10 @@ export const mergeLayers = async (layerNames: string[], baseLayerName?: string):
   if (!res) {
     return null;
   }
+
+  const removed = layerNames.filter((name) => name !== mergeBase);
+
+  if (!(await preparePlacedSymbolsForMerge(removed, batchCmd))) return null;
 
   // symbols on the merged layers now belong to the base layer (docs/prd/symbol.md S7)
   const symbolDefs = getSymbolDefsOnLayers(layerNames);

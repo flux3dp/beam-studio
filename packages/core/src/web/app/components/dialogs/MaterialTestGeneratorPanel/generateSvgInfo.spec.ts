@@ -165,3 +165,16 @@ describe('generateSvgInfo', () => {
     });
   });
 });
+
+test('keeps fractional mm/s after conversion from a one to two inch/s range', () => {
+  const result = generateSvgInfo({
+    blockSetting: makeBlockSetting(1, 3),
+    tableSetting: {
+      ...commonTableSetting,
+      speed: { ...commonTableSetting.speed, maxValue: 50.8, minValue: 25.4 },
+    },
+  });
+
+  expect(result.map((row) => row.speed)).toEqual([25.4, 38.1, 50.8]);
+  expect(result.map((row) => row.name)).toEqual(['P15-S25.4', 'P15-S38.1', 'P15-S50.8']);
+});

@@ -23,6 +23,7 @@ import {
   getSymbolDefsOnLayers,
   getSymbolsOnLayers,
   normalizeSymbolLayers,
+  preparePlacedSymbolsForMerge,
   prepareSymbolsForSlice,
   removeSymbolsOnLayers,
   renameSymbolLayers,
@@ -119,6 +120,27 @@ describe('symbol layer operations', () => {
 
     mockPopUp.mockImplementationOnce(({ onConfirm }) => onConfirm());
     await expect(confirmDeleteSymbolLayers(['Cut'])).resolves.toBe(true);
+  });
+
+  test('merging a placed copy asks first and unlinks only its parts, never the source', async () => {
+    document.querySelector('#svgcontent')!.insertAdjacentHTML(
+      'beforeend',
+      `
+      <g class="layer"><title>Cut@@other</title><g data-symbol-instance="5" data-symbol-ref="def-c"/></g>
+      <g class="layer"><title>Engrave@@other</title><g data-symbol-instance="5" data-symbol-ref="def-c"/></g>
+    `,
+    );
+
+    const batch = new history.BatchCommand('Merge');
+
+    mockPopUp.mockImplementationOnce(({ onCancel }) => onCancel());
+    expect(await preparePlacedSymbolsForMerge(['Cut@@other'], batch)).toBe(false);
+    expect(mockUnlinkInstanceGroup).not.toHaveBeenCalled();
+    mockPopUp.mockImplementationOnce(({ onConfirm }) => onConfirm());
+    mockUnlinkInstanceGroup.mockImplementation(() => new history.BatchCommand('Unlink'));
+    expect(await preparePlacedSymbolsForMerge(['Cut@@other'], batch)).toBe(true);
+    expect(mockUnlinkInstanceGroup).toHaveBeenCalledTimes(2);
+    expect(document.querySelectorAll('[data-symbol-def="def-c"] > g')).toHaveLength(2);
   });
 
   test('deleting one layer of a placed copy unlinks just its surviving part on that canvas', () => {

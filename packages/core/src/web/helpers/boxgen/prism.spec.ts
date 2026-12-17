@@ -121,3 +121,35 @@ test('a T-slot needs room past the stock for the nut pocket', () => {
   expect(prismWarning({ ...data, tSlotLength: 16 }, workarea)).toBeUndefined();
   expect(prismWarning({ ...data, tSlotDiameter: 6, tSlotLength: 16 }, workarea)).toBe('tSlot_length_warning');
 });
+
+test('panel labels fit even the narrowest side of a small box', () => {
+  const panels = getLayouts(
+    300,
+    210,
+    { ...DEFAULT_CONTROLLER_MM, depth: 18, height: 18, teethLength: 5, width: 18 },
+    options,
+  ).pages[0].label;
+
+  expect(panels).toHaveLength(6);
+  for (const { props } of panels) {
+    expect(props.fontSize).toBeGreaterThan(0);
+    expect(props.fontSize * props.children.length).toBeLessThan(18);
+  }
+});
+
+test('opposite screw slots must not sever the front and back panels', () => {
+  const data = {
+    ...DEFAULT_CONTROLLER_MM,
+    depth: 35,
+    height: 35,
+    joint: 't-slot' as const,
+    teethLength: 35 / 3,
+    tSlotCount: 1,
+    width: 35,
+  };
+
+  expect(prismWarning({ ...data, tSlotLength: 30 }, workarea)).toBe('tSlot_overlap_warning');
+  expect(prismWarning({ ...data, tSlotLength: 17.5 }, workarea)).toBe('tSlot_overlap_warning');
+  expect(prismWarning({ ...data, tSlotLength: 12 }, workarea)).toBeUndefined();
+  expect(prismWarning({ ...data, cover: false, depth: 80, tSlotLength: 20 }, workarea)).toBeUndefined();
+});

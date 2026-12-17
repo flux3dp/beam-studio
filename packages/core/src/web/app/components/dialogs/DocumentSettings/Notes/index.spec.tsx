@@ -130,9 +130,11 @@ describe('note editor interactions', () => {
 
     fireEvent.change(input, { target: { value: 'https://example.com' } });
     fireEvent.click(getByRole('button', { name: 'Insert link' }));
+    expect(getByRole('textbox', { name: 'Notes' })).toHaveAttribute('contenteditable', 'false');
     expect(input).toHaveValue('https://example.com');
     expect(input).toHaveFocus();
     fireEvent.keyDown(input, { key: 'Escape' });
+    expect(getByRole('textbox', { name: 'Notes' })).toHaveAttribute('contenteditable', 'true');
     expect(pending).toHaveBeenLastCalledWith(false);
   });
 

@@ -19,6 +19,14 @@ import {
   isFitText,
 } from './getters';
 
+// SVG consumes one position per code point. All marks in one grapheme
+// must share the same baseline, including when the next glyph wraps.
+function verticalPositions(chars: string[], start: number, step: number): string[] {
+  if (!chars.length) return [start.toFixed(2)];
+
+  return chars.flatMap((char, index) => Array.from(char, () => (start + step * index).toFixed(2)));
+}
+
 const renderTextPath = (text: SVGTextElement, val?: string) => {
   if (typeof val === 'string') {
     const textPath = text.querySelector('textPath');
@@ -79,17 +87,11 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
         tspan.setAttribute('letter-spacing', '0');
 
         const xPos = Number(text.getAttribute('x')) - i * lineSpacing * charHeight;
-        let yPos = Number(text.getAttribute('y'));
-        // Always set first x, y position
-        const x = [xPos.toFixed(2)];
-        const y = [yPos.toFixed(2)];
+        const yPos = Number(text.getAttribute('y'));
+        const chars = Array.from(graphemes.segment(lines[i]), ({ segment }) => segment);
+        const y = verticalPositions(chars, yPos, (1 + letterSpacing) * charHeight);
+        const x = y.map(() => xPos.toFixed(2));
 
-        // Add more position if there are more than 2 characters
-        for (let j = 1; j < lines[i].length; j += 1) {
-          yPos += (1 + letterSpacing) * charHeight; // text spacing
-          x.push(xPos.toFixed(2));
-          y.push(yPos.toFixed(2));
-        }
         tspan.setAttribute('x', x.join(' '));
         tspan.setAttribute('y', y.join(' '));
       } else {
@@ -218,9 +220,6 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
 
         const xPos = textX - columnIndex * lineSpacing * charHeight;
         const n = chunk.length;
-        const xValues: string[] = [];
-        const yValues: string[] = [];
-
         const usedHeight = charHeight + (n - 1) * charSpacing;
         const remainingSpace = fitTextSize - usedHeight;
         let yOffset = 0;
@@ -238,10 +237,8 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
           }
         }
 
-        for (let j = 0; j < n; j += 1) {
-          xValues.push(xPos.toFixed(2));
-          yValues.push((textY + charHeight + yOffset + j * effectiveSpacing).toFixed(2));
-        }
+        const yValues = verticalPositions(chunk, textY + charHeight + yOffset, effectiveSpacing);
+        const xValues = yValues.map(() => xPos.toFixed(2));
 
         tspan.setAttribute('x', xValues.join(' '));
         tspan.setAttribute('y', yValues.join(' '));

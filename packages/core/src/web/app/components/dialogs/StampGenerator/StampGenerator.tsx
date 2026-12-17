@@ -5,7 +5,8 @@ import { Button } from 'antd';
 import alertCaller from '@core/app/actions/alert-caller';
 import GeneratorDialog, { GeneratorWorkspace } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
-import { rememberSettings } from '@core/app/components/Generators/rememberedSettings';
+import { isSameSettings, rememberSettings } from '@core/app/components/Generators/rememberedSettings';
+import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
 import alertConstants from '@core/app/constants/alert-constants';
 import useI18n from '@core/helpers/useI18n';
 
@@ -39,7 +40,7 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
   const canImport = useStampStore((s) => !s.pendingTemplateId && s.shape !== null && s.builtState === s.state);
   const outsideCut = useStampStore((s) => s.shape?.outsideCut);
   const selectTemplate = useStampStore((s) => s.selectTemplate);
-  const canReset = useStampStore((s) => Boolean(s.template && s.state));
+  const canReset = useStampStore((s) => Boolean(s.defaults && s.state && !isSameSettings(s.defaults, s.state)));
   const resetState = useStampStore((s) => s.resetState);
   const templates = getVisibleTemplates();
   const categories = TEMPLATE_CATEGORIES.filter((value) => templates.some((template) => template.category === value));
@@ -100,7 +101,9 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
     <GeneratorDialog
       footer={
         <GeneratorFooter
-          reset={canReset && <Button onClick={resetState}>{tGenerators.general.reset_to_default}</Button>}
+          reset={
+            <ResetToDefaultButton disabled={!canReset || isExporting || !!pendingTemplateId} onReset={resetState} />
+          }
         >
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}

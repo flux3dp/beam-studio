@@ -389,6 +389,19 @@ describe('test PowerBlock', () => {
       expect(getByText('Power above 70% wears the laser tube faster.')).toBeInTheDocument();
     });
 
+    test('a high-power layer does not mask a different layer below the firing threshold', () => {
+      mockUseWorkarea.mockReturnValue('fbm1');
+
+      const layers = { layer1: createLayer(93), layer2: createLayer(1) };
+
+      mockGetLayerElementByName.mockImplementation((name: string) => layers[name]);
+      mockUseConfigPanelStore.mockReturnValue({ change: mockChange, power: { hasMultiValue: true, value: 93 } });
+
+      const { getByText } = render(<PowerBlock />);
+
+      expect(getByText(/Power above 70%/)).toHaveTextContent(/Lower laser power/);
+    });
+
     test('a mixed selection warns about the low power of a non-current layer', () => {
       mockUseWorkarea.mockReturnValue('fbm1');
 

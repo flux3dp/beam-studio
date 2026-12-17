@@ -67,6 +67,15 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
     [onChange],
   );
 
+  const cancelPreview = () => {
+    const { original } = previewRef.current;
+
+    previewRef.current.isPreviewing = false;
+    onChange(original, false);
+
+    if (inputRef.current) inputRef.current.value = original.toFixed(2);
+  };
+
   const finishPreview = () => {
     const input = inputRef.current;
 
@@ -81,11 +90,7 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
     const result = PLAIN_NUMBER.test(raw) ? Number(raw) : evaluateExpression(raw);
 
     if (!Number.isFinite(result)) {
-      const { original } = previewRef.current;
-
-      previewRef.current.isPreviewing = false;
-      onChange(original, false);
-      input.value = original.toFixed(2);
+      cancelPreview();
 
       return;
     }
@@ -106,13 +111,21 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
   }
 
   return (
-    <div className={styles.dimension}>
+    <div
+      className={styles.dimension}
+      onKeyDownCapture={(evt) => {
+        if (evt.key !== 'Escape' || evt.nativeEvent.isComposing || !previewRef.current.isPreviewing) return;
+
+        cancelPreview();
+      }}
+    >
       <div aria-hidden className={classNames(styles.label, styles.img)}>
         <DimensionPanelIcons.Rotate />
       </div>
       <UnitInput
         allowExpression
         aria-label={i18n.beambox.right_panel.object_panel.dimension.rotation}
+        cancelOnEscape
         className={styles.input}
         containerClassName={styles.field}
         controls={false}

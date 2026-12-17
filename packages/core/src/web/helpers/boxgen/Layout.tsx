@@ -11,6 +11,7 @@ import type { BoxRole } from './boxKitData';
 import { prismPanels, prismWarning } from './prism';
 
 interface ShapeDisplayObject {
+  labelSize: number;
   shape: THREE.Shape;
   text: BoxRole;
   x: number;
@@ -67,6 +68,9 @@ export class OutputPage {
     }
 
     this.shapes.push({
+      // One SVG unit is 1 mm. Reserve space around each label, including on
+      // narrow panels, and use the same size in the preview and exported SVG.
+      labelSize: Math.min(14, (shape.width * 0.8) / shape.text.length, shape.height * 0.4),
       shape: shape.shape,
       text: shape.text,
       x: this.cursorX + shape.width / 2,
@@ -151,6 +155,7 @@ export const getLayouts = (
       ? output.shapes.map((obj: ShapeDisplayObject, index) => (
           <text
             dominantBaseline="middle"
+            fontSize={obj.labelSize}
             key={index}
             style={{
               fill: `rgb(${textColor.r}, ${textColor.g}, ${textColor.b})`,

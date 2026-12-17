@@ -15,3 +15,16 @@ export function* groupLeaves(elements: ArrayLike<Element>): Generator<Element> {
     else yield elem;
   }
 }
+
+// The simplifier mutates the path in place. Return the undo value only if it changed.
+export function simplifyForHistory(element: SVGElement, simplify: (elem: SVGElement) => string) {
+  const before = element.getAttribute('d');
+
+  if (!before) return null;
+
+  const after = simplify(element);
+
+  if (!after) element.setAttribute('d', before);
+
+  return after && after !== before ? before : null;
+}

@@ -14,6 +14,7 @@ import selectionManager from '../selection';
 import { getTransformList } from '../transform/transformlist';
 import { getBBox } from '../utils/getBBox';
 
+import { mirrorResize } from './mirrorResize';
 import { recordReflow } from './reflowHistory';
 import textActions from './textactions';
 import { getCurText, getFitTextAlign, getIsVertical, renderText } from './textedit';
@@ -164,11 +165,19 @@ export const setFitTextBBox = (
     oldBBox = getBBox(text, { ignoreTransform: true });
   }
 
-  if (!Object.keys(newBBox)) {
+  if (!Object.keys(newBBox).length) {
     return null;
   }
 
   const targetBBox = { ...oldBBox, ...newBBox };
+  const transforms = getTransformList(text);
+
+  if (transforms?.numberOfItems === 1 && transforms.getItem(0).type !== 4) {
+    Object.assign(
+      targetBBox,
+      mirrorResize(getBBox(text, { ignoreTransform: true }), newBBox, transforms.getItem(0).matrix),
+    );
+  }
 
   if (isShallowEqual(oldBBox, targetBBox)) {
     return null;

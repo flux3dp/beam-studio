@@ -125,7 +125,7 @@ const Controller = (): React.JSX.Element => {
         form.setFieldValue('joint', joint);
         setJointWarning(lang.finger_warning);
       } else {
-        teethLength = Math.min(teethLength, maxTeethLength);
+        teethLength = Math.min(Math.max(teethLength, 1), maxTeethLength);
         form.setFieldValue('teethLength', teethLength);
       }
     }
@@ -290,6 +290,7 @@ const Controller = (): React.JSX.Element => {
           <div className={styles.teethLengthControls}>
             <Form.Item name="teethLength" noStyle>
               <Slider
+                disabled={maxTeethLength <= 1}
                 max={maxTeethLength}
                 min={maxTeethLength === 1 ? 0 : 1}
                 step={0.1 * unitRatio}

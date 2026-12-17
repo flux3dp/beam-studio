@@ -52,12 +52,15 @@ export default function generateSvgInfo({
   const [col, row, ...staticParams] = Object.entries(tableSetting).sort(
     ([, { selected: a }], [, { selected: b }]) => a - b,
   );
-  const generateRange = (length: number, [, { allowDecimal, maxValue, minValue }]: [string, Detail]) =>
+  const generateRange = (length: number, [key, { allowDecimal, maxValue, minValue }]: [string, Detail]) =>
     Array.from({ length }, (_, i) => {
       const value = minValue + (maxValue - minValue) * (i / (length !== 1 ? length - 1 : 1));
 
-      // decimal params (Detail.allowDecimal) keep 4 decimal places
-      if (allowDecimal) {
+      // Inch-based speed limits can contain fractional mm/s. Keep that
+      // precision throughout the range, without changing whole-number grids.
+      const fractionalSpeed = key === 'speed' && (!Number.isInteger(minValue) || !Number.isInteger(maxValue));
+
+      if (allowDecimal || fractionalSpeed) {
         return Math.round(value * 10000) / 10000;
       }
 

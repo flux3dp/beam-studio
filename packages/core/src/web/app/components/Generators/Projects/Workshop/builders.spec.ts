@@ -250,3 +250,10 @@ test.each(kits)('%s assigns every cut and assembles without interference for %o'
     }
   }
 });
+
+test('five windows can use the full four millimetre opening at the exact depth limit', () => {
+  const data = { height: 48, rise: 18, stock: 3.6, width: 60, windows: 5 };
+
+  expect(build('G52', { ...data, depth: 52.4 })).not.toBeNull();
+  expect(build('G52', { ...data, depth: 52.3 })).toBeNull();
+});

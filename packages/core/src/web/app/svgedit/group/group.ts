@@ -92,7 +92,7 @@ export const groupSelectedElements = (
   }
 
   const batchCmd = new history.BatchCommand('Group Elements');
-  const elems = selectedElements.map(unwrapLink);
+  let elems = selectedElements.map(unwrapLink);
   const layerNames: string[] = [];
 
   elems.forEach((elem) => {
@@ -115,6 +115,21 @@ export const groupSelectedElements = (
     attr: { 'data-ratiofixed': true, id: svgCanvas.getNextId() },
     element: 'g',
   }) as SVGGElement;
+
+  // Preserve the topmost member's slot and the members' paint order, even
+  // when they were selected in reverse. Record the final anchor for redo.
+  const parent = group.parentElement;
+
+  if (parent && elems.every((elem) => elem.parentElement === parent)) {
+    const selected = new Set<Element>(elems);
+    const ordered = Array.from(parent.children).filter((child): child is SVGElement => selected.has(child));
+    const top = ordered.at(-1);
+
+    if (top) {
+      parent.insertBefore(group, top.nextSibling);
+      elems = ordered;
+    }
+  }
 
   batchCmd.addSubCommand(new history.InsertElementCommand(group));
 

@@ -1,4 +1,4 @@
-import { copyPathMetadata, groupLeaves } from './elementUtils';
+import { copyPathMetadata, groupLeaves, simplifyForHistory } from './elementUtils';
 
 it('retains aspect lock and name when converting a shape to a path', () => {
   const source = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -18,4 +18,17 @@ it('collects nested group children and the adjacent object in one fill operation
     'rect',
     'ellipse',
   ]);
+});
+
+it('records only the first of two identical path simplifications', () => {
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const simplify = (elem: SVGElement) => {
+    elem.setAttribute('d', 'M0 0L2 2');
+
+    return elem.getAttribute('d')!;
+  };
+
+  path.setAttribute('d', 'M0 0L1 1L2 2');
+  expect(simplifyForHistory(path, simplify)).toBe('M0 0L1 1L2 2');
+  expect(simplifyForHistory(path, simplify)).toBeNull();
 });

@@ -246,3 +246,14 @@ it('applies letter spacing only along the writing direction when toggling vertic
   expect(text.getAttribute('letter-spacing')).toBe('0.5em');
   text.remove();
 });
+
+it('keeps combining marks on the same vertical baseline without inserting an extra cell', () => {
+  const text = createText();
+
+  text.setAttribute('data-verti', 'true');
+  renderText(text, 'Ae\u0301B');
+  expect(text.firstElementChild?.getAttribute('y')).toBe('20.00 30.00 30.00 40.00');
+  renderText(text, 'A😀B');
+  expect(text.firstElementChild?.getAttribute('y')).toBe('20.00 30.00 40.00');
+  text.remove();
+});

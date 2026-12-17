@@ -38,6 +38,21 @@ describe('test UnitInput', () => {
     expect(getByRole('spinbutton', { name: 'Speed' })).toHaveAccessibleDescription('mm/s');
   });
 
+  test('Escape discards an edit and still allows the following blur to commit', () => {
+    const { getByRole } = render(<UnitInput cancelOnEscape onChange={mockOnChange} value={10} />);
+    const input = getByRole('spinbutton');
+
+    input.focus();
+    fireEvent.change(input, { target: { value: '25' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(mockOnChange).not.toHaveBeenCalled();
+    expect(input).not.toHaveFocus();
+    input.focus();
+    fireEvent.change(input, { target: { value: '12' } });
+    fireEvent.blur(input);
+    expect(mockOnChange).toHaveBeenCalledWith(12);
+  });
+
   test('onChange without fireOnChage', () => {
     const { getByRole } = render(<UnitInput id="test" onChange={mockOnChange} value={0} />);
     const input = getByRole('spinbutton');

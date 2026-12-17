@@ -44,7 +44,8 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
 
     return { ...remembered, viewMode: getDefaultPuzzleStateById(remembered.typeId).viewMode };
   });
-  const [isModified, setIsModified] = useState(false);
+  const [baseline, setBaseline] = useState(state);
+  const isModified = !isSameSettings({ ...state, viewMode: baseline.viewMode }, baseline);
   const [isExporting, setIsExporting] = useState(false);
 
   // Reuse the preview's cached geometry, including any board and bleed.
@@ -85,8 +86,10 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
       if (typeId === state.typeId) return;
 
       const applyTypeChange = () => {
-        setState(getDefaultPuzzleStateById(typeId));
-        setIsModified(false);
+        const next = getDefaultPuzzleStateById(typeId);
+
+        setState(next);
+        setBaseline(next);
       };
 
       // If state has been modified, show confirmation dialog
@@ -112,18 +115,18 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
   }, [state]);
 
   const handleReset = useCallback(() => {
-    setState((prev) => ({ ...getDefaultPuzzleStateById(prev.typeId), viewMode: prev.viewMode }));
-    setIsModified(false);
-  }, []);
+    const defaults = getDefaultPuzzleStateById(state.typeId);
+
+    setState((prev) => ({ ...defaults, viewMode: prev.viewMode }));
+    setBaseline(defaults);
+  }, [state.typeId]);
 
   const handleStateChange = useCallback((updates: PuzzleStateUpdate) => {
     setState((prev) => ({ ...prev, ...updates }) as PuzzleState);
-    setIsModified(true);
   }, []);
 
   const handleNestedStateChange = useCallback(<K extends NestedStateKey>(key: K, updates: Partial<PuzzleState[K]>) => {
     setState((prev) => ({ ...prev, [key]: { ...prev[key], ...updates } }) as PuzzleState);
-    setIsModified(true);
   }, []);
 
   const handleViewModeChange = useCallback((viewMode: ViewMode) => {

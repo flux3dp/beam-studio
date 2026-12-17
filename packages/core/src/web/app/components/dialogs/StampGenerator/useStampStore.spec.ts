@@ -96,6 +96,9 @@ describe('useStampStore.selectTemplate', () => {
     await flush();
     expect(useStampStore.getState().state).toBe(restored);
     expect(useStampStore.getState().isModified).toBe(false);
+    expect(useStampStore.getState().defaults).toEqual(defaults);
+    useStampStore.getState().resetState();
+    expect(useStampStore.getState().state).toEqual(defaults);
 
     // settings of another template are not applied
     useStampStore.getState().reset();

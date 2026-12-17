@@ -141,13 +141,9 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
           return strength !== undefined && strength < minPower;
         })
       : power.value < minPower;
-  const warningText = highPowerWarning
-    ? highPowerWarning === 'module'
-      ? t.high_power_module_warning
-      : t.high_power_warning
-    : showLowPowerWarning
-      ? t.low_power_warning
-      : null;
+  const highWarning = highPowerWarning === 'module' ? t.high_power_module_warning : t.high_power_warning;
+  const warningText =
+    [highPowerWarning && highWarning, showLowPowerWarning && t.low_power_warning].filter(Boolean).join(' ') || null;
   const warningId = useId();
   const [preview, setPreview] = useState<null | number>(null);
   // Keep the saved precision visible, particularly around the 70% warning threshold.

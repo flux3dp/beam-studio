@@ -1803,6 +1803,7 @@ export interface ILang {
     tLength: string;
     tSlot: string;
     tSlot_length_warning: string;
+    tSlot_overlap_warning: string;
     tSlot_warning: string;
     volume: string;
     workarea: string;
@@ -5145,6 +5146,7 @@ export interface ILang {
     library_delete_confirm: string;
     library_empty: string;
     library_write_failed: string;
+    merge_unlink: string;
     more_actions: string;
     move_instance_confirm: string;
     move_rewrite: string;

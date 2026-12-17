@@ -78,6 +78,7 @@ const generateRadiusProperty = (override: Partial<NumberPropertyDef> = {}): Numb
   min: 0,
   step: 1,
   type: 'slider',
+  unit: 'mm',
   ...override,
 });
 
@@ -241,6 +242,7 @@ const createBorderGroup = (
       min: 0,
       step: 1,
       type: 'slider',
+      unit: 'mm',
     });
   }
 

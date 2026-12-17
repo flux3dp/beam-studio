@@ -93,6 +93,22 @@ describe('test Rotation', () => {
     expect(mockOnChange).not.toHaveBeenCalledWith(expect.anything(), true);
   });
 
+  test('Escape cancels a numeric preview without committing it on blur', () => {
+    useScreenStore.setState({ isMobile: false });
+
+    const { getByRole } = render(<Rotation onChange={mockOnChange} value={15} />);
+    const input = getByRole('textbox') as HTMLInputElement;
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '72' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(mockOnChange).toHaveBeenLastCalledWith(15, false);
+    expect(Number(input.value)).toBe(15);
+    fireEvent.blur(input);
+    expect(mockOnChange).toHaveBeenLastCalledWith(15, false);
+    expect(mockOnChange).not.toHaveBeenCalledWith(expect.anything(), true);
+  });
+
   test('UPDATE_DIMENSION_VALUES event on desktop', () => {
     useScreenStore.setState({ isMobile: false });
 

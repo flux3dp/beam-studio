@@ -116,8 +116,8 @@ const getDefaultState = (template: StampTemplate, defaultFont: TextOptionValues[
 interface StoreState {
   /** Immutable settings used to build the current preview and export geometry. */
   builtState: null | StampState;
-  /** Resolved default text font for the current template (kept for reset). */
-  defaultFont: null | TextOptionValues['font'];
+  /** Resolved factory settings, independent of the last imported design. */
+  defaults: null | StampState;
   isModified: boolean;
   parsed: null | ParsedTemplate;
   /** Template whose font probe is in flight: the UI highlights it and shows a spinner until it lands. */
@@ -133,7 +133,7 @@ interface StoreState {
 
 const initialState: StoreState = {
   builtState: null,
-  defaultFont: null,
+  defaults: null,
   isModified: false,
   parsed: null,
   pendingTemplateId: null,
@@ -207,11 +207,11 @@ const useStampStore = create(
 
       /** Restores the template's default settings (texts, fonts, size, flips). */
       resetState: (): void => {
-        const { defaultFont, template } = get();
+        const { defaults, pendingTemplateId } = get();
 
-        if (!template || !defaultFont) return;
+        if (!defaults || pendingTemplateId) return;
 
-        set({ isModified: false, state: getDefaultState(template, defaultFont) });
+        set({ isModified: false, state: defaults });
         applyOptions();
       },
 
@@ -247,16 +247,18 @@ const useStampStore = create(
           return;
         }
 
+        const defaults = getDefaultState(template, defaultFont);
+
         get().project?.remove();
         set({
           builtState: null,
-          defaultFont,
+          defaults,
           isModified: false,
           parsed,
           pendingTemplateId: null,
           project,
           shape: null,
-          state: restoredState?.templateId === template.id ? restoredState : getDefaultState(template, defaultFont),
+          state: restoredState?.templateId === template.id ? restoredState : defaults,
           template,
         });
         applyOptions();

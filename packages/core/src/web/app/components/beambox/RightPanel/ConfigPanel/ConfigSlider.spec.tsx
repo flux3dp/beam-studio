@@ -67,6 +67,13 @@ describe('test ConfigSlider', () => {
     expect(mockPropOnChange).toHaveBeenLastCalledWith(MOCK_AFTER_CHANGE_VALUE);
   });
 
+  test.each(['Delete', 'Backspace'])('ignores %s before the single handle tries to remove itself', (key) => {
+    const { getByText } = render(<ConfigSlider max={100} min={0} onChange={mockPropOnChange} value={10} />);
+
+    expect(fireEvent.keyDown(getByText('onChange'), { key })).toBe(false);
+    expect(mockPropOnChange).not.toHaveBeenCalled();
+  });
+
   test('commits the last keyboard preview even when keyup reports the previous value', () => {
     const { getByText } = render(
       <ConfigSlider max={100} min={0} onChange={mockPropOnChange} value={MOCK_AFTER_CHANGE_VALUE} />,

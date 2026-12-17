@@ -167,6 +167,23 @@ describe('test ColorPicker', () => {
       expect(onParentPress).not.toHaveBeenCalled();
     });
 
+    test('after picking a draft colour, deletion stays in the picker and Escape cancels', () => {
+      const { baseElement, getByRole } = renderButton();
+      const button = getByRole('button', { name: 'Layer color for Layer 1' });
+      const onKey = jest.fn();
+
+      fireEvent.click(button);
+      fireEvent.click(queryRequired(baseElement, '.preset-block.color'));
+      expect(document.activeElement).toHaveClass('preset-block');
+      document.addEventListener('keydown', onKey);
+      fireEvent.keyDown(document.activeElement!, { key: 'Delete' });
+      document.removeEventListener('keydown', onKey);
+      expect(onKey).not.toHaveBeenCalled();
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(mockOnChange).not.toHaveBeenCalled();
+    });
+
     test('closing with Cancel or Escape returns focus to the button', () => {
       const { baseElement, getByRole, getByText } = renderButton();
       const button = getByRole('button', { name: 'Layer color for Layer 1' });
