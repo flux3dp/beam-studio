@@ -37,6 +37,7 @@ const initialPaint = {
   stroke: 'none',
   strokeOpacity: '1',
   strokeWidth: '1',
+  visibility: 'visible',
 };
 const visible = (paint: string, opacity: string) => {
   const color = paint.trim().toLowerCase();
@@ -53,19 +54,45 @@ const visible = (paint: string, opacity: string) => {
   return channels?.length !== 4 || Number.parseFloat(channels[3]) > 0;
 };
 
+// An open fill closes each subpath separately. Collinear points cannot enclose a fill,
+// but signed area alone would also discard self-intersecting paths such as a bow tie.
+function canHaveArea(path: SVGPathData): boolean {
+  let origin: undefined | { x: number; y: number };
+  let next: undefined | { x: number; y: number };
+
+  for (const command of path.commands) {
+    if (command.type === SVGPathData.MOVE_TO) {
+      origin = command;
+      next = undefined;
+    } else if (command.type === SVGPathData.LINE_TO && origin) {
+      if (!next) {
+        if (command.x !== origin.x || command.y !== origin.y) next = command;
+      } else if ((command.x - origin.x) * (next.y - origin.y) !== (command.y - origin.y) * (next.x - origin.x)) {
+        return true;
+      }
+    } else if (command.type !== SVGPathData.CLOSE_PATH) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // Measure a detached outline in bed coordinates. The inactive canvas's CSS mask
 // and the temporary selection copy both make screen measurements unreliable.
-const onBed = (shape: Element, matrix: paper.Matrix) => {
+const onBed = (shape: Element, matrix: paper.Matrix, hasStroke: boolean) => {
   const { height, minY: top, width } = workareaManager;
   const bottom = top + height;
   const d = shapePath(shape);
 
   if (!d) return false;
 
-  const path = new SVGPathData(d)
-    .toAbs()
-    .normalizeHVZ(false)
-    .matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
+  const path = new SVGPathData(d).toAbs().normalizeHVZ(false);
+
+  if (!hasStroke && !canHaveArea(path)) return false;
+
+  path.matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
+
   const { maxX, maxY, minX, minY } = path.getBounds();
 
   if (maxX < 0 || minX > width || maxY < top || minY > bottom || (maxX === minX && maxY === minY)) return false;
@@ -100,13 +127,12 @@ function outlines(
     const { style } = node as SVGElement;
     const attr = (key: string) => style.getPropertyValue(key) || node.getAttribute(key);
 
-    if (
-      attr('display') === 'none' ||
-      ['collapse', 'hidden'].includes(attr('visibility') ?? '') ||
-      Number.parseFloat(attr('opacity') ?? '1') === 0
-    ) {
-      continue;
-    }
+    if (attr('display') === 'none' || Number.parseFloat(attr('opacity') ?? '1') === 0) continue;
+
+    // Visibility is inherited and can be overridden by a descendant, unlike display.
+    const visibility = attr('visibility') || inherited.visibility;
+
+    if (node.localName !== 'g' && ['collapse', 'hidden'].includes(visibility)) continue;
 
     if (node.matches('text, [data-textpath-g]')) return { issue: 'text' };
 
@@ -136,6 +162,7 @@ function outlines(
       stroke: attr('stroke') || inherited.stroke,
       strokeOpacity: attr('stroke-opacity') || inherited.strokeOpacity,
       strokeWidth: attr('stroke-width') || inherited.strokeWidth,
+      visibility,
     };
 
     if (node.localName === 'g') {
@@ -177,7 +204,7 @@ function outlines(
       if (/px$/i.test(value)) fragment.element.setAttribute(name, value.slice(0, -2));
     }
 
-    if (!onBed(fragment.element, matrix)) continue;
+    if (!onBed(fragment.element, matrix, hasStroke)) continue;
 
     // A style can conceal a dash attribute still used to segment the output.
     if (paint.dashed || readPattern(node).length) return { issue: 'dashed' };

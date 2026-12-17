@@ -9,7 +9,7 @@ import { getShownCanvasGroups } from '../getShownCanvasGroups';
 /** Long side of a row picture: twice the 56 px tile, so it stays crisp on a high-density screen */
 export const THUMBNAIL_SIZE = 112;
 
-const drawableSelector = CanvasElements.visibleElems.join(', ');
+const drawableSelector = [...CanvasElements.visibleElems, 'circle', 'polyline'].join(', ');
 
 export interface CanvasThumbnailSource {
   height: number;
@@ -35,8 +35,10 @@ export const buildCanvasThumbnailSource = (canvasId: string, size = THUMBNAIL_SI
 
   if (!groups.some((group) => group.querySelector(drawableSelector))) return { height, isEmpty: true, svg: '', width };
 
+  // outerHTML may emit HTML-only entities such as &nbsp;, which invalidate an SVG image.
+  const serializer = new XMLSerializer();
   const parts = groups.map((group) => {
-    if (!group.querySelector('use')) return group.outerHTML;
+    if (!group.querySelector('use')) return serializer.serializeToString(group);
 
     // imported SVGs show a raster preview symbol whose blob url an isolated picture cannot load:
     // draw their vector symbol instead, as the file cover does
@@ -44,9 +46,10 @@ export const buildCanvasThumbnailSource = (canvasId: string, size = THUMBNAIL_SI
 
     clone.querySelectorAll('use').forEach((use) => SymbolMaker.switchImageSymbol(use, false));
 
-    return clone.outerHTML;
+    return serializer.serializeToString(clone);
   });
-  const defs = findDefs()?.outerHTML ?? '';
+  const definitions = findDefs();
+  const defs = definitions ? serializer.serializeToString(definitions) : '';
   const svg = [
     `<svg xmlns="${NS.SVG}" xmlns:xlink="${NS.XLINK}" width="${width}" height="${height}"`,
     ` viewBox="0 ${minY} ${bedWidth} ${bedHeight}">`,

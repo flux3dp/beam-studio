@@ -39,6 +39,28 @@ describe('thumbnail rendering', () => {
     await expect(renderThumbnail(group)).resolves.toBeNull();
   });
 
+  test('fits a photo into its image viewport without stretching unless explicitly requested', async () => {
+    const element = document.createElementNS(NS.SVG, 'image');
+    const photo = new Image();
+    const draw = jest.spyOn(CanvasRenderingContext2D.prototype, 'drawImage').mockImplementation(() => {});
+
+    Object.assign(element, {
+      getBBox: () => ({ height: 20, width: 40, x: 5, y: 10 }),
+      transform: { baseVal: { numberOfItems: 0 } },
+    });
+    element.setAttribute('href', 'blob:photo');
+    Object.defineProperties(photo, { naturalHeight: { value: 60 }, naturalWidth: { value: 60 } });
+    mockLoad.mockResolvedValue(photo);
+    await renderThumbnail(element);
+    expect(draw).toHaveBeenLastCalledWith(photo, 15, 10, 20, 20);
+    element.setAttribute('preserveAspectRatio', 'none');
+    await renderThumbnail(element);
+    expect(draw).toHaveBeenLastCalledWith(photo, 5, 10, 40, 20);
+    element.setAttribute('preserveAspectRatio', 'xMaxYMax slice');
+    await renderThumbnail(element);
+    expect(draw).toHaveBeenLastCalledWith(photo, 0, 30, 60, 30, 5, 10, 40, 20);
+  });
+
   test('uses the original local photo for bitmap instances and never fetches remote artwork', async () => {
     document.body.innerHTML =
       '<svg><defs><symbol id="photo" data-bitmap="1"><image href="blob:gray"/></symbol></defs>' +

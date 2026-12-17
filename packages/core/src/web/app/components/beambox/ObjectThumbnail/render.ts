@@ -47,7 +47,31 @@ async function drawPhoto(element: SVGElement, box: DOMRect, context: CanvasRende
   const photo = await loadPreviewImage(source);
 
   context.imageSmoothingQuality = 'high';
-  context.drawImage(photo, box.x, box.y, box.width, box.height);
+
+  const { naturalHeight: h, naturalWidth: w } = photo;
+  const aspect = element.getAttribute('preserveAspectRatio')?.trim() || 'xMidYMid meet';
+
+  // Bitmap instances are already stretched to their placement by the editor.
+  if (element.localName !== 'image' || aspect === 'none' || !w || !h) {
+    context.drawImage(photo, box.x, box.y, box.width, box.height);
+  } else {
+    const x = aspect.includes('xMin') ? 0 : aspect.includes('xMax') ? 1 : 0.5;
+    const y = aspect.includes('YMin') ? 0 : aspect.includes('YMax') ? 1 : 0.5;
+    const slice = aspect.endsWith('slice');
+    const scale = (slice ? Math.max : Math.min)(box.width / w, box.height / h);
+
+    if (slice) {
+      const width = box.width / scale;
+      const height = box.height / scale;
+
+      context.drawImage(photo, x * (w - width), y * (h - height), width, height, box.x, box.y, box.width, box.height);
+    } else {
+      const width = w * scale;
+      const height = h * scale;
+
+      context.drawImage(photo, box.x + x * (box.width - width), box.y + y * (box.height - height), width, height);
+    }
+  }
 
   return true;
 }

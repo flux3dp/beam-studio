@@ -60,10 +60,19 @@ const watch = (element: SVGElement, observer: MutationObserver) => {
 
   if (element.localName === 'use') references.push(element);
 
-  for (const reference of references) {
-    const target = resolveLocalHref(reference);
+  // Follow the same local definitions as drawArtwork, including a symbol inside a symbol.
+  const visited = new Set<Element>();
 
-    if (target && !element.contains(target)) observer.observe(target, options);
+  for (const reference of references) {
+    const target = resolveLocalHref(reference, element.ownerDocument);
+
+    if (!target || element.contains(target) || visited.has(target)) continue;
+
+    if (visited.size >= 64 || target.getElementsByTagName('*').item(1500)) break;
+
+    visited.add(target);
+    observer.observe(target, options);
+    references.push(...target.querySelectorAll('use, textPath'));
   }
 };
 

@@ -11,6 +11,8 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getLayerCanvasId: (group: Element) => group.getAttribute('data-canvas-id') || 'c0',
 }));
 
+import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 
@@ -130,5 +132,55 @@ describe('canvas thumbnail service', () => {
 
     expect(useCanvasThumbnailStore.getState().thumbnails.c0).toEqual({ status: 'failed', url: null });
     expect(useCanvasThumbnailStore.getState().thumbnails['c-back']?.status).toBe('ready');
+  });
+
+  const requestPicture = async (id: string) => {
+    startCanvasThumbnails();
+    invalidateCanvasThumbnails([id]);
+    setCanvasRowVisible(id, true);
+    await jest.advanceTimersByTimeAsync(1000);
+  };
+
+  test('retries a transient failure when a canvas row is reopened', async () => {
+    mockRender.mockRejectedValueOnce(new Error('Decode interrupted'));
+    await requestPicture('c0');
+    expect(useCanvasThumbnailStore.getState().thumbnails.c0.status).toBe('failed');
+    setCanvasRowVisible('c0', false);
+    setCanvasRowVisible('c0', true);
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(useCanvasThumbnailStore.getState().thumbnails.c0.status).toBe('ready');
+  });
+
+  test('drops the late result for a canvas removed during rendering', async () => {
+    let finish!: (url: string) => void;
+
+    mockRender.mockReturnValueOnce(
+      new Promise<string>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    await requestPicture('c0');
+    useCanvasesStore.setState({ canvases: canvases.slice(1) });
+    finish('blob:deleted');
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(useCanvasThumbnailStore.getState().thumbnails.c0).toBeUndefined();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:deleted');
+  });
+
+  test('a document replacing the same root and canvas ids never shows the previous design', async () => {
+    await requestPicture('c0');
+    mockRender.mockResolvedValueOnce('blob:new-file');
+    notifyDocumentReplaced();
+    expect(useCanvasThumbnailStore.getState().thumbnails.c0).toBeUndefined();
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(useCanvasThumbnailStore.getState().thumbnails.c0.url).toBe('blob:new-file');
+  });
+
+  test('resizes the picture of an inactive canvas after changing the shared work area', async () => {
+    await requestPicture('c0');
+    mockRender.mockClear();
+    eventEmitterFactory.createEventEmitter('canvas').emit('canvas-change');
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(mockRender).toHaveBeenCalledWith('c0');
   });
 });

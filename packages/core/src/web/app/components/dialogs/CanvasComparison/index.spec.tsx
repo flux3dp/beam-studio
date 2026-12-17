@@ -191,6 +191,31 @@ test('empty, invalid or removed canvases cannot be mistaken for a match', () => 
   expect(captureComparison('c0')).toEqual({ issue: 'failed' });
 });
 
+test('a visible child can override inherited visibility but cannot undo display none', () => {
+  scene().querySelector('g.layer')!.innerHTML = `
+    <g visibility="hidden">
+      <rect width="50" height="40"/>
+      <g><circle visibility="visible" cx="20" cy="20" r="10"/></g>
+    </g>
+    <g display="none"><circle visibility="visible" r="20"/></g>`;
+  open();
+  expect(reference().querySelectorAll('circle')).toHaveLength(1);
+  expect(reference().querySelector('rect')).toBeNull();
+});
+
+test('unstroked straight subpaths have no area to fill, but an open triangle does', () => {
+  const layer = scene().querySelector('g.layer')!;
+
+  layer.innerHTML = `
+    <path d="M20 10L30 20L40 30Z M50 10V120"/>
+    <polyline points="20,10 30,20"/>
+  `;
+  expect(captureComparison('c0')).toMatchObject({ issue: 'empty' });
+  layer.innerHTML = '<path d="M20 10L30 20L40 10"/><path d="M20 10L30 20" stroke="red"/>';
+  open();
+  expect(reference().querySelectorAll('path')).toHaveLength(2);
+});
+
 test('a reference with only empty or fully transparent shapes has no visible geometry', () => {
   scene().querySelector('g.layer')!.innerHTML = `
       <rect height="30" width="0" />

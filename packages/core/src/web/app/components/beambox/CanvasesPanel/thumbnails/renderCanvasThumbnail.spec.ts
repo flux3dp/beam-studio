@@ -53,6 +53,19 @@ describe('buildCanvasThumbnailSource', () => {
     mockGetCanvasLayers.mockImplementation(layersOf);
   });
 
+  test('a canvas with just an imported circle or polyline has a picture', () => {
+    svgWrapper(`<g class="layer"><title>Cut</title><circle id="dot" r="20"/></g>
+      <g class="layer" data-canvas-id="c-back"><title>Mark</title><polyline id="line" points="0,0 20,20"/></g>`);
+
+    expect(drawn('c0')).toEqual([['Cut', 'dot']]);
+    expect(drawn('c-back')).toEqual([['Mark', 'line']]);
+  });
+
+  test('nonbreaking spaces in a layer title survive the standalone SVG used for a row', () => {
+    svgWrapper('<g class="layer"><title>Front&nbsp;plate</title><rect id="cut"/></g>');
+    expect(drawn('c0')).toEqual([['Front\u00A0plate', 'cut']]);
+  });
+
   test('draws the shown layers of the canvas only', () => {
     svgWrapper(`
       <g class="layer"><title>Cut</title><rect id="a" /></g>

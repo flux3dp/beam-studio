@@ -112,6 +112,21 @@ describe('ObjectThumbnail', () => {
     remove();
   });
 
+  test('refreshes an instance when artwork in a nested local reference changes', async () => {
+    document.body.innerHTML =
+      '<svg><defs><symbol id="inner"><rect/></symbol><symbol id="outer"><use href="#inner"/></symbol></defs><use id="item" href="#outer"/></svg>';
+
+    const update = jest.fn();
+    const stop = watchThumbnail(document.querySelector<SVGUseElement>('#item')!, update);
+
+    await flushFrame();
+    mockRender.mockResolvedValue(picture('edited'));
+    document.querySelector('rect')!.setAttribute('width', '42');
+    await flushFrame();
+    stop();
+    expect(update).toHaveBeenLastCalledWith(picture('edited'));
+  });
+
   test('an obsolete image decode cannot replace the newer result', async () => {
     let resolve!: (picture: Picture) => void;
 
