@@ -6,9 +6,33 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import { symbolLayerKey } from './canvasLayers';
 import { instanceSelector, SymbolAttr } from './constants';
 import { isSymbolEditing } from './editMode/store';
-import { getDefLayerGroups, getSymbolDef, isSymbolInstance } from './getters';
+import { getDefLayerGroups, getDefLayerNames, getSymbolDef, isSymbolInstance } from './getters';
 import { fillInstanceGroup, getDefLayerGroup, getPartLayerName, syncInstanceParts } from './instance';
 import { stripInstanceAttributes } from './unlinkSymbol';
+
+const getInstanceParts = (copy: Element): Element[] => [
+  ...(isSymbolInstance(copy) ? [copy] : []),
+  ...copy.querySelectorAll(instanceSelector),
+];
+
+/** A linked paste follows the definition, even when the clipboard named a different layer. */
+export const getPastedSymbolLayers = (copies: Array<Element | null | undefined>): Set<string> => {
+  const names = new Set<string>();
+
+  if (isSymbolEditing() || isInnerEngravingActive()) return names;
+
+  const ids = new Set(
+    copies.flatMap((copy) => (copy ? getInstanceParts(copy).map((part) => part.getAttribute(SymbolAttr.ref)) : [])),
+  );
+
+  for (const id of ids) {
+    const def = getSymbolDef(id);
+
+    if (def) getDefLayerNames(def).forEach((name) => names.add(symbolLayerKey(name)));
+  }
+
+  return names;
+};
 
 /** What the copies of one paste share: the parts of one copied instance become parts of one new instance */
 export interface PasteSymbolContext {
@@ -31,7 +55,7 @@ export const createPasteSymbolContext = (): PasteSymbolContext => ({ instanceIds
  * definition layer of the instance
  */
 export const preparePastedSymbols = (copy: Element, context: PasteSymbolContext): null | string => {
-  const groups = [...(isSymbolInstance(copy) ? [copy] : []), ...Array.from(copy.querySelectorAll(instanceSelector))];
+  const groups = getInstanceParts(copy);
   const originLayer = copy.getAttribute('data-origin-layer');
   let targetLayerName: null | string = null;
 

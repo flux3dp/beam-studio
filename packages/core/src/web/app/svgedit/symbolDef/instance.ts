@@ -189,7 +189,11 @@ export const syncInstanceParts = (parts: SVGGElement[], def: Element, batchCmd: 
   getDefLayerGroups(def).forEach((defLayerGroup) => {
     const source = defLayerGroup.getAttribute(SymbolAttr.defLayer)!;
     const layerName = symbolLayerKey(source, canvasId);
-    const existing = parts.find((part) => remaining.has(part) && getPartLayerName(part) === layerName);
+    const existing = parts.find((part) => {
+      const slot = part.getAttribute(SymbolAttr.slot);
+
+      return remaining.has(part) && (slot ? slot === source : getPartLayerName(part) === layerName);
+    });
 
     if (existing) {
       const replacement = existing.cloneNode(false) as SVGGElement;
@@ -210,6 +214,7 @@ export const syncInstanceParts = (parts: SVGGElement[], def: Element, batchCmd: 
 
     const part = template.cloneNode(false) as SVGGElement;
 
+    part.removeAttribute(SymbolAttr.slot);
     part.id = svgCanvas.getNextId();
     copyGroupIds(template, part);
     fillInstanceGroup(part, defLayerGroup);

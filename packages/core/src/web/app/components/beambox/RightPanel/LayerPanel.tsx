@@ -296,7 +296,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
         const newKey = layerManager.getCurrentLayerName();
 
         // the symbols on the layer follow its name, in the same undo step (docs/prd/symbol.md S7)
-        const symbolCmd = renameSymbolLayers([oldName], newKey);
+        const symbolCmd = renameSymbolLayers([oldName], newKey, true);
         const title = layerManager.getLayerElementByName(newKey)?.querySelector(':scope > title');
 
         if (symbolCmd) undoManager.appendCommandToLast(symbolCmd, 'Rename Layer', title ?? undefined);

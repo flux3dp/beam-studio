@@ -109,6 +109,7 @@ import { makeSameSize } from './operations/makeSameSize';
 import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
 import { scaleFromPoint } from './operations/scaleFromPoint';
+import { stackSelection } from './operations/stackSelection';
 import selectionManager from './selection';
 import { copyForBackgroundSave } from './selection/tempGroupFreeScene';
 import selector from './selector';
@@ -3014,30 +3015,18 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // Parameters:
   // dir - String that's either 'top' or 'bottom'
   this.moveTopBottomSelected = function (dir) {
-    const selected = selectionManager.getSelectedElements(true)[0];
+    const selected = selectionManager.getSelectedElements(true);
+    const command = new history.BatchCommand('Move ' + dir);
 
-    if (!selected) {
-      return;
-    }
+    stackSelection(selected, dir, (elem, next, parent) => {
+      command.addSubCommand(new history.MoveElementCommand(elem, next, parent, 'Move ' + dir));
+    });
 
-    let t = selected;
-    const oldParent = t.parentNode!;
-    const oldNextSibling = t.nextSibling;
+    selectionManager.tempGroupSelectedElements();
 
-    if (dir === 'bottom') {
-      let firstChild = t.parentNode!.firstChild;
-
-      while (CanvasElements.defElems.includes(firstChild.tagName)) {
-        firstChild = firstChild.nextSibling;
-      }
-      t = t.parentNode!.insertBefore(t, firstChild);
-    } else {
-      t = t.parentNode!.appendChild(t);
-    }
-
-    if (oldNextSibling !== t.nextSibling) {
-      addCommandToHistory(new history.MoveElementCommand(t, oldNextSibling, oldParent, 'Move ' + dir));
-      call('changed', [t]);
+    if (!command.isEmpty()) {
+      addCommandToHistory(command);
+      call('changed', selected);
     }
   };
 

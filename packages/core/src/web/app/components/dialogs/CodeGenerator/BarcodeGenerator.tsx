@@ -214,7 +214,9 @@ const BarcodeGenerator = ({
               className={styles.control}
               max={100}
               min={1}
-              onChange={(fontSize) => setOptions({ ...options, fontSize })}
+              onChange={(fontSize) => {
+                if (fontSize !== null) setOptions({ ...options, fontSize });
+              }}
               onKeyDown={(e) => e.stopPropagation()}
               value={options.fontSize}
             />
@@ -224,7 +226,9 @@ const BarcodeGenerator = ({
             <InputNumber
               className={styles.control}
               max={100}
-              onChange={(textMargin) => setOptions({ ...options, textMargin })}
+              onChange={(textMargin) => {
+                if (textMargin !== null) setOptions({ ...options, textMargin });
+              }}
               onKeyDown={(e) => e.stopPropagation()}
               value={options.textMargin}
             />

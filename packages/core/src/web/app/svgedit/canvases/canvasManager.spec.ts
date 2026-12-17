@@ -1,3 +1,4 @@
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn() }));
 window.svgedit.transformlist = {
   getTransformList: () => ({ numberOfItems: 0 }),
   removeElementFromListMap: jest.fn(),
@@ -921,6 +922,24 @@ describe('canvasManager', () => {
 
     redo();
     expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Cut']);
+  });
+
+  test('a symbol moves only if every layer of its instance is included', () => {
+    setUpDocument(['A', 'B', 'Keep']);
+
+    const back = addCanvas()!;
+
+    switchCanvas('c0');
+    for (const name of ['A', 'B']) {
+      const part = document.createElementNS(NS, 'g');
+
+      part.setAttribute('data-symbol-instance', 'one');
+      layerManager.getLayerElementByName(name)!.appendChild(part);
+    }
+
+    expect(moveLayersToCanvas(['A'], back)).toBe(false);
+    expect(layerNames()).toEqual(['A', 'B', 'Keep']);
+    expect(moveLayersToCanvas(['A', 'B'], back)).toBe(true);
   });
 
   test('moved layers keep grouped artwork pointing at them and are selected again after undo and redo', () => {

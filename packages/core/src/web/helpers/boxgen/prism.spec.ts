@@ -45,6 +45,7 @@ test('matches cap slots to wall tabs and leaves a flat open rim', () => {
 
 test('uses the apothem for inside side length, subtracting only installed caps', () => {
   expect(boxInsets(box).width).toBeCloseTo(2 * 3 * Math.tan(Math.PI / 6));
+  expect(boxInsets({ ...DEFAULT_CONTROLLER_MM, cover: false })).toEqual({ height: 3, width: 6 });
   expect(boxInsets(box).height).toBe(6);
   expect(boxInsets({ ...box, cover: false }).height).toBe(3);
 });
@@ -110,4 +111,13 @@ test('checks the outside dimensions and kerf of each basic box panel before pagi
   expect(getLayouts(300, 210, basic, options).pages).toHaveLength(0);
   expect(getLayouts(300, 210, { ...basic, depth: 210 }, options).pages).toHaveLength(0);
   expect(getLayouts(300, 210, { ...basic, depth: 210 }, { ...options, compRadius: 0 }).pages.length).toBeGreaterThan(0);
+});
+
+test('a T-slot needs room past the stock for the nut pocket', () => {
+  const data = { ...DEFAULT_CONTROLLER_MM, joint: 't-slot' as const, sheetThickness: 12, tSlotDiameter: 3 };
+
+  expect(prismWarning({ ...data, tSlotLength: 10 }, workarea)).toBe('tSlot_length_warning');
+  expect(prismWarning({ ...data, tSlotLength: 14 }, workarea)).toBe('tSlot_length_warning');
+  expect(prismWarning({ ...data, tSlotLength: 16 }, workarea)).toBeUndefined();
+  expect(prismWarning({ ...data, tSlotDiameter: 6, tSlotLength: 16 }, workarea)).toBe('tSlot_length_warning');
 });

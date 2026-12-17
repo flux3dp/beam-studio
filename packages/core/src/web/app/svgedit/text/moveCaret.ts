@@ -54,12 +54,64 @@ export const moveCaret = (
   }
 
   if (extend) {
-    input.setSelectionRange(
-      Math.min(anchor, target),
-      Math.max(anchor, target),
-      target < anchor ? 'backward' : 'forward',
-    );
+    selectDrag(input, anchor, target);
   } else {
     input.setSelectionRange(target, target);
   }
 };
+
+interface CaretRow {
+  bboxes: Array<{ height: number; width: number; x: number; y: number }>;
+  isWrapped?: boolean;
+}
+
+export function rowMarginIndex(rows: CaretRow[], x: number, y: number, vertical: boolean): number {
+  let offset = 0;
+
+  for (const { bboxes, isWrapped } of rows) {
+    const first = bboxes[0];
+    const last = bboxes.at(-1)!;
+    const inside = vertical ? x >= first.x && x <= first.x + first.width : y >= first.y && y <= first.y + first.height;
+
+    if (inside) {
+      if (vertical ? y <= first.y : x <= first.x) return offset;
+
+      if (bboxes.length === 1 || (vertical ? y >= last.y : x >= last.x)) return offset + bboxes.length - 1;
+    }
+
+    offset += bboxes.length - (isWrapped ? 1 : 0);
+  }
+
+  return -1;
+}
+
+export interface PreferredColumn {
+  column: number;
+  focus: number;
+  value: string;
+}
+
+export function rowTarget(
+  rows: CaretRow[],
+  target: number,
+  current: PreferredColumn,
+  previous: null | PreferredColumn,
+): PreferredColumn {
+  const { focus, value } = current;
+  const column = previous?.focus === focus && previous.value === value ? previous.column : current.column;
+  let offset = 0;
+
+  for (let i = 0; i < target; i++) {
+    offset += rows[i].bboxes.length - (rows[i].isWrapped ? 1 : 0);
+  }
+
+  const { bboxes, isWrapped } = rows[target];
+
+  const clipped = offset + Math.max(0, Math.min(bboxes.length - (isWrapped ? 2 : 1), column));
+
+  return { column, focus: segmenter.segment(value).containing(clipped)?.index ?? value.length, value };
+}
+
+export function selectDrag(input: HTMLInputElement, anchor: number, focus: number) {
+  input.setSelectionRange(Math.min(anchor, focus), Math.max(anchor, focus), focus < anchor ? 'backward' : 'forward');
+}

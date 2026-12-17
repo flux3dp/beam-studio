@@ -14,6 +14,7 @@ import selectionManager from '../selection';
 import { getTransformList } from '../transform/transformlist';
 import { getBBox } from '../utils/getBBox';
 
+import { recordReflow } from './reflowHistory';
 import textActions from './textactions';
 import { getCurText, getFitTextAlign, getIsVertical, renderText } from './textedit';
 
@@ -203,6 +204,7 @@ export const setFitTextBBox = (
     }
   }
 
+  const capture = recordReflow(text);
   const cmd = changeAttribute(text, {
     'data-fit-text-size': newConstraint.toString(),
     'font-size': newFontSize.toString(),
@@ -210,7 +212,11 @@ export const setFitTextBBox = (
     y: newY.toString(),
   });
 
+  textActions.setFontSize(newFontSize);
+  renderText(text);
+
   if (cmd) {
+    capture(cmd);
     handleHistoryActionOptions(cmd, historyOptions);
 
     cmd.onAfter = () => {
@@ -218,10 +224,6 @@ export const setFitTextBBox = (
       textActions.setCursor();
     };
   }
-
-  // Set size for correct text action cursor size
-  textActions.setFontSize(newFontSize);
-  renderText(text);
 
   return cmd;
 };

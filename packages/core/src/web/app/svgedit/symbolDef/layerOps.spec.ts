@@ -64,6 +64,22 @@ describe('symbol layer operations', () => {
     `;
   });
 
+  test('renaming a placed copy keeps its definition on its source canvas', () => {
+    document.querySelector('#svgcontent')!.insertAdjacentHTML(
+      'beforeend',
+      `
+      <g class="layer"><title>Cover@@c-back</title><g id="copy" data-symbol-instance="5" data-symbol-ref="def-a"/></g>
+    `,
+    );
+
+    const cmd = renameSymbolLayers(['Cut@@c-back'], 'Cover@@c-back', true)!;
+
+    expect(layerOf('la')).toBe('Cut');
+    expect(document.getElementById('copy')).toHaveAttribute('data-symbol-slot', 'Cut');
+    cmd.unapply();
+    expect(document.getElementById('copy')).not.toHaveAttribute('data-symbol-slot');
+  });
+
   test('renameSymbolLayers rewrites matching definitions in one undoable step', () => {
     const cmd = renameSymbolLayers(['Cut', 'Score'], 'Engrave')!;
 

@@ -15,7 +15,7 @@ export const SymbolAttr = {
   origin: 'data-symbol-origin',
   /** on an instance `<g>`: the uuid of the definition it is linked to */
   ref: 'data-symbol-ref',
-  /** reserved for parts that follow the instance layer; unused in V1 */
+  /** definition layer key when a placed part lives on a locally renamed layer */
   slot: 'data-symbol-slot',
   /** on the definition `<symbol>`: the format version */
   version: 'data-symbol-version',
@@ -28,7 +28,7 @@ export const SymbolAttr = {
  * value that reads as a number ("001" → "1") and skips one beginning with "pointer-events", which
  * would leave a definition pointing at a layer that is not there after a save.
  */
-export const symbolTextAttrs: ReadonlySet<string> = new Set([SymbolAttr.defLayer, SymbolAttr.name]);
+export const symbolTextAttrs: ReadonlySet<string> = new Set([SymbolAttr.defLayer, SymbolAttr.name, SymbolAttr.slot]);
 
 export const SYMBOL_FORMAT_VERSION = '1';
 

@@ -17,6 +17,7 @@ import { addPastedSymbolDefs } from '@core/app/svgedit/symbolDef/clipboard';
 import {
   completePastedInstances,
   createPasteSymbolContext,
+  getPastedSymbolLayers,
   preparePastedSymbols,
 } from '@core/app/svgedit/symbolDef/paste';
 import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
@@ -149,6 +150,16 @@ const pasteIntoBatch = async (
 
         return null;
       }
+    }
+  }
+
+  for (const name of getPastedSymbolLayers(clipboard)) {
+    const layer = layerManager.getLayerByName(name);
+
+    if (layer && (!layer.isVisible() || layer.getGroup().getAttribute('data-lock') === 'true')) {
+      if (!parentCmd && !batchCmd.isEmpty()) batchCmd.unapply();
+
+      return null;
     }
   }
 

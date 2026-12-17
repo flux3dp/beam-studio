@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import React, { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { CloudOutlined } from '@ant-design/icons';
+import type { InputRef } from 'antd';
 import { Button, Input } from 'antd';
 import { sprintf } from 'sprintf-js';
 import { useShallow } from 'zustand/shallow';
@@ -80,6 +81,7 @@ const MyAssets = (): ReactNode => {
       unavailable,
     })),
   );
+  const filterRef = useRef<InputRef>(null);
   const [filter, setFilter] = useState('');
   const [rowErrors, setRowErrors] = useState<Record<string, RowError>>({});
   const [missing, setMissing] = useState<Set<string>>(() => new Set());
@@ -418,7 +420,15 @@ const MyAssets = (): ReactNode => {
           aria-label={lang.filter_placeholder}
           className={styles.filter}
           onChange={(e) => setFilter(e.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && filter) {
+              event.stopPropagation();
+
+              if (!event.nativeEvent.isComposing) setFilter('');
+            }
+          }}
           placeholder={lang.filter_placeholder}
+          ref={filterRef}
           size="small"
           type="search"
           value={filter}
@@ -467,7 +477,14 @@ const MyAssets = (): ReactNode => {
           {noMatches && (
             <div className={styles.empty} role="status">
               {lang.no_matches}
-              <Button onClick={() => setFilter('')} size="small" type="link">
+              <Button
+                onClick={() => {
+                  setFilter('');
+                  filterRef.current?.focus();
+                }}
+                size="small"
+                type="link"
+              >
                 {lang.clear_filter}
               </Button>
             </div>

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { BOLT_HEX_WIDTH, BOLT_THICK } from '@core/app/constants/boxgen-constants';
+import { BOLT_HEX_WIDTH, nutPocketDepth } from '@core/app/constants/boxgen-constants';
 import { Direction, Plotter, transpose } from '@core/helpers/boxgen/shapeHelper';
 import type Vector2d from '@core/helpers/boxgen/vector2d';
 import type { IController, IPlaneShape } from '@core/interfaces/IBoxgen';
@@ -66,9 +66,7 @@ const drawConcave = (shape: THREE.Shape, params: IController, pos: { x: number; 
   const tSlotDiameter = Number(params.tSlotDiameter);
   const tSlotLength = Number(params.tSlotLength);
   const boltType = `M${tSlotDiameter}`;
-  const boltThickness = Object.keys(BOLT_THICK).includes(boltType)
-    ? BOLT_THICK[boltType as keyof typeof BOLT_THICK] + 0.3
-    : tSlotDiameter;
+  const boltThickness = nutPocketDepth(tSlotDiameter);
   const boltWidth = Object.keys(BOLT_HEX_WIDTH).includes(boltType)
     ? 0.25 + (BOLT_HEX_WIDTH[boltType as keyof typeof BOLT_HEX_WIDTH] - tSlotDiameter) / 2
     : 2;

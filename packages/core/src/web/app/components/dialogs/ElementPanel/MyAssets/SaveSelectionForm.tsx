@@ -73,7 +73,18 @@ const SaveSelectionForm = ({ defaultName, onCancel, onSaved, snapshot }: SaveSel
   };
 
   return (
-    <div aria-label={lang.save_selection} className={styles.form} role="group">
+    <div
+      aria-label={lang.save_selection}
+      className={styles.form}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+
+        event.stopPropagation();
+
+        if (!composingRef.current && !event.nativeEvent.isComposing && event.keyCode !== 229) onCancel();
+      }}
+      role="group"
+    >
       <div className={styles['form-preview']}>
         <img alt="" src={getArtworkPreviewUrl(snapshot.markup, snapshot.bounds)} />
         <span>{formatArtworkSize(snapshot.bounds, lang)}</span>

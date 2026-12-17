@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from 'antd';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import useBoxgenWorkarea from '@core/app/components/boxgen/useBoxgenWorkarea';
 import GeneratorDialog, { GeneratorWorkspace } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import { isSameSettings, rememberSettings } from '@core/app/components/Generators/rememberedSettings';
@@ -14,6 +15,7 @@ import { getCategoryById, getDefaultCategory, getStateForCategory, KEYCHAIN_CATE
 import CategorySelector from './components/CategorySelector';
 import OptionsPanel from './components/OptionsPanel';
 import Preview from './components/Preview';
+import { PX_TO_MM_RATIO } from './constants';
 import { exportToCanvas } from './exportToCanvas';
 import useKeychainShapeStore from './useKeychainShapeStore';
 
@@ -28,6 +30,14 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
 
   const categoryId = useKeychainShapeStore((s) => s.state.categoryId);
   const shape = useKeychainShapeStore((s) => s.shape);
+  const sizeRatio = useKeychainShapeStore((s) => s.sizeRatio);
+  const {
+    workarea: { canvasHeight, canvasWidth },
+  } = useBoxgenWorkarea();
+  const outside =
+    shape &&
+    (shape.bounds.width * sizeRatio > canvasWidth * PX_TO_MM_RATIO ||
+      shape.bounds.height * sizeRatio > canvasHeight * PX_TO_MM_RATIO);
   const invalidPunch = shape?.invalidPunch;
   const empty = shape && !(shape.bounds.width > 0 && shape.bounds.height > 0);
   const setCategoryState = useKeychainShapeStore((s) => s.setCategoryState);
@@ -98,6 +108,7 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}
           </Button>
+          {outside && <span role="alert">{topbar.alerts.outside_work_area_message}</span>}
           {invalidPunch && <span role="alert">{t.hole_fit_warning}</span>}
           {empty && <span role="alert">{topbar.alerts.add_content_first}</span>}
           <Button

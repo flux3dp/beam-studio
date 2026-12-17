@@ -9,6 +9,10 @@ jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer }: any) 
   </div>
 ));
 
+jest.mock('@core/app/components/boxgen/useBoxgenWorkarea', () => () => ({
+  workarea: { canvasHeight: 210, canvasWidth: 300 },
+}));
+
 const mockPopUp = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({
@@ -36,6 +40,7 @@ const mockStore = {
   baseline: null as null | { categoryId: string; ratio: number },
   setCategoryState: (...args: unknown[]) => mockSetCategoryState(...args),
   shape: { bounds: { height: 40, width: 50 } },
+  sizeRatio: 1,
   state: { categoryId: 'capsule', ratio: 100 },
 };
 
@@ -59,6 +64,19 @@ describe('test KeyChainGenerator', () => {
     mockStore.shape = { bounds: { height: 40, width: 50 } };
     mockStore.state = { categoryId: 'capsule', ratio: 100 };
     mockExportToCanvas.mockResolvedValue(undefined);
+  });
+
+  it('compares the scaled outline to the bed while keeping manual placement possible', () => {
+    mockStore.shape = { bounds: { height: 800, width: 405 } };
+    mockStore.sizeRatio = 5;
+
+    const { rerender } = render(<KeyChainGenerator onClose={jest.fn()} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/outside the work area/);
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeEnabled();
+    mockStore.sizeRatio = 1;
+    rerender(<KeyChainGenerator onClose={jest.fn()} />);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('keeps an empty build off the canvas until a valid shape replaces it', () => {

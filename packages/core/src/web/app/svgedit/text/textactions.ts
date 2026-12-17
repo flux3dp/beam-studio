@@ -22,7 +22,15 @@ import { getBBox } from '../utils/getBBox';
 import { fromClipboardText, replaceTextSelection, toClipboardText } from './clipboardText';
 import { isClipped } from './curve/bounds';
 import { matrixToCanvas } from './curve/model';
-import { caretAtGlyph, moveCaret, wordBoundary } from './moveCaret';
+import {
+  caretAtGlyph,
+  moveCaret,
+  type PreferredColumn,
+  rowMarginIndex,
+  rowTarget,
+  selectDrag,
+  wordBoundary,
+} from './moveCaret';
 import { getTextContent, isFitText } from './textedit';
 
 enum TextType {
@@ -64,6 +72,7 @@ class TextActions {
   private allowDbl: boolean = false;
   private isVertical = false;
   // A soft break shares one input offset between two visual caret positions.
+  private preferredColumn: null | PreferredColumn = null;
   private wrappedEnd: null | number = null;
 
   private fontSize = 100;
@@ -567,6 +576,8 @@ class TextActions {
   private getIndexFromPoint(mouseX: number, mouseY: number) {
     this.wrappedEnd = null;
 
+    this.preferredColumn = null;
+
     // Position cursor here
     const svgroot = document.getElementById('svgroot') as unknown as SVGSVGElement;
     const pt = svgroot.createSVGPoint();
@@ -601,7 +612,9 @@ class TextActions {
         this.textbb.y < mouseY &&
         mouseY < this.textbb.y + this.textbb.height
       ) {
-        return -1;
+        return this.getCurtextType() === TextType.MULTI_LINE
+          ? rowMarginIndex(this.chardata, mouseX, mouseY, this.isVertical)
+          : -1;
       }
     } else {
       let index = charpos;
@@ -638,7 +651,9 @@ class TextActions {
     const start = Math.min(i1, i2);
     const end = Math.max(i1, i2);
 
-    this.setSelection(start, end, !apply);
+    if (apply) selectDrag(this.textinput, i1, i2);
+
+    this.setSelection(start, end, true);
   }
 
   private adjacentRowIndex = (focus: number, delta: number): number => {
@@ -649,17 +664,11 @@ class TextActions {
 
     if (target >= this.chardata.length) return this.textinput.value.length;
 
-    let offset = 0;
+    const { value } = this.textinput;
 
-    for (let i = 0; i < target; i += 1) {
-      const { bboxes, isWrapped } = this.chardata[i];
+    this.preferredColumn = rowTarget(this.chardata, target, { column: index, focus, value }, this.preferredColumn);
 
-      offset += bboxes.length - (isWrapped ? 1 : 0);
-    }
-
-    const { bboxes, isWrapped } = this.chardata[target];
-
-    return offset + Math.max(0, Math.min(bboxes.length - (isWrapped ? 2 : 1), index));
+    return this.preferredColumn.focus;
   };
 
   dbClickSelectAll = (): void => {
@@ -842,6 +851,8 @@ class TextActions {
     const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
     const acrossRows = horizontal === this.isVertical;
     const forward = horizontal ? key === (this.isVertical ? 'ArrowLeft' : 'ArrowRight') : key === 'ArrowDown';
+
+    if (!acrossRows || command) this.preferredColumn = null;
 
     if (byWord && !acrossRows && !command) {
       this.wrappedEnd = null;
@@ -1039,6 +1050,7 @@ class TextActions {
 
     this.textinput.blur();
     this.textinput.value = '';
+    this.preferredColumn = null;
     this.wrappedEnd = null;
     this.curtext = null;
   }

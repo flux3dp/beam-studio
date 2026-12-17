@@ -1802,6 +1802,7 @@ export interface ILang {
     title: string;
     tLength: string;
     tSlot: string;
+    tSlot_length_warning: string;
     tSlot_warning: string;
     volume: string;
     workarea: string;
@@ -5106,6 +5107,7 @@ export interface ILang {
     apply_failed: string;
     applying: string;
     cancel_edit: string;
+    canvas_split: string;
     close_without_saving: string;
     continue_editing: string;
     convert_to_symbol: string;

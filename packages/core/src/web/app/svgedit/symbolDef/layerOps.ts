@@ -4,6 +4,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import history from '@core/app/svgedit/history/history';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import i18n from '@core/helpers/i18n';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
@@ -11,6 +12,7 @@ import { SymbolAttr } from './constants';
 import {
   countInstances,
   getDefLayerGroups,
+  getDefLayerNames,
   getInstanceGroups,
   getSymbolDefs,
   getSymbolName,
@@ -38,12 +40,41 @@ export const getSymbolDefsOnLayers = (layerNames: string[]): SVGSymbolElement[] 
   );
 
 /** Rewrites the layer name of the definition layer groups on `from` to `to` */
-export const renameSymbolLayers = (from: string[], to: string): IBatchCommand | null => {
+export const renameSymbolLayers = (from: string[], to: string, trackLocalNames = false): IBatchCommand | null => {
   const groups = getDefLayerGroupsOn(from.filter((name) => name !== to));
 
-  if (!groups.length) return null;
-
   const batchCmd = new history.BatchCommand('Rename Symbol Layer');
+
+  if (trackLocalNames) {
+    const previous = from[0];
+    const names = new Map(getSymbolDefs().map((def) => [def.getAttribute(SymbolAttr.def), getDefLayerNames(def)]));
+
+    // Renaming a placed copy must not rename the definition's layer on another canvas.
+    // Keep the source key on locally renamed parts, including copies of a renamed source.
+    for (const part of getInstanceGroups()) {
+      const layer = getPartLayerName(part);
+      const sources = names.get(part.getAttribute(SymbolAttr.ref));
+      const slot = part.getAttribute(SymbolAttr.slot);
+
+      if (!layer || !sources) continue;
+
+      const original =
+        slot ??
+        sources.find((name) => toDisplayLayerName(name) === toDisplayLayerName(layer === to ? previous : layer));
+
+      if (!original || (layer !== to && original !== previous)) continue;
+
+      const source = original === previous ? to : original;
+      const next = toDisplayLayerName(layer) === toDisplayLayerName(source) ? null : source;
+
+      if (next === slot) continue;
+
+      if (next) part.setAttribute(SymbolAttr.slot, next);
+      else part.removeAttribute(SymbolAttr.slot);
+
+      batchCmd.addSubCommand(new history.ChangeElementCommand(part, { [SymbolAttr.slot]: slot }));
+    }
+  }
 
   groups.forEach((group) => {
     const old = group.getAttribute(SymbolAttr.defLayer);
@@ -52,7 +83,7 @@ export const renameSymbolLayers = (from: string[], to: string): IBatchCommand | 
     batchCmd.addSubCommand(new history.ChangeElementCommand(group, { [SymbolAttr.defLayer]: old }));
   });
 
-  return batchCmd;
+  return batchCmd.isEmpty() ? null : batchCmd;
 };
 
 interface AffectedSymbol {

@@ -9,6 +9,7 @@ import changeAttribute, { changeElementsAttribute } from '../../history/changeAt
 import history from '../../history/history';
 import undoManager from '../../history/undoManager';
 import selectionManager from '../../selection';
+import { recordReflow } from '../reflowHistory';
 
 import { getCurText } from './curText';
 import type { FitTextAlign } from './getters';
@@ -65,22 +66,13 @@ const changeTextMetrics = (elems: SVGTextElement[], attrs: Record<string, string
   const batch = new history.BatchCommand('Change text metrics');
 
   for (const elem of elems) {
-    const geometry = ['x', 'y', 'transform'];
-    const oldGeometry = geometry.map((key) => elem.getAttribute(key));
-
+    const capture = recordReflow(elem);
     const command = changeAttribute(elem, attrs);
 
     if (!command) continue;
 
     renderText(elem);
-    geometry.forEach((key, index) => {
-      const value = elem.getAttribute(key);
-
-      if (value !== oldGeometry[index] || (key === 'transform' && value)) {
-        command.oldValues[key] = oldGeometry[index];
-        command.newValues[key] = value;
-      }
-    });
+    capture(command);
     batch.addSubCommand(command);
   }
 

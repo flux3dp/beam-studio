@@ -1,4 +1,4 @@
-import { caretAtGlyph, moveCaret, wordBoundary } from './moveCaret';
+import { caretAtGlyph, moveCaret, rowMarginIndex, rowTarget, selectDrag, wordBoundary } from './moveCaret';
 
 const inputAtEnd = (value: string) => {
   const input = document.createElement('input');
@@ -63,4 +63,33 @@ it('skips punctuation between words, including selections and manual line breaks
   expect(wordBoundary(input.value, 7, false)).toBe(0);
   expect(wordBoundary(input.value, 5, true)).toBe(12);
   expect(wordBoundary(input.value, 12, true)).toBe(12);
+});
+
+const row = (y: number, length: number) => ({
+  bboxes: Array.from({ length: length + 1 }, (_, i) => ({ height: 10, width: 10, x: i * 10, y })),
+});
+
+it('places a drag into a short row margin after the last glyph, counting only manual breaks', () => {
+  const rows = [row(0, 6), { ...row(10, 3), isWrapped: true }, row(20, 2)];
+
+  expect(rowMarginIndex(rows, 40, 25, false)).toBe(12);
+  expect(rowMarginIndex(rows, -5, 25, false)).toBe(10);
+  expect(rowMarginIndex(rows, 45, 50, false)).toBe(-1);
+});
+it('clips an offset on a short line but accepts the original column on the next line', () => {
+  const rows = [row(0, 6), row(10, 1), row(20, 6)];
+
+  const value = 'ABCDEF\u0085X\u0085PQRSTU';
+  const middle = rowTarget(rows, 1, { column: 6, focus: 15, value }, null);
+
+  expect(middle.focus).toBe(8);
+  expect(rowTarget(rows, 0, { column: 1, focus: 8, value }, middle).focus).toBe(6);
+  expect(rowTarget(rows, 0, { column: 0, focus: 7, value }, middle).focus).toBe(0);
+});
+it('extends a backward drag from its left-hand focus', () => {
+  const input = inputAtEnd('ABCDEF');
+
+  selectDrag(input, 5, 2);
+  moveCaret(input, false, true);
+  expect([input.selectionStart, input.selectionEnd, input.selectionDirection]).toEqual([1, 5, 'backward']);
 });

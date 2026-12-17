@@ -156,6 +156,17 @@ describe('symbol edit session', () => {
     if (isSymbolEditing()) cancelSymbolEdit();
   });
 
+  test('a layer renamed locally keeps the original symbol key through edit and apply', async () => {
+    const instance = document.getElementById('inst') as unknown as SVGGElement;
+
+    instance.setAttribute('data-symbol-slot', 'Cut');
+    instance.closest('g.layer')!.querySelector('title')!.textContent = 'Cover';
+    expect(enterSymbolEditMode('def-a', instance)).toBe(true);
+    expect(layerContentIds('Cover')).toEqual(['copy_1']);
+    expect(await applySymbolEdit()).toBe(true);
+    expect(document.querySelector('#s1 > g')).toHaveAttribute('data-symbol-layer', 'Cut');
+  });
+
   test('enter sets the canvas aside and lays the definition out at the instance base point', () => {
     const instance = document.getElementById('inst') as unknown as SVGGElement;
 

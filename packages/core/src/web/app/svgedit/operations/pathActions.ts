@@ -36,6 +36,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { ISegment, ISVGPath, ISVGPathSeg } from '@core/interfaces/ISVGPath';
 import type ISVGPathElement from '@core/interfaces/ISVGPathElement';
 
+import { centerRotation } from '../path/centerRotation';
 import Path from '../path/Path';
 import {
   commitPenExtension,
@@ -1804,8 +1805,16 @@ const applyNodeEdit = (
   const transform = elem.getAttribute('transform');
 
   if (transform) {
+    const centered = attrs.d && !elem.hasAttribute(cornerAttribute) ? centerRotation(elem) : null;
+
+    if (centered) {
+      elem.setAttribute('d', centered.d);
+      elem.setAttribute('transform', centered.transform);
+      command.newValues.d = centered.d;
+    }
+
     command.oldValues.transform = transform;
-    command.newValues.transform = transform;
+    command.newValues.transform = centered?.transform ?? transform;
   }
 
   svgCanvas.addCommandToHistory(command);

@@ -52,7 +52,7 @@ export const dividers: Builder = ({ values: { columns, depth, fit, height, rows,
   const across = (width + stock) / columns;
   const along = (depth + stock) / rows;
 
-  if (Math.min(across, along) - stock < 8) return null;
+  if (Math.min(across, along) - stock < 8 - 1e-9) return null;
 
   const strips: paper.Path[] = [];
   const strip = (length: number, count: number, pitch: number) => {

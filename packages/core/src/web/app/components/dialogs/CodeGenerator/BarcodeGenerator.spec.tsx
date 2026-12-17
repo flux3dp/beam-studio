@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 jest.mock('@core/app/actions/beambox/font-funcs', () => ({
   requestAvailableFontFamilies: () => ['Noto Sans'],
@@ -121,4 +121,17 @@ test('ordinary imports measure the groups without the quiet zone and restore the
     if (original) Object.defineProperty(prototype, 'getBBox', original);
     else Reflect.deleteProperty(prototype, 'getBBox');
   }
+});
+
+test('a cleared caption size never sends null to JsBarcode', () => {
+  const onOptionsChange = jest.fn();
+
+  renderGenerator({ onOptionsChange, options: { ...defaultOptions, displayValue: true, fontSize: 24 }, text: 'ABC' });
+
+  const input = screen.getByDisplayValue('24');
+
+  fireEvent.change(input, { target: { value: '' } });
+  fireEvent.blur(input);
+  expect(input).toHaveValue('24');
+  expect(onOptionsChange).not.toHaveBeenCalled();
 });

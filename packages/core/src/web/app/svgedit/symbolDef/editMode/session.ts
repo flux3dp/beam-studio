@@ -20,7 +20,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { ensureSymbolLayer, symbolLayerKey } from '../canvasLayers';
-import { SymbolAttr } from '../constants';
+import { instanceSelector, SymbolAttr } from '../constants';
 import { getViewCenter } from '../fileSymbols';
 import { getDefLayerGroups, getSymbolDef, getSymbolName } from '../getters';
 import { copyDefLayerContent } from '../instance';
@@ -57,6 +57,7 @@ interface Session {
    */
   onEnd?: (applied: boolean) => boolean | Promise<boolean | void> | void;
   resumeCapture: () => void;
+  sourceNames: Map<string, string>;
   /** the canvas content set aside, one fragment per layer */
   stashed: Array<{ fragment: DocumentFragment; layer: SVGGElement }>;
   undoStash: UndoStash;
@@ -224,6 +225,26 @@ export const enterSymbolEditMode = (
 
   const basePoint = instance ? getInstanceBasePoint(instance) : getViewCenter();
   const layers = getLayerElements();
+  // Reuse each local layer for editing and restore the definition key when applying.
+  const sourceNames = new Map<string, string>();
+  const localNames = new Map<string, string>();
+
+  for (const layer of layers) {
+    const local = layer.querySelector(':scope > title')?.textContent;
+    const part = Array.from(layer.querySelectorAll(instanceSelector)).find(
+      (group) => group.getAttribute(SymbolAttr.ref) === defId && group.hasAttribute(SymbolAttr.slot),
+    );
+    const source = part?.getAttribute(SymbolAttr.slot);
+
+    if (source && local) localNames.set(source, local);
+  }
+  for (const group of getDefLayerGroups(def)) {
+    const source = group.getAttribute(SymbolAttr.defLayer)!;
+    const local = localNames.get(source) ?? symbolLayerKey(source);
+
+    sourceNames.set(local, source);
+  }
+
   const stashed = layers.map((layer) => {
     const fragment = document.createDocumentFragment();
 
@@ -247,6 +268,7 @@ export const enterSymbolEditMode = (
     layerSnapshots,
     onEnd,
     resumeCapture: pauseCapture(),
+    sourceNames,
     stashed,
     undoStash,
   };
@@ -256,7 +278,7 @@ export const enterSymbolEditMode = (
   session = current;
 
   try {
-    layOutDefinition(def, basePoint);
+    layOutDefinition(def, basePoint, localNames);
   } catch (error) {
     // as a cancel: the stashed canvas and history go back, the layers made for the edit are removed
     leaveWithoutApplying(current, false);
@@ -274,7 +296,7 @@ export const enterSymbolEditMode = (
 
   const firstLayerName = getDefLayerGroups(def)[0]?.getAttribute(SymbolAttr.defLayer);
 
-  if (firstLayerName) layerManager.setCurrentLayer(symbolLayerKey(firstLayerName));
+  if (firstLayerName) layerManager.setCurrentLayer(localNames.get(firstLayerName) ?? symbolLayerKey(firstLayerName));
 
   svgCanvas?.call('changed', []);
 
@@ -282,12 +304,16 @@ export const enterSymbolEditMode = (
 };
 
 /** Lays copies of the definition content out on the canvas layers, at the base point */
-const layOutDefinition = (def: SVGSymbolElement, basePoint: { x: number; y: number }): void => {
+const layOutDefinition = (
+  def: SVGSymbolElement,
+  basePoint: { x: number; y: number },
+  localNames: Map<string, string>,
+): void => {
   getDefLayerGroups(def).forEach((defLayerGroup) => {
     const layerName = defLayerGroup.getAttribute(SymbolAttr.defLayer)!;
     // the layer may be gone (deleted after the symbol was made): it is made again for the edit, and
     // kept on apply like any layer added while editing
-    const layer = ensureSymbolLayer(layerName);
+    const layer = ensureSymbolLayer(localNames.get(layerName) ?? layerName);
 
     if (!layer) return;
 
@@ -429,6 +455,11 @@ export const applySymbolEdit = async (): Promise<boolean> => {
 
   try {
     newDefLayerGroups = buildDefLayerGroups(filled, current.basePoint);
+    newDefLayerGroups.forEach((group) => {
+      const source = current.sourceNames.get(group.getAttribute(SymbolAttr.defLayer)!);
+
+      if (source) group.setAttribute(SymbolAttr.defLayer, source);
+    });
   } catch (error) {
     // the content may be half moved: nothing of it can be trusted, so leave as a cancel does
     leaveWithoutApplying(current, false);

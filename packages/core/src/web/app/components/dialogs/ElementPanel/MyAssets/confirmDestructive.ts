@@ -14,9 +14,16 @@ interface ConfirmDestructiveArgs {
  */
 const confirmDestructive = ({ caption, confirmLabel, message }: ConfirmDestructiveArgs): Promise<boolean> =>
   new Promise((resolve) => {
+    const trigger = document.activeElement;
+    const cancel = () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+
+      resolve(false);
+    };
+
     alertCaller.popUp({
       buttons: [
-        { autoFocus: true, isDismiss: true, label: i18n.lang.my_assets.cancel, onClick: () => resolve(false) },
+        { autoFocus: true, isDismiss: true, label: i18n.lang.my_assets.cancel, onClick: cancel },
         { className: 'primary', label: confirmLabel, onClick: () => resolve(true) },
       ],
       caption: message ? caption : undefined,

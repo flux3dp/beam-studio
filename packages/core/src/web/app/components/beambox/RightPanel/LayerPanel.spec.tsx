@@ -126,7 +126,7 @@ describe('test LayerPanel renameLayer', () => {
     expect(onYes('Engrave@@x')).toBeUndefined();
     expect(mockHasLayer).toHaveBeenCalledWith('Engrave@x');
     expect(mockRenameCurrentLayer).toHaveBeenCalledWith('Engrave@x');
-    expect(mockRenameSymbolLayers).toHaveBeenCalledWith(['Cut@@c-back'], 'Engrave@x@@c-back');
+    expect(mockRenameSymbolLayers).toHaveBeenCalledWith(['Cut@@c-back'], 'Engrave@x@@c-back', true);
     expect(mockCloneLayerConfig).toHaveBeenCalledWith('Cut@@c-back', 'Engrave@x@@c-back');
     expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Engrave@x@@c-back']);
   });
