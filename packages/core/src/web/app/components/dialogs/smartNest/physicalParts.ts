@@ -87,6 +87,10 @@ function candidate(source: SourceGeometry, index: number) {
   // bounding rectangle must not adopt unrelated objects as if it were a cut.
   if (!outer?.area || inner.some((r) => !contains(outer.box, r.box) || !inside(outer.path, r.path))) return;
 
+  // An attached score may cross an edge. A separate stroke on the same SVG
+  // path must instead travel inside a conservative box with the cut.
+  if (source.runs.some((run) => run.kind !== 'cut' && !overlap(outer.path, run))) return;
+
   return {
     ...outer,
     index,
@@ -142,15 +146,21 @@ export function physicalParts(sources: SourceGeometry[]): Piece[] {
 
     if (slots.length) {
       const sheet = roots.find(
-        (root) => contains(root.box, extent) && slots.every(({ points }) => inside(root.path, polygon(points))),
+        (root) =>
+          contains(root.box, extent) &&
+          source.runs.every((run) =>
+            run.kind === 'cut' ? inside(root.path, polygon(run.points)) : overlap(root.path, run) > 0,
+          ),
       );
 
       if (sheet) {
         sheet.piece.members.push(index);
         sheet.piece.cutouts.push(...slots.map((slot) => slot.points));
-
-        return;
+      } else {
+        result.push({ cutouts: [], members: [index], points: standalone(source) });
       }
+
+      return;
     }
 
     let best = 0;
@@ -159,7 +169,7 @@ export function physicalParts(sources: SourceGeometry[]): Piece[] {
     for (const root of roots) {
       if (source.groupBox || !intersects(root.box, extent)) continue;
 
-      const score = source.runs.reduce((sum, r) => sum + (r.kind === 'cut' ? 0 : overlap(root.path, r)), 0);
+      const score = source.runs.reduce((sum, r) => sum + overlap(root.path, r), 0);
 
       if (score > best) {
         best = score;

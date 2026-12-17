@@ -113,3 +113,10 @@ test('rejects crossing sheets and overlapping exclusions', () => {
   expect(scan([rect(4, 10, 65, 45), rect(56, 20, 35, 30)])).toHaveLength(0);
   expect(scan([rect(2, 5, 120, 75), rect(4, 10, 65, 45), rect(56, 20, 35, 30)])).toHaveLength(0);
 });
+
+test('a third outline crossing a rejected camera contour is still ambiguous', () => {
+  const result = scan([rect(4, 10, 55, 45), rect(50, 20, 35, 30), rect(80, 35, 20, 20), rect(110, 20, 10, 10)]);
+
+  expect(result).toHaveLength(1);
+  expect(result[0].width).toBe(20);
+});

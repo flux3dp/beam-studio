@@ -253,6 +253,35 @@ describe('SvgNestButtons', () => {
         act(() => setCameraPreviewState({ backgroundUrl: '', isClean: true }));
       });
 
+      test('rechecks camera sheet suitability after resizing selected parts without changing selection', async () => {
+        const source = fixture();
+        const part = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+        part.setAttribute('d', 'M10 10h10v10h-10z');
+        source.querySelector('#laser')!.replaceChildren(part);
+        mockGetSelectedElements.mockReturnValue([part]);
+
+        const { getByLabelText, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+        await act(async () => {
+          fireEvent.click(getByText('Find camera outlines'));
+        });
+
+        const select = getByLabelText('Stock shape');
+
+        fireEvent.change(select, { target: { value: 'photo:small' } });
+        expect(getByText('Start').closest('button')).toBeEnabled();
+        await act(async () => {
+          part.setAttribute('d', 'M10 10h400v10h-400z');
+        });
+        expect(getByText('Start').closest('button')).toBeDisabled();
+        expect(select.querySelector('option[value="photo:big"]')).toBeTruthy();
+        await act(async () => {
+          part.setAttribute('d', 'M10 10h10v10h-10z');
+        });
+        expect(getByText('Start').closest('button')).toBeEnabled();
+      });
+
       test('waits for opt-in, offers only fitting outlines and sends the chosen one to the real session', async () => {
         fixture();
 
@@ -273,6 +302,25 @@ describe('SvgNestButtons', () => {
         expect(worker().postMessage.mock.calls[0][0].stock.outline[2]).toEqual([290, 290]);
         expect(mockNestElements).not.toHaveBeenCalled();
         expect(mockMoveElements).not.toHaveBeenCalled();
+      });
+
+      test.each(['empty', 'failed'])('%s scan cannot default to nesting on the full bed', async (status) => {
+        fixture();
+
+        if (status === 'empty') mockScanCamera.mockResolvedValueOnce({ ...photo, sheets: [] });
+        else mockScanCamera.mockRejectedValueOnce(new Error('Camera unavailable'));
+
+        const { getByLabelText, getByText, unmount } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+        await act(async () => {
+          fireEvent.click(getByText('Find camera outlines'));
+        });
+
+        expect(getByText('Start').closest('button')).toBeDisabled();
+        expect(createWorker).not.toHaveBeenCalled();
+        fireEvent.change(getByLabelText('Stock shape'), { target: { value: '' } });
+        expect(getByText('Start').closest('button')).toBeEnabled();
+        unmount();
       });
 
       test('a newer photo invalidates the proposal instead of applying it on the rectangular bed', async () => {

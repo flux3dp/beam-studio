@@ -98,12 +98,15 @@ export function cameraSheets(
 
   const sheets: CameraStock[] = [];
   const nested = new Set<Ring>();
+  // A crossing sheet cannot be offered, but its other edges still rule out
+  // any smaller outlines that cross it or lie inside it.
+  const crossed = new Set<Ring>();
 
   for (const [index, ring] of rings.entries()) {
     if (nested.has(ring)) continue;
 
     const interior: Ring[] = [];
-    let ambiguous = false;
+    let ambiguous = crossed.has(ring);
 
     for (const other of rings.slice(index + 1)) {
       const { maxX, maxY, minX, minY } = other.box;
@@ -113,7 +116,7 @@ export function cameraSheets(
       // Strict containment always denotes an exclusion, even for thin frames.
       // Two crossing boundaries are unsafe unless they describe the same edge.
       if (ring.path.getIntersections(other.path).length) {
-        if (!sameEdge(other, ring, 4 * Math.max(sx, sy))) nested.add(other);
+        if (!sameEdge(other, ring, 4 * Math.max(sx, sy))) crossed.add(other);
 
         ambiguous = true;
         continue;

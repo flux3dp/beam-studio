@@ -29,7 +29,7 @@ import { displayDimensions, onReferenceLayer, readStock, sheetFromSize, sizeLimi
 
 type Scan = Awaited<ReturnType<typeof scanCamera>>;
 // An unfinished choice must never fall back to the whole work area.
-export type Material = 'custom' | 'shape' | CameraStock | CustomStock | SVGElement | undefined;
+export type Material = 'camera' | 'custom' | 'shape' | CameraStock | CustomStock | SVGElement | undefined;
 
 interface Props {
   busy: boolean;
@@ -123,9 +123,12 @@ export const StockPicker = ({
       // Selection bounds may be unavailable during a canvas switch.
       return [];
     }
-  }, [busy, current, selection]);
+    // The geometry observer refreshes elements when selected objects change
+    // in place, even though their selection identities have not changed.
+    // eslint-disable-next-line hooks/exhaustive-deps
+  }, [busy, current, elements, selection]);
   const options = current?.sheets.filter((sheet) => busy || canFit(sheet, sizes, spacing, rotate)) ?? [];
-  const stale = Boolean(camera && !current);
+  const stale = Boolean((camera || value === 'camera') && !current);
   const available = Boolean(material && (camera ? options.includes(camera) : !source || source.isCurrent()));
   const overlay = busy && report?.type === 'ready' ? report.stock : material?.stock;
 
@@ -142,6 +145,8 @@ export const StockPicker = ({
   const referenceId = ({ id }: SVGElement) =>
     id === 'custom' || id === 'shape' || id.includes(':') ? 'ref:' + id : id;
   const choice = () => {
+    if (value === 'camera') return 'photo:';
+
     if (custom) return 'custom';
 
     if (shape) return 'shape';
@@ -166,7 +171,7 @@ export const StockPicker = ({
     })),
   ];
   const selectedSource = sources.find(({ id }) => id === sourceId);
-  const title = selectedSource?.label ?? (camera ? cameraLabel : lang.stock);
+  const title = selectedSource?.label ?? (camera || value === 'camera' ? cameraLabel : lang.stock);
   const description = !value ? maximum : material && available ? size(material) : '—';
 
   const resize = (next: Dimensions) => {
@@ -226,6 +231,11 @@ export const StockPicker = ({
         'transform',
         'd',
         'points',
+        'x1',
+        'x2',
+        'y1',
+        'y2',
+        'stroke-width',
         'x',
         'y',
         'width',
@@ -259,6 +269,12 @@ export const StockPicker = ({
 
     const controller = new AbortController();
     const { signal } = controller;
+    const failed = () => {
+      setFailure(true);
+
+      // Do not leave Start targeting the full bed after a failed detection.
+      if (!value) onChange('camera');
+    };
 
     request.current = controller;
     setFailure(false);
@@ -270,7 +286,9 @@ export const StockPicker = ({
 
       const next = await scanCamera(signal);
 
-      if (signal.aborted || !next.isCurrent()) return;
+      if (signal.aborted) return;
+
+      if (!next.isCurrent()) return failed();
 
       setScan(next);
 
@@ -278,9 +296,9 @@ export const StockPicker = ({
       const first = next.sheets.find((sheet) => canFit(sheet, parts, spacing, rotate));
 
       if (first) onChange(first);
-      else setFailure(true);
+      else failed();
     } catch {
-      if (!signal.aborted) setFailure(true);
+      if (!signal.aborted) failed();
     } finally {
       if (!signal.aborted) onScanning(false);
     }
@@ -332,7 +350,7 @@ export const StockPicker = ({
         >
           {!selectedSource && (
             <option disabled value={sourceId}>
-              {lang.invalid_stock}
+              {value === 'camera' ? cameraLabel : lang.invalid_stock}
             </option>
           )}
           {sources.map((source) => (

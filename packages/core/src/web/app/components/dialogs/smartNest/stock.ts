@@ -95,7 +95,7 @@ export function sizeLimit(inch: boolean) {
 export const sheetFromSize = ({ height, inch, width }: Dimensions) =>
   customStock(parseDimension(width, inch), parseDimension(height, inch));
 
-const reference = 'g.layer[data-ref="1"]';
+const reference = 'g.layer[data-ref="1"],g.layer[data-ref="true"]';
 const temporary = 'g[data-tempgroup="true"]';
 
 export function stockLayer(elem: SVGElement) {
@@ -132,6 +132,19 @@ export function movable(elem: SVGElement) {
   );
 }
 
+function layerClipped(elem: SVGElement) {
+  const layer = stockLayer(elem);
+
+  if (!layer) return false;
+
+  const clip = (layer.style.clipPath || layer.getAttribute('clip-path') || 'none').replaceAll(/["']/g, '');
+  const mask = layer.style.mask || layer.getAttribute('mask') || 'none';
+
+  // The editor's scene mask just clips the layer to the work area. Other
+  // clips and masks may hide material we would otherwise count as usable.
+  return layer.hasAttribute('data-clipRect') || mask !== 'none' || (clip !== 'none' && clip !== 'url(#scene_mask)');
+}
+
 function canChoose(elem: SVGElement) {
   if (!elem.id || !elem.matches('path,polygon,rect,ellipse,circle') || !visible(elem)) return false;
 
@@ -143,7 +156,9 @@ function canChoose(elem: SVGElement) {
   // existing choices so an invalid reference can be explained in the panel.
   if (layer.matches(reference)) return true;
 
-  if (layer.matches(locked) || elem.matches(locked + ',[data-imageborder]') || clipped(elem)) return false;
+  if (layer.matches(locked) || elem.matches(locked + ',[data-imageborder]') || clipped(elem) || layerClipped(elem)) {
+    return false;
+  }
 
   // A cheap closure check like the image mask picker. Validate topology and
   // fit only for the chosen object, not every path on a large drawing.
@@ -199,7 +214,8 @@ export function readStock(elem: SVGElement, area: WorkareaBoundary): Stock {
       elem.parentElement?.parentElement?.id !== 'svgcontent' ||
       !elem.parentElement.matches('g.layer,' + temporary) ||
       !canChoose(elem) ||
-      clipped(elem)
+      clipped(elem) ||
+      layerClipped(elem)
     ) {
       throw new InvalidStockError();
     }

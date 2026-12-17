@@ -138,3 +138,19 @@ test('a small seam reversal gets an outer search envelope without editing the ac
   expect(searchOutlines({ mergeLines: true, parts }).outlines[0]).toBe(points);
   expect(points).toEqual(original);
 });
+
+test('an isolated open stroke on a compound cut reserves space for the whole moving object', () => {
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+  path.setAttribute('fill', 'none');
+  path.setAttribute('d', 'M100 100H200V200H100Z M10 130L80 130');
+
+  const compound = readGeometry([path]);
+
+  expect(bounds(physicalParts([compound])[0].points)).toEqual({ maxX: 200, maxY: 200, minX: 10, minY: 100 });
+  // An unrelated cut around just the stroke cannot claim the entire object.
+  expect(physicalParts([compound, source('cut', corners(0, 100, 90, 200))])).toHaveLength(2);
+
+  path.setAttribute('d', 'M100 100H200V200H100Z M10 130L180 130');
+  expect(bounds(physicalParts([readGeometry([path])])[0].points).minX).toBe(100);
+});

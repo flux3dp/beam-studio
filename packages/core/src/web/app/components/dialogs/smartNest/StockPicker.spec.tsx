@@ -204,3 +204,36 @@ test('offers temporary selection members on their original layers without disman
   expect(candidates(selectionMembers([group]), sheet)).toEqual([part]);
   expect(find('svgcontent').outerHTML).toBe(before);
 });
+
+test('reference layers marked with the boolean spelling stay fixed and offer locked stock', () => {
+  find('Ref').setAttribute('data-ref', 'true');
+
+  const { unmount } = render(<Panel />);
+
+  change('Stock shape', 'guide');
+  expect(preview()).toHaveAttribute('d', 'M40,20L340,20L340,320L40,320Z');
+
+  unmount();
+  find('Ref').removeAttribute('data-lock');
+  expect(candidates([])).not.toContain(find('guide'));
+  expect(candidates([find('guide'), find('part')])).toEqual([find('part')]);
+});
+
+test('a clip on the reference layer prevents nesting on the hidden portion of a sheet', async () => {
+  find('svgcontent').insertAdjacentHTML(
+    'afterbegin',
+    '<defs><clipPath id="partial"><rect width="120" height="120"/></clipPath></defs>',
+  );
+  render(<Panel />);
+  change('Stock shape', 'guide');
+  expect(start()).toBeEnabled();
+  await act(async () => {
+    find('Ref').setAttribute('clip-path', 'url(#partial)');
+  });
+  expect(start()).toBeDisabled();
+  expect(preview()).toBeNull();
+  await act(async () => {
+    find('Ref').setAttribute('clip-path', 'url(#scene_mask)');
+  });
+  expect(start()).toBeEnabled();
+});
