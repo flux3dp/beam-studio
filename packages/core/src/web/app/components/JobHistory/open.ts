@@ -36,8 +36,10 @@ export const getOpenDashboardMachine = (): null | string => openDashboard?.key ?
  * File → Work Manager… (all machines) and Prepare Job File ▾ (the selected machine). One machine's
  * history, while that machine's Dashboard is open, is its History tab rather than a second list.
  */
-export const openJobHistory = async (options: { machine?: MachineRef } = {}): Promise<void> => {
-  if (options.machine && openDashboard?.key === getMachineKey(options.machine)) {
+export const openJobHistory = async (
+  options: { machine?: MachineRef; tab?: 'history' | 'queue' } = {},
+): Promise<void> => {
+  if (options.tab !== 'queue' && options.machine && openDashboard?.key === getMachineKey(options.machine)) {
     openDashboard.showHistory();
 
     return;

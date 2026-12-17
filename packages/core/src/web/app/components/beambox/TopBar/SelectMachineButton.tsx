@@ -11,6 +11,7 @@ import previewModeController from '@core/app/actions/beambox/preview-mode-contro
 import MachineModelIcon from '@core/app/components/common/MachineModelIcon';
 import { showMachineChecklistForDevice } from '@core/app/components/dialogs/MachineChecklist/showMachineChecklist';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
+import { openJobHistory } from '@core/app/components/JobHistory/open';
 import { autoFullAreaPreviewModels } from '@core/app/constants/autoFullAreaPreview';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
@@ -297,6 +298,7 @@ function SelectMachineButton(): React.JSX.Element {
           preferences.set('auto-full-area-preview', !preferences['auto-full-area-preview']);
         })
         .with('dashboard', () => menuDeviceActions.DASHBOARD(device))
+        .with('job-history', () => openJobHistory({ machine: device }))
         .with('machine-list', openMachines)
         .with('machine-info', () => menuDeviceActions.MACHINE_INFO(device))
         .with('maintenance-checklist', () => showMaintenanceChecklist(machineKeyOf(device)))
@@ -340,6 +342,7 @@ function SelectMachineButton(): React.JSX.Element {
 
   const menuItems: MenuProps['items'] = [
     { icon: itemIcon('dashboard'), key: 'dashboard', label: i18n.topbar.menu.dashboard },
+    { icon: itemIcon('job-history'), key: 'job-history', label: i18n.job_history.job_history },
     { icon: itemIcon('machine-info'), key: 'machine-info', label: i18n.topbar.menu.machine_info },
     {
       // the same mark as the button, with the word the checklist's legend uses for it

@@ -13,6 +13,11 @@
     height: 120px;
   }
 
+  &.queue {
+    width: 72px;
+    height: 48px;
+  }
+
   &.small {
     width: 40px;
     height: 40px;
@@ -37,4 +42,11 @@
       font-size: 12px;
     }
   }
+}
+
+.zoom {
+  display: block;
+  width: min(360px, 70vw);
+  max-height: 50vh;
+  object-fit: contain;
 }

@@ -48,6 +48,7 @@ interface Props {
   onPrepareTask?: () => void;
   onToggleInvert: () => void;
   onToggleTraversal: () => void;
+  onUploadCanvases?: () => void;
   rapidDist: string;
   rapidTime: string;
   /** Timeline clock (m:ss) the job would be sent from, for the `from` hint. */
@@ -75,6 +76,7 @@ function SidePanel({
   onPrepareTask,
   onToggleInvert,
   onToggleTraversal,
+  onUploadCanvases,
   rapidDist,
   rapidTime,
   sendElapsed,
@@ -119,13 +121,20 @@ function SidePanel({
   const canSlice = isSendable && sendState === 'from' && !localOnly && !isStartHereHidden && Boolean(onOutput);
   const [openMenu, setOpenMenu] = useState<Destination | null>(null);
 
-  if (openMenu && !canSlice) setOpenMenu(null);
+  const canQueue = Boolean(onUploadCanvases) && isSendable && !localOnly && !isStartHereHidden;
+
+  if (openMenu && !canSlice && !(openMenu === 'upload' && canQueue)) setOpenMenu(null);
 
   // Escape dismisses a remainder menu before the canvas shortcut can exit Preview.
   useEffect(() => (openMenu ? shortcuts.enterScope() : undefined), [openMenu]);
 
   const from = sprintf(LANG.from_time, sendElapsed);
   const outputButton = (destination: 'export' | 'upload', label: string) => {
+    const items = [
+      ...(canSlice ? [{ key: 'from', label: from }] : []),
+      ...(destination === 'upload' && canQueue ? [{ key: 'all', label: lang.production_queue.upload_all }] : []),
+    ];
+
     return (
       <Space.Compact block className={styles.split}>
         <Button
@@ -137,17 +146,23 @@ function SidePanel({
           {label}
         </Button>
         <Dropdown
-          disabled={!canSlice}
-          menu={{ items: [{ key: 'from', label: from }], onClick: () => onOutput?.(destination, 'from') }}
+          disabled={!items.length}
+          menu={{
+            items,
+            onClick: ({ key }) => {
+              if (key === 'all') onUploadCanvases?.();
+              else onOutput?.(destination, 'from');
+            },
+          }}
           onOpenChange={(open) => setOpenMenu(open ? destination : null)}
           open={openMenu === destination}
           placement="bottomRight"
           trigger={['click']}
         >
           <Button
-            aria-label={label + ' · ' + from}
+            aria-label={label + ' · ' + (items[0]?.label ?? from)}
             className={styles.arrow}
-            disabled={!canSlice}
+            disabled={!items.length}
             icon={<CaretDownOutlined />}
           />
         </Dropdown>

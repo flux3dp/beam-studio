@@ -381,6 +381,20 @@ describe('side panel test', () => {
       expect(button).toBeEnabled();
     });
 
+    it.each(['whole', 'from'] as const)(
+      'offers all canvases from %s independently of the current slice',
+      async (sendState) => {
+        const onUploadCanvases = jest.fn();
+        const onOutput = jest.fn();
+
+        renderSend({ onOutput, onUploadCanvases, sendState });
+        fireEvent.click(screen.getByRole('button', { name: /Upload to machine · / }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Upload all canvases to machine' }));
+        expect(onUploadCanvases).toHaveBeenCalledTimes(1);
+        expect(onOutput).not.toHaveBeenCalled();
+      },
+    );
+
     it('keeps both main actions whole and offers the remaining interval only inside the timeline', async () => {
       const onOutput = jest.fn();
       const { button } = renderSend({ onOutput, sendPercent: 47, sendState: 'from' });

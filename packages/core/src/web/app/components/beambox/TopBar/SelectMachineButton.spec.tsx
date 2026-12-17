@@ -25,6 +25,12 @@ jest.mock('@core/app/actions/beambox/preview-mode-controller', () => ({
   },
 }));
 
+const mockJobHistory = jest.fn();
+
+jest.mock('@core/app/components/JobHistory/open', () => ({
+  openJobHistory: (...args: unknown[]) => mockJobHistory(...args),
+}));
+
 const mockDashboard = jest.fn();
 const mockMachineInfo = jest.fn();
 
@@ -552,6 +558,7 @@ describe('test SelectMachineButton', () => {
 
         expect(items).toEqual([
           'Dashboard',
+          'Job history',
           'Machine Info',
           'Maintenance Checklist',
           'Machine Checklist',
@@ -567,6 +574,7 @@ describe('test SelectMachineButton', () => {
 
         expect(icons.map((icon) => icon?.getAttribute('data-icon'))).toEqual([
           'dashboard',
+          'job-history',
           'machine-info',
           'maintenance-checklist',
           'machine-checklist',
@@ -715,6 +723,21 @@ describe('test SelectMachineButton', () => {
         expect(action).toHaveBeenCalledWith(liveDevice);
         expect(mockGetDevice).not.toHaveBeenCalled();
         expect(getByRole('button', { name: menuButtonName })).toHaveAttribute('aria-expanded', 'false');
+      });
+
+      test('opens job history filtered to the live machine without connecting', async () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+
+        await act(async () => {
+          fireEvent.click(getByRole('button', { name: menuButtonName }));
+        });
+        await act(async () => {
+          fireEvent.click(getByRole('menuitem', { name: 'Job history' }));
+        });
+        expect(mockJobHistory).toHaveBeenCalledWith({ machine: liveDevice });
+        expect(mockGetDevice).not.toHaveBeenCalled();
       });
 
       test('Maintenance Checklist opens the checklist on the live machine', async () => {

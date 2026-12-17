@@ -11,21 +11,10 @@ import { hasVariableText } from '@core/helpers/variableText';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { ILang } from '@core/interfaces/ILang';
 
-export const exportTask = async (
-  device: IDeviceInfo,
-  byHandler: boolean,
-  lang: ILang,
-  signal?: AbortSignal,
-): Promise<void> => {
+export const warnJobOrigin = async (device: IDeviceInfo, lang: ILang): Promise<void> => {
   const { model } = device;
   const addOnInfo = getAddOnInfo(model);
   const documentState = useDocumentStore.getState();
-  // the hard blocks (firmware, work area) already ran in checkExportBlockers
-  const res = await checkOldFirmware(device.version);
-
-  if (!res || signal?.aborted) {
-    return;
-  }
 
   if (addOnInfo.jobOrigin && documentState['enable-job-origin'] && !alertConfig.read('skip-job-origin-warning')) {
     await new Promise((resolve) => {
@@ -43,6 +32,22 @@ export const exportTask = async (
       });
     });
   }
+};
+
+export const exportTask = async (
+  device: IDeviceInfo,
+  byHandler: boolean,
+  lang: ILang,
+  signal?: AbortSignal,
+): Promise<void> => {
+  // the hard blocks (firmware, work area) already ran in checkExportBlockers
+  const res = await checkOldFirmware(device.version);
+
+  if (!res || signal?.aborted) {
+    return;
+  }
+
+  await warnJobOrigin(device, lang);
 
   if (signal?.aborted) return;
 

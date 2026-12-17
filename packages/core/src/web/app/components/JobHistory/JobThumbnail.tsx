@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 
 import { PictureOutlined } from '@ant-design/icons';
+import { Popover } from 'antd';
 import classNames from 'classnames';
 
 import { getAsset } from '@core/helpers/job-history/repository';
@@ -11,12 +12,13 @@ import styles from './JobThumbnail.module.scss';
 
 interface JobThumbnailProps {
   asset?: AssetRef;
+  blob?: Blob;
   /** list rows use a small square, the preview and Details a larger one */
-  size?: 'large' | 'small';
+  size?: 'large' | 'queue' | 'small';
 }
 
 /** Loads the saved image only when shown, and frees it when it goes */
-const JobThumbnail = ({ asset, size = 'large' }: JobThumbnailProps): React.JSX.Element => {
+const JobThumbnail = ({ asset, blob, size = 'large' }: JobThumbnailProps): React.JSX.Element => {
   const lang = useI18n();
   // every read of history gives new record objects: the image is reloaded only for another file
   const digest = asset?.digest;
@@ -30,7 +32,10 @@ const JobThumbnail = ({ asset, size = 'large' }: JobThumbnailProps): React.JSX.E
     setUrl(null);
     setIsLoaded(!digest);
 
-    if (digest) {
+    if (blob) {
+      objectUrl = URL.createObjectURL(blob);
+      setUrl(objectUrl);
+    } else if (digest) {
       getAsset(digest)
         .then((blob) => {
           if (isCancelled) return;
@@ -51,11 +56,24 @@ const JobThumbnail = ({ asset, size = 'large' }: JobThumbnailProps): React.JSX.E
 
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [digest]);
+  }, [blob, digest]);
 
   const className = classNames(styles.thumbnail, styles[size]);
 
-  if (url) return <img alt={lang.job_history.job} className={className} src={url} />;
+  if (url) {
+    if (size === 'large') return <img alt={lang.job_history.job} className={className} src={url} />;
+
+    return (
+      <Popover
+        content={<img alt={lang.job_history.job} className={styles.zoom} src={url} />}
+        mouseEnterDelay={0.25}
+        placement="right"
+        trigger={['hover', 'focus']}
+      >
+        <img alt={lang.job_history.job} className={className} src={url} tabIndex={blob ? 0 : undefined} />
+      </Popover>
+    );
+  }
 
   return (
     <div

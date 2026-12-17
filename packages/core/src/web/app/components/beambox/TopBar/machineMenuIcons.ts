@@ -3,6 +3,7 @@ import MachineMenuIcons from '@core/app/icons/machine-menu/MachineMenuIcons';
 export type MachineMenuKey =
   | 'auto-photo'
   | 'dashboard'
+  | 'job-history'
   | 'machine-checklist'
   | 'machine-info'
   | 'machine-list'
@@ -16,6 +17,7 @@ export type MachineMenuKey =
 export const machineMenuIcons = {
   'auto-photo': MachineMenuIcons.AutoPhoto,
   dashboard: MachineMenuIcons.Dashboard,
+  'job-history': MachineMenuIcons.History,
   'machine-checklist': MachineMenuIcons.MachineChecklist,
   'machine-info': MachineMenuIcons.MachineInfo,
   'machine-list': MachineMenuIcons.MachineList,

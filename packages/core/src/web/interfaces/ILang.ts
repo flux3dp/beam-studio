@@ -4196,6 +4196,26 @@ export interface ILang {
     use_layer_as_cut_path: string;
     uv_print_file_disabled: string;
   };
+  production_queue: {
+    action_failed: string;
+    complete: string;
+    completed: string;
+    confirm_delete: string;
+    confirm_start: string;
+    empty: string;
+    folder: string;
+    load_failed: string;
+    pending: string;
+    queue: string;
+    refresh: string;
+    select_all: string;
+    select_machine: string;
+    selected: string;
+    sent_history: string;
+    start: string;
+    upload_all: string;
+    uploaded: string;
+  };
   project_templates: {
     allow_new_tab: string;
     back: string;

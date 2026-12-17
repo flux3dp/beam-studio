@@ -249,7 +249,7 @@ class Control extends EventEmitter implements IControlSocket {
     this.removeAllListeners(EVENT_COMMAND_PROGRESS);
   }
 
-  private retireAfterLogTimeout = (reason: ControlTimeoutError) => {
+  private retireAfterTransferTimeout = (reason: ControlTimeoutError) => {
     this.invalidationReason = reason;
     this.isConnected = false;
 
@@ -259,7 +259,7 @@ class Control extends EventEmitter implements IControlSocket {
     try {
       this.ws.close();
     } catch (error) {
-      console.error(`Control ${this.uuid} close after log timeout failed:`, error);
+      console.error(`Control ${this.uuid} close after transfer timeout failed:`, error);
     }
   };
 
@@ -449,6 +449,45 @@ class Control extends EventEmitter implements IControlSocket {
 
     return `${newCommand}*${crc}`;
   }
+
+  mkdir = async (path: string) => {
+    await this.useWaitOKResponse(`file mkdir ${JSON.stringify(path)}`);
+  };
+
+  rmdir = async (path: string) => {
+    await this.useWaitOKResponse(`file rmdir ${JSON.stringify(path)}`);
+  };
+
+  // FLUXGhost parses commands with shlex. Quote the path as a single argument.
+  uploadFCode = async (data: Blob, destination: string) => {
+    if (!data.size) throw new Error('File is empty');
+
+    let timeout: NodeJS.Timeout | undefined;
+    let disconnected: (response: unknown) => void = () => {};
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const arm = () => {
+          clearTimeout(timeout);
+          timeout = this.setTimeoutTimer((reason) => {
+            this.retireAfterTransferTimeout(reason);
+            reject(reason);
+          }, 60000);
+        };
+
+        disconnected = reject;
+        this.once('close', disconnected);
+        this.on(EVENT_COMMAND_MESSAGE, arm);
+        this.prepareUpload(data, resolve, reject);
+        arm();
+        this.ws.send(`upload application/fcode ${data.size} ${JSON.stringify(destination)}`);
+      });
+    } finally {
+      clearTimeout(timeout);
+      this.off('close', disconnected);
+      this.removeCommandListeners();
+    }
+  };
 
   ls = async (path: string) => (await this.useWaitOKResponse(`file ls ${path}`)).response;
 
@@ -790,7 +829,7 @@ class Control extends EventEmitter implements IControlSocket {
 
         timeoutTimer = idleTimeout
           ? this.setTimeoutTimer((reason) => {
-              this.retireAfterLogTimeout(reason);
+              this.retireAfterTransferTimeout(reason);
               reject(reason);
             }, idleTimeout)
           : undefined;

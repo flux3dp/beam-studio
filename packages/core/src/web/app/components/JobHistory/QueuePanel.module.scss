@@ -1,0 +1,117 @@
+@use '@core/styles/variables' as variables;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: min(260px, 50vh);
+  overflow-wrap: anywhere;
+}
+
+.toolbar,
+.controls,
+.bulk,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.controls {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.picker {
+  width: min(200px, 52vw);
+}
+
+.bulk {
+  padding: 0 12px;
+  min-height: 40px;
+  color: variables.$tertiary-gray;
+  background: variables.$backgroundColor;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: -8px 0 0;
+  max-height: min(440px, 47vh);
+  overflow: auto;
+}
+
+.row {
+  padding: 12px;
+  border-bottom: 1px solid variables.$panelBorderColor;
+
+  > img {
+    cursor: zoom-in;
+  }
+
+  &:hover {
+    background: #fafafa;
+  }
+
+  &[data-selected='true'] {
+    background: #f0f6ff;
+  }
+}
+
+.title {
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  font-size: 12px;
+  color: variables.$tertiary-gray;
+  font-variant-numeric: tabular-nums;
+}
+
+.notice {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: variables.$tertiary-gray;
+
+  > :global(.anticon) {
+    font-size: 30px;
+  }
+}
+
+.summary {
+  max-height: 40vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+@media screen and (max-width: 620px) {
+  .row,
+  .bulk {
+    flex-wrap: wrap;
+    padding: 8px;
+
+    .controls {
+      width: 100%;
+      padding-inline-start: 28px;
+    }
+  }
+}

@@ -51,13 +51,21 @@ const JobActionsButton = ({ compact = false }: JobActionsButtonProps): null | Re
   if (isMobile) return null;
 
   const items: MenuProps['items'] = [
+    { key: 'upload-canvases', label: lang.production_queue.upload_all },
     ...(selectedDevice ? [{ key: 'resend-last', label: lang.job_history.resend_last_job }] : []),
     { key: 'history', label: lang.job_history.job_history },
   ];
 
   const onClick: MenuProps['onClick'] = ({ key }) => {
-    if (key === 'resend-last' && selectedDevice) void openResendLastJob(selectedDevice);
-    else void openJobHistory({ machine: selectedDevice ?? undefined });
+    if (key === 'upload-canvases') {
+      void import('@core/app/actions/beambox/export/productionQueue/uploadCanvases').then(({ uploadCanvases }) =>
+        uploadCanvases(),
+      );
+    } else if (key === 'resend-last' && selectedDevice) {
+      void openResendLastJob(selectedDevice);
+    } else {
+      void openJobHistory({ machine: selectedDevice ?? undefined });
+    }
   };
 
   return (

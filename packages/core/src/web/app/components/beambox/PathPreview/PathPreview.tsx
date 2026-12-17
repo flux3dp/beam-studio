@@ -1431,6 +1431,17 @@ class PathPreview extends React.Component<Props, State> {
 
   private handleStartHere = () => this.handleOutput('start', this.currentSendState() === 'from' ? 'from' : 'whole');
 
+  private uploadAll = async (): Promise<void> => {
+    const { signal } = this.taskController;
+
+    if (this.prepared?.localOnly !== false || !isSendEnabled(this.currentSendState()) || this.isSending) return;
+
+    const { deviceUuid } = this.prepared;
+    const { uploadCanvases } = await import('@core/app/actions/beambox/export/productionQueue/uploadCanvases');
+
+    if (!signal.aborted) await uploadCanvases(signal, deviceUuid);
+  };
+
   private handleOutput = async (destination: Destination, scope: Scope): Promise<void> => {
     const state = this.currentSendState();
     const { signal } = this.taskController;
@@ -2174,6 +2185,7 @@ class PathPreview extends React.Component<Props, State> {
           onPrepareTask={this.props.onPrepareTask}
           onToggleInvert={this.toggleIsInverting}
           onToggleTraversal={this.toggleTraversalMoves}
+          onUploadCanvases={this.uploadAll}
           rapidDist={`${Math.round(this.gcodePreview.g0DistReal)} mm`}
           rapidTime={durations.travel}
           sendElapsed={sending?.elapsed ?? this.transferTime(workspace.simTime, ':')}

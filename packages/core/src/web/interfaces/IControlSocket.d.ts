@@ -59,6 +59,7 @@ interface IControlSocket extends EventEmitter {
     X?: number;
     Y?: number;
   }) => Promise<{ height: number; xOffset?: number; yOffset?: number }>;
+  mkdir?(path: string): Promise<void>;
   pause(): Promise<unknown>;
   quit(): Promise<unknown>;
   quitTask(): Promise<unknown>;
@@ -95,6 +96,7 @@ interface IControlSocket extends EventEmitter {
   /** `lens`: Promark only, see `start` */
   restart(lens?: JobLens & { laserSource: PromarkLaserSource }): Promise<unknown>;
   resume(): Promise<unknown>;
+  rmdir?(path: string): Promise<void>;
   select(path: string[], fileName: string): Promise<{ status: string }>;
   setDeviceSetting(name: string, value: string): Promise<unknown>;
   setFan(fanSpeed: number): Promise<unknown>;
@@ -117,6 +119,7 @@ interface IControlSocket extends EventEmitter {
   updateFirmware(file: File, type: FirmwareType): Promise<unknown>;
   updateFisheye3DRotation?: (data: RotationParameters3D) => Promise<{ status: string }>;
   upload(data: any, path?: string, fileName?: string): Promise<void>;
+  uploadFCode?(data: Blob, destination: string): Promise<void>;
   uploadFisheyeParams?: (data: string) => Promise<{ status: string }>;
   useRawWaitOKResponse(command: string, timeout?: number): Promise<string>;
   zSpeedLimitTestSetSpeed(speed: number): Promise<boolean>;

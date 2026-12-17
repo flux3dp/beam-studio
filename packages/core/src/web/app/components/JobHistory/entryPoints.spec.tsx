@@ -11,6 +11,12 @@ import communicator from '@core/implementations/communicator';
 
 jest.mock('@core/helpers/is-web', () => jest.fn(() => false));
 
+const mockUploadCanvases = jest.fn();
+
+jest.mock('@core/app/actions/beambox/export/productionQueue/uploadCanvases', () => ({
+  uploadCanvases: () => mockUploadCanvases(),
+}));
+
 const mockOpenJobHistory = jest.fn();
 const mockOpenResendLastJob = jest.fn();
 
@@ -37,6 +43,14 @@ describe('job history entry points', () => {
           <JobActionsButton />
         </CanvasContext>,
       );
+
+    test('uploads the canvas batch without starting or resending a job', async () => {
+      renderButton(benchB);
+      fireEvent.click(screen.getByRole('button', { name: 'Job actions' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Upload all canvases to machine' }));
+      await waitFor(() => expect(mockUploadCanvases).toHaveBeenCalledTimes(1));
+      expect(mockOpenResendLastJob).not.toHaveBeenCalled();
+    });
 
     test('offers the last job of the selected machine and its history', async () => {
       renderButton(benchB);

@@ -23,6 +23,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import JobDetails from './JobDetails';
 import styles from './JobHistoryPanel.module.scss';
+import JobThumbnail from './JobThumbnail';
 import LayerStrip from './LayerStrip';
 import { openJobHistory, openRetentionSetting } from './open';
 import { showResendPreview } from './show';
@@ -65,13 +66,7 @@ const JobHistoryPanel = ({ dashboardMachine, initialMachine }: JobHistoryPanelPr
   const [page, setPage] = useState(1);
   // a Dashboard's History tab and the Work Manager can both be open over the same records
   const idPrefix = useId();
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const lastDetailsTrigger = useRef<null | string>(null);
-
-  // the Work Manager opens on its heading; a tab leaves the focus on the tab the user chose
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
 
   const machines = useMemo(() => getKnownMachines(records), [records]);
   const groups = useMemo(() => groupRecords(records, machineKey), [machineKey, records]);
@@ -123,9 +118,12 @@ const JobHistoryPanel = ({ dashboardMachine, initialMachine }: JobHistoryPanelPr
 
     return (
       <div className={classNames(styles.row, { [styles.child]: child })} key={record.id}>
-        <div className={styles.job}>
-          {showName && <span className={styles.name}>{getDisplayName(record.name, lang)}</span>}
-          <LayerStrip layers={record.layers} />
+        <div className={styles.artwork}>
+          <JobThumbnail asset={record.thumbnail} size="small" />
+          <div className={styles.job}>
+            {showName && <span className={styles.name}>{getDisplayName(record.name, lang)}</span>}
+            <LayerStrip layers={record.layers} />
+          </div>
         </div>
         {!isDashboard && <span className={styles.machine}>{getMachineLabel(record.machine, machines)}</span>}
         <span className={styles.time}>
@@ -160,6 +158,7 @@ const JobHistoryPanel = ({ dashboardMachine, initialMachine }: JobHistoryPanelPr
         >
           <span className={styles.job}>
             {isExpanded ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />}
+            <JobThumbnail asset={group.latest.thumbnail} size="small" />
             <span className={styles.name}>{getDisplayName(group.latest.name, lang)}</span>
           </span>
           {!isDashboard && <span className={styles.machine}>{getMachineLabel(group.latest.machine, machines)}</span>}
@@ -252,28 +251,23 @@ const JobHistoryPanel = ({ dashboardMachine, initialMachine }: JobHistoryPanelPr
           </Button>
         </div>
       ) : (
-        <>
-          <div className={styles.toolbar}>
-            <h2 className={styles.heading} id={HISTORY_HEADING_ID} ref={headingRef} tabIndex={-1}>
-              {t.job_history}
-            </h2>
-            <label className={styles.filter}>
-              <span>{t.machine}</span>
-              <Select
-                aria-label={t.machine}
-                className={styles.select}
-                onChange={(value: string) => {
-                  setPickedMachine(value === ALL ? null : value);
-                  setPage(1);
-                }}
-                options={machineOptions}
-                popupMatchSelectWidth={false}
-                value={machineKey ?? ALL}
-              />
-            </label>
-          </div>
-          <div className={styles.scope}>{scopeLine}</div>
-        </>
+        <div className={styles.toolbar}>
+          <span className={styles.scope}>{scopeLine}</span>
+          <label className={styles.filter}>
+            <span>{t.machine}</span>
+            <Select
+              aria-label={t.machine}
+              className={styles.select}
+              onChange={(value: string) => {
+                setPickedMachine(value === ALL ? null : value);
+                setPage(1);
+              }}
+              options={machineOptions}
+              popupMatchSelectWidth={false}
+              value={machineKey ?? ALL}
+            />
+          </label>
+        </div>
       )}
       <div className={styles.body}>
         {details ? (

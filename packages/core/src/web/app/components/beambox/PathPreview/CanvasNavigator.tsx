@@ -2,7 +2,7 @@ import React from 'react';
 
 import { DownOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 
-import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { usePreviewCanvases } from '@core/app/actions/beambox/export/productionQueue/previewCanvas';
 import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
 import useI18n from '@core/helpers/useI18n';
 
@@ -10,7 +10,7 @@ import styles from './Preview.module.scss';
 import { usePreviewLabels } from './usePreviewLabels';
 
 export default function CanvasNavigator() {
-  const { activeCanvasId, canvases } = useCanvasesStore();
+  const { activeCanvasId, canvases } = usePreviewCanvases();
   const lang = useI18n().beambox.right_panel.canvas_panel;
   const labels = usePreviewLabels();
   const index = canvases.findIndex(({ id }) => id === activeCanvasId);

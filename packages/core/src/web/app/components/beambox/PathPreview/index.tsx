@@ -5,11 +5,11 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { sprintf } from 'sprintf-js';
 import { useShallow } from 'zustand/react/shallow';
 
+import { usePreviewCanvases } from '@core/app/actions/beambox/export/productionQueue/previewCanvas';
 import { CraftEntry } from '@core/app/components/CraftTools/entry';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { leavePaths } from '@core/app/stores/canvas/previewNavigation';
-import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -123,7 +123,7 @@ function Preview() {
   const { topbar } = useI18n();
   const inner = useInnerEngravingActive();
   const [requested, setMode] = useState<'3d' | 'assembly' | 'paths'>('3d');
-  const { activeCanvasId, canvases } = useCanvasesStore();
+  const { activeCanvasId, canvases } = usePreviewCanvases();
   const { cache, machineRevision } = usePathSession(activeCanvasId, inner);
   const rotary = useDocumentStore(isRotary);
   const parts = useParts(canvases, inner || rotary);

@@ -978,7 +978,7 @@ class DeviceMaster {
   private toStartLens = (lens?: JobLens) =>
     lens && { ...lens, laserSource: getPromarkLaserSource(getPromarkInfo().laserType) };
 
-  async goFromFile(path: string, fileName: string, isCurrent: () => boolean) {
+  async goFromFile(path: string, fileName: string, isCurrent: () => boolean, beforeSelect?: () => Promise<void>) {
     const control = this.currentDevice?.control;
 
     if (!control || !isCurrent()) throw new Error('Machine file start cancelled');
@@ -986,6 +986,12 @@ class DeviceMaster {
     // One queue entry keeps another selection from slipping between select and start.
     return control.addTask(async () => {
       if (!isCurrent()) throw new Error('Machine file start cancelled');
+
+      if (beforeSelect) {
+        await beforeSelect();
+
+        if (!isCurrent()) throw new Error('Machine file start cancelled');
+      }
 
       const selected = await control.select([path], fileName);
 
