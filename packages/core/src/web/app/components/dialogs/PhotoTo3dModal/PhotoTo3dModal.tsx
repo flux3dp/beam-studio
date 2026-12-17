@@ -7,6 +7,7 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import {
   convertPhotoTo3d,
   DEFAULT_SHARPEN,
+  hasUnusedDepth,
   PHOTO_TO_3D_COST,
   SHARPEN_AMOUNT_LIMIT,
   SHARPEN_RADIUS_LIMIT,
@@ -36,24 +37,36 @@ const PhotoTo3dModal = ({ element, hasTransparency, onClose }: Props): React.JSX
   const [failed, setFailed] = useState(false);
   const info = getCurrentUser()?.info;
   const balance = (info?.subscription?.credit ?? 0) + (info?.credit ?? 0);
-  const insufficient = balance < PHOTO_TO_3D_COST;
+  const cost = hasUnusedDepth(element, removeBackground) ? 0 : PHOTO_TO_3D_COST;
+  const insufficient = balance < cost;
+  const [running, setRunning] = useState(false);
 
   const start = async () => {
-    if (await convertPhotoTo3d(element, { removeBackground, sharpenAmount, sharpenRadius })) {
-      MessageCaller.openMessage({ content: t.photo_to_3d_done, level: MessageLevel.SUCCESS });
-      onClose();
-    } else {
-      setFailed(true);
+    if (running || insufficient) return;
+
+    setRunning(true);
+    try {
+      if (await convertPhotoTo3d(element, { removeBackground, sharpenAmount, sharpenRadius })) {
+        MessageCaller.openMessage({ content: t.photo_to_3d_done, level: MessageLevel.SUCCESS });
+        onClose();
+      } else {
+        setFailed(true);
+      }
+    } finally {
+      setRunning(false);
     }
   };
 
   return (
     <DraggableModal
+      cancelButtonProps={{ disabled: running }}
       cancelText={lang.global.cancel}
+      closable={!running}
+      keyboard={!running}
       maskClosable={false}
-      okButtonProps={{ disabled: insufficient }}
+      okButtonProps={{ disabled: insufficient || running }}
       okText={failed ? lang.beambox.ai_upscale_panel.retry : t.photo_to_3d}
-      onCancel={onClose}
+      onCancel={running ? undefined : onClose}
       onOk={start}
       open
       title={t.photo_to_3d}
@@ -64,6 +77,7 @@ const PhotoTo3dModal = ({ element, hasTransparency, onClose }: Props): React.JSX
         {insufficient && <Alert message={t.photo_to_3d_insufficient_credit} type="warning" />}
         <Checkbox
           checked={removeBackground}
+          disabled={running}
           id="photo-to-3d-remove-background"
           onChange={(e) => setRemoveBackground(e.target.checked)}
         >
@@ -75,6 +89,7 @@ const PhotoTo3dModal = ({ element, hasTransparency, onClose }: Props): React.JSX
             {t.photo_to_3d_sharpen}
           </label>
           <InputNumber
+            disabled={running}
             id="photo-to-3d-sharpen"
             max={SHARPEN_AMOUNT_LIMIT.max}
             min={SHARPEN_AMOUNT_LIMIT.min}
@@ -90,6 +105,7 @@ const PhotoTo3dModal = ({ element, hasTransparency, onClose }: Props): React.JSX
             {t.photo_to_3d_sharpen_radius}
           </label>
           <InputNumber
+            disabled={running}
             id="photo-to-3d-sharpen-radius"
             max={SHARPEN_RADIUS_LIMIT.max}
             min={SHARPEN_RADIUS_LIMIT.min}
@@ -104,7 +120,7 @@ const PhotoTo3dModal = ({ element, hasTransparency, onClose }: Props): React.JSX
         <div className={styles.info}>
           <div className={styles.row}>
             <span className={styles.key}>{tCredit.credit_cost}</span>
-            <b>{sprintf(tCredit.credit_amount, PHOTO_TO_3D_COST)}</b>
+            <b>{sprintf(tCredit.credit_amount, cost)}</b>
           </div>
           <div className={styles.balance}>
             <span>
