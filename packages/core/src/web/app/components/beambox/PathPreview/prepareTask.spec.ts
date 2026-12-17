@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { MessageChannel, receiveMessageOnPort } from 'node:worker_threads';
 
 import { GcodePreview } from '@core/helpers/path-preview/draw-commands/GcodePreview';
@@ -107,6 +109,34 @@ describe('task preparation transfer', () => {
     expect(output.preview.g1DistReal).toBeCloseTo(5);
     expect(output.task).toBeNull();
     expect(output.gcode).toBeNull();
+  });
+
+  it('takes layer times from cumulative arrival intervals, leaving return travel outside both layers', async () => {
+    const records = new Float64Array([
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 7500, 0, 0, 0, 1, 80, 0, 0, 0, 600, 0, 1, 0, 1, 10, 0, 0, 0, 600, 0, 1,
+      0, 1, 25, 0, 0, 0, 900, 0, 1, 0, 0, 0, 0, 0, 0, 7500, 0, 0, 0,
+    ]);
+    const input = { blob: new InputBlob([records]), dpmm: 10, kind: 'simulation' as const };
+    const { result, transfer } = await prepareTask({
+      ...input,
+      layerEnds: [
+        { color: '#cc1144', end: 3, name: 'Two passes' },
+        { end: 4, name: 'Cut' },
+      ],
+    });
+    const { layerTimes, preview } = roundTrip(result, transfer);
+    const times = preview.timeInterval;
+
+    expect(layerTimes).toEqual([
+      { color: '#cc1144', name: 'Two passes', seconds: times[2] * 60 },
+      { name: 'Cut', seconds: times[3] * 60 - times[2] * 60 },
+    ]);
+    expect(times[3]).toBeLessThan(times[4]);
+
+    const invalid = await prepareTask({ ...input, layerEnds: [{ end: 6, name: 'Unmapped' }] });
+
+    expect(invalid.result.layerTimes).toBeUndefined();
+    expect(invalid.result.preview.timeInterval).toEqual(times);
   });
 
   const printSweep = () => {
@@ -249,6 +279,18 @@ describe('task preparation transfer', () => {
     expect(playback.getSimTimeInfo(first)).toMatchObject({ index: 2, position: [7, 11] });
     expect(playback.getSimTimeInfo(playback.timeInterval[2]).index).toBe(-1);
     expect(playback.getSimTimeInfo(Number.NaN).index).toBe(-1);
+  });
+
+  it('transfers native layer timing with the preview', async () => {
+    const bytes = readFileSync(join(__dirname, '../../../../assets/fcode/ador-ir.fc'));
+    const { result, transfer } = await prepareTask({
+      blob: new InputBlob([Uint8Array.from(bytes)]),
+      dpmm: 10,
+      kind: 'fcode',
+      spinning: null,
+    });
+
+    expect(roundTrip(result, transfer).layerTimes).toEqual([{ color: '#333333', name: '預設圖層', seconds: 4.4 }]);
   });
 
   it('retains machine coordinates, rotary offsets, slices and timing', async () => {

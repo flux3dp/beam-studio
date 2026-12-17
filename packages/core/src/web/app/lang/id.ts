@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'Eksposur',
     inner_engraving_object_control: 'Kontrol Objek Ukiran Dalam',
     inner_engraving_view_control: 'Kontrol Tampilan Ukiran Dalam',
+    layer_times: 'Waktu per lapisan',
     not_supported: 'Tidak Didukung',
     opacity: 'Opasitas',
     preview_photo_range: 'Beberapa foto pratinjau · %s',

@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'Valotus',
     inner_engraving_object_control: 'Sisäkaiverrusobjektien hallinta',
     inner_engraving_view_control: 'Sisäkaiverrusnäkymän hallinta',
+    layer_times: 'Aika tasoittain',
     not_supported: 'Ei tuettu',
     opacity: 'Läpinäkyvyys',
     preview_photo_range: 'Esikatselukuvat · %s',

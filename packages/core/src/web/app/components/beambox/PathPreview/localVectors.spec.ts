@@ -66,6 +66,31 @@ it('simulates each shared edge once per pass while keeping the editable strokes'
   document.body.innerHTML = '';
 });
 
+it('matches planner boundaries to the source layers when one layer emitted no moves', async () => {
+  document.body.innerHTML = `<svg id="svgcontent">
+    <g class="layer" data-color="#113355"><title>Cut@@c-back</title><path d="M1 1H10"/></g>
+    <g class="layer"><title>Off bed</title><path d="M-50 0H-10"/></g>
+    <g class="layer" data-color="#cc0000" data-repeat="2"><title>Score@@c-back</title><path d="M1 1H5"/></g>
+  </svg>`;
+  mockSimulate.mockResolvedValueOnce({
+    layerEnds: [
+      { end: 4, index: 0 },
+      { end: 6, index: 2 },
+    ],
+    ok: true,
+    records: new Float64Array(8 * 9),
+  });
+
+  const { blob, layerEnds } = await vectorSimulation(new AbortController().signal, 'fbm1');
+
+  expect(blob.size).toBe(8 * 9 * 8);
+  expect(layerEnds).toEqual([
+    { color: '#cc0000', end: 4, name: 'Score' },
+    { color: '#113355', end: 6, name: 'Cut' },
+  ]);
+  document.body.innerHTML = '';
+});
+
 it('outlines legacy material chart labels without changing the source spans or their placement', async () => {
   const svg = scene(`
     <g class="layer"><text text-anchor="undefined" fill="#000">

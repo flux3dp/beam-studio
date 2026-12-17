@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: '露出',
     inner_engraving_object_control: '内部彫刻のオブジェクト操作',
     inner_engraving_view_control: '内部彫刻の視点操作',
+    layer_times: 'レイヤー別の所要時間',
     not_supported: '非対応',
     opacity: '不透明度',
     preview_photo_range: 'プレビュー写真（複数）· %s',

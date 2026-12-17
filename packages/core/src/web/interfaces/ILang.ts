@@ -2141,6 +2141,7 @@ export interface ILang {
     exposure: string;
     inner_engraving_object_control: string;
     inner_engraving_view_control: string;
+    layer_times: string;
     not_supported: string;
     opacity: string;
     preview_photo_range: string;

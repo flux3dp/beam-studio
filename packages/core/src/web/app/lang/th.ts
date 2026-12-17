@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'การรับแสง',
     inner_engraving_object_control: 'การควบคุมวัตถุสลักภายใน',
     inner_engraving_view_control: 'การควบคุมมุมมองสลักภายใน',
+    layer_times: 'เวลาต่อเลเยอร์',
     not_supported: 'ไม่รองรับ',
     opacity: 'ความโปร่งแสง',
     preview_photo_range: 'ภาพตัวอย่างหลายภาพ · %s',

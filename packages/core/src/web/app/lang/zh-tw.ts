@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: '曝光值',
     inner_engraving_object_control: '內雕物件控制方式',
     inner_engraving_view_control: '內雕視角控制',
+    layer_times: '各圖層預估時間',
     not_supported: '不支援',
     opacity: '透明度',
     preview_photo_range: '多張預覽照片 · %s',

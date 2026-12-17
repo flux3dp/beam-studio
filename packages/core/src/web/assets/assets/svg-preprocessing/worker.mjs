@@ -69,6 +69,8 @@ async function simulate(module, layers, ga, reportProgress) {
   // The desktop and WebAssembly builds share contour planning and scanline
   // geometry. This adapter only expands their results into playback records.
   const prepared = [];
+  // Segment count after every pass of a layer, excluding the initial point and final trip home.
+  const layerEnds = [];
   let count = 1;
   let reported = 0;
   let lastReport = -Infinity;
@@ -99,6 +101,7 @@ async function simulate(module, layers, ga, reportProgress) {
       }
       count += size * repeat;
       if (!Number.isSafeInteger(count) || count > maxRecords) return { ok: false, reason: 'preview-limit' };
+      if (size) layerEnds.push({ index, end: count - 1 });
       prepared.push({ strokes: job.strokes, feed: speed, travel, repeat });
       continue;
     }
@@ -125,6 +128,7 @@ async function simulate(module, layers, ga, reportProgress) {
     if (!size) continue;
     count += size * repeat;
     if (!Number.isSafeInteger(count) || count > maxRecords) return { ok: false, reason: 'preview-limit' };
+    layerEnds.push({ index, end: count - 1 });
     prepared.push({ moves, sweeps, speed: result.speed, feed: speed, travel, repeat });
   }
   if (count < 3) return { ok: false, reason: 'empty' };
@@ -182,7 +186,7 @@ async function simulate(module, layers, ga, reportProgress) {
     }
   }
   if (returnHome) records[at + 5] = last.travel * 60;
-  return { ok: true, records };
+  return { ok: true, records, layerEnds };
 }
 
 self.onmessage = async ({ data }) => {

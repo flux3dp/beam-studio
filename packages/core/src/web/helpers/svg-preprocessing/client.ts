@@ -54,7 +54,9 @@ export interface SimulationLayer {
 }
 
 type Initialization = Failure | { ok: true };
-type Preview = Failure | { ok: true; records: Float64Array<ArrayBuffer> };
+type Preview =
+  | Failure
+  | { layerEnds: Array<{ end: number; index: number }>; ok: true; records: Float64Array<ArrayBuffer> };
 
 let worker: undefined | Worker;
 let idle: ReturnType<typeof setTimeout> | undefined;

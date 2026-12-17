@@ -6,6 +6,7 @@ const mockSimulate = jest.fn();
 
 jest.mock('./localPathOptions', () => ({ prepareLocalPaths: (...args: unknown[]) => mockSimulate(...args) }));
 
+jest.mock('@core/helpers/fcode/snapshotLegacyLayers', () => ({ snapshotLegacyLayers: () => [] }));
 jest.mock('./createTaskWorker', () => ({ createTaskWorker: jest.fn() }));
 jest.mock('./runTask', () => ({
   ...jest.requireActual('./runTask'),
@@ -641,7 +642,7 @@ describe('PathPreview preparation lifetime', () => {
     const onLocalError = jest.fn();
     const preview = new PathPreview({ localOnly: true, onLocalError, onPrepareTask });
 
-    mockSimulate.mockResolvedValueOnce(new Blob());
+    mockSimulate.mockResolvedValueOnce({ blob: new Blob() });
     mockRunTask.mockImplementationOnce(jest.requireActual('./runTask').runTask);
     jest.mocked(createTaskWorker).mockImplementationOnce(() => {
       throw new DOMException('Blocked by browser', 'SecurityError');
@@ -777,7 +778,7 @@ describe('PathPreview renderer lifetime', () => {
     jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(webgl() as unknown as WebGLRenderingContext);
     mockGetFcode.mockResolvedValue({ fcodeBlob: new Blob(['task']), fileTimeCost: 1 });
     mockRunTask.mockResolvedValue(result);
-    mockSimulate.mockResolvedValue(new Blob());
+    mockSimulate.mockResolvedValue({ blob: new Blob() });
   });
 
   afterEach(() => {
@@ -1004,6 +1005,25 @@ describe('PathPreview renderer lifetime', () => {
     expect(mockRunTask).toHaveBeenCalledTimes(1);
     expect(alertCaller.popUpError).toHaveBeenCalledTimes(1);
     expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
+  it.each([true, false])('reveals whole-layer times and keeps them while scrubbing (local %s)', async (localOnly) => {
+    const layerEnds = [{ end: 2, name: 'Outline' }];
+
+    mockSimulate.mockResolvedValue({ blob: new Blob(), layerEnds });
+    mockRunTask.mockResolvedValueOnce({ ...result, layerTimes: [{ name: 'Outline', seconds: 0.2 }] });
+
+    const view = render(<PathPreview localOnly={localOnly} />);
+    const timeline = await view.findByRole('slider', { name: labels.timeline });
+
+    if (localOnly) expect(mockRunTask.mock.calls[0][0].layerEnds).toEqual(layerEnds);
+
+    expect(view.getByText('Outline')).not.toBeVisible();
+    fireEvent.click(view.getByText('Time by layer'));
+    fireEvent.change(timeline, { target: { value: '100' } });
+    expect(view.getByText('Outline')).toBeVisible();
+    expect(view.getByText('<0:01')).toBeVisible();
+    expect(mockRunTask).toHaveBeenCalledTimes(1);
   });
 
   it.each([true, false])('restores paused paths without planning or parsing (local %s)', async (localOnly) => {

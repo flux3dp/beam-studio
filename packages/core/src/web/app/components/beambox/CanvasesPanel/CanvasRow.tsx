@@ -30,11 +30,11 @@ export interface CanvasRowProps {
   /** where a dragged canvas would land relative to this row */
   dropEdge?: 'after' | 'before' | null;
   dropProps?: CanvasRowDropProps;
+  getMenuItems: (canvas: CanvasRecord) => MenuProps['items'];
   isActive: boolean;
   /** whether the row takes the list's single Tab stop */
   isFocusTarget: boolean;
   isRenaming: boolean;
-  menuItems: MenuProps['items'];
   onActivate: (canvasId: string) => void;
   onFocus: (canvasId: string) => void;
   onMenuOpenChange?: (open: boolean) => void;
@@ -178,10 +178,10 @@ const CanvasRow = ({
   canvas,
   dropEdge,
   dropProps,
+  getMenuItems,
   isActive,
   isFocusTarget,
   isRenaming,
-  menuItems,
   onActivate,
   onFocus,
   onMenuOpenChange,
@@ -244,12 +244,12 @@ const CanvasRow = ({
           onCommit={(name) => onRenameCommit(canvas.id, name)}
         />
       )}
-      {menuItems && menuItems.length > 0 && !isRenaming && (
+      {!isRenaming && (
         <div className={styles.menu}>
           <ConfigProvider theme={compactDropdownTheme}>
             <Dropdown
               autoFocus
-              menu={{ items: menuItems, rootClassName: menuStyles.commands }}
+              menu={{ items: isMenuOpen ? getMenuItems(canvas) : [], rootClassName: menuStyles.commands }}
               onOpenChange={(open) => {
                 setIsMenuOpen(open);
                 onMenuOpenChange?.(open);
@@ -259,7 +259,7 @@ const CanvasRow = ({
               rootClassName={menuStyles.commands}
               trigger={['click']}
             >
-              <Tooltip title={menuLabel}>
+              <Tooltip title={isMenuOpen ? null : menuLabel}>
                 <Button
                   aria-expanded={isMenuOpen}
                   aria-haspopup="menu"

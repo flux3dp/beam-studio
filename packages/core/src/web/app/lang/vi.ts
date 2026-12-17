@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'Phơi sáng',
     inner_engraving_object_control: 'Điều khiển đối tượng khắc bên trong',
     inner_engraving_view_control: 'Điều khiển góc nhìn khắc bên trong',
+    layer_times: 'Thời gian theo lớp',
     not_supported: 'Không hỗ trợ',
     opacity: 'Độ mờ',
     preview_photo_range: 'Ảnh xem trước · %s',

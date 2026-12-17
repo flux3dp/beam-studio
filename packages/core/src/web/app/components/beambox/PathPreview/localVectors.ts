@@ -16,6 +16,7 @@ import { pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { prepareCutScene } from '@core/app/svgedit/prepareCutScene';
 import { copyForBackgroundSave } from '@core/app/svgedit/selection/tempGroupFreeScene';
 import { previewGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
@@ -125,12 +126,14 @@ function engravingSettings(layer: Element, options: LayerOptions): NonNullable<S
   };
 }
 
+type NamedLayer = SimulationLayer & { color?: string; name: string };
+
 export async function collectLayers(
   root: Element,
   signal: AbortSignal,
   options: LayerOptions = {},
-): Promise<SimulationLayer[]> {
-  const layers: SimulationLayer[] = [];
+): Promise<NamedLayer[]> {
+  const layers: NamedLayer[] = [];
   const definitions = new Map(Array.from(root.querySelectorAll('[id]'), (elem) => [elem.id, elem]));
   let budget = 30000;
   let bytes = 0;
@@ -321,6 +324,9 @@ export async function collectLayers(
 
     const moduleId = Number(layer.getAttribute('data-module')) as LayerModuleType;
 
+    const color = layer.getAttribute('data-color') ?? undefined;
+    const name = toDisplayLayerName(layer.querySelector(':scope > title')?.textContent ?? '');
+
     if (printingModules.has(moduleId)) {
       const print = printLayer(root, layer, options, repeat);
 
@@ -328,7 +334,7 @@ export async function collectLayers(
 
       if (bytes > 24 * 1024 * 1024) unsupported();
 
-      layers.push(print);
+      layers.push({ ...print, color, name });
       await checkpoint();
       continue;
     }
@@ -355,9 +361,11 @@ export async function collectLayers(
     const engraving = svg.querySelector('g path[fill],g image') ? engravingSettings(layer, options) : undefined;
 
     layers.push({
+      color,
       dpmm,
       engraving,
       loopMm: options.loopMm,
+      name,
       repeat,
       speed,
       speedLimit: options.speedLimit,
@@ -478,5 +486,12 @@ export async function vectorSimulation(
     return unsupported();
   }
 
-  return new Blob([result.records]);
+  // A layer clipped completely outside the bed emits no moves. Keep the planner's source indices.
+  const layerEnds = result.layerEnds?.map(({ end, index }) => {
+    const { color, name } = layers[index];
+
+    return { color, end, name };
+  });
+
+  return { blob: new Blob([result.records]), layerEnds };
 }

@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'Exposición',
     inner_engraving_object_control: 'Controles de objetos de grabado interior',
     inner_engraving_view_control: 'Controles de vista de grabado interior',
+    layer_times: 'Tiempo por capa',
     not_supported: 'No compatible',
     opacity: 'Opacidad',
     preview_photo_range: 'Fotos de vista previa · %s',

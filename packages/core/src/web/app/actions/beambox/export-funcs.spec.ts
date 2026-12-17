@@ -139,6 +139,9 @@ jest.mock('./export/annotateLayerBBox', () => ({ annotateLayerBBox: jest.fn(() =
 jest.mock('./export/annotateLayerDpmm', () => ({ annotateLayerDpmm: jest.fn() }));
 jest.mock('./export/generate-thumbnail', () => jest.fn(() => ({ thumbnail: 'thumb', thumbnailBlobURL: 'blob:thumb' })));
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import Progress from '@core/app/actions/progress-caller';
 import { RotaryType } from '@core/app/constants/addOn';
@@ -286,6 +289,20 @@ describe('export-funcs', () => {
     } finally {
       useGlobalPreferenceStore.setState({ 'path-engine': original });
     }
+  });
+
+  test('keeps the whole estimate and extracts the task times from that same conversion', async () => {
+    const bytes = readFileSync(join(__dirname, '../../../assets/fcode/ador-ir.fc'));
+
+    mockFetchTaskCodeSwiftray.mockResolvedValueOnce({
+      fileTimeCost: 9,
+      taskCodeBlob: new Blob([Uint8Array.from(bytes)]),
+    });
+    await expect(exportFuncs.estimateTime()).resolves.toEqual({
+      fileTimeCost: 9,
+      layerTimes: [{ color: '#333333', name: '預設圖層', seconds: 4.4 }],
+    });
+    expect(mockFetchTaskCodeSwiftray).toHaveBeenCalledTimes(1);
   });
 
   test('a cancelled Swiftray conversion neither opens a dialog nor publishes an invalid time', async () => {
@@ -924,7 +941,7 @@ describe('Swiftray recovery through the export entry points', () => {
     expect(mockPopUp).not.toHaveBeenCalled();
     expect(mockWithErrorReportConsent).not.toHaveBeenCalled();
     expect(useGlobalPreferenceStore.getState()['path-engine']).toBe('swiftray');
-    await expect(exportFuncs.estimateTime()).resolves.toBe(3);
+    await expect(exportFuncs.estimateTime()).resolves.toEqual({ fileTimeCost: 3, layerTimes: undefined });
     expect(mockLoadSVG).toHaveBeenCalledTimes(2);
     expect(mockUploadToSvgeditorAPI).toHaveBeenCalledTimes(1);
   });

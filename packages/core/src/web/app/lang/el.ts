@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'Έκθεση',
     inner_engraving_object_control: 'Χειρισμός αντικειμένων εσωτερικής χάραξης',
     inner_engraving_view_control: 'Χειρισμός προβολής εσωτερικής χάραξης',
+    layer_times: 'Χρόνος ανά επίπεδο',
     not_supported: 'Δεν υποστηρίζεται',
     opacity: 'Αδιαφάνεια',
     preview_photo_range: 'Φωτογραφίες προεπισκόπησης · %s',

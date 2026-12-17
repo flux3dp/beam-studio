@@ -7,8 +7,10 @@ import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
+import { LayerTimeDetails } from '@core/app/components/beambox/LayerTimeBreakdown';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import workareaManager from '@core/app/svgedit/workarea';
+import type { LayerTime } from '@core/helpers/fcode/layerTimes';
 import { getOS } from '@core/helpers/getOS';
 import isWeb from '@core/helpers/is-web';
 import shortcuts from '@core/helpers/shortcuts';
@@ -40,6 +42,7 @@ interface Props {
   isInverting?: boolean;
   /** Until the task is parsed, every value but the position shows a placeholder. */
   isLoaded?: boolean;
+  layerTimes?: LayerTime[];
   /** Path legend entries the task needs; the legend shows once the task is loaded. */
   legend?: PathLegendContent;
   lightTime: string;
@@ -69,6 +72,7 @@ function SidePanel({
   handleStartHere,
   isInverting = false,
   isLoaded = true,
+  layerTimes,
   legend,
   lightTime,
   localOnly,
@@ -202,6 +206,7 @@ function SidePanel({
     <div className={sideClass} id="path-preview-side-panel">
       <div className={styles.title}>{localOnly ? labels.local_paths : LANG.preview_info}</div>
       <dl className={styles.estimate}>{renderDataBlock(LANG.estimated_time, estTime, isLoaded)}</dl>
+      {isLoaded && layerTimes && <LayerTimeDetails label={lang.canvas_control.layer_times} layers={layerTimes} />}
       <dl className={styles.datas}>
         {!printOnly && renderDataBlock(activeTimeLabel, lightTime, isLoaded)}
         {renderDataBlock(LANG.rapid_time, rapidTime, isLoaded)}

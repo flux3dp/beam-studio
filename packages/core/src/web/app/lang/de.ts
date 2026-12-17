@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'Belichtung',
     inner_engraving_object_control: 'Innengravur-Objektsteuerung',
     inner_engraving_view_control: 'Innengravur-Ansichtssteuerung',
+    layer_times: 'Zeit pro Ebene',
     not_supported: 'Nicht unterstützt',
     opacity: 'Transparenz',
     preview_photo_range: 'Vorschaufotos · %s',

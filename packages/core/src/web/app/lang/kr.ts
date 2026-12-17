@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: '노출',
     inner_engraving_object_control: '내부 조각 개체 조작',
     inner_engraving_view_control: '내부 조각 시점 조작',
+    layer_times: '레이어별 소요 시간',
     not_supported: '지원되지 않음',
     opacity: '투명도',
     preview_photo_range: '미리보기 사진(여러 장) · %s',

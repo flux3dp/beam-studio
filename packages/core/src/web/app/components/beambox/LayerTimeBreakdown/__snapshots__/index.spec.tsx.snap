@@ -1,0 +1,67 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`LayerTimeBreakdown pairs each layer with its duration and share in processing order 1`] = `
+<div>
+  <ul
+    aria-label="Time by layer"
+    class="list"
+    tabindex="0"
+  >
+    <li
+      class="row"
+    >
+      <span
+        aria-hidden="true"
+        class="swatch"
+        style="background-color: rgb(204, 17, 68);"
+      />
+      <bdi
+        class="name"
+      >
+        Engrave
+      </bdi>
+      <span
+        class="duration"
+        dir="ltr"
+      >
+        1:02
+      </span>
+      <span
+        aria-hidden="true"
+        class="track"
+      >
+        <span
+          style="width: 25%;"
+        />
+      </span>
+    </li>
+    <li
+      class="row"
+    >
+      <span
+        aria-hidden="true"
+        class="swatch"
+      />
+      <bdi
+        class="name"
+      >
+        Cut
+      </bdi>
+      <span
+        class="duration"
+        dir="ltr"
+      >
+        3:06
+      </span>
+      <span
+        aria-hidden="true"
+        class="track"
+      >
+        <span
+          style="width: 75%;"
+        />
+      </span>
+    </li>
+  </ul>
+</div>
+`;

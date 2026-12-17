@@ -145,11 +145,11 @@ const CanvasList = ({ className, onActivated }: CanvasListProps): ReactNode => {
           canvas={canvas}
           dropEdge={getDropEdge(index)}
           dropProps={getDropProps(canvas.id, index)}
+          getMenuItems={getMenuItems}
           isActive={canvas.id === activeCanvasId}
           isFocusTarget={canvas.id === focusTarget}
           isRenaming={canvas.id === renamingId}
           key={canvas.id}
-          menuItems={getMenuItems(canvas)}
           onActivate={activate}
           onFocus={setFocusedId}
           onRenameCancel={() => {

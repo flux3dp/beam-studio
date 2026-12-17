@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'Eksponering',
     inner_engraving_object_control: 'Objektstyring for indvendig gravering',
     inner_engraving_view_control: 'Visningsstyring for indvendig gravering',
+    layer_times: 'Tid pr. lag',
     not_supported: 'Ikke understøttet',
     opacity: 'Gennemsigtighed',
     preview_photo_range: 'Forhåndsvisningsfotos · %s',

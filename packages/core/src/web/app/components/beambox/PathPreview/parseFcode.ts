@@ -289,7 +289,14 @@ export interface ParsedFcode {
   sCurveEvents: Array<[number, number, [number, number] | null]>;
 }
 
-export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
+interface LegacyTimer {
+  invalidate: () => void;
+  move: (dx: number, dy: number, feed: number) => void;
+  power: (limit: number) => void;
+  timingOnly: boolean;
+}
+
+export const parseFcode = (buffer: ArrayBuffer, timer?: LegacyTimer): ParsedFcode => {
   const parsedGcode = new ParsedGcode();
   const metadata: Record<string, number | string> = {};
   const recordOffsets: number[] = [];
@@ -515,6 +522,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
   };
 
   const handleMoveto = (cmd: number) => {
+    const previousY = state.y;
     let targetX = state.x;
 
     if (cmd & 64) state.f = reader.f32();
@@ -534,6 +542,14 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
 
       // a positioning move (s=0) discards buffered non-image packets (nozzle settings)
       if (state.printS === 0) printerPayloads = [];
+    }
+
+    timer?.move(targetX - state.x, state.y - previousY, state.f);
+
+    if (timer?.timingOnly) {
+      state.x = targetX;
+
+      return;
     }
 
     if (raster?.armed && targetX !== state.x) {
@@ -567,7 +583,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
       case 3: {
         const word = reader.u32();
 
-        if (!raster) break;
+        if (!raster || timer?.timingOnly) break;
 
         if (raster.pwmMode) {
           raster.pixels.push((word >>> 24) & 0xff, (word >>> 16) & 0xff, (word >>> 8) & 0xff, word & 0xff);
@@ -618,8 +634,13 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
       case 48: // fan speed
       case 32: // toolhead pwm
       case 24: // heater (blocking)
-        if (cmd === 32) state.pwm = reader.f32();
-        else reader.f32();
+        if (cmd === 32) {
+          state.pwm = reader.f32();
+
+          if (state.pwm < 0) timer?.power(-state.pwm);
+        } else {
+          reader.f32();
+        }
 
         break;
       case 16: // fast gradient sub-commands
@@ -787,7 +808,13 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
       const scriptLength = reader.u32();
 
       pendingBlock = { bodyStart: reader.pos, recordCount: 0 };
-      parseCommands(reader.pos + scriptLength);
+
+      const end = reader.pos + scriptLength;
+
+      parseCommands(end);
+
+      if (reader.pos !== end) timer?.invalidate();
+
       pendingBlock = null;
       reader.u32(); // script crc32
 
@@ -828,11 +855,12 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
       }
     }
   } catch (error) {
+    timer?.invalidate();
     // Return what was parsed so far; a truncated preview beats no preview.
     console.error('parseFcode failed:', error);
   }
 
-  console.log('Parsed FCode', parsedGcode);
+  if (!timer?.timingOnly) console.log('Parsed FCode', parsedGcode);
 
   return {
     accelEvents,

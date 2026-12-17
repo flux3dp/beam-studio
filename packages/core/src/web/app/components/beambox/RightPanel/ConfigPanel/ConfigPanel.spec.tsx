@@ -246,6 +246,8 @@ describe('ConfigPanel: Material Test Generator link', () => {
     const link = screen.getByRole('button', { name: 'Material Test Generator' });
 
     expect(document.querySelector('.preset-dropdown-container')!.nextElementSibling).toBe(link);
+    expect(screen.queryByRole('button', { name: 'Resize slots & tabs' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Check cutouts' })).toBeNull();
     // a native tool button with a decorative icon before the label, not an antd link button
     expect(link).toHaveAttribute('type', 'button');
     expect(link).toHaveClass('generator-link');

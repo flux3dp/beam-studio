@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'Belichting',
     inner_engraving_object_control: 'Objectbediening binnengravure',
     inner_engraving_view_control: 'Weergavebediening binnengravure',
+    layer_times: 'Tijd per laag',
     not_supported: 'Niet ondersteund',
     opacity: 'Dekking',
     preview_photo_range: "Voorbeeldfoto's · %s",

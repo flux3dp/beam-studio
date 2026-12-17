@@ -1,0 +1,100 @@
+@use '@core/styles/mixins' as core;
+@use '@core/styles/tokens' as tokens;
+
+.details {
+  margin: 0 16px 4px;
+
+  > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 32px;
+    font-weight: 500;
+    color: tokens.role(text);
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '';
+      flex: none;
+      width: 8px;
+      height: 8px;
+      margin-inline-end: 4px;
+      border-right: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+      transform: rotate(45deg);
+    }
+
+    &:hover {
+      color: tokens.role(link);
+    }
+  }
+
+  &[open] > summary::after {
+    transform: rotate(225deg);
+  }
+}
+
+.list,
+.details > summary {
+  &:focus-visible {
+    --focus-edge-color: #{tokens.role(focus)};
+    @include core.keyboard-focus-ring();
+  }
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  // Six single-line rows, keeping the next label below the scroll edge.
+  max-height: min(228px, 40vh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  list-style: none;
+  font-size: 12px;
+  line-height: 16px;
+  color: tokens.role(text);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding-block: 8px;
+}
+
+.swatch {
+  height: 10px;
+  align-self: center;
+  border-radius: 50%;
+  background-color: tokens.role(text-secondary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, tokens.role(text) 20%, transparent);
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.duration {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.track {
+  grid-column: 2 / -1;
+  height: 2px;
+  background: color-mix(in srgb, tokens.role(text) 8%, transparent);
+  border-radius: 2px;
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: tokens.role(text-secondary);
+  }
+}

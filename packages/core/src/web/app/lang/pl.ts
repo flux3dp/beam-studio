@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'Ekspozycja',
     inner_engraving_object_control: 'Sterowanie obiektami w grawerowaniu wewnętrznym',
     inner_engraving_view_control: 'Sterowanie widokiem w grawerowaniu wewnętrznym',
+    layer_times: 'Czas na warstwę',
     not_supported: 'Nieobsługiwane',
     opacity: 'Przezroczystość',
     preview_photo_range: 'Zdjęcia podglądu · %s',

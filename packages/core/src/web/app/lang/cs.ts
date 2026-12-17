@@ -2145,6 +2145,7 @@ const lang: ILang = {
     exposure: 'Expozice',
     inner_engraving_object_control: 'Ovládání objektů vnitřního gravírování',
     inner_engraving_view_control: 'Ovládání pohledu vnitřního gravírování',
+    layer_times: 'Čas podle vrstev',
     not_supported: 'Nepodporováno',
     opacity: 'Průhlednost',
     preview_photo_range: 'Fotografie náhledu · %s',
