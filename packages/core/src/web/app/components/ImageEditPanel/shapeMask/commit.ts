@@ -25,7 +25,7 @@ function guideLayer(parentCmd: BatchCommand) {
       group.isConnected &&
       group.hasAttribute('data-shape-mask-layer') &&
       !layer.isVisible() &&
-      !group.hasAttribute('data-lock') &&
+      !group.matches('[data-lock], .lock') &&
       !group.hasAttribute('transform') &&
       group.getAttribute('data-strength') === '0'
     );
@@ -171,7 +171,7 @@ export async function applyShapeMask(mask: ShapeMask, isCurrent: () => boolean, 
     context.drawImage(bitmap, 0, 0);
   }
 
-  if (!hasVisiblePixel(canvas)) {
+  if (!hasVisiblePixel(canvas, image)) {
     MessageCaller.openMessage({
       content: i18n.lang.image_edit_panel.shape_mask.no_overlap,
       level: MessageLevel.WARNING,

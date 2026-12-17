@@ -85,6 +85,10 @@ export const useTrace = (target: TraceBitmap, options: TraceOptions, outline?: I
     const observer = new MutationObserver(verify);
 
     observer.observe(target.element, { attributes: true });
+    // The selection may stay unchanged while a parent or its layer is locked.
+    for (let parent = target.element.parentElement; parent instanceof SVGElement; parent = parent.parentElement) {
+      observer.observe(parent, { attributeFilter: ['class', 'data-lock'], childList: true });
+    }
 
     if (target.source && target.source !== target.element) observer.observe(target.source, { attributes: true });
 

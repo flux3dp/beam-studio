@@ -41,6 +41,10 @@ function includeReferences(svg: SVGSVGElement) {
   };
 
   for (const node of nodes) {
+    // A paint server may define only a transform and inherit its stops
+    // or tiles from a second local definition.
+    if (node.matches('linearGradient, radialGradient, pattern')) include(resolveLocalHref(node));
+
     if (node.matches('use, textPath')) {
       const target = resolveLocalHref(node);
       const original = target?.getAttribute('data-origin-symbol');

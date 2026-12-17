@@ -25,9 +25,16 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   setSelectedLayers: jest.fn(),
 }));
 jest.mock('@core/helpers/layer/layer-helper', () => ({
+  createLayer: () => {
+    const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    document.querySelector('#svgcontent')!.append(layer);
+
+    return { layer };
+  },
   getObjectLayer: (element: SVGElement) => ({ elem: element.closest('g.layer'), title: 'Photo' }),
 }));
-jest.mock('@core/helpers/layer/layer-config-helper', () => ({}));
+jest.mock('@core/helpers/layer/layer-config-helper', () => ({ writeDataLayer: jest.fn() }));
 jest.mock('@core/helpers/image-edit', () => ({
   getImageAttributes: (element: SVGElement) => ({
     imgUrl: jest.requireActual('@core/app/svgedit/bitmapInstances/model').originalUrl(element),
@@ -50,7 +57,7 @@ import { collectLayers } from '../../beambox/PathPreview/localVectors';
 import { useImageEditPanelStore } from '../store';
 
 import { applyShapeMask } from './commit';
-import { captureMask, isMaskShape, maskPair } from './geometry';
+import { captureMask, hasVisiblePixel, isMaskShape, maskPair } from './geometry';
 
 let layer: SVGGElement;
 let photo: SVGImageElement;
@@ -250,4 +257,64 @@ test('the local job receives only the processed photo, without a vector cut for 
 
   expect(xml).toContain(processed);
   expect(xml).not.toContain('<path');
+});
+
+test('inline SVG visibility on the outline or layer excludes hidden mask candidates', () => {
+  path.style.visibility = 'hidden';
+  expect(isMaskShape(path)).toBe(false);
+  path.style.visibility = 'visible';
+  expect(isMaskShape(path)).toBe(true);
+  layer.style.display = 'none';
+  expect(captureMask(photo, path)).toBeNull();
+});
+
+test('an outline cropped by its parent cannot be used as an uncropped mask', () => {
+  layer.setAttribute('clip-path', 'url(#crop)');
+  expect(isMaskShape(path)).toBe(false);
+  layer.setAttribute('clip-path', 'none');
+  expect(isMaskShape(path)).toBe(true);
+});
+
+test('a compound path inherits its layer winding rule unless overridden locally', () => {
+  layer.style.fillRule = 'nonzero';
+  expect(captureMask(photo, path)?.rule).toBe('nonzero');
+  path.setAttribute('fill-rule', 'evenodd');
+  expect(captureMask(photo, path)?.rule).toBe('evenodd');
+});
+
+test('a mask with pixels only outside the sliced photo viewport is empty', async () => {
+  photo.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+
+  const ctx = canvas.getContext('2d')!;
+
+  jest.spyOn(ctx, 'getImageData').mockImplementation((_x, y, w, h) => {
+    const pixels = ctx.createImageData(w, h);
+
+    if (y + h === canvas.height) pixels.data[pixels.data.length - 1] = 255;
+
+    return pixels;
+  });
+
+  expect(await applyShapeMask(captureMask(photo, path)!, () => true, canvas)).toBe(false);
+  expect(mockWarning).toHaveBeenCalled();
+  expect(mockEncode).not.toHaveBeenCalled();
+});
+
+test('the original outline stays out of a locked guide layer', async () => {
+  const locked = document.querySelector('[data-shape-mask-layer]')!;
+
+  locked.classList.add('lock');
+  expect(await applyShapeMask(captureMask(photo, path)!, () => true, withPixels())).toBe(true);
+  expect(locked.contains(path)).toBe(false);
+  expect(path.parentElement?.getAttribute('data-shape-mask-layer')).toBe('1');
+});
+
+test('the ordinary editor scene mask does not block a shape on its layer', () => {
+  layer.setAttribute('clip-path', 'url(#scene_mask)');
+  expect(captureMask(photo, path)).not.toBeNull();
+});
+
+it.each([' none slice ', 'none meet', ' none '])('respects the full photo for SVG stretch mode %s', (aspect) => {
+  photo.setAttribute('preserveAspectRatio', aspect);
+  expect(hasVisiblePixel(withPixels(), photo)).toBe(true);
 });

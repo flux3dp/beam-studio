@@ -454,3 +454,22 @@ test('guards selection and placement synchronously even before a mutation observ
   expect(applyTrace(target, result.d, 'matrix(2 0 0 2 90 80)', false)).toBe(false);
   expect(mockAddHistory).not.toHaveBeenCalled();
 });
+
+test.each([' none ', 'none meet', 'none slice'])(
+  'traces a stretched SVG frame with preserveAspectRatio="%s"',
+  (aspect) => {
+    image.setAttribute('preserveAspectRatio', aspect);
+    expect(placement(image, bitmap)).toBe('rotate(30 390 180) scale(-1 1) matrix(2 0 0 3 90 30)');
+  },
+);
+
+test('locking the image layer invalidates the visible preview before Apply', async () => {
+  const { apply, getByText } = await open();
+
+  await advance();
+  expect(apply).toBeEnabled();
+  await act(async () => image.parentElement!.setAttribute('data-lock', 'true'));
+  expect(apply).toBeDisabled();
+  expect(getByText(t.changed)).toBeInTheDocument();
+  expect(dispose).toHaveBeenCalledTimes(1);
+});

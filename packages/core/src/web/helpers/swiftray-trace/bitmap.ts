@@ -115,7 +115,8 @@ export const placement = (element: SVGElement, pixels: Dimensions): string => {
   // Beam bitmap symbols stretch to the use rectangle. SVG images default to centered "meet".
   const aspect = isBitmapUse(element) ? 'none' : element.getAttribute('preserveAspectRatio') || 'xMidYMid meet';
 
-  if (aspect !== 'none') {
+  // The optional meet/slice token is ignored when alignment is none.
+  if (!/^none(?:\s+(?:meet|slice))?$/.test(aspect.trim())) {
     const match = /^x(Min|Mid|Max)Y(Min|Mid|Max)(?:\s+meet)?$/.exec(aspect.trim());
 
     if (!match) throw new Error('Unsupported clipped image');

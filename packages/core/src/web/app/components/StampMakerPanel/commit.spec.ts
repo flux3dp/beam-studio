@@ -156,3 +156,35 @@ it('rejects print layers and stale previews without writes', async () => {
   expect(mockSelected.isConnected).toBe(true);
   expect(mockHistory).not.toHaveBeenCalled();
 });
+
+it('keeps grouped 3D projections out of Stamp Maker', () => {
+  layer.insertAdjacentHTML('beforeend', '<g><g><rect data-stl-photo="1"/></g></g>');
+  expect(canMakeStamp(layer.lastElementChild as SVGElement)).toBe(false);
+});
+
+it('does not replace an object locked while Stamp Maker was open', async () => {
+  const { image, selection } = await prepareStamp(mockSelected);
+
+  mockSelected.setAttribute('data-lock', 'true');
+  expect(() => commitStamp(image, 'stamp', {}, false, selection)).toThrow('Stamp selection changed');
+  expect(mockSelected.isConnected).toBe(true);
+  expect(mockHistory).not.toHaveBeenCalled();
+});
+
+it('includes local SVG paints linked through another gradient in the detached artwork', async () => {
+  document
+    .querySelector('defs')!
+    .insertAdjacentHTML(
+      'beforeend',
+      '<linearGradient id="base"><stop stop-color="black"/></linearGradient><linearGradient id="ink" href="#base"/>',
+    );
+  document.querySelector('#logo path')!.setAttribute('fill', 'url(#ink)');
+  await prepareStamp(mockSelected);
+
+  const markup = await readSource();
+
+  expect(markup).toContain('id="ink"');
+  expect(markup).toContain('id="base"');
+  expect(markup).toContain('stop-color="black"');
+  expect(markup).not.toContain('id="extra"');
+});

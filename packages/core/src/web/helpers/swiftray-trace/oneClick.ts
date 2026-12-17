@@ -110,7 +110,7 @@ export const traceBitmap = async (element: SVGElement, mode: TraceMode, threshol
     const transform = placement(element, pixels);
     // Beam's monochrome threshold is strict. Swiftray accepts both endpoints.
     const { image, thresholds } = outline
-      ? await outlineMask(pixels, Boolean(element.getAttribute('data-no-bg')), signal)
+      ? await outlineMask(pixels, ['1', 'true'].includes(element.getAttribute('data-no-bg') ?? ''), signal)
       : { image: pixels, thresholds: [Math.min(255, threshold - 1)] };
 
     if (signal.aborted || !target.isCurrent()) return;
