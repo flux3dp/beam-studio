@@ -44,7 +44,7 @@
         position: absolute;
         inset: auto 0 0;
         pointer-events: none;
-        border-bottom: 1px solid var(--field-status, var(--bs-control-border-raised));
+        border-bottom: 1px solid var(--field-status, #{tokens.role(control-border-raised)});
       }
 
       &:hover::after {
@@ -68,10 +68,10 @@
     }
 
     &:has(:global(.ant-input-number-status-error)) {
-      --field-status: var(--bs-danger);
+      --field-status: #{tokens.role(danger)};
     }
     &:has(:global(.ant-input-number-status-warning)) {
-      --field-status: var(--bs-warning);
+      --field-status: #{tokens.role(warning)};
     }
   }
 

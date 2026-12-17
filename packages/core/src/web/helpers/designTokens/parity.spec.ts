@@ -85,7 +85,7 @@ describe('design token parity with the pre-token build', () => {
       loadPaths: [stylesDir],
     });
 
-    expect(css).toContain('color: var(--bs-text-secondary);');
+    expect(css).toContain('color: var(--bs-text-secondary, #595f66);');
     expect(() =>
       sass.compileString("@use 'tokens'; a { color: tokens.role(text-tertiary); }", { loadPaths: [stylesDir] }),
     ).toThrow('Unknown colour role "text-tertiary"');
