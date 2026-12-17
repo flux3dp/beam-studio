@@ -17,8 +17,8 @@ export const convertGroupToImage = async (
 ): Promise<ConvertToImageResult> => {
   const angle = getRotationAngle(svgElement);
   const children = [...Array.from(svgElement.children)];
-  const imageElements = [];
-  const svgElements = [];
+  const imageElements: SVGImageElement[] = [];
+  const svgElements: SVGGElement[] = [];
   const otherTransforms: SVGMatrix[] = [];
   const transforms = svgElement.transform.baseVal;
 

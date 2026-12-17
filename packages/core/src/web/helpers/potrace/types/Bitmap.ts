@@ -1,6 +1,18 @@
 import Point from './Point';
 import utils from '../utils';
 
+interface Bitmap {
+  _histogram: object | null;
+  arrayBuffer: ArrayBuffer;
+  data: Uint8Array;
+  height: number;
+  size: number;
+  width: number;
+  getValueAt(x: number | Point, y?: number): number;
+  indexToPoint(index: number): Point;
+  pointToIndex(pointOrX: number | Point, y?: number): number;
+}
+
 /**
  * Represents a bitmap where each pixel can be a number in range of 0..255
  * Used internally to store luminance data.
@@ -9,7 +21,7 @@ import utils from '../utils';
  * @param {Number} h
  * @constructor
  */
-function Bitmap(w, h) {
+function Bitmap(this: Bitmap, w: number, h: number) {
   this._histogram = null;
 
   this.width = w;
@@ -26,7 +38,7 @@ Bitmap.prototype = {
    * @param {Number|Point} x - index, point or x
    * @param {Number} [y]
    */
-  getValueAt(x, y) {
+  getValueAt(x: number | Point, y?: number) {
     const index = (typeof x === 'number' && typeof y !== 'number') ? x : this.pointToIndex(x, y);
     return this.data[index];
   },
@@ -37,7 +49,7 @@ Bitmap.prototype = {
    * @param {Number} index
    * @returns {Point}
    */
-  indexToPoint(index) {
+  indexToPoint(index: number) {
     const point = new Point();
 
 	  if (utils.between(index, 0, this.size)) {
@@ -80,7 +92,7 @@ Bitmap.prototype = {
    * @param {Function} [iterator] optional callback, used for processing pixel value. Accepted arguments: value, index
    * @returns {Bitmap}
    */
-  copy(iterator) {
+  copy(iterator?: (value: number, index: number) => number) {
     const bm = new Bitmap(this.width, this.height);
     const iteratorPresent = typeof iterator === 'function';
     let i;

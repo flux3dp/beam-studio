@@ -38,7 +38,7 @@ const ignored =
 // The frame of #svgcontent is axis-aligned. Individual vectors can have any affine
 // transform, including those inherited from imported groups and nested viewports.
 export function indexArtwork(content: SVGSVGElement, inverse: DOMMatrix) {
-  const targets = [];
+  const targets: Array<{ from: Point; getPaths: (inverse: DOMMatrix) => paper.Path[]; round: boolean; to: Point }> = [];
 
   for (const elem of content.querySelectorAll<SVGGeometryElement>(dashShapes)) {
     if (elem.closest(ignored)) continue;

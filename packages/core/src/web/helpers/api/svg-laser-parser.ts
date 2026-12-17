@@ -724,7 +724,7 @@ export default (parserOpts: {
     },
     gcodeToFcode(taskData: { arrayBuffer: ArrayBuffer; size: number; thumbnailSize: number }, opts) {
       const $deferred = $.Deferred();
-      const warningCollection = [];
+      const warningCollection: string[] = [];
       const args = ['g2f'];
       const blobs: Blob[] = [];
       let duration: number;
@@ -987,7 +987,7 @@ export default (parserOpts: {
 
     uploadPlainTextSVG(textElement: Element, bbox) {
       const $deferred = $.Deferred();
-      const warningCollection = [];
+      const warningCollection: string[] = [];
 
       events.onError = (data) => {
         console.error(data);

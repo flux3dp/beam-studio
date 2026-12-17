@@ -1,3 +1,5 @@
+import type JimpImage from 'jimp';
+
 import Bitmap from './types/Bitmap';
 import Curve from './types/Curve';
 import Point from './types/Point';
@@ -70,15 +72,15 @@ Potrace.prototype = {
     let self = this;
     let threshold = this._params.threshold;
     let blackOnWhite = this._params.blackOnWhite;
-    let blackMap;
-    let currentPoint = new Point(0, 0);
+    let blackMap: Bitmap;
+    let currentPoint: false | Point = new Point(0, 0);
     let path;
 
     if (threshold === Potrace.THRESHOLD_AUTO) {
       threshold = this._luminanceData.histogram().autoThreshold() || 128;
     }
 
-    blackMap = this._luminanceData.copy((lum) => {
+    blackMap = this._luminanceData.copy((lum: number) => {
       const pastTheThreshold = blackOnWhite
         ? lum > threshold
         : lum < threshold;
@@ -93,7 +95,7 @@ Potrace.prototype = {
      * @returns {boolean}
      * @private
      */
-    function findNext(point) {
+    function findNext(point: Point) {
       let i = blackMap.pointToIndex(point);
 
       while (i < blackMap.size && blackMap.data[i] !== 1) {
@@ -103,7 +105,7 @@ Potrace.prototype = {
       return i < blackMap.size && blackMap.indexToPoint(i);
     }
 
-    function majority(x, y) {
+    function majority(x: number, y: number) {
       let i; let a; let ct;
 
       for (i = 2; i < 5; i++) {
@@ -124,7 +126,7 @@ Potrace.prototype = {
       return 0;
     }
 
-    function findPath(point) {
+    function findPath(point: Point) {
       let path = new Path();
       let x = point.x;
       let y = point.y;
@@ -183,7 +185,7 @@ Potrace.prototype = {
       return path;
     }
 
-    function xorPath(path) {
+    function xorPath(path: Path) {
       let y1 = path.pt[0].y;
         let len = path.len;
         let x; let y; let maxX; let minY; let i; let j;
@@ -358,7 +360,7 @@ Potrace.prototype = {
     }
 
     function bestPolygon(path) {
-      function penalty3(path, i, j) {
+      function penalty3(path: Path & { sums: Sum[]; x0: number; y0: number }, i: number, j: number) {
         let n = path.len; let pt = path.pt; let sums = path.sums;
         let x; let y; let xy; let x2; let y2;
         let k; let a; let b; let c; let s;
@@ -469,7 +471,7 @@ Potrace.prototype = {
 
     function adjustVertices(path) {
 
-      function pointslope(path, i, j, ctr, dir) {
+      function pointslope(path: Path & { sums: Sum[] }, i: number, j: number, ctr: Point, dir: Point) {
 
         let n = path.len; let sums = path.sums;
         let x; let y; let x2; let xy; let y2;
@@ -723,7 +725,7 @@ Potrace.prototype = {
 
     function optiCurve(path) {
 
-      function opti_penalty(path, i, j, res, opttolerance, convc, areac) {
+      function opti_penalty(path: Path, i: number, j: number, res: Opti, opttolerance: number, convc: number[], areac: number[]) {
         let m = path.curve.n; let curve = path.curve; let vertex = curve.vertex;
           let k; let k1; let k2; let conv; let i1;
           let area; let alpha; let d; let d1; let d2;
@@ -996,11 +998,11 @@ Potrace.prototype = {
     }
   },
 
-  _processLoadedImage: function(image) {
+  _processLoadedImage: function(image: JimpImage) {
     let bitmap = new Bitmap(image.bitmap.width, image.bitmap.height);
     let pixels = image.bitmap.data;
 
-    image.scan(0, 0, image.bitmap.width, image.bitmap.height, function(x, y, idx) {
+    image.scan(0, 0, image.bitmap.width, image.bitmap.height, function(x: number, y: number, idx: number) {
       // We want background underneath non-opaque regions to be white
 
       let opacity = pixels[idx + 3] / 255;
@@ -1076,7 +1078,7 @@ Potrace.prototype = {
    * @param {String} [fillColor] - overrides color from parameters
    * @returns {String}
    */
-  getPathTag: function(fillColor, scale) {
+  getPathTag: function(fillColor?: string, scale?: { x: number; y: number }) {
     fillColor = arguments.length === 0 ? this._params.color : fillColor;
 
     if (fillColor === Potrace.COLOR_AUTO) {
@@ -1096,7 +1098,7 @@ Potrace.prototype = {
     const addZ = this._params.addZ;
     let tag = '<path d="';
 
-    tag += this._pathlist.map(function(path) {
+    tag += this._pathlist.map(function(path: Path) {
       let res = utils.renderCurve(path.curve, scale);
       // every curve is closed, so we can add z to every path
       return addZ ? res + ' z' : res;

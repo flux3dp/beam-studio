@@ -44,7 +44,7 @@ const getTextBBox = (text: SVGTextElement): { height: number; width: number; x: 
     text.getAttribute('data-verti') !== 'true' &&
     Array.from(text.children).some((child) => child.textContent === '');
   const original = measureWidth ? measureDetached(text, text.getBBox()) : null;
-  let emptyContextIndices = [];
+  let emptyContextIndices: number[] = [];
 
   if (text.childElementCount > 0) {
     for (let i = 0; i < text.children.length; i += 1) {

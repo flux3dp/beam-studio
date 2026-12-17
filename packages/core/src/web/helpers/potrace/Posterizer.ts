@@ -90,7 +90,7 @@ Posterizer.prototype = {
    * @returns {{ levels: number, colorIntensity: number }[]}
    * @private
    */
-  _calcColorIntensity: function(colorStops) {
+  _calcColorIntensity: function(colorStops: number[]) {
     var blackOnWhite = this._params.blackOnWhite;
     var colorSelectionStrat = this._params.fillStrategy;
     var histogram = colorSelectionStrat !== Posterizer.FILL_SPREAD ? this._getImageHistogram() : null;
@@ -157,7 +157,7 @@ Posterizer.prototype = {
    * @private
    */
   _getRanges: function() {
-    var steps = this._paramSteps();
+    var steps: number | number[] = this._paramSteps();
 
     if (!Array.isArray(steps)) {
       return this._params.rangeDistribution === Posterizer.RANGES_AUTO
@@ -167,7 +167,7 @@ Posterizer.prototype = {
 
     // Steps is array of thresholds and we want to preprocess it
 
-    var colorStops = [];
+    var colorStops: number[] = [];
     var threshold = this._paramThreshold();
     var lookingForDarkPixels = this._params.blackOnWhite;
 
@@ -239,7 +239,7 @@ Posterizer.prototype = {
     var steps = this._paramSteps();
 
     var stepSize = colorsToThreshold / steps;
-    var colorStops = [];
+    var colorStops: number[] = [];
     var i = steps - 1,
         factor,
         threshold;
@@ -262,7 +262,7 @@ Posterizer.prototype = {
    * @returns {number|number[]}
    * @private
    */
-  _paramSteps: function(count) {
+  _paramSteps: function(count?: boolean) {
     var steps = this._params.steps;
 
     if (Array.isArray(steps)) {

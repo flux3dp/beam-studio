@@ -136,7 +136,7 @@ export const setGeometryAngleAlertColor = (
   defaultColor: [number, number, number] = [1, 1, 1],
 ): number => {
   const positions = geometry.getAttribute('position');
-  const colors = [];
+  const colors: number[] = [];
   let maxAngle = 0;
 
   for (let i = 0; i < positions.count; i += 3) {

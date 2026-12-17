@@ -43,7 +43,7 @@ const DevBlock = ({ type = 'default' }: Props): React.ReactNode => {
   const isPrinting = printingModules.has(module.value);
   // AdvancedBlock already shows one-way engraving, backlash and min padding then
   const inAdvanced = highQuality.value && !highQuality.hasMultiValue && hasHighQualitySettings(workarea, module.value);
-  const contents = [];
+  const contents: React.JSX.Element[] = [];
 
   if (isPrinting && fullcolor.value) {
     contents.push(

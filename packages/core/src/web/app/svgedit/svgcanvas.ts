@@ -82,7 +82,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { Units } from '@core/helpers/units';
 import units from '@core/helpers/units';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
-import type { PrepareJobScene, SvgStringOptions } from '@core/interfaces/ISVGCanvas';
+import type { IPoint, IRect, PrepareJobScene, SvgStringOptions } from '@core/interfaces/ISVGCanvas';
 import type ISVGConfig from '@core/interfaces/ISVGConfig';
 
 import autoAlign from './autoAlign';
@@ -425,7 +425,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   var cleanupElement = (this.cleanupElement = svgedit.utilities.cleanupElement);
 
   // Map of deleted reference elements
-  const removedElements = {};
+  const removedElements: Partial<Record<string, Element>> = {};
 
   // import from sanitize.js
   var nsMap = svgedit.getReverseNS();
@@ -652,7 +652,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   });
 
   // Object to contain image data for raster images that were found encodable
-  const encodableImages = {};
+  const encodableImages: Partial<Record<string, false | string>> = {};
 
   // Object with save options
   const save_options: { [key: string]: any } = {
@@ -680,14 +680,14 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // The DOM element that was just selected
 
   // DOM element for selection rectangle drawn by the user
-  let rubberBox: SVGRectElement = null;
+  let rubberBox: null | SVGRectElement = null;
 
   let curBBoxes = [];
 
   // Canvas point for the most recent right click
-  let lastClickPoint = null;
+  let lastClickPoint: IPoint | null = null;
 
-  let root_sctm = null;
+  let root_sctm: null | SVGMatrix = null;
 
   this.clearBoundingBox = () => {
     curBBoxes = [];
@@ -719,12 +719,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.setCurrentStyleProperties = (key: string, value: number | string) => {
     cur_properties[key] = value;
   };
-  this.setLastClickPoint = (point) => {
+  this.setLastClickPoint = (point: IPoint) => {
     lastClickPoint = point;
   };
 
   this.unsafeAccess = {
-    setRubberBox: (v) => {
+    setRubberBox: (v: SVGRectElement) => {
       rubberBox = v;
     },
     setStarted: (v: boolean) => {
@@ -748,7 +748,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   //
   // Reference:
   // Firefox does not implement getIntersectionList(), see https://bugzilla.mozilla.org/show_bug.cgi?id=501421
-  var getIntersectionList = (this.getIntersectionList = function (rect?) {
+  var getIntersectionList = (this.getIntersectionList = function (rect?: IRect) {
     if (rubberBox == null) {
       return null;
     }
@@ -826,7 +826,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         .filter((_: number, child: Element) => isEditableRootChild(child));
     }
 
-    var contentElems = [];
+    var contentElems: SVGGraphicsElement[] = [];
 
     $(parent)
       .children()
@@ -918,8 +918,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   var getNextId: any;
 
   (function (c) {
+    type Handler = (canvas: ISVGCanvas, arg?: unknown) => unknown;
+
     // Object to contain editor event names and callback functions
-    var events = {};
+    var events: Partial<Record<string, false | Handler>> = {};
 
     getId = c.getId = function () {
       return getCurrentDrawing().getId();
@@ -934,7 +936,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     // Parameters:
     // event - String with the event name
     // arg - Argument to pass through to the callback function
-    call = c.call = function (event, arg) {
+    call = c.call = function (event: string, arg?: unknown) {
       if (events[event]) {
         return events[event](this, arg);
       }
@@ -949,7 +951,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     //
     // Return:
     // The previous event
-    c.bind = function (event, f) {
+    c.bind = function (event: string, f: false | Handler) {
       var old = events[event];
 
       events[event] = f;
@@ -1083,7 +1085,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     setMouseMode('select');
 
     const allLayers = layerManager.getAllLayers();
-    const elemsToSelect = [];
+    const elemsToSelect: SVGElement[] = [];
 
     for (let i = allLayers.length - 1; i >= 0; i--) {
       const layerElement = allLayers[i].getGroup();
@@ -1316,7 +1318,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
     //	if (!defs.firstChild) {return;}
 
-    var defelem_uses = [];
+    var defelem_uses: string[] = [];
     var numRemoved = 0;
     var attrs = ['fill', 'stroke', 'filter', 'marker-start', 'marker-mid', 'marker-end'];
     var alen = attrs.length;
@@ -1534,7 +1536,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // Returns:
   // String with the given element as an SVG tag
   this.svgToString = function (elem, indent, unit: Units = 'pt', fixTopExpansion = false, canvasId?: string) {
-    const out = [];
+    const out: string[] = [];
     const toXml = svgedit.utilities.toXml;
     const unitRe = new RegExp('^-?[\\d\\.]+' + unit + '$');
     const minY = fixTopExpansion ? workareaManager.taskMinY : workareaManager.minY;
@@ -1572,7 +1574,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
         out.push(` id="svgcontent" width="${w}" height="${h}" ${vb} xmlns="${NS.SVG}"`);
 
-        var nsuris = {};
+        var nsuris: Record<string, boolean> = {};
 
         // Check elements for namespaces, add if found
         const allElems = [elem, ...elem.querySelectorAll('*')];
@@ -1830,10 +1832,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // val - String with the path/URL of the image
   // callback - Optional function to run when image data is found, supplies the
   // result (data URL or false) as first parameter.
-  this.embedImage = function (val, callback) {
+  this.embedImage = function (val: string, callback?: (result: false | string) => void) {
     // load in the image and once it's loaded, get the dimensions
     ($(new Image()) as any)
-      .load(function () {
+      .load(function (this: HTMLImageElement) {
         // create a canvas the same size as the raster image
         var canvas = document.createElement('canvas');
 
@@ -1914,7 +1916,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // Parameters:
   // g - The parent element of the tree to give unique IDs
   var uniquifyElems = (this.uniquifyElems = function (g) {
-    var ids = {};
+    var ids: Record<string, { attrs: Attr[]; elem: Element | null; hrefs: Element[] }> = {};
     // TODO: Handle markers and connectors. These are not yet re-identified properly
     // as their referring elements do not get remapped.
     //
@@ -1945,7 +1947,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
         // now search for all attributes on this element that might refer
         // to other elements
-        $.each(refAttrs, function (i, attr) {
+        $.each(refAttrs, function (i: number, attr: string) {
           var attrnode = n.getAttributeNode(attr);
 
           if (attrnode) {
@@ -1994,19 +1996,19 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   // Function convertGradients
   // Converts gradients from userSpaceOnUse to objectBoundingBox
-  var convertGradients = (this.convertGradients = function (elem) {
+  var convertGradients = (this.convertGradients = function (elem: Element) {
     var elems = $(elem).find('linearGradient, radialGradient');
 
     if (!elems.length && svgedit.browser.isWebkit()) {
       // Bug in webkit prevents regular *Gradient selector search
       elems = $(elem)
         .find('*')
-        .filter(function () {
+        .filter(function (this: Element) {
           return this.tagName.includes('Gradient');
         });
     }
 
-    elems.each(function () {
+    elems.each(function (this: SVGGradientElement) {
       var grad = this as any;
 
       if ($(grad).attr('gradientUnits') === 'userSpaceOnUse') {
@@ -2193,7 +2195,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   // Group: Element Styling
 
-  this.reorientGrads = function reorientGrads(elem, m) {
+  this.reorientGrads = function reorientGrads(elem: SVGElement, m: SVGMatrix) {
     var i;
     var bb = getBBox(elem, { ignoreTransform: true });
 
@@ -2652,7 +2654,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // attr - String with the attribute name
   // newValue - String or number with the new attribute value
   // elems - The DOM elements to apply the change to
-  var changeSelectedAttribute = (this.changeSelectedAttribute = function (attr, val, elems?) {
+  var changeSelectedAttribute = (this.changeSelectedAttribute = function (
+    attr: string,
+    val: number | string,
+    elems?: Element[],
+  ) {
     elems = elems || selectionManager.getSelectedElements();
     canvas.undoMgr.beginUndoableChange(attr, elems);
 
@@ -2783,7 +2789,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
     var gattrs: { [key: string]: any } = $(g).attr(['filter', 'opacity']);
     var gfilter;
-    var changes;
+    var changes: { transform?: string };
 
     // A cross-layer group has no element to keep its rotation on: it is turned as a temporary
     // group, so its members remember how far, for the angle field to show and count from. Also
@@ -3047,8 +3053,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.distEven = function () {
     const selectedElements = selectionManager.getSelectedElements(true);
 
-    const centerXs = [];
-    const centerYs = [];
+    const centerXs: number[] = [];
+    const centerYs: number[] = [];
     let minX = Number.MAX_VALUE;
     let minY = Number.MAX_VALUE;
     let maxX = Number.MIN_VALUE;
@@ -3148,8 +3154,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // type - String with single character indicating the alignment type
   // relative_to - String that must be one of the following:
   // "selected", "largest", "smallest", "page"
-  this.alignSelectedElements = function (type, relativeTo) {
-    const bboxes = [];
+  this.alignSelectedElements = function (
+    type: 'b' | 'c' | 'l' | 'm' | 'r' | 't',
+    relativeTo: 'largest' | 'page' | 'selected' | 'smallest',
+  ) {
+    const bboxes: Array<ReturnType<typeof getBBoxFromElements>> = [];
     let minx = Number.MAX_VALUE;
     let maxx = Number.NEGATIVE_INFINITY;
     let miny = Number.MAX_VALUE;
@@ -3271,7 +3280,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // Group: Additional editor tools
   this.clear();
 
-  this.moveElemPosition = function (dx, dy, elem) {
+  this.moveElemPosition = function (dx: number, dy: number, elem) {
     if (elem === null) {
       return;
     }
@@ -3331,7 +3340,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     recalculateAllSelectedDimensions();
   };
 
-  this.setSvgElemPosition = function (para, val, elem?, addToHistory = true) {
+  this.setSvgElemPosition = function (para: 'x' | 'y', val: number, elem?: SVGElement, addToHistory = true) {
     const selected = elem || selectionManager.getSelectedElements()[0];
     const bbox = getBBox(selected);
     let dx = 0;

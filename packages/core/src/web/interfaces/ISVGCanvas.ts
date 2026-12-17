@@ -139,6 +139,7 @@ export default interface ISVGCanvas {
   spaceKey: boolean;
   svgToString(elem: Element, indent: number, units?: Units): string;
   textActions: typeof textActions;
+  transformListToTransform(tlist: null | SVGTransformList, min?: number, max?: number): SVGTransform;
   undoMgr: IUndoManager;
   uniquifyElems: (elem: SVGElement) => void;
   unsafeAccess: {

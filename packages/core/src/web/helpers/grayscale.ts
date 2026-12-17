@@ -1,7 +1,10 @@
 /**
  * grayscale
  */
-export default function (data, opts) {
+export default function (
+  data: ArrayLike<number>,
+  opts?: { is_binary?: boolean; is_rgba?: boolean; is_shading?: boolean; is_svg?: boolean; threshold?: number },
+) {
   opts = opts || {};
   opts.threshold = typeof opts.threshold === 'number' ? opts.threshold : 128;
   opts.is_shading = typeof opts.is_shading === 'boolean' ? opts.is_shading : true;
@@ -12,7 +15,7 @@ export default function (data, opts) {
   const BLACK = 0;
 
   for (let i = 0; i < data.length; i += 4) {
-    const getGrayScale = (alpha, r, g, b) =>
+    const getGrayScale = (alpha: number, r: number, g: number, b: number) =>
       (1 - alpha) * WHITE + alpha * Math.round(0.299 * r + 0.587 * g + 0.114 * b);
     // http://yolijn.com/convert-rgba-to-rgb
     const alpha = data[i + 3] / 255;

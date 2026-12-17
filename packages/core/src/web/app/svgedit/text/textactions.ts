@@ -12,6 +12,7 @@ import { deleteElements, deleteSelectedElements } from '@core/app/svgedit/operat
 import selector from '@core/app/svgedit/selector';
 import workareaManager from '@core/app/svgedit/workarea';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
+import type { IPoint } from '@core/interfaces/ISVGCanvas';
 
 import undoManager from '../history/undoManager';
 import { getEventPageXY } from '../interaction/mouse/utils/getEventPoint';
@@ -276,7 +277,7 @@ class TextActions {
       const angle = Math.atan2(end.y - start.y, end.x - start.x);
       const width = Math.hypot(end.y - start.y, end.x - start.x);
       const normalAngle = angle + 0.5 * Math.PI;
-      const points = [];
+      const points: IPoint[] = [];
 
       // Intersect point with x = extent.x & x = extent.x + extent.width
       if (Math.abs(Math.cos(normalAngle)) > Number.EPSILON) {
@@ -449,7 +450,7 @@ class TextActions {
     if (currentTextType === TextType.MULTI_LINE) {
       const startbb = chardata[startRowIndex].bboxes[startIndex];
       const endbb = chardata[endRowIndex].bboxes[endIndex];
-      let points = [];
+      let points: Array<[number, number]> | IPoint[] | string[] = [];
 
       const { textbb } = this;
 

@@ -37,7 +37,7 @@ function MediaTutorial({ data, onClose }: Props): React.JSX.Element {
     return <img src={mediaSources[0].src} />;
   };
 
-  const footer = [];
+  const footer: React.JSX.Element[] = [];
 
   if (step !== 0) {
     footer.push(

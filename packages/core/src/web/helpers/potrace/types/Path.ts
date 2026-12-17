@@ -1,4 +1,6 @@
 class Path {
+  declare sign?: '+' | '-';
+
   public area: number;
 
   public len: number;

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
 export const TopBarHintsContext = React.createContext<{
-  hintType: string;
+  hintType: null | string;
 }>({
   hintType: null,
 });
@@ -15,7 +15,7 @@ interface TopBarHintsContextProviderProps {
 }
 
 export const TopBarHintsContextProvider = ({ children }: TopBarHintsContextProviderProps): React.JSX.Element => {
-  const [hintType, setHintType] = useState<string>(null);
+  const [hintType, setHintType] = useState<null | string>(null);
 
   const setHint = useCallback((type: string) => setHintType(type), []);
   const removeHint = useCallback(() => setHintType(null), []);

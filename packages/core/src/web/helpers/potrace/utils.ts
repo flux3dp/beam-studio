@@ -1,8 +1,12 @@
+import type Curve from './types/Curve';
 import Point from './types/Point';
+import type Quad from './types/Quad';
 
-const attrRegexps = {};
+type XY = Pick<Point, 'x' | 'y'>;
 
-function getAttrRegexp(attrName) {
+const attrRegexps: Record<string, RegExp> = {};
+
+function getAttrRegexp(attrName: string) {
   if (attrRegexps[attrName]) {
     return attrRegexps[attrName];
   }
@@ -11,7 +15,7 @@ function getAttrRegexp(attrName) {
   return attrRegexps[attrName];
 }
 
-function setHtmlAttribute(html, attrName, value) {
+function setHtmlAttribute(html: string, attrName: string, value: number | string) {
   const attr = ` ${attrName}="${value}"`;
 
   if (html.indexOf(` ${attrName}="`) === -1) {
@@ -23,30 +27,30 @@ function setHtmlAttribute(html, attrName, value) {
   return html;
 }
 
-function fixed(number) {
+function fixed(number: number) {
   return number.toFixed(3).replace('.000', '');
 }
 
-function mod(a, n) {
+function mod(a: number, n: number) {
   return a >= n ? a % n : a >= 0 ? a : n - 1 - (-1 - a) % n;
 }
 
-function xprod(p1, p2) {
+function xprod(p1: XY, p2: XY) {
   return p1.x * p2.y - p1.y * p2.x;
 }
 
-function cyclic(a, b, c) {
+function cyclic(a: number, b: number, c: number) {
   if (a <= c) {
     return (a <= b && b < c);
   }
   return (a <= b || b < c);
 }
 
-function sign(i) {
+function sign(i: number) {
   return i > 0 ? 1 : i < 0 ? -1 : 0;
 }
 
-function quadform(Q, w) {
+function quadform(Q: Quad, w: XY) {
   const v = new Array(3); let i; let j; let
     sum;
 
@@ -63,7 +67,7 @@ function quadform(Q, w) {
   return sum;
 }
 
-function interval(lambda, a, b) {
+function interval(lambda: number, a: XY, b: XY) {
   const res = new Point();
 
   res.x = a.x + lambda * (b.x - a.x);
@@ -71,7 +75,7 @@ function interval(lambda, a, b) {
   return res;
 }
 
-function dorth_infty(p0, p2) {
+function dorth_infty(p0: XY, p2: XY) {
   const r = new Point();
 
   r.y = sign(p2.x - p0.x);
@@ -80,13 +84,13 @@ function dorth_infty(p0, p2) {
   return r;
 }
 
-function ddenom(p0, p2) {
+function ddenom(p0: XY, p2: XY) {
   const r = dorth_infty(p0, p2);
 
   return r.y * (p2.x - p0.x) - r.x * (p2.y - p0.y);
 }
 
-function dpara(p0, p1, p2) {
+function dpara(p0: XY, p1: XY, p2: XY) {
   let x1; let y1; let x2; let
     y2;
 
@@ -98,7 +102,7 @@ function dpara(p0, p1, p2) {
   return x1 * y2 - x2 * y1;
 }
 
-function cprod(p0, p1, p2, p3) {
+function cprod(p0: XY, p1: XY, p2: XY, p3: XY) {
   let x1; let y1; let x2; let
     y2;
 
@@ -110,7 +114,7 @@ function cprod(p0, p1, p2, p3) {
   return x1 * y2 - x2 * y1;
 }
 
-function iprod(p0, p1, p2) {
+function iprod(p0: XY, p1: XY, p2: XY) {
   let x1; let y1; let x2; let
     y2;
 
@@ -122,7 +126,7 @@ function iprod(p0, p1, p2) {
   return x1 * x2 + y1 * y2;
 }
 
-function iprod1(p0, p1, p2, p3) {
+function iprod1(p0: XY, p1: XY, p2: XY, p3: XY) {
   let x1; let y1; let x2; let
     y2;
 
@@ -134,24 +138,24 @@ function iprod1(p0, p1, p2, p3) {
   return x1 * x2 + y1 * y2;
 }
 
-function ddist(p, q) {
+function ddist(p: XY, q: XY) {
   return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y));
 }
 
 const utils = {
-  luminance(r, g, b) {
+  luminance(r: number, g: number, b: number) {
     return Math.round(0.2126 * r + 0.7153 * g + 0.0721 * b);
   },
 
-  between(val, min, max) {
+  between(val: number, min: number, max: number) {
     return val >= min && val <= max;
   },
 
-  clamp(val, min, max) {
+  clamp(val: number, min: number, max: number) {
     return Math.min(max, Math.max(min, val));
   },
 
-  isNumber(val) {
+  isNumber(val: unknown) {
     return typeof val === 'number';
   },
 
@@ -164,7 +168,7 @@ const utils = {
    * @param {Number} [scale]
    * @returns {string}
    */
-  renderCurve(curve, scale) {
+  renderCurve(curve: Curve, scale?: XY) {
     scale = scale || { x: 1, y: 1 };
 
     const startingPoint = curve.c[(curve.n - 1) * 3 + 2];
@@ -200,7 +204,7 @@ const utils = {
     return path.join(' ');
   },
 
-  bezier: function bezier(t, p0, p1, p2, p3) {
+  bezier: function bezier(t: number, p0: XY, p1: XY, p2: XY, p3: XY) {
     const s = 1 - t; const
       res = new Point();
 
@@ -210,7 +214,7 @@ const utils = {
     return res;
   },
 
-  tangent: function tangent(p0, p1, p2, p3, q0, q1) {
+  tangent: function tangent(p0: XY, p1: XY, p2: XY, p3: XY, q0: XY, q1: XY) {
     let A; let B; let C; let a; let b; let c; let d; let s; let r1; let
       r2;
 

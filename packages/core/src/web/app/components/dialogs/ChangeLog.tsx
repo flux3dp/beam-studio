@@ -32,7 +32,7 @@ function ChangeLog({ onClose }: Props): ReactNode {
     const logLang = isTw ? 'zh-Hant' : 'en';
     // the web shares the desktop app's list and leaves out what only concerns the desktop app
     const web = isWeb();
-    const logs = [];
+    const logs: React.JSX.Element[] = [];
 
     for (const key of Object.keys(CHANGES) as Array<keyof IChangeLogContent>) {
       const entries = CHANGES[key]

@@ -9,7 +9,7 @@ const svg = (source: string) =>
 const view = (zoom = 1) => {
   const inverse = {
     a: 1 / zoom,
-    multiply: ({ a, b, c, d, e, f }) => ({
+    multiply: ({ a, b, c, d, e, f }: DOMMatrixReadOnly) => ({
       a: a / zoom,
       b: b / zoom,
       c: c / zoom,
@@ -17,7 +17,7 @@ const view = (zoom = 1) => {
       e: (e - 100) / zoom,
       f: (f - 50) / zoom,
     }),
-    transformPoint: ({ x, y }) => ({ x: (x - 100) / zoom, y: (y - 50) / zoom }),
+    transformPoint: ({ x, y }: Pick<DOMPoint, 'x' | 'y'>) => ({ x: (x - 100) / zoom, y: (y - 50) / zoom }),
   } as DOMMatrix;
 
   return inverse;

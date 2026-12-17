@@ -38,10 +38,10 @@ const ShapeSelector = ({ contours, focusedIndex, onNext, setFocusedIndex }: Prop
   );
 
   const carouselPages = useMemo(() => {
-    const pages = [];
+    const pages: React.JSX.Element[] = [];
 
     for (let i = 0; i < pageCount; i += 1) {
-      const shapes = [];
+      const shapes: React.JSX.Element[] = [];
 
       for (let j = 0; j < shapePerPage; j += 1) {
         const index = i * shapePerPage + j;

@@ -1,3 +1,5 @@
+import type Point from './Point';
+
 /**
  * Curve type
  *
@@ -8,13 +10,13 @@
 class Curve {
   n: number;
 
-  tag: Array<number>;
+  tag: Array<'CORNER' | 'CURVE'>;
 
-  c: Array<number>;
+  c: Point[];
 
   alphaCurve: number;
 
-  vertex: Array<number>;
+  vertex: Point[];
 
   alpha: Array<number>;
 

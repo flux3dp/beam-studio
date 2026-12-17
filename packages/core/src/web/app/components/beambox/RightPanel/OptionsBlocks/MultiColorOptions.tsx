@@ -57,8 +57,8 @@ const MultiColorOptions = ({ elem }: Props): React.JSX.Element => {
   const { isColorPreviewing, setIsColorPreviewing } = use(CanvasContext);
 
   const handleColorChange = (origColor: string, newColor: string, actual = true, rerender = true) => {
-    const fillElements = [];
-    const strokeElements = [];
+    const fillElements: Element[] = [];
+    const strokeElements: Element[] = [];
     const useElems = new Set<SVGUseElement>();
 
     colors[origColor]?.forEach(({ attribute, element, useElement }) => {

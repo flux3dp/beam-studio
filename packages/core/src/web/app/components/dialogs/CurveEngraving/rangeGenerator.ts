@@ -1,5 +1,5 @@
 const stepRangeGenerator = (start: number, end: number, step: number): number[] => {
-  const range = [];
+  const range: number[] = [];
 
   for (let i = start; i < end; i += step) {
     range.push(i);
@@ -10,7 +10,7 @@ const stepRangeGenerator = (start: number, end: number, step: number): number[] 
 };
 
 const countRangeGenerator = (start: number, end: number, count: number): number[] => {
-  const range = [];
+  const range: number[] = [];
   const step = Math.round(((end - start) / (count - 1)) * 100) / 100;
 
   for (let i = 0; i < count - 1; i += 1) {

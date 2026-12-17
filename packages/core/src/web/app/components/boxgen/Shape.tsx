@@ -17,13 +17,13 @@ const getTeethData = (params: { height: number; sheetThickness: number; teethLen
 
   const xBegin = -outerWidth / 2 + (outerWidth - teethLength * (xCount * 2 - 1)) / 2;
   const yBegin = -outerHeight / 2 + (outerHeight - teethLength * (yCount * 2 - 1)) / 2;
-  const xPos = [];
+  const xPos: number[] = [];
 
   for (let i = 0; i < xCount; i += 1) {
     xPos.push(xBegin + teethLength * 2 * i);
   }
 
-  const yPos = [];
+  const yPos: number[] = [];
 
   for (let i = 0; i < yCount; i += 1) {
     yPos.push(yBegin + teethLength * 2 * i);

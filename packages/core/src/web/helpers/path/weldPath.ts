@@ -134,7 +134,7 @@ const uniteContours = (proj: paper.Project, pathD: string): string => {
   objs.sort((a, b) => Math.abs(b.area) - Math.abs(a.area));
 
   let basePath = objs[0] as paper.PathItem;
-  const removeList = [];
+  const removeList: paper.PathItem[] = [];
 
   for (let i = 1; i < objs.length; i += 1) {
     const newPath = basePath.unite(objs[i]);

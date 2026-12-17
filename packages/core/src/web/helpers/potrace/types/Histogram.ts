@@ -1,3 +1,5 @@
+import type JimpImage from 'jimp';
+
 import Bitmap from './Bitmap';
 import utils from '../utils';
 
@@ -15,11 +17,11 @@ const COLOR_RANGE_END = COLOR_DEPTH - 1;
  * @returns {*}
  * @private
  */
-function index(x, y) {
+function index(x: number, y: number) {
   return COLOR_DEPTH * x + y;
 }
 
-function normalizeMinMax(levelMin, levelMax) {
+function normalizeMinMax(levelMin?: number, levelMax?: number) {
   /**
    * Shared parameter normalization for methods 'multilevelThresholding', 'autoThreshold', 'getDominantColor' and 'getStats'
    *
@@ -46,7 +48,7 @@ function normalizeMinMax(levelMin, levelMax) {
  * @constructor
  * @protected
  */
-function Histogram(imageSource, mode) {
+function Histogram(imageSource, mode?: string) {
   this.data = null;
   this.pixels = 0;
   this._sortedIndexes = null;
@@ -76,7 +78,7 @@ Histogram.prototype = {
    * @returns {Uint8Array|Uint16Array|Uint32Array}
    * @private
    */
-  _createArray(imageSize) {
+  _createArray(imageSize: number) {
     const ArrayType = imageSize <= Math.pow(2, 8) ? Uint8Array
       : imageSize <= Math.pow(2, 16) ? Uint16Array : Uint32Array;
 
@@ -91,11 +93,11 @@ Histogram.prototype = {
    * @param mode
    * @private
    */
-  _collectValuesJimp(source, mode) {
+  _collectValuesJimp(source: JimpImage, mode?: string) {
     const pixelData = source.bitmap.data;
     const data = this._createArray(source.bitmap.width * source.bitmap.height);
 
-    source.scan(0, 0, source.bitmap.width, source.bitmap.height, (x, y, idx) => {
+    source.scan(0, 0, source.bitmap.width, source.bitmap.height, (x: number, y: number, idx: number) => {
       const val = mode === Histogram.MODE_R ? pixelData[idx]
         : mode === Histogram.MODE_G ? pixelData[idx + 1]
           : mode === Histogram.MODE_B ? pixelData[idx + 2]
@@ -110,7 +112,7 @@ Histogram.prototype = {
    * @param {Bitmap} source
    * @private
    */
-  _collectValuesBitmap(source) {
+  _collectValuesBitmap(source: Bitmap) {
     const data = this._createArray(source.size);
     const len = source.data.length;
     let color;
@@ -127,7 +129,7 @@ Histogram.prototype = {
    * @returns {*}
    * @private
    */
-  _getSortedIndexes(refresh) {
+  _getSortedIndexes(refresh?: boolean) {
     if (!refresh && this._sortedIndexes) {
       return this._sortedIndexes;
     }
@@ -225,14 +227,14 @@ Histogram.prototype = {
 
     const H = this._lookupTableH;
 
-    let colorStops = null;
+    let colorStops: number[] | null = null;
     let maxSig = 0;
 
     if (amount > 4) {
       console.log('[Warning]: Threshold computation for more than 5 levels may take a long time');
     }
 
-    function iterateRecursive(startingPoint, prevVariance, indexes, previousDepth) {
+    function iterateRecursive(startingPoint: number, prevVariance?: number, indexes?: number[], previousDepth?: number) {
       startingPoint = (startingPoint || 0) + 1;
       prevVariance = prevVariance || 0;
       indexes = indexes || (new Array(amount));
@@ -272,7 +274,7 @@ Histogram.prototype = {
    * @param {number} [levelMax]
    * @returns {null|number}
    */
-  autoThreshold(levelMin, levelMax) {
+  autoThreshold(levelMin?: number, levelMax?: number) {
     const value = this.multilevelThresholding(1, levelMin, levelMax);
     return value.length ? value[0] : null;
   },
