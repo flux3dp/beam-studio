@@ -14,12 +14,13 @@ function editable(element: SVGElement, style = getComputedStyle(element)) {
     element.matches(
       '[data-lock="true"],.lock,[data-group-ids],[data-text-guide],[data-textpath-g],[data-symbol-ref],' +
         '[data-vertex-corners],[data-stl],[data-tabs],[data-pnc-cut],[data-pnc-hidden],[data-recipe-cut],' +
-        '[data-code],[data-props],[data-params-label],[data-textpath],[display="none"],[visibility="hidden"]',
+        '[data-code],[data-props],[data-params-label],[data-textpath],[display="none"],[visibility="hidden"],[visibility="collapse"]',
     ) ||
     isNounProjectElement(element) ||
     element.style.transform ||
     style.display === 'none' ||
     style.visibility === 'hidden' ||
+    style.visibility === 'collapse' ||
     Number(style.opacity || element.getAttribute('opacity') || 1) <= 0 ||
     Number(style.strokeOpacity || element.getAttribute('stroke-opacity') || 1) <= 0 ||
     Number.parseFloat(style.strokeWidth || element.getAttribute('stroke-width') || '1') <= 0
@@ -45,12 +46,28 @@ function plainLine(element: SVGElement) {
 
   const style = getComputedStyle(element);
   const fill = element.style.fill || element.getAttribute('fill') || (element.localName === 'path' && style.fill);
-  const stroke = style.stroke || element.getAttribute('stroke');
+  // Multi-selection forces a highlight stroke via !important. Validate the
+  // original paint, including the layer it will inherit from after ungrouping.
+  const layer = getObjectLayer(element)?.elem;
+  const stroke = (
+    element.style.stroke ||
+    element.getAttribute('stroke') ||
+    (layer && (getComputedStyle(layer).stroke || layer.getAttribute('stroke'))) ||
+    'none'
+  )
+    .trim()
+    .toLowerCase();
+  const channels = stroke
+    .match(/^rgba?\((.+)\)$/)?.[1]
+    .trim()
+    .split(/[\s,/]+/);
 
   return (
     (fill === 'none' || (!fill && element.localName === 'line')) &&
-    stroke !== 'none' &&
-    !stroke?.includes('url(') &&
+    !['none', 'transparent'].includes(stroke) &&
+    !/^#(?:[\da-f]{3}0|[\da-f]{6}00)$/.test(stroke) &&
+    !(channels?.length === 4 && Number.parseFloat(channels[3]) === 0) &&
+    !stroke.includes('url(') &&
     !element.style.getPropertyValue('d') &&
     editable(element, style)
   );
@@ -91,7 +108,23 @@ export function captureTrim(group: SVGElement) {
 
   if (!plan) return null;
 
-  return { content, group, layer, markup: group.outerHTML, members, plan, revision: undoManager.getRevision() };
+  // The temporary group lives outside the layer. Its markup cannot tell
+  // whether inherited paint, output settings or the return order changed.
+  const settings = layer.cloneNode(false) as SVGElement;
+
+  settings.removeAttribute('data-dpmm');
+
+  return {
+    content,
+    group,
+    layer,
+    layerSettings: settings.outerHTML,
+    markup: group.outerHTML,
+    members,
+    plan,
+    revision: undoManager.getRevision(),
+    siblings: Array.from(layer.children),
+  };
 }
 
 export type TrimSession = NonNullable<ReturnType<typeof captureTrim>>;
@@ -116,6 +149,9 @@ export function applyTrim(session: TrimSession) {
     !selectionManager.isTempGroup(group) ||
     current.content !== content ||
     current.layer !== layer ||
+    current.layerSettings !== session.layerSettings ||
+    current.siblings.length !== session.siblings.length ||
+    current.siblings.some((element, i) => element !== session.siblings[i]) ||
     current.markup !== markup ||
     current.revision !== revision ||
     current.members.some((element, i) => element !== members[i])

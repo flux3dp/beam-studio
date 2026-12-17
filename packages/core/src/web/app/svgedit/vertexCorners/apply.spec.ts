@@ -153,3 +153,16 @@ test('invalid or stale metadata falls back to visible geometry and exclusions ha
   expect(cornerSelection(path)).toBeNull();
   expect(cornerSelection(scene('<polyline points="invalid"/>').firstElementChild!)).toBeNull();
 });
+
+test('the first corner edit retains the imported polygon name and description through replay', () => {
+  const root = scene('<polygon points="0,0 100,0 0,100"><title>Door</title><desc>Front panel</desc></polygon>');
+  const polygon = root.firstElementChild!;
+  const { command, path } = apply(polygon, { size: 2 });
+
+  expect(path.querySelector('title')?.textContent).toBe('Door');
+  expect(path.querySelector('desc')?.textContent).toBe('Front panel');
+  command!.unapply();
+  expect(polygon.querySelector('title')?.textContent).toBe('Door');
+  command!.apply();
+  expect(root.firstElementChild!.querySelector('title')?.textContent).toBe('Door');
+});

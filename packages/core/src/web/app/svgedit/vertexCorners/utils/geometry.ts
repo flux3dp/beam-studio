@@ -37,6 +37,9 @@ function contours(source: Command[] | string): Contour[] {
       contour = { closed: false, vertices: [command] };
       result.push(contour);
     } else if (contour && command.type === SVG.CLOSE_PATH) {
+      // A redundant Z must not replace an explicit curved return with a line.
+      if (contour.closed) continue;
+
       contour.closed = true;
 
       const first = contour.vertices[0];

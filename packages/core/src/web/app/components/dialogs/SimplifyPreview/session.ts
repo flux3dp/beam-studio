@@ -34,6 +34,7 @@ export function capturePath(element: SVGPathElement) {
     selected.length !== 1 ||
     selected[0] !== element ||
     element.closest('[data-lock="true"],.lock,[data-stl],[data-tempgroup],[data-textpath-g]') ||
+    element.closest('[display="none"],[visibility="hidden"],[visibility="collapse"]') ||
     isNounProjectElement(element)
   ) {
     return null;

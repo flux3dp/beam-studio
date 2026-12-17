@@ -53,17 +53,19 @@ export function paintOf(node: Element, inherited: Paint): null | Paint {
   const filter = style?.filter || node.getAttribute('filter');
   const clip = style?.clipPath || node.getAttribute('clip-path');
   const dashed = style?.strokeDasharray || node.getAttribute('stroke-dasharray');
+  const display = (style?.display || node.getAttribute('display'))?.trim().toLowerCase();
+  const visibility = (style?.visibility || node.getAttribute('visibility') || '').trim().toLowerCase();
 
   if (
     node.matches('[data-bitmap-instance],[data-stl],[data-fullcolor="1"],[data-textpath-g],[data-np="1"],[mask]') ||
     node.hasAttribute(cornerAttribute) ||
     style?.transform ||
     style?.mask ||
-    (style?.display || node.getAttribute('display')) === 'none' ||
-    ['collapse', 'hidden'].includes(style?.visibility || node.getAttribute('visibility') || '') ||
+    display === 'none' ||
+    ['collapse', 'hidden'].includes(visibility) ||
     Number(style?.opacity || node.getAttribute('opacity') || 1) !== 1 ||
     Number(style?.strokeOpacity || node.getAttribute('stroke-opacity') || 1) !== 1 ||
-    Number.parseFloat(style?.strokeWidth || node.getAttribute('stroke-width') || '1') <= 0 ||
+    !(Number.parseFloat(style?.strokeWidth || node.getAttribute('stroke-width') || '1') > 0) ||
     (dashed && dashed !== 'none') ||
     (filter && filter !== 'none' && !filter.startsWith('url(#filter#')) ||
     (clip && clip !== 'none' && !(node.matches('g.layer') && clip === 'url(#scene_mask)'))

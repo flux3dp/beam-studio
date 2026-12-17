@@ -66,6 +66,17 @@ const SimplifyPreview = ({ onClose, session }: SimplifyPreviewProps) => {
     return () => controller.abort();
   }, [current, session, strength]);
 
+  const strengthControl = (
+    <span className={styles.strength}>
+      {t.strength}
+      <Radio.Group aria-label={t.strength} onChange={(event) => setStrength(event.target.value)} value={strength}>
+        <Radio.Button value="gentle">{t.gentle}</Radio.Button>
+        <Radio.Button value="standard">{t.standard}</Radio.Button>
+        <Radio.Button value="strong">{t.strong}</Radio.Button>
+      </Radio.Group>
+    </span>
+  );
+
   const apply = () => {
     if (!ready) return;
 
@@ -95,18 +106,7 @@ const SimplifyPreview = ({ onClose, session }: SimplifyPreviewProps) => {
               <div aria-hidden className={styles.placeholder} />
             )}
             <div className={styles.row}>
-              <span className={styles.strength}>
-                {t.strength}
-                <Radio.Group
-                  aria-label={t.strength}
-                  onChange={(event) => setStrength(event.target.value)}
-                  value={strength}
-                >
-                  <Radio.Button value="gentle">{t.gentle}</Radio.Button>
-                  <Radio.Button value="standard">{t.standard}</Radio.Button>
-                  <Radio.Button value="strong">{t.strong}</Radio.Button>
-                </Radio.Group>
-              </span>
+              {strengthControl}
               <strong className={styles.count} role="status">
                 {pending || !preview ? (
                   <>
@@ -122,7 +122,10 @@ const SimplifyPreview = ({ onClose, session }: SimplifyPreviewProps) => {
             {ready && session.corners && <Alert message={t.corners} showIcon type="warning" />}
           </>
         ) : (
-          <Alert message={preview === 'too_large' ? t.too_large : t.unavailable} showIcon type="info" />
+          <>
+            {session && <div className={styles.row}>{strengthControl}</div>}
+            <Alert message={preview === 'too_large' ? t.too_large : t.unavailable} showIcon type="info" />
+          </>
         )}
       </div>
     </Modal>

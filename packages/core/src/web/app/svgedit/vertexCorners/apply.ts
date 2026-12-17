@@ -20,6 +20,10 @@ export function applyCorners(elem: Element, model: CornerModel) {
       path.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
     }
   }
+  // Object List and the stock picker use an imported SVG title as the label.
+  for (const child of elem.children) {
+    if (child.matches('title,desc')) path.append(child.cloneNode(true));
+  }
   writeCorners(path, model);
 
   const batch = new BatchCommand('Apply vertex corners');

@@ -223,6 +223,8 @@ test.each([
   ['c', 'data-tabs', 'true'],
   ['a', 'mask', 'url(#x)'],
   ['cut', 'clip-path', 'url(#custom)'],
+  ['cut', 'visibility', 'collapse'],
+  ['a', 'style', 'visibility: collapse'],
   ['cut', 'display', 'none'],
   ['cut', 'data-lock', 'true'],
   ['temp', 'transform', 'rotate(5)'],
@@ -237,6 +239,8 @@ test.each([
   ['different geometry', () => el('c').setAttribute('d', 'M1380 850V1050')],
   ['another object with identical markup', () => el('a').replaceWith(el('a').cloneNode(true))],
   ['history change', () => undoManager.resetUndoStack()],
+  ['layer setting change', () => el('cut').setAttribute('data-speed', '42')],
+  ['layer stacking change', () => el('cut').append(document.createElementNS('http://www.w3.org/2000/svg', 'path'))],
   ['locked layer', () => el('cut').setAttribute('data-lock', 'true')],
   ['extra line', () => el('temp').append(el('c').cloneNode())],
   ['selection change', () => selectionManager.clearSelection()],
@@ -252,6 +256,27 @@ test.each([
   expect(undoManager.getUndoStackSize()).toBe(0);
   expect(close).not.toHaveBeenCalled();
 });
+
+test('accepts a solid RGB cutter whose blue channel is zero', () => {
+  const group = select();
+
+  el('c').setAttribute('stroke', 'rgb(255, 0, 0)');
+  expect(captureTrim(group)).not.toBeNull();
+});
+
+test.each(['none', 'transparent', 'rgba(255, 0, 0, 0)', '#00330000', 'url(#pattern)'])(
+  'the selection highlight cannot make %s a solid cutter',
+  (paint) => {
+    const group = select();
+    const highlight = document.createElement('style');
+
+    highlight.textContent = '[data-tempgroup="true"] path { stroke: blue !important; }';
+    document.body.append(highlight);
+    el('c').setAttribute('stroke', paint);
+    expect(getComputedStyle(el('c')).stroke).toBe('blue');
+    expect(captureTrim(group)).toBeNull();
+  },
+);
 
 test('preserves an unselected sibling even when its imported ID is not a CSS identifier', () => {
   const group = select();

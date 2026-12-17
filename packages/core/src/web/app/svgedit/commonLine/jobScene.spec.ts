@@ -257,3 +257,12 @@ it('processes dense coincident lines and abandons an over-budget layer before ma
   expect(job.querySelector('path')!.getAttribute('d')).toBe('M0 0L100 0');
   expect(job.lastElementChild!.innerHTML).toBe(root.lastElementChild!.innerHTML);
 });
+
+it.each(['display=" none "', 'visibility=" HIDDEN "', 'stroke-width="calc(0px)"'])(
+  'an invisible stroke with %s cannot suppress a real cut',
+  (attrs) => {
+    const source = svg(layer(`<line x2="100" ${attrs}/><line id="real" x2="100"/>`));
+
+    expect(commonLineJobScene(source).querySelector('#real')).not.toBeNull();
+  },
+);

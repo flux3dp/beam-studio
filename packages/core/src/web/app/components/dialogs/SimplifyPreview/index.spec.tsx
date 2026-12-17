@@ -246,6 +246,7 @@ test.each([
     },
   ],
   ['document', () => undoManager.resetUndoStack()],
+  ['hidden layer', (element: SVGPathElement) => element.parentElement!.setAttribute('display', 'none')],
   ['lock', (element: SVGPathElement) => element.parentElement!.classList.add('lock')],
   ['removal', (element: SVGPathElement) => element.remove()],
 ] as const)('rejects a stale %s', async (_, change) => {
@@ -336,6 +337,22 @@ test('returning to a completed strength reuses its exact path and cancels a pend
   expect(trySimplifyPath).toHaveBeenCalledTimes(2);
   await act(async () => slow.resolve(null));
   expect(result()).toBe(standard);
+});
+
+test('can return to a successful strength after a later worker rejects the path', async () => {
+  const element = await open();
+  const standard = result();
+
+  jest.mocked(trySimplifyPath).mockResolvedValueOnce('too_large');
+  choose('Strong');
+  await settled();
+  expect(screen.getByText(/too large/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  choose('Standard');
+  expect(result()).toBe(standard);
+  expect(trySimplifyPath).toHaveBeenCalledTimes(2);
+  click('Apply');
+  expect(element).toHaveAttribute('d', standard);
 });
 
 test('closing before a reply aborts the job without touching the document or history', async () => {
