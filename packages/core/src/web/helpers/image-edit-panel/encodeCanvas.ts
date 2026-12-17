@@ -12,16 +12,17 @@ async function encodeOriginal(canvas: HTMLCanvasElement) {
 // Keep the editable PNG as a data URL. The worker reads a snapshot of the
 // same pixels while the browser encodes the original, without a PNG decode.
 export async function encodeCanvas(canvas: HTMLCanvasElement, shading: boolean, threshold: number, fullColor: boolean) {
+  const effectiveThreshold = Number.isFinite(threshold) ? threshold : 128;
   const [original, gray] = await Promise.all([
     encodeOriginal(canvas),
-    fullColor ? null : tryCanvasGrayscale(canvas, { shading, threshold }),
+    fullColor ? null : tryCanvasGrayscale(canvas, { shading, threshold: effectiveThreshold }),
   ]);
 
   if (!original.startsWith('data:image/png;base64,')) throw new Error('Could not encode the edited image');
 
   if (fullColor) return { display: original, original };
 
-  const display = gray?.size ? await blobToDataUrl(gray) : await calculateBase64(original, shading, threshold);
+  const display = gray?.size ? await blobToDataUrl(gray) : await calculateBase64(original, shading, effectiveThreshold);
 
   return { display, original };
 }

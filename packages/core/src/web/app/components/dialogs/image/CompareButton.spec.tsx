@@ -11,6 +11,15 @@ const Comparison = () => {
 };
 
 describe('CompareButton', () => {
+  it('stops comparing if the user switches windows before releasing the key', () => {
+    const { getByRole } = render(<Comparison />);
+    const button = getByRole('button');
+
+    fireEvent.keyDown(button, { key: 'Enter' });
+    fireEvent.blur(window);
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it.each([' ', 'Enter'])('compares only while holding %s and restores on blur', (key) => {
     const { getByRole } = render(<Comparison />);
     const button = getByRole('button');

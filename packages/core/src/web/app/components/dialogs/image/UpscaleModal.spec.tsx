@@ -1,8 +1,9 @@
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 import { getCurrentUser } from '@core/helpers/api/flux-id';
 
+const mockSubmit = jest.fn();
 const mockPopUp = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: any[]) => mockPopUp(...args) }));
@@ -38,18 +39,35 @@ jest.mock('@core/app/widgets/AntdSelect', () => ({ onChange, options, value }: a
 jest.mock(
   '@core/app/widgets/DraggableModal',
   () =>
-    ({ cancelText, children, okButtonProps, okText, onCancel, onOk, title }: any) => (
-      <div>
-        <div data-testid="title">{title}</div>
-        {children}
-        <button data-testid="cancel" onClick={onCancel} type="button">
-          {cancelText}
-        </button>
-        <button data-testid="ok" disabled={okButtonProps?.disabled} onClick={onOk} type="button">
-          {okText}
-        </button>
-      </div>
-    ),
+    ({
+      cancelButtonProps,
+      cancelText,
+      children,
+      closable,
+      keyboard,
+      okButtonProps,
+      okText,
+      onCancel,
+      onOk,
+      title,
+    }: any) => {
+      mockSubmit.mockImplementation(onOk);
+
+      return (
+        <div>
+          <div data-testid="title">{title}</div>
+          {children}
+          <button data-testid="cancel" disabled={cancelButtonProps?.disabled} onClick={onCancel} type="button">
+            {cancelText}
+          </button>
+          <button data-testid="close" disabled={closable === false} onClick={onCancel} type="button" />
+          <button data-testid="esc" disabled={keyboard === false} onClick={onCancel} type="button" />
+          <button data-testid="ok" disabled={okButtonProps?.disabled} onClick={onOk} type="button">
+            {okText}
+          </button>
+        </div>
+      );
+    },
 );
 
 import UpscaleModal from './UpscaleModal';
@@ -126,6 +144,43 @@ describe('UpscaleModal', () => {
 
     fireEvent.click(getByText('Go to Member Center'));
     expect(mockBrowserOpen).toHaveBeenCalledWith('https://member.flux3dp.com/en-US/credit');
+  });
+
+  test('prevents a second paid request while the first is pending', async () => {
+    const { getByTestId, run } = renderModal();
+    const pending = Promise.withResolvers<boolean>();
+
+    run.mockReturnValue(pending.promise);
+    fireEvent.click(getByTestId('ok'));
+    fireEvent.click(getByTestId('ok'));
+    await act(async () => pending.resolve(false));
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(getByTestId('ok')).toBeEnabled();
+  });
+
+  test('prevents dismissal during non-cancellable upscaling and restores it for retry', async () => {
+    const { getByTestId, onClose, run } = renderModal();
+    const pending = Promise.withResolvers<boolean>();
+
+    run.mockReturnValue(pending.promise);
+    fireEvent.click(getByTestId('ok'));
+    for (const id of ['cancel', 'close', 'esc']) {
+      fireEvent.click(getByTestId(id));
+      expect(getByTestId(id)).toBeDisabled();
+    }
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => pending.resolve(false));
+    fireEvent.click(getByTestId('cancel'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('offers a retry when the service rejects instead of returning false', async () => {
+    const { getByTestId, run } = renderModal();
+
+    run.mockRejectedValueOnce(new Error('Network offline'));
+    await act(async () => mockSubmit());
+    expect(getByTestId('ok')).toHaveTextContent('Retry');
+    expect(getByTestId('ok')).toBeEnabled();
   });
 
   test('runs, toasts and closes on success', async () => {

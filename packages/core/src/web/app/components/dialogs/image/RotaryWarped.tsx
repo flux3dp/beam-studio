@@ -1,26 +1,20 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import { Button, Modal, Segmented } from 'antd';
 
-import progressCaller from '@core/app/actions/progress-caller';
 import AlertIcons from '@core/app/icons/alerts/AlertIcons';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { getRotationAngle } from '@core/app/svgedit/transform/rotation';
 import UnitInput from '@core/app/widgets/UnitInput';
 import imageEdit from '@core/helpers/image-edit';
-import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import { reportImageEditError, useImageEditTask } from '@core/helpers/image-edit-panel/useImageEditTask';
+import { getSVGEditor } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 
 import CompareButton from './CompareButton';
 import styles from './RotaryWarped.module.scss';
-
-let svgEditor;
-
-getSVGAsync((globalSVG) => {
-  svgEditor = globalSVG.Editor;
-});
 
 interface Props {
   elem: SVGImageElement;
@@ -64,6 +58,34 @@ const rotateCorners = (w: number, h: number, rotation: number, points: number[][
   });
 };
 
+interface WarpMetadata {
+  a: number;
+  b: number;
+  heightRatio?: number;
+  origImage: string;
+  widthRatio?: number;
+}
+
+// The pixel operation always starts from the unwarped source. Adjust the
+// current placement by the change in padding, keeping its centre and any
+// manual resizing since the preceding application.
+function resizePlacement(elem: SVGImageElement, sx: number, sy: number) {
+  const read = (name: string) => Number.parseFloat(elem.getAttribute(name) ?? '0');
+  const changes: Record<string, number> = {};
+
+  if (sx !== 1) {
+    changes.width = read('width') * sx;
+    changes.x = read('x') + (read('width') - changes.width) / 2;
+  }
+
+  if (sy !== 1) {
+    changes.height = read('height') * sy;
+    changes.y = read('y') + (read('height') - changes.height) / 2;
+  }
+
+  return changes;
+}
+
 const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
   const lang = useI18n();
   const {
@@ -75,29 +97,34 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
   const [previewImgUrl, setPreviewImgUrl] = useState<string>('');
   const [originalImgUrl, setOriginalImgUrl] = useState<string>('');
   const [showOriginal, setShowOriginal] = useState<boolean>(false);
-  const { imgUrl, initA, initB, isFullColor, rotation, shading, threshold } = useMemo(() => {
-    const imageInfo = imageEdit.getImageAttributes(elem);
-    const r = getRotationAngle(elem, true);
+  const {
+    imgUrl: currentUrl,
+    isFullColor,
+    shading,
+    threshold,
+  } = useMemo(() => imageEdit.getImageAttributes(elem), [elem]);
+  const rotation = useMemo(() => getRotationAngle(elem, true), [elem]);
+  const previous = useMemo(() => {
+    const data = elem.getAttribute('data-trapezoid');
+
+    if (!data) return null;
 
     try {
-      const trapezoidData = elem.getAttribute('data-trapezoid');
-
-      if (trapezoidData) {
-        const { a, b, origImage } = JSON.parse(trapezoidData) as { a: number; b: number; origImage: string };
-
-        return { ...imageInfo, imgUrl: origImage, initA: a, initB: b, rotation: r };
-      }
+      return JSON.parse(data) as WarpMetadata;
     } catch (err) {
       console.error('Failed to parse data-trapezoid', err);
-    }
 
-    return { ...imageInfo, initA: null, initB: null, rotation: r };
+      return null;
+    }
   }, [elem]);
-  const [diameterA, setDiaMeterA] = useState(initA ?? useDocumentStore.getState()['rotary-chuck-obj-d']);
-  const [diameterB, setDiaMeterB] = useState(initB ?? useDocumentStore.getState()['rotary-chuck-obj-d']);
-  const img = useRef<HTMLImageElement>(new Image());
-  const previewCanvas = useRef<HTMLCanvasElement | null>(null);
-  const imgLoad = useRef<null | Promise<void>>(null);
+  const imgUrl = previous?.origImage || currentUrl;
+  const [diameterA, setDiaMeterA] = useState(previous?.a ?? useDocumentStore.getState()['rotary-chuck-obj-d']);
+  const [diameterB, setDiaMeterB] = useState(previous?.b ?? useDocumentStore.getState()['rotary-chuck-obj-d']);
+  const { run } = useImageEditTask(elem, currentUrl);
+  const [loaded, setLoaded] = useState<null | {
+    image: HTMLImageElement;
+    preview: HTMLCanvasElement | HTMLImageElement;
+  }>(null);
   const segmentOptions = useMemo(
     () => [
       { label: t.diameter, value: 0 },
@@ -107,66 +134,64 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
   );
 
   useEffect(() => {
-    if (!img.current || !(img.current instanceof Image)) {
-      img.current = new Image();
-    }
+    const image = new Image();
 
-    imgLoad.current = new Promise<void>((resolve) => {
-      img.current.onload = () => {
-        const longSide = Math.max(img.current.width, img.current.height);
+    setLoaded(null);
+    image.onload = () => {
+      try {
+        const longSide = Math.max(image.width, image.height);
+        const ratio = Math.min(600 / longSide, 1);
+        const preview =
+          ratio < 1 || rotation !== 0 ? rotateImage(image.width * ratio, image.height * ratio, rotation, image) : image;
 
-        if (longSide > 600 || rotation !== 0) {
-          const ratio = Math.min(600 / longSide, 1);
-          const w = img.current.width * ratio;
-          const h = img.current.height * ratio;
+        setOriginalImgUrl(preview instanceof HTMLCanvasElement ? preview.toDataURL() : imgUrl);
+        setLoaded({ image, preview });
+      } catch (error) {
+        reportImageEditError(error);
+      }
+    };
+    image.onerror = () => reportImageEditError(new Error('Cannot load the original rotary image'));
+    image.src = imgUrl;
 
-          previewCanvas.current = rotateImage(w, h, rotation, img.current);
-          setOriginalImgUrl(previewCanvas.current.toDataURL());
-          setPreviewImgUrl(previewCanvas.current.toDataURL());
-        } else {
-          setOriginalImgUrl(imgUrl);
-        }
-
-        resolve();
-      };
-      img.current.src = imgUrl;
-      previewCanvas.current = null;
-    });
+    return () => {
+      image.onload = null;
+      image.onerror = null;
+    };
   }, [imgUrl, rotation]);
 
   useEffect(() => {
-    const updatePreview = async () => {
-      const max = Math.max(diameterA, diameterB);
-      const min = Math.min(diameterA, diameterB);
+    if (!loaded) return;
 
-      if (max === min) {
-        setPreviewImgUrl(previewCanvas.current?.toDataURL() || '');
+    const max = Math.max(diameterA, diameterB);
+    const min = Math.min(diameterA, diameterB);
 
-        return;
-      }
+    if (max === min || min <= 0) {
+      setPreviewImgUrl(originalImgUrl);
 
-      if (max <= 0 || min <= 0 || !img.current) {
-        return;
-      }
+      return;
+    }
 
-      await imgLoad.current;
-
-      const factor = min / max;
-      const dir = diameterA < diameterB ? 3 : 1;
-      const url = imageEdit.trapezoid(previewCanvas.current || img.current, {
-        dir,
-        factor,
+    try {
+      const url = imageEdit.trapezoid(loaded.preview, {
+        dir: diameterA < diameterB ? 3 : 1,
+        factor: min / max,
         fixSize: true,
         returnType: 'base64',
       }) as string;
 
       setPreviewImgUrl(url);
-    };
+    } catch (error) {
+      setLoaded(null);
+      reportImageEditError(error);
+    }
+  }, [diameterA, diameterB, loaded, originalImgUrl]);
 
-    updatePreview();
-  }, [diameterA, diameterB]);
+  const apply = async (isCurrent: () => boolean) => {
+    if (!loaded || !isCurrent()) return;
 
-  const handleApply = async () => {
+    const { image } = loaded;
+    const resize = (widthRatio: number, heightRatio: number) =>
+      resizePlacement(elem, widthRatio / (previous?.widthRatio || 1), heightRatio / (previous?.heightRatio || 1));
     const max = Math.max(diameterA, diameterB);
     const min = Math.min(diameterA, diameterB);
 
@@ -174,7 +199,10 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
       if (elem.getAttribute('data-trapezoid')) {
         const base64Img = await imageEdit.generateBase64Image(imgUrl, shading, threshold, isFullColor);
 
-        imageEdit.addBatchCommand('Image Edit: invert', elem, {
+        if (!isCurrent()) return;
+
+        imageEdit.addBatchCommand('Image Edit: Rotary Warp', elem, {
+          ...resize(1, 1),
           origImage: imgUrl,
           'xlink:href': base64Img,
         });
@@ -185,17 +213,14 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
       return;
     }
 
-    if (max <= 0 || min <= 0 || !img.current) {
+    if (max <= 0 || min <= 0) {
       onClose();
 
       return;
     }
 
-    progressCaller.openNonstopProgress({ id: 'rotary-warped', message: t.processing });
-    await imgLoad.current;
-
-    const { height: origH, width: origW } = img.current;
-    const source = rotation ? rotateImage(origW, origH, rotation, img.current) : img.current;
+    const { height: origH, width: origW } = image;
+    const source = rotation ? rotateImage(origW, origH, rotation, image) : image;
     let corners = [
       [0, 0],
       [origW, 0],
@@ -252,53 +277,45 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
       result = newCanvas;
     }
 
-    const blob = await new Promise<Blob>((resolve) => result.toBlob((b) => resolve(b!)));
+    const blob = await new Promise<Blob | null>((resolve) => result.toBlob(resolve));
+
+    if (!isCurrent()) return;
+
+    if (!blob) throw new Error('Cannot encode rotary image');
+
     const url = URL.createObjectURL(blob);
-    const base64Img = await imageEdit.generateBase64Image(url, shading, threshold, isFullColor);
-    const changes: { [key: string]: number | string } = { origImage: url, 'xlink:href': base64Img };
+    let committed = false;
 
-    if (origW !== result.width) {
-      const wRatio = result.width / origW;
-      const curX = Number.parseFloat(elem.getAttribute('x') ?? '0');
-      const curWidth = Number.parseFloat(elem.getAttribute('width') ?? '0');
-      const newWidth = curWidth * wRatio;
-      const newX = curX + (curWidth - newWidth) / 2;
+    try {
+      const base64Img = await imageEdit.generateBase64Image(url, shading, threshold, isFullColor);
 
-      changes.x = newX;
-      changes.width = newWidth;
+      if (!isCurrent()) return;
+
+      const widthRatio = result.width / origW;
+      const heightRatio = result.height / origH;
+      const metadata: WarpMetadata = { a: diameterA, b: diameterB, heightRatio, origImage: imgUrl, widthRatio };
+
+      imageEdit.addBatchCommand('Image Edit: Rotary Warp', elem, {
+        ...resize(widthRatio, heightRatio),
+        'data-trapezoid': JSON.stringify(metadata),
+        origImage: url,
+        'xlink:href': base64Img,
+      });
+      committed = true;
+    } finally {
+      if (!committed) URL.revokeObjectURL(url);
     }
 
-    if (origH !== result.height) {
-      const hRatio = result.height / origH;
-      const curY = Number.parseFloat(elem.getAttribute('y') ?? '0');
-      const curHeight = Number.parseFloat(elem.getAttribute('height') ?? '0');
-      const newHeight = curHeight * hRatio;
-      const newY = curY + (curHeight - newHeight) / 2;
-
-      changes.y = newY;
-      changes.height = newHeight;
-    }
-
-    const trapezoidData = {
-      a: diameterA,
-      b: diameterB,
-      origImage: imgUrl,
-    };
-
-    changes['data-trapezoid'] = JSON.stringify(trapezoidData);
-    imageEdit.addBatchCommand('Image Edit: invert', elem, changes);
-    // uppdate object panel
-    svgEditor.updateContextPanel();
-    progressCaller.popById('rotary-warped');
+    getSVGEditor().updateContextPanel();
     onClose();
   };
 
-  const renderSVG = () => {
-    if (!img.current) {
-      return null;
-    }
+  const handleApply = () => run(apply, { id: 'rotary-warped' });
 
-    let { height, width } = previewCanvas.current || img.current;
+  const renderSVG = () => {
+    if (!loaded) return null;
+
+    let { height, width } = loaded.preview;
     const longSide = Math.max(width, height);
 
     width /= longSide;
@@ -354,7 +371,7 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
           </div>
           <div>
             <Button onClick={onClose}>{tGlobal.cancel}</Button>
-            <Button onClick={handleApply} type="primary">
+            <Button disabled={!loaded} onClick={handleApply} type="primary">
               {t.warp}
             </Button>
           </div>

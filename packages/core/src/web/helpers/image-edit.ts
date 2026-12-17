@@ -119,6 +119,14 @@ const addBatchCommand = (
   };
 
   Object.keys(changes).forEach((key) => {
+    // An SVG 2 href takes precedence over xlink:href. Preserve the image's
+    // original attribute form so undo and redo also restore the visible pixels.
+    if (key === 'xlink:href' && target.hasAttribute('href')) {
+      setAttribute('href', changes[key]);
+
+      if (!target.hasAttribute(key)) return;
+    }
+
     setAttribute(key, changes[key]);
   });
 
@@ -160,13 +168,27 @@ const tryColorEdit = async (element: Element, operation: 'invert' | Uint8Array) 
   };
 };
 
+const canCommitPixels = (element: Element, initial: ReturnType<typeof getImageAttributes>) => {
+  if (!element.isConnected || element.closest('.lock,[data-lock="true"]')) return false;
+
+  const current = getImageAttributes(element);
+
+  return (
+    current.imgUrl === initial.imgUrl &&
+    current.shading === initial.shading &&
+    current.threshold === initial.threshold &&
+    current.isFullColor === initial.isFullColor
+  );
+};
+
 const colorInvert = async (elem?: SVGImageElement): Promise<void> => {
   const element = elem || getSelectedElem();
 
   if (!element) return;
 
   const id = 'photo-edit-processing';
-  const { imgUrl, isFullColor, shading, threshold } = getImageAttributes(element);
+  const initial = getImageAttributes(element);
+  const { imgUrl, isFullColor, shading, threshold } = initial;
   const newThreshold = invertedThreshold(shading, threshold);
   let isBlank = false;
   let pending: string | undefined;
@@ -198,18 +220,7 @@ const colorInvert = async (elem?: SVGImageElement): Promise<void> => {
       }
     }
 
-    const current = getImageAttributes(element);
-
-    if (
-      !element.isConnected ||
-      current.imgUrl !== imgUrl ||
-      current.shading !== shading ||
-      current.threshold !== threshold ||
-      current.isFullColor !== isFullColor ||
-      !display
-    ) {
-      return;
-    }
+    if (!display || !canCommitPixels(element, initial)) return;
 
     addBatchCommand('Image Edit: invert', element, {
       'data-threshold': newThreshold,
@@ -287,7 +298,9 @@ const upscaleImage = async (
   scale: number,
   imageSize: { height: number; width: number },
 ): Promise<boolean> => {
-  const { imgUrl, isFullColor, shading, threshold } = getImageAttributes(element);
+  const initial = getImageAttributes(element);
+  const { imgUrl, isFullColor, shading, threshold } = initial;
+  let pending: string | undefined;
   const progressId = 'photo-edit-processing';
   const startTime = performance.now();
   const estimateMs = estimateUpscaleMs(imageSize.width * imageSize.height, scale);
@@ -315,7 +328,7 @@ const upscaleImage = async (
       formData: { scale: String(scale) },
     });
 
-    if (!blob) return false;
+    if (!blob || !canCommitPixels(element, initial)) return false;
 
     // API done; the rest is local decode + re-render.
     clearInterval(timer);
@@ -323,17 +336,24 @@ const upscaleImage = async (
     // generateBase64Image blocks the main thread; yield so the 95% bar animation (300ms) gets painted first.
     await new Promise((resolve) => setTimeout(resolve, 300));
 
-    const blobUrl = URL.createObjectURL(blob);
-    const base64Img = await generateBase64Image(blobUrl, shading, threshold, isFullColor);
+    pending = URL.createObjectURL(blob);
+
+    const base64Img = await generateBase64Image(pending, shading, threshold, isFullColor);
+
+    if (!canCommitPixels(element, initial)) return false;
 
     addBatchCommand('Image Edit: Upscale', element, {
-      origImage: blobUrl,
+      origImage: pending,
       'xlink:href': base64Img,
     });
-    selectionManager.selectOnly([element], true);
+    pending = undefined;
+
+    if (element.isConnected) selectionManager.selectOnly([element], true);
 
     return true;
   } finally {
+    if (pending) URL.revokeObjectURL(pending);
+
     clearInterval(timer);
     progress.popById(progressId);
   }
@@ -346,7 +366,9 @@ const removeBackground = async (elem?: SVGImageElement): Promise<void> => {
     return;
   }
 
-  const { imgUrl, isFullColor } = getImageAttributes(element);
+  const initial = getImageAttributes(element);
+  const { imgUrl, isFullColor } = initial;
+  let pending: string | undefined;
 
   if (!imgUrl) {
     return;
@@ -364,23 +386,30 @@ const removeBackground = async (elem?: SVGImageElement): Promise<void> => {
       featureName: i18n.lang.beambox.right_panel.object_panel.actions_panel.ai_bg_removal,
     });
 
-    if (!blob) {
-      return;
-    }
+    if (!blob || !canCommitPixels(element, initial)) return;
 
-    const blobUrl = URL.createObjectURL(blob);
+    pending = URL.createObjectURL(blob);
+
     const newThreshold = 254;
-    const base64Img = await generateBase64Image(blobUrl, true, newThreshold, isFullColor);
+    const base64Img = await generateBase64Image(pending, true, newThreshold, isFullColor);
+
+    if (!canCommitPixels(element, initial)) return;
 
     addBatchCommand('Image Edit: Remove background', element, {
       'data-no-bg': 'true',
       'data-shading': true,
       'data-threshold': newThreshold,
-      origImage: blobUrl,
+      origImage: pending,
       'xlink:href': base64Img,
     });
-    selectionManager.selectOnly([element], true);
+    pending = undefined;
+
+    if (element.isConnected) selectionManager.selectOnly([element], true);
+  } catch (error) {
+    reportImageEditError(error);
   } finally {
+    if (pending) URL.revokeObjectURL(pending);
+
     progress.popById('photo-edit-processing');
   }
 };
@@ -409,7 +438,7 @@ const trapezoid = (
   const end = alongX ? canvas.width : canvas.height;
 
   for (let i = 0; i < end; i += 1) {
-    const cur = (reverse ? end - i - 1 : i) / (end - 1);
+    const cur = end === 1 ? 0.5 : (reverse ? end - i - 1 : i) / (end - 1);
     const lineRatio = factor + (1 - factor) * cur;
 
     if (alongX) {
@@ -444,7 +473,8 @@ const calculateTrapezoidPoints = (
   const imageHeight = alongX ? height / imageRatio : height;
 
   const res = points.map(([x, y]) => {
-    let lineRatio = alongX ? x / (imageWidth - 1) : y / (imageHeight - 1);
+    const span = (alongX ? imageWidth : imageHeight) - 1;
+    let lineRatio = span === 0 ? 0.5 : (alongX ? x : y) / span;
 
     lineRatio = factor + (1 - factor) * (reverse ? 1 - lineRatio : lineRatio);
 

@@ -1,3 +1,5 @@
+import { swapBitmap } from '@core/app/svgedit/bitmapInstances/model';
+
 const mockSelectOnly = jest.fn();
 
 jest.mock('@core/app/svgedit/selection', () => ({
@@ -32,4 +34,15 @@ describe('test image-edit-panel/handle-finish', () => {
     expect(mockSelectOnly).toHaveBeenCalledTimes(1);
     expect(mockSelectOnly).toHaveBeenLastCalledWith([mockElement], true);
   });
+});
+
+it('keeps the detached image selected after editing one shared placement', () => {
+  const root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const placement = document.createElementNS(root.namespaceURI!, 'use') as SVGUseElement;
+  const edited = document.createElementNS(root.namespaceURI!, 'image') as SVGImageElement;
+
+  root.append(placement);
+  mockAddBatchCommand.mockImplementationOnce(() => swapBitmap(placement, edited));
+  handleFinish(placement, 'blob:edited', 'data:image/png;base64,ZQ==');
+  expect(mockSelectOnly).toHaveBeenLastCalledWith([edited], true);
 });

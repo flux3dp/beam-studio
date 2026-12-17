@@ -40,6 +40,14 @@ interface Props {
 
 const IMAGE_PADDING = 30;
 
+const hasImageEdits = () => {
+  const { cornerRadius, currentLine, history } = useImageEditPanelStore.getState();
+
+  // The radius and an in-progress brush stroke affect the visible image
+  // before the input blurs or pointer release records an undo step.
+  return history.index > 0 || cornerRadius !== 0 || currentLine !== null;
+};
+
 const BrushStroke = memo(function BrushStroke({ line }: { line: LineItem }) {
   const props = brushProps(line);
 
@@ -89,7 +97,6 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   const { run } = useImageEditTask(image, src);
   // only for display percentage, not for calculation
   const [zoomScale, setZoomScale] = useState(1);
-  const [fitScreenDimension, setFitScreenDimension] = useState({ scale: 1, x: 0, y: 0 });
   const divRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage | null>(null);
   const maskRef = useRef<Konva.Group>(null);
@@ -106,7 +113,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
       return;
     }
 
-    if (useImageEditPanelStore.getState().history.index === 0) {
+    if (!hasImageEdits()) {
       onClose();
 
       return;
@@ -123,7 +130,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     });
   }, [lang, onClose, setWandPreview]);
 
-  const { handleWheel, handleZoom, handleZoomByScale, isDragging } = useKonvaCanvas(stageRef as any, {
+  const { handleWheel, handleZoomByScale, isDragging } = useKonvaCanvas(stageRef as any, {
     onScaleChanged: setZoomScale,
   });
 
@@ -244,13 +251,6 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     [isDragging, getPointerPositionFromStage, lineMove],
   );
 
-  const handleReset = useCallback(() => {
-    const stage = stageRef.current!;
-
-    handleZoom(fitScreenDimension.scale);
-    stage.position(fitScreenDimension);
-  }, [fitScreenDimension, handleZoom]);
-
   const handleComplete = useCallback(() => {
     if (useImageEditPanelStore.getState().wandPreview) return;
 
@@ -263,6 +263,13 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     };
 
     if (isLocked() || !displayImage) return;
+
+    // Avoid re-encoding and detaching a shared instance after Undo All.
+    if (!hasImageEdits()) {
+      onClose();
+
+      return;
+    }
 
     run(
       async (isCurrent) => {
@@ -341,7 +348,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     return () => observer.disconnect();
   }, []);
 
-  useLayoutEffect(() => {
+  const handleReset = useCallback(() => {
     const stage = stageRef.current;
     const host = divRef.current;
     const { height, width } = imageSize;
@@ -357,11 +364,12 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     const x = Math.max(IMAGE_PADDING, (clientWidth - width * scale) / 2);
     const y = Math.max(IMAGE_PADDING, (clientHeight - height * scale) / 2);
 
-    setFitScreenDimension({ scale, x, y });
     setZoomScale(scale);
     stage.position({ x, y });
     stage.scale({ x: scale, y: scale });
   }, [imageSize]);
+
+  useLayoutEffect(handleReset, [handleReset]);
 
   useNewShortcutsScope();
   useEffect(() => {

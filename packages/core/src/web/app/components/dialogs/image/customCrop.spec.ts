@@ -79,3 +79,22 @@ describe('custom crop geometry', () => {
     }
   });
 });
+
+test('custom dimensions work on a normal editor layer with the scene mask', () => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+  svg.innerHTML = '<g class="layer" clip-path="url(#scene_mask)"><image width="780" height="540"/></g>';
+
+  const image = svg.querySelector('image')!;
+
+  expect(customPixelSize(image, bounds)).toEqual(pixelSize);
+  image.parentElement!.setAttribute('clip-path', 'url(#crop)');
+  expect(customPixelSize(image, bounds)).toBeNull();
+});
+
+test('custom physical dimensions exclude a photo scaled by CSS on an enclosing group', () => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+  svg.innerHTML = '<g style="transform:scale(3)"><image width="780" height="540"/></g>';
+  expect(customPixelSize(svg.querySelector('image')!, bounds)).toBeNull();
+});

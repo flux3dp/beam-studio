@@ -45,3 +45,10 @@ it('rejects an empty original before committing even when the worker succeeded',
   canvas.toDataURL = () => 'data:,';
   await expect(encodeCanvas(canvas, true, 180, false)).rejects.toThrow('Could not encode');
 });
+
+it('uses the image editor default threshold for a legacy image without data-threshold', async () => {
+  mockGray.mockResolvedValueOnce(null);
+  await encodeCanvas(canvas, false, Number.NaN, false);
+  expect(mockGray).toHaveBeenCalledWith(canvas, { shading: false, threshold: 128 });
+  expect(calculateBase64).toHaveBeenCalledWith(original, false, 128);
+});

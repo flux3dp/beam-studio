@@ -7,6 +7,7 @@ const mockOpenMessage = jest.fn();
 const mockUseImage = jest.fn();
 const mockKonvaImage = jest.fn();
 const mockConvert = jest.fn();
+const mockStage = { batchDraw: jest.fn(), position: jest.fn(), scale: jest.fn(), size: jest.fn(), toCanvas: jest.fn() };
 
 jest.mock(
   'use-image',
@@ -59,22 +60,34 @@ jest.mock('react-konva', () => ({
   Image: () => <div data-testid="overlay" />,
   Layer: ({ children }: any) => <div>{children}</div>,
   Line: () => null,
-  Stage: ({ children, onMouseDown }: { children: React.ReactNode; onMouseDown: (event: unknown) => void }) => (
-    <div
-      data-testid="stage"
-      onMouseDown={(evt) => {
-        const stage = {
-          getPointerPosition: () => ({ x: evt.clientX, y: evt.clientY }),
-          position: () => ({ x: 100, y: 30 }),
-          scaleX: () => 2,
-        };
+  Stage: ({
+    children,
+    onMouseDown,
+    ref,
+  }: {
+    children: React.ReactNode;
+    onMouseDown: (event: unknown) => void;
+    ref: React.Ref<unknown>;
+  }) => {
+    jest.requireActual('react').useImperativeHandle(ref, () => mockStage);
 
-        onMouseDown({ evt, target: { getStage: () => stage } });
-      }}
-    >
-      {children}
-    </div>
-  ),
+    return (
+      <div
+        data-testid="stage"
+        onMouseDown={(evt) => {
+          const stage = {
+            getPointerPosition: () => ({ x: evt.clientX, y: evt.clientY }),
+            position: () => ({ x: 100, y: 30 }),
+            scaleX: () => 2,
+          };
+
+          onMouseDown({ evt, target: { getStage: () => stage } });
+        }}
+      >
+        {children}
+      </div>
+    );
+  },
 }));
 jest.mock('./components/KonvaImage', () => ({ image, ref }: { image?: HTMLImageElement; ref: React.Ref<unknown> }) => {
   mockKonvaImage(image);
@@ -85,7 +98,9 @@ jest.mock('./components/KonvaImage', () => ({ image, ref }: { image?: HTMLImageE
 
   return null;
 });
-jest.mock('./components/TopBar', () => () => null);
+jest.mock('./components/TopBar', () => ({ handleReset }: { handleReset: () => void }) => (
+  <button onClick={handleReset}>Reset view</button>
+));
 jest.mock(
   './components/Sider',
   () =>
@@ -145,6 +160,50 @@ describe('ImageEditPanel', () => {
     expect(mockUseImage).toHaveBeenCalledWith('blob:image', 'anonymous');
     expect(mockKonvaImage).toHaveBeenLastCalledWith(decoded);
     expect(mockConvert).not.toHaveBeenCalled();
+  });
+
+  it('fits the decoded image to the new viewport when resetting after resize', () => {
+    const decoded = new Image();
+
+    Object.defineProperties(decoded, { naturalHeight: { value: 800 }, naturalWidth: { value: 1200 } });
+    mockUseImage.mockReturnValue([decoded, 'loaded']);
+
+    const { getByTestId, getByText } = render(<ImageEditPanel image={image} onClose={onClose} src="blob:image" />);
+    const host = getByTestId('stage').parentElement!;
+
+    Object.defineProperties(host, { clientHeight: { value: 500 }, clientWidth: { value: 660 } });
+    fireEvent.click(getByText('Reset view'));
+    expect(mockStage.scale).toHaveBeenLastCalledWith({ x: 0.5, y: 0.5 });
+    expect(mockStage.position).toHaveBeenLastCalledWith(expect.objectContaining({ x: 30, y: 50 }));
+  });
+
+  it('OK after undoing all edits leaves the original bitmap untouched', async () => {
+    const target = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+
+    target.setAttribute('origImage', 'blob:original');
+    document.body.append(target);
+    mockUseImage.mockReturnValue([new Image(), 'loaded']);
+    mockConvert.mockResolvedValue({ display: 'edited', original: 'new' });
+
+    const { getByText } = render(<ImageEditPanel image={target} onClose={onClose} src="blob:original" />);
+
+    act(() => {
+      useImageEditPanelStore.getState().addLine({ points: [0, 0, 1, 1], strokeWidth: 1 });
+      useImageEditPanelStore.getState().undo();
+    });
+    fireEvent.click(getByText('OK'));
+    await act(async () => jest.advanceTimersByTimeAsync(100));
+    target.remove();
+    expect(mockConvert).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before discarding a visible radius edit that has not blurred yet', () => {
+    render(<ImageEditPanel image={image} onClose={onClose} src="blob:image" />);
+    act(() => useImageEditPanelStore.getState().setCornerRadius(42, false));
+    act(() => mockShortcuts.Escape());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
   });
 
   it('reports unreadable artwork and closes the editor', () => {

@@ -71,6 +71,29 @@ describe('test Sharpen', () => {
   });
   afterEach(() => image.remove());
 
+  it.each(['data-lock', 'data-threshold'] as const)(
+    'discards a pending filter after a change to %s',
+    async (attribute) => {
+      const onClose = jest.fn();
+      const { getByRole } = render(<Sharpen element={image} onClose={onClose} src="blob:source" />);
+
+      fireEvent.change(getByRole('spinbutton', { name: 'Sharpness' }), { target: { value: '2' } });
+      mockConvert.mockImplementationOnce(async () => {
+        image.setAttribute(attribute, attribute === 'data-lock' ? 'true' : '220');
+
+        return 'png:old';
+      });
+
+      try {
+        await act(async () => mockComparePanel.mock.lastCall[0].onOk());
+        expect(mockAddBatchCommand).not.toHaveBeenCalled();
+        expect(global.URL.revokeObjectURL).toHaveBeenCalledWith('blob:sharp');
+      } finally {
+        image.removeAttribute(attribute);
+      }
+    },
+  );
+
   it('does not split an unmodified image', async () => {
     const onClose = jest.fn();
 

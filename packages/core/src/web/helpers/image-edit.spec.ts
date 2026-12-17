@@ -40,7 +40,9 @@ const mockPopById = jest.fn();
 
 jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: (...args: unknown[]) => mockOpenProgress(...args),
+  openSteppingProgress: jest.fn(),
   popById: (...args: unknown[]) => mockPopById(...args),
+  update: jest.fn(),
 }));
 
 const mockImageData = jest.fn();
@@ -83,6 +85,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { makeUse } from '@core/app/svgedit/bitmapInstances/model';
 import selectionManager from '@core/app/svgedit/selection';
 
+import { processImageWithAi } from './api/ai-image-process';
 import i18n from './i18n';
 import imageEdit from './image-edit';
 import { prepareAlphaOutline } from './swiftray-trace/oneClick';
@@ -161,6 +164,12 @@ describe('one-click Swiftray tracing', () => {
     expect(img.getAttribute('href')).toBe('blob:img');
     expect(mockDeleteElements).toHaveBeenCalledTimes(action === 'traceImage' ? 1 : 0);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
+  test('an explicitly false background-removal flag still traces the original luminance', async () => {
+    img.setAttribute('data-no-bg', 'false');
+    await imageEdit.potrace(img);
+    expect(post).toHaveBeenCalledWith({ image: pixels, noBackground: false }, [pixels.data.buffer]);
   });
 
   test('outline keeps the original, accepts gradient and tries the next mask only if empty', async () => {
@@ -370,6 +379,49 @@ describe('colorInvert', () => {
     },
   );
 
+  test.each([false, true])('updates the rendered SVG href on invert, with xlink present = %s', async (legacy) => {
+    img.setAttribute('href', 'blob:display');
+
+    if (legacy) img.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', 'blob:display');
+
+    mockEditBitmap.mockResolvedValueOnce(result);
+    await imageEdit.colorInvert(img);
+    expect(img.getAttribute('href')).toBe('data:image/png;base64,cG5n');
+    expect(img.getAttribute('xlink:href')).toBe(legacy ? img.getAttribute('href') : null);
+    expect(mockBeginUndoableChange).toHaveBeenCalledWith('href', [img]);
+  });
+
+  test.each(['removeBackground', 'upscaleImage'] as const)(
+    '%s discards a stale result after replacement',
+    async (operation) => {
+      jest.mocked(processImageWithAi).mockImplementationOnce(async () => {
+        img.setAttribute('origImage', 'blob:replacement');
+
+        return new Blob(['output']);
+      });
+      mockImageData.mockImplementation(async (_, options) => options.onComplete({ pngBase64: 'stale' }));
+
+      if (operation === 'removeBackground') await imageEdit.removeBackground(img);
+      else await imageEdit.upscaleImage(img, 2, { height: 4, width: 4 });
+
+      expect(img.getAttribute('origImage')).toBe('blob:replacement');
+      expect(mockBeginUndoableChange).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test('inversion does not write to a layer locked while the worker was busy', async () => {
+    mockEditBitmap.mockImplementationOnce(async () => {
+      img.setAttribute('data-lock', 'true');
+
+      return result;
+    });
+    await imageEdit.colorInvert(img);
+    expect(img.getAttribute('origImage')).toBe('blob:source');
+    expect(mockBeginUndoableChange).not.toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:worker');
+  });
+
   test('a mixed-alpha blank display uses the worker flags without decoding twice', async () => {
     mockEditBitmap.mockResolvedValueOnce({ ...result, hasMixedAlpha: true, isBlank: true });
     await imageEdit.colorInvert(img);
@@ -426,4 +478,25 @@ describe('colorInvert', () => {
     expect(mockOpenMessage).not.toHaveBeenCalled();
     expect(mockPopById).toHaveBeenCalledWith('photo-edit-processing');
   });
+});
+
+test.each([
+  [12, 1, 0],
+  [1, 12, 3],
+])('trapezoid keeps a finite scanline and matching control points for a %i by %i image', (width, height, dir) => {
+  const image = document.createElement('canvas');
+
+  image.width = width;
+  image.height = height;
+
+  const output = imageEdit.trapezoid(image, { dir, returnType: 'canvas' }) as HTMLCanvasElement;
+  const args = jest.mocked(output.getContext('2d')!.drawImage).mock.calls[0].slice(1);
+
+  expect(args.every(Number.isFinite)).toBe(true);
+  expect(
+    imageEdit
+      .calculateTrapezoidPoints([[0, 0]], width, height, { dir })
+      .flat()
+      .every(Number.isFinite),
+  ).toBe(true);
 });

@@ -65,6 +65,7 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
   const [cropSize, setCropSize] = useState<CropSize | null>(null);
   // the same size, updated only when a crop interaction ends, for screen readers
   const [announcedSize, setAnnouncedSize] = useState<CropSize | null>(null);
+  const [emptyBox, setEmptyBox] = useState(false);
   const [isFullFrame, setIsFullFrame] = useState(true);
   const { isFullColor, isShading, threshold } = useMemo(
     () => ({
@@ -96,10 +97,12 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
 
   useEffect(() => {
     const entries: HistoryItem[] = [];
+    let mounted = true;
 
     historyRef.current = entries;
     setIsProcessing(false);
     setIsFullFrame(true);
+    setEmptyBox(false);
     setCustom(null);
     setCropSize(null);
     setAnnouncedSize(null);
@@ -141,14 +144,20 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
       } finally {
         if (!entries.length && blobUrl !== src) URL.revokeObjectURL(blobUrl);
       }
+    }).then(() => {
+      // useImageEditTask reports decoder errors. There is no cropper to
+      // retry from when the very first preview failed.
+      if (mounted && !entries.length) onClose();
     });
 
     return () => {
+      mounted = false;
+
       for (const { blobUrl } of entries) {
         if (blobUrl !== src) URL.revokeObjectURL(blobUrl);
       }
     };
-  }, [isFullColor, isShading, run, src, threshold]);
+  }, [isFullColor, isShading, onClose, run, src, threshold]);
 
   const getDimensionFromCropper = (): CropperDimension | null => {
     // A resize can be between destroying the old instance and the new ready event.
@@ -176,11 +185,45 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     return { height: mapY(box.y + box.height) - y, width: mapX(box.x + box.width) - x, x, y };
   };
 
+  // A "meet" image may occupy only part of its SVG frame. Map both the
+  // physical readout and the committed rectangle into that same content box.
+  const contentFrame = () => {
+    const { height, width } = originalSizeRef.current;
+    const frame = {
+      height: Number.parseFloat(image.getAttribute('height') ?? ''),
+      width: Number.parseFloat(image.getAttribute('width') ?? ''),
+      x: Number.parseFloat(image.getAttribute('x') ?? '0'),
+      y: Number.parseFloat(image.getAttribute('y') ?? '0'),
+    };
+    const aspect = image.getAttribute('preserveAspectRatio')?.trim() || 'xMidYMid meet';
+    const align = /^x(Min|Mid|Max)Y(Min|Mid|Max)(?:\s+meet)?$/.exec(aspect);
+
+    if (image.localName !== 'image' || !align) return frame;
+
+    const scale = Math.min(frame.width / width, frame.height / height);
+    const offset = (edge: string) => (edge === 'Min' ? 0 : edge === 'Mid' ? 0.5 : 1);
+
+    return {
+      height: height * scale,
+      width: width * scale,
+      x: frame.x + (frame.width - width * scale) * offset(align[1]),
+      y: frame.y + (frame.height - height * scale) * offset(align[2]),
+    };
+  };
+
   const updateCropInfo = (announce: boolean) => {
     const box = getDimensionFromCropper();
     const previewImage = previewImageRef.current;
 
-    if (!box || !previewImage) return;
+    if (!box || !previewImage) {
+      setCropSize(null);
+      setAnnouncedSize(null);
+      setEmptyBox(true);
+
+      return;
+    }
+
+    setEmptyBox(false);
 
     const { height: boxH, width: boxW, x: boxX, y: boxY } = box;
 
@@ -190,8 +233,7 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
 
     const { height, width } = getCommitRect(box);
     const { height: originalHeight, width: originalWidth } = originalSizeRef.current;
-    const elemW = Number.parseFloat(image.getAttribute('width') ?? '');
-    const elemH = Number.parseFloat(image.getAttribute('height') ?? '');
+    const { height: elemH, width: elemW } = contentFrame();
     const size =
       width > 0 && height > 0 && originalWidth > 0 && originalHeight > 0
         ? { height: (elemH * height) / originalHeight, width: (elemW * width) / originalWidth }
@@ -257,7 +299,10 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
   const { blobUrl } = state;
 
   const pixelSize = cropSize && customPixelSize(image, originalSizeRef.current);
-  const blocked = isProcessing || Boolean(custom && (custom.invalid || (custom.rounded && !custom.accepted)));
+  const blocked =
+    isProcessing ||
+    (!custom && emptyBox) ||
+    Boolean(custom && (custom.invalid || (custom.rounded && !custom.accepted)));
   const fullFrame = custom
     ? custom.box.width === custom.bounds.width && custom.box.height === custom.bounds.height
     : isFullFrame;
@@ -335,10 +380,9 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
         if (!isCurrent() || !displayBase64) return;
 
         if (commit) {
-          const elemW = Number.parseFloat(image.getAttribute('width') ?? '');
-          const elemH = Number.parseFloat(image.getAttribute('height') ?? '');
-          const newX = Number.parseFloat(image.getAttribute('x') ?? '0') + (x * elemW) / originalWidth;
-          const newY = Number.parseFloat(image.getAttribute('y') ?? '0') + (y * elemH) / originalHeight;
+          const { height: elemH, width: elemW, x: left, y: top } = contentFrame();
+          const newX = left + (x * elemW) / originalWidth;
+          const newY = top + (y * elemH) / originalHeight;
 
           if (!(elemW > 0 && elemH > 0) || !Number.isFinite(newX) || !Number.isFinite(newY)) return;
 

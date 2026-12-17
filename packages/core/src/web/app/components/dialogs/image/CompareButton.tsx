@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 import { Button } from 'antd';
 
@@ -13,6 +13,17 @@ interface CompareButtonProps {
 
 export default function CompareButton({ onChange, pressed }: CompareButtonProps) {
   const { compare } = useI18n().beambox.photo_edit_panel;
+
+  useEffect(() => {
+    if (!pressed) return;
+
+    // A key or pointer released in another window never reaches this button.
+    const release = () => onChange(false);
+
+    window.addEventListener('blur', release);
+
+    return () => window.removeEventListener('blur', release);
+  }, [onChange, pressed]);
 
   return (
     <Button
