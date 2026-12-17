@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Ostrý',
         shrink: 'Sbalit',
       },
+      array_angle_overlap: 'Kopie se překrývají. Změňte počet nebo rozsah úhlů.',
       array_angle_range_invalid: 'Počáteční a koncový úhel se musí lišit.',
       array_center_x: 'Střed X',
       array_center_y: 'Střed Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Reliéf',
     export_failed: 'Nepodařilo se importovat přívěsek na plátno. Zkuste to prosím znovu.',
     hole: 'Otvor',
+    hole_fit_warning: 'Otvor přesahuje obrys. Zvětšete rozměry nebo posuňte otvor.',
     hole_options: {
       diameter: 'Průměr',
       hole_type: 'Typ',

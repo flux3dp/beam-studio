@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Skarp',
         shrink: 'Förminska',
       },
+      array_angle_overlap: 'Kopiorna överlappar. Ändra antalet eller vinkelintervallet.',
       array_angle_range_invalid: 'Start- och slutvinkeln måste skilja sig åt.',
       array_center_x: 'Mittpunkt X',
       array_center_y: 'Mittpunkt Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Prägling',
     export_failed: 'Det gick inte att importera nyckelringen till arbetsytan. Försök igen.',
     hole: 'Hål',
+    hole_fit_warning: 'Hålet går utanför konturen. Öka storleken eller flytta hålet.',
     hole_options: {
       diameter: 'Diameter',
       hole_type: 'Typ',

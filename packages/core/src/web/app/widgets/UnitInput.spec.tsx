@@ -58,6 +58,15 @@ describe('test UnitInput', () => {
     expect(mockOnChange).toHaveBeenCalledWith(1);
   });
 
+  test('exposes the displayed inch values to assistive technology', () => {
+    const { getByRole } = render(<UnitInput isInch max={20} min={-25.4} value={7.62} />);
+    const input = getByRole('spinbutton');
+
+    expect(input).toHaveAttribute('aria-valuenow', '0.3');
+    expect(input).toHaveAttribute('aria-valuemin', '-1');
+    expect(input).toHaveAttribute('aria-valuemax', '0.7874');
+  });
+
   test('inch conversion', () => {
     const { getByRole } = render(<UnitInput id="test" isInch onChange={mockOnChange} precision={0} value={25.4} />);
     const input = getByRole('spinbutton');
@@ -269,17 +278,17 @@ describe('test UnitInput', () => {
       expect(mockOnOutOfRange).not.toHaveBeenCalled();
     });
 
-    test('text that is not a number keeps the previous value and reports invalid', () => {
+    test.each(['abc', '1.2.3', '7a8', '5,2,5', '10+2'])('keeps the previous value for invalid %s', (raw) => {
       const { getByRole } = render(
         <UnitInput id="test" max={100} onChange={mockOnChange} onOutOfRange={mockOnOutOfRange} value={10} />,
       );
       const input = getByRole('spinbutton');
 
       fireEvent.focus(input);
-      fireEvent.change(input, { target: { value: 'abc' } });
+      fireEvent.change(input, { target: { value: raw } });
       fireEvent.blur(input);
       expect(mockOnChange).not.toHaveBeenCalled();
-      expect(mockOnOutOfRange).toHaveBeenCalledWith({ kind: 'invalid', raw: 'abc' });
+      expect(mockOnOutOfRange).toHaveBeenCalledWith({ kind: 'invalid', raw });
       expect(input).toHaveValue('10');
     });
 

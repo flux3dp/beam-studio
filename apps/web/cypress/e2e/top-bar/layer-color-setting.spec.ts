@@ -47,3 +47,21 @@ it('layer color setting', () => {
   cy.contains('.ant-modal-footer button', 'Save').click();
   cy.get('.ant-modal').should('not.exist');
 });
+
+it('persists whole passes and the displayed power after a range correction', () => {
+  cy.landingEditor();
+  const open = () => cy.getMenuItem(['Edit', 'Layer'], 'Color Settings').click();
+  const cell = (index: number) => cy.get('.editable-row').first().find('td').eq(index);
+
+  open();
+  cell(3).find('.editable-cell-value-wrap').click();
+  cell(3).find('input').clear().type('2.3{enter}');
+  cell(2).find('.editable-cell-value-wrap').click();
+  cell(2).find('input').clear().type('111').blur();
+  cy.contains('.ant-modal-footer button', 'Save').click();
+  cy.get('.ant-modal').should('not.exist');
+  open();
+  cell(3).invoke('text').should('match', /^2\s*$/);
+  cell(2).should('contain.text', '100\u00a0%');
+  cy.contains('.ant-modal-footer button', 'Save').click();
+});

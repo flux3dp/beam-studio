@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Afiado',
         shrink: 'Encolher',
       },
+      array_angle_overlap: 'As cópias se sobrepõem. Altere a quantidade ou o intervalo de ângulos.',
       array_angle_range_invalid: 'Os ângulos inicial e final devem ser diferentes.',
       array_center_x: 'Centro X',
       array_center_y: 'Centro Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Relevo',
     export_failed: 'Falha ao importar o chaveiro para a tela. Tente novamente.',
     hole: 'Furo',
+    hole_fit_warning: 'O furo ultrapassa o contorno. Aumente o tamanho ou mova o furo.',
     hole_options: {
       diameter: 'Diâmetro',
       hole_type: 'Tipo',

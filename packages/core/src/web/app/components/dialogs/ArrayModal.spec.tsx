@@ -670,6 +670,16 @@ describe('ArrayModal', () => {
       unmount();
     });
 
+    test('blocks repeated angles but allows distinct multi-turn placements', () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      setValue(container, 'end-angle', '1440');
+      expect(getByText('Create').closest('button')).toBeDisabled();
+      setValue(container, 'count', '7');
+      expect(getByText('Create').closest('button')).toBeEnabled();
+    });
+
     test('does not remember the mode between openings', () => {
       const { getByText, unmount } = render(<ArrayModal onClose={jest.fn()} />);
 

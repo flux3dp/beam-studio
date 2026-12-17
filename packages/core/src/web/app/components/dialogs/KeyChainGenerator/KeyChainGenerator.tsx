@@ -27,6 +27,7 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
   const [isExporting, setIsExporting] = useState(false);
 
   const categoryId = useKeychainShapeStore((s) => s.state.categoryId);
+  const invalidPunch = useKeychainShapeStore((s) => s.shape?.invalidPunch);
   const isModified = useKeychainShapeStore((s) => s.isModified);
   const setCategoryState = useKeychainShapeStore((s) => s.setCategoryState);
   const keychainState = useKeychainShapeStore((s) => s.state);
@@ -94,7 +95,8 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}
           </Button>
-          <Button loading={isExporting} onClick={handleImport} type="primary">
+          {invalidPunch && <span role="alert">{t.hole_fit_warning}</span>}
+          <Button disabled={invalidPunch} loading={isExporting} onClick={handleImport} type="primary">
             {tGenerators.general.import_to_canvas}
           </Button>
         </GeneratorFooter>

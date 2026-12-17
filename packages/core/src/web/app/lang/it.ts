@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Appuntito',
         shrink: 'Riduci',
       },
+      array_angle_overlap: 'Le copie si sovrappongono. Cambia il numero o gli angoli.',
       array_angle_range_invalid: 'Gli angoli iniziale e finale devono essere diversi.',
       array_center_x: 'Centro X',
       array_center_y: 'Centro Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Rilievo',
     export_failed: 'Impossibile importare il portachiavi nel canvas. Riprova.',
     hole: 'Foro',
+    hole_fit_warning: 'Il foro supera il contorno. Aumenta le dimensioni o sposta il foro.',
     hole_options: {
       diameter: 'Diametro',
       hole_type: 'Tipo',

@@ -1686,6 +1686,7 @@ export interface ILang {
         sharp: string;
         shrink: string;
       };
+      array_angle_overlap: string;
       array_angle_range_invalid: string;
       array_center_x: string;
       array_center_y: string;
@@ -3208,6 +3209,7 @@ export interface ILang {
     emboss: string;
     export_failed: string;
     hole: string;
+    hole_fit_warning: string;
     hole_options: {
       diameter: string;
       hole_type: string;

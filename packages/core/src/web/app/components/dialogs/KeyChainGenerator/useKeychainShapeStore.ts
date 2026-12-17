@@ -135,7 +135,10 @@ const useKeychainShapeStore = create(
 
       // Apply all hole boolean ops on a clone of the cached base path
       const holeDefs = options.holes ?? [];
-      const resultBasePath = applyHoles(basePath.clone(), state, holeDefs, sizeRatio);
+      let invalidPunch = false;
+      const resultBasePath = applyHoles(basePath.clone(), state, holeDefs, sizeRatio, () => {
+        invalidPunch = true;
+      });
       const bounds = resultBasePath.bounds;
 
       // Build decoration nodes (text + element shapes + decoration paths)
@@ -162,6 +165,7 @@ const useKeychainShapeStore = create(
         designSvg,
         explodedSvg,
         innerPath: innerPathClone,
+        invalidPunch,
         resultBasePath,
       };
 

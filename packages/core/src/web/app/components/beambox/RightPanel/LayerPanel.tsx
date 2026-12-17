@@ -225,6 +225,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
     if (next === null || !Number.isFinite(next)) return;
 
     e.preventDefault();
+    e.stopPropagation();
     this.currentHeight = Math.max(minLayerHeight, Math.min(next, max));
     this.savePanelHeight();
     this.forceUpdate();
@@ -273,10 +274,10 @@ class LayerPanel extends React.PureComponent<Props, State> {
       caption: lang.layers.rename,
       defaultValue: oldDisplayName,
       onYes: (typedName?: string) => {
-        const newName = typedName && sanitizeDisplayLayerName(typedName);
+        const newName = typedName && sanitizeDisplayLayerName(typedName.trim());
 
         // a blank name is no name: the layer keeps its own
-        if (!newName?.trim() || oldDisplayName === newName) {
+        if (!newName || oldDisplayName === newName) {
           return;
         }
 

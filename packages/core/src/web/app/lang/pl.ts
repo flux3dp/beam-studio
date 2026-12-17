@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Ostre',
         shrink: 'Zwinięcie',
       },
+      array_angle_overlap: 'Kopie nakładają się. Zmień liczbę lub zakres kątów.',
       array_angle_range_invalid: 'Kąt początkowy i końcowy muszą się różnić.',
       array_center_x: 'Środek X',
       array_center_y: 'Środek Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Tłoczenie',
     export_failed: 'Nie udało się zaimportować breloka na płótno. Spróbuj ponownie.',
     hole: 'Otwór',
+    hole_fit_warning: 'Otwór wychodzi poza obrys. Zwiększ rozmiar lub przesuń otwór.',
     hole_options: {
       diameter: 'Średnica',
       hole_type: 'Typ',

@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: '尖角',
         shrink: '内缩',
       },
+      array_angle_overlap: '副本会重叠。请调整数量或角度范围。',
       array_angle_range_invalid: '起始角度与结束角度不能相同。',
       array_center_x: '中心 X',
       array_center_y: '中心 Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: '浮雕',
     export_failed: '无法将钥匙扣导入画布，请重试。',
     hole: '挂孔',
+    hole_fit_warning: '孔洞超出外框。请放大主体或移动孔洞。',
     hole_options: {
       diameter: '直径',
       hole_type: '类型',

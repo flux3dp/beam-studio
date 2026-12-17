@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Αιχμηρή',
         shrink: 'Συρρίκνωση',
       },
+      array_angle_overlap: 'Τα αντίγραφα επικαλύπτονται. Αλλάξτε το πλήθος ή το εύρος γωνιών.',
       array_angle_range_invalid: 'Οι γωνίες έναρξης και λήξης πρέπει να διαφέρουν.',
       array_center_x: 'Κέντρο X',
       array_center_y: 'Κέντρο Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Ανάγλυφο',
     export_failed: 'Αποτυχία εισαγωγής μπρελόκ στον καμβά. Παρακαλώ δοκιμάστε ξανά.',
     hole: 'Οπή',
+    hole_fit_warning: 'Η οπή ξεπερνά το περίγραμμα. Αυξήστε το μέγεθος ή μετακινήστε την οπή.',
     hole_options: {
       diameter: 'Διάμετρος',
       hole_type: 'Τύπος',

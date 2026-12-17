@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'แหลม',
         shrink: 'ย่อ',
       },
+      array_angle_overlap: 'สำเนาซ้อนทับกัน โปรดเปลี่ยนจำนวนหรือช่วงมุม',
       array_angle_range_invalid: 'มุมเริ่มต้นและมุมสิ้นสุดต้องไม่เท่ากัน',
       array_center_x: 'กึ่งกลาง X',
       array_center_y: 'กึ่งกลาง Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'นูน',
     export_failed: 'ไม่สามารถนำเข้าพวงกุญแจไปยังแคนวาสได้ กรุณาลองอีกครั้ง',
     hole: 'รู',
+    hole_fit_warning: 'รูเกินขอบชิ้นงาน โปรดเพิ่มขนาดหรือย้ายรู',
     hole_options: {
       diameter: 'เส้นผ่านศูนย์กลาง',
       hole_type: 'ประเภท',

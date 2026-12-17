@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 // the real input, so its aria-labelledby reaches the DOM
 jest.mock('@core/app/widgets/UnitInput', () => jest.requireActual('@core/app/widgets/UnitInput'));
@@ -9,6 +9,20 @@ import { getBlockSetting } from './BlockSetting';
 import BlockSettingForm from './BlockSettingForm';
 
 describe('test BlockSettingForm', () => {
+  it('commits the displayed whole column count before preview indexing', () => {
+    const handleChange = jest.fn();
+
+    render(
+      <BlockSettingForm axisHeadings blockSetting={getBlockSetting()} handleChange={handleChange} isInch={false} />,
+    );
+
+    const count = screen.getByTestId('row-count');
+
+    fireEvent.change(count, { target: { value: '2.7' } });
+    fireEvent.blur(count);
+    expect(handleChange.mock.calls.at(-1)[0].row.count.value).toBe(3);
+  });
+
   it('heads the groups Columns and Rows by default (inner engraving)', () => {
     render(<BlockSettingForm blockSetting={getBlockSetting()} handleChange={jest.fn()} isInch={false} />);
 

@@ -15,6 +15,7 @@ import {
   getIsVertical,
   getLetterSpacing,
   getLineSpacing,
+  getTextContent,
   isFitText,
 } from './getters';
 
@@ -128,34 +129,7 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
   if (isNewElementCreated) updateElementColor(text);
 };
 
-/**
- * Reconstruct manual lines from existing tspans, respecting data-wrapped markers.
- * When val is provided, split by \u0085 separator.
- * When val is not provided, read from DOM and group consecutive wrapped tspans.
- */
-const getManualLines = (val: string | undefined, tspans: SVGTextContentElement[]): string[] => {
-  if (typeof val === 'string') return val.split('\u0085');
-
-  if (tspans.length === 0) return [''];
-
-  const lines: string[] = [];
-  let current = '';
-
-  for (const tspan of tspans) {
-    if (tspan.getAttribute('data-wrapped')) {
-      current += tspan.textContent ?? '';
-    } else {
-      if (lines.length > 0 || current) {
-        lines.push(current);
-      }
-
-      current = tspan.textContent ?? '';
-    }
-  }
-  lines.push(current);
-
-  return lines;
-};
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 /**
  * Render fitText tspan elements with character-boundary auto-wrap.
@@ -166,7 +140,7 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
   const existingTspans = (Array.from(text.childNodes) as Element[]).filter(
     (child) => child.tagName === 'tspan',
   ) as SVGTextContentElement[];
-  const lines = getManualLines(val, existingTspans);
+  const lines = typeof val === 'string' ? val.split('\u0085') : getTextContent(text).split('\n');
   const isVertical = getIsVertical(text);
   const lineSpacing = getLineSpacing(text);
   const charHeight = getFontSize(text);
@@ -222,20 +196,15 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
         continue;
       }
 
-      // Split into sub-columns
-      let remaining = line;
-      let isFirstChunk = true;
+      const characters = Array.from(graphemes.segment(line), ({ segment }) => segment);
 
-      while (remaining.length > 0) {
-        const chunk = remaining.substring(0, charsPerColumn);
-
-        remaining = remaining.substring(charsPerColumn);
-
+      for (let start = 0; start < characters.length; start += charsPerColumn) {
+        const chunk = characters.slice(start, start + charsPerColumn);
         const tspan = createTspan();
 
-        tspan.textContent = chunk;
+        tspan.textContent = chunk.join('');
 
-        if (!isFirstChunk) {
+        if (start > 0) {
           tspan.setAttribute('data-wrapped', '1');
         }
 
@@ -270,7 +239,6 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
         tspan.setAttribute('y', yValues.join(' '));
 
         columnIndex += 1;
-        isFirstChunk = false;
       }
     }
 
@@ -300,13 +268,16 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
         continue;
       }
 
-      let remaining = line;
-      let isFirstChunk = true;
+      const breaks = Array.from(graphemes.segment(line), ({ index }) => index);
 
-      while (remaining.length > 0) {
+      breaks.push(line.length);
+
+      let start = 0;
+
+      while (start < breaks.length - 1) {
         const tspan = createTspan();
 
-        tspan.textContent = remaining;
+        tspan.textContent = line.slice(breaks[start]);
         tspan.setAttribute('x', textX);
         tspan.setAttribute('y', (baseY + visualLineIndex * lineSpacing * charHeight).toFixed(2));
 
@@ -318,11 +289,13 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
           tspan.removeAttribute('lengthAdjust');
         }
 
-        if (!isFirstChunk) {
+        if (start > 0) {
           tspan.setAttribute('data-wrapped', '1');
         } else {
           tspan.removeAttribute('data-wrapped');
         }
+
+        visualLineIndex += 1;
 
         const naturalWidth = tspan.getComputedTextLength();
 
@@ -331,15 +304,15 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
           break;
         }
 
-        // Binary search for break point
-        let low = 1;
-        let high = remaining.length;
-        let breakAt = 1;
+        // Always consume at least one whole grapheme, even if wider than the box.
+        let low = start + 1;
+        let high = breaks.length - 1;
+        let breakAt = low;
 
         while (low <= high) {
           const mid = Math.floor((low + high) / 2);
 
-          tspan.textContent = remaining.substring(0, mid);
+          tspan.textContent = line.slice(breaks[start], breaks[mid]);
 
           if (tspan.getComputedTextLength() <= fitTextSize) {
             breakAt = mid;
@@ -349,14 +322,9 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
           }
         }
 
-        tspan.textContent = remaining.substring(0, breakAt);
-
-        remaining = remaining.substring(breakAt);
-        isFirstChunk = false;
-        visualLineIndex += 1;
+        tspan.textContent = line.slice(breaks[start], breaks[breakAt]);
+        start = breakAt;
       }
-
-      visualLineIndex += 1;
     }
 
     // Horizontal mode: set text-anchor for SVG rendering

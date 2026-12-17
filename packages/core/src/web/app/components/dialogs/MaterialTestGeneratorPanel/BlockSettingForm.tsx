@@ -42,12 +42,13 @@ export default function BlockSettingForm({
   };
   const handleValueChange = (scope: Scope, param: Param, value: number) => {
     const { max, min } = blockSetting[scope][param];
+    const committed = param === 'count' ? Math.round(value) : value;
 
     handleChange({
       ...blockSetting,
       [scope]: {
         ...blockSetting[scope],
-        [param]: { ...blockSetting[scope][param], value: Math.min(max, Math.max(min, value)) },
+        [param]: { ...blockSetting[scope][param], value: Math.min(max, Math.max(min, committed)) },
       },
     });
   };

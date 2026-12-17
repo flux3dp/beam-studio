@@ -86,6 +86,19 @@ describe('note editor interactions', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  test('leaves the active list before applying a heading', () => {
+    const { getByRole } = render(<NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />);
+    const query = document.queryCommandState;
+
+    try {
+      document.queryCommandState = (name) => name === 'insertUnorderedList';
+      fireEvent.click(getByRole('button', { name: 'Heading' }));
+      expect(exec.mock.calls.map(([name]) => name)).toEqual(['insertUnorderedList', 'formatBlock']);
+    } finally {
+      document.queryCommandState = query;
+    }
+  });
+
   test('uses the native formatting commands and validates a link before inserting it', () => {
     const { getByRole } = render(<NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />);
     const editor = getByRole('textbox', { name: 'Notes' });

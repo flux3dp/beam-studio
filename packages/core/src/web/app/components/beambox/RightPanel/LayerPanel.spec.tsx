@@ -92,6 +92,8 @@ describe('test LayerPanel renameLayer', () => {
 
     mockHasLayer.mockReturnValue(true);
     expect(onYes('Layer 2')).toBe(false);
+    expect(onYes('  Layer 2 ')).toBe(false);
+    expect(mockHasLayer).toHaveBeenLastCalledWith('Layer 2');
     expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ id: 'dupli_layer_name' }));
     expect(mockRenameCurrentLayer).not.toHaveBeenCalled();
   });
@@ -104,7 +106,7 @@ describe('test LayerPanel renameLayer', () => {
     mockHasLayer.mockReturnValue(false);
     // the layer's key after the rename
     mockGetCurrentLayerName.mockReturnValue('Layer 3');
-    expect(onYes('Layer 3')).toBeUndefined();
+    expect(onYes(' Layer 3 ')).toBeUndefined();
     expect(mockRenameCurrentLayer).toHaveBeenCalledWith('Layer 3');
     expect(mockCloneLayerConfig).toHaveBeenCalledWith('Layer 1', 'Layer 3');
     expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Layer 3']);
@@ -184,7 +186,13 @@ describe('test LayerPanel split layout', () => {
     expect(separator).toHaveAttribute('aria-valuenow', '200');
     expect(separator).toHaveAttribute('aria-valuemin', '100');
     expect(separator).toHaveAttribute('aria-valuemax', '500');
+
+    const onCanvasKey = jest.fn();
+
+    window.addEventListener('keydown', onCanvasKey);
     fireEvent.keyDown(separator, { key: 'ArrowDown' });
+    window.removeEventListener('keydown', onCanvasKey);
+    expect(onCanvasKey).not.toHaveBeenCalled();
     expect(getListBox().style.height).toBe('220px');
     expect(separator).toHaveAttribute('aria-valuenow', '220');
     expect(setSpy).toHaveBeenLastCalledWith('layer-panel-height', 220);

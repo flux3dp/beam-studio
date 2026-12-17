@@ -67,6 +67,12 @@ const ActiveCanvasChip = (): ReactNode => {
       data-canvas-obstacle
       id="active-canvas-chip"
       onClick={isMobile ? openCanvasChooser : undefined}
+      onKeyDown={(event) => {
+        if (!isOpen || event.key !== 'Escape') return;
+
+        event.stopPropagation();
+        close();
+      }}
       type="button"
     >
       <Icon aria-hidden className={styles.icon} component={TabBarIcons.Canvases} />

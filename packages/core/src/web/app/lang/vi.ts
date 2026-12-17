@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Sắc nét',
         shrink: 'Thu nhỏ',
       },
+      array_angle_overlap: 'Các bản sao chồng lên nhau. Hãy đổi số lượng hoặc khoảng góc.',
       array_angle_range_invalid: 'Góc bắt đầu và góc kết thúc phải khác nhau.',
       array_center_x: 'Tâm X',
       array_center_y: 'Tâm Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Dập nổi',
     export_failed: 'Không thể nhập móc khóa vào canvas. Vui lòng thử lại.',
     hole: 'Lỗ',
+    hole_fit_warning: 'Lỗ vượt ra ngoài đường viền. Hãy tăng kích thước hoặc di chuyển lỗ.',
     hole_options: {
       diameter: 'Đường kính',
       hole_type: 'Loại',

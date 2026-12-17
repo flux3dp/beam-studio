@@ -25,6 +25,7 @@ import {
   getCircularArrayAngles,
   getCircularArrayBounds,
   getRectCorners,
+  isFullTurn,
   isValidCircularCount,
 } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
 import selectionManager from '@core/app/svgedit/selection';
@@ -290,7 +291,24 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   const isColumnValid = isValidCount(data.column);
   const isRowValid = isValidCount(data.row);
   const isCircularCountValid = isValidCircularCount(circular.count);
-  const isAngleRangeValid = Math.abs(circular.endAngle - circular.startAngle) > 1e-9;
+  const angles = useMemo(
+    () =>
+      getCircularArrayAngles({
+        count: circular.count ?? 0,
+        endAngle: circular.endAngle,
+        startAngle: circular.startAngle,
+      }),
+    [circular.count, circular.endAngle, circular.startAngle],
+  );
+  // Offsets are equally spaced. Any repeated placement implies that one of the
+  // offsets is a whole turn back to the original, including on partial sweeps.
+  const angleError =
+    Math.abs(circular.endAngle - circular.startAngle) <= 1e-9
+      ? t.array_angle_range_invalid
+      : angles.some(isFullTurn)
+        ? t.array_angle_overlap
+        : undefined;
+  const isAngleRangeValid = !angleError;
   const isSelectionMeasured = Number.isFinite(selection.width) && Number.isFinite(selection.height);
   const areCountsValid = isCircular
     ? isCircularCountValid && isAngleRangeValid && isSelectionMeasured
@@ -304,18 +322,12 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
 
   const circularParams = useMemo(
     () => ({
-      angles: isCircularCountValid
-        ? getCircularArrayAngles({
-            count: circular.count!,
-            endAngle: circular.endAngle,
-            startAngle: circular.startAngle,
-          })
-        : [],
+      angles,
       center: { x: toPixel(circular.centerX), y: toPixel(circular.centerY) },
       rotateCopies: circular.rotateCopies,
       selectionCenter: { x: selection.x + selection.width / 2, y: selection.y + selection.height / 2 },
     }),
-    [circular, isCircularCountValid, selection, toPixel],
+    [angles, circular, selection, toPixel],
   );
 
   // Preview generation function
@@ -599,7 +611,6 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
           .join(' · ')
       : '';
 
-  const angles = circularParams.angles;
   const displayAngle = (angle: number) => String(Number(angle.toFixed(4)));
 
   return (
@@ -757,7 +768,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
                 updateCircular('endAngle'),
                 Number.MIN_SAFE_INTEGER,
                 2,
-                { addon: '°', error: isAngleRangeValid ? undefined : t.array_angle_range_invalid },
+                { addon: '°', error: angleError },
               )}
               {areCountsValid && angles.length > 0 && (
                 <div className={styles['pick-hint']} data-testid="array-step">

@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Afilada',
         shrink: 'Ocultar',
       },
+      array_angle_overlap: 'Las copias se superponen. Cambia la cantidad o el rango de ángulos.',
       array_angle_range_invalid: 'Los ángulos inicial y final deben ser distintos.',
       array_center_x: 'Centro X',
       array_center_y: 'Centro Y',
@@ -3251,6 +3252,7 @@ const lang: ILang = {
     emboss: 'Relieve',
     export_failed: 'No se pudo importar el llavero al lienzo. Por favor, inténtelo de nuevo.',
     hole: 'Agujero',
+    hole_fit_warning: 'El orificio sale del contorno. Aumenta el tamaño o mueve el orificio.',
     hole_options: {
       diameter: 'Diámetro',
       hole_type: 'Tipo',

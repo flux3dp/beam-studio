@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: '뾰족한',
         shrink: '축소',
       },
+      array_angle_overlap: '복사본이 겹칩니다. 개수나 각도 범위를 변경하세요.',
       array_angle_range_invalid: '시작 각도와 끝 각도는 달라야 합니다.',
       array_center_x: '중심 X',
       array_center_y: '중심 Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: '엠보싱',
     export_failed: '키체인을 캔버스로 가져오지 못했습니다. 다시 시도해 주세요.',
     hole: '구멍',
+    hole_fit_warning: '구멍이 윤곽선을 벗어납니다. 크기를 늘리거나 구멍을 이동하세요.',
     hole_options: {
       diameter: '직경',
       hole_type: '유형',

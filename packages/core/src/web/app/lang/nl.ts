@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Scherp',
         shrink: 'Verkleinen',
       },
+      array_angle_overlap: 'Kopieën overlappen. Wijzig het aantal of het hoekbereik.',
       array_angle_range_invalid: 'De begin- en eindhoek moeten verschillen.',
       array_center_x: 'Middelpunt X',
       array_center_y: 'Middelpunt Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Reliëf',
     export_failed: 'Kan sleutelhanger niet importeren naar het canvas. Probeer het opnieuw.',
     hole: 'Gat',
+    hole_fit_warning: 'Het gat valt buiten de omtrek. Vergroot de vorm of verplaats het gat.',
     hole_options: {
       diameter: 'Diameter',
       hole_type: 'Type',

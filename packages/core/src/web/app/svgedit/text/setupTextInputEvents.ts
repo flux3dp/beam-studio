@@ -101,16 +101,11 @@ export const setupTextInputEvents = () => {
       textedit.setTextContent(textInput.value);
     } else if (isFunctionKeyPressed && evt.key === 'v') {
       evt.preventDefault();
-      textActions.pasteText();
-      textedit.setTextContent(textInput.value);
+      void textActions.pasteText();
     } else if (isFunctionKeyPressed && evt.key === 'a') {
       evt.preventDefault();
       textActions.selectAll();
       textedit.setTextContent(textInput.value);
-    } else if (isFunctionKeyPressed && evt.key === 'z') {
-      if (getOS() === 'MacOS') {
-        evt.preventDefault();
-      }
     }
   });
 

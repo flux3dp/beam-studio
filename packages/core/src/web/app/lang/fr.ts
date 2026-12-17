@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Pointu',
         shrink: 'Rétrécir',
       },
+      array_angle_overlap: 'Les copies se chevauchent. Modifiez le nombre ou la plage angulaire.',
       array_angle_range_invalid: 'Les angles de début et de fin doivent être différents.',
       array_center_x: 'Centre X',
       array_center_y: 'Centre Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Relief',
     export_failed: "Impossible d'importer le porte-clés sur le canevas. Veuillez réessayer.",
     hole: 'Trou',
+    hole_fit_warning: 'Le trou dépasse du contour. Augmentez la taille ou déplacez le trou.',
     hole_options: {
       diameter: 'Diamètre',
       hole_type: 'Type',

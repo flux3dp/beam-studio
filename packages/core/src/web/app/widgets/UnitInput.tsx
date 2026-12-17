@@ -130,6 +130,11 @@ const UnitInput = ({
       if (typeof allowExpression === 'function') return allowExpression(input);
 
       const normalized = input.trim().replaceAll(',', '.');
+
+      if (checksRange && !allowExpression && !PLAIN_NUMBER.test(normalized) && !NUMBER_WITH_SUFFIX.test(normalized)) {
+        return Number.NaN;
+      }
+
       let typed =
         allowExpression && !PLAIN_NUMBER.test(normalized)
           ? evaluateExpression(normalized)
@@ -139,7 +144,7 @@ const UnitInput = ({
 
       return typed * (isInch ? 25.4 : 1);
     },
-    [allowExpression, isInch],
+    [allowExpression, checksRange, isInch],
   );
 
   const parser = useCallback(
@@ -266,12 +271,23 @@ const UnitInput = ({
     [appliesOverMixed, handleValueChange],
   );
 
+  // InputNumber stores millimetres internally. Its default ARIA values bypass the formatter.
+  const shownInches = (mm: number) => Number((mm / 25.4).toFixed(displayFractionDigits ?? precision));
+  const inchRange = isInch
+    ? {
+        'aria-valuemax': max === Number.MAX_SAFE_INTEGER ? undefined : shownInches(max),
+        'aria-valuemin': min === Number.MIN_SAFE_INTEGER ? undefined : shownInches(min),
+        'aria-valuenow': !displayMultiValue && typeof props.value === 'number' ? shownInches(props.value) : undefined,
+      }
+    : {};
+
   return (
     <div className={classNames(styles.input, { [styles.underline]: underline }, containerClassName)}>
       <ConfigProvider theme={theme}>
         <InputNumber
           onPressEnter={commitInput}
           ref={inputRef}
+          {...inchRange}
           {...props}
           formatter={formatter}
           max={max}

@@ -108,6 +108,16 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
   // Native rich-text commands keep text, formatting and attachment insertions in the editor's undo history.
   const command = (name: string, value?: string) => {
     restoreSelection();
+
+    // Notes store flat Markdown blocks. Chrome otherwise wraps the whole list in a heading.
+    if (name === 'formatBlock') {
+      for (const list of ['insertOrderedList', 'insertUnorderedList']) {
+        if (document.queryCommandState(list)) document.execCommand(list);
+      }
+    } else if ((name === 'insertOrderedList' || name === 'insertUnorderedList') && formats.includes('h2')) {
+      document.execCommand('formatBlock', false, 'p');
+    }
+
     document.execCommand(name, false, value);
     changed();
   };

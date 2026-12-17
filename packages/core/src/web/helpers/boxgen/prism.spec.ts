@@ -103,3 +103,11 @@ test.each(['width', 'depth', 'height'])('rejects a basic box with zero internal 
   expect(getLayouts(300, 210, data, options).pages).toHaveLength(0);
   expect(prismWarning({ ...data, [axis]: 7 }, workarea)).toBeUndefined();
 });
+
+test('checks the outside dimensions and kerf of each basic box panel before pagination', () => {
+  const basic = { ...DEFAULT_CONTROLLER_MM, depth: 216 };
+
+  expect(getLayouts(300, 210, basic, options).pages).toHaveLength(0);
+  expect(getLayouts(300, 210, { ...basic, depth: 210 }, options).pages).toHaveLength(0);
+  expect(getLayouts(300, 210, { ...basic, depth: 210 }, { ...options, compRadius: 0 }).pages.length).toBeGreaterThan(0);
+});

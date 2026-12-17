@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Terävä',
         shrink: 'Pienennä',
       },
+      array_angle_overlap: 'Kopiot menevät päällekkäin. Muuta määrää tai kulma-aluetta.',
       array_angle_range_invalid: 'Alku- ja loppukulman on oltava eri.',
       array_center_x: 'Keskipiste X',
       array_center_y: 'Keskipiste Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Kohokuviointi',
     export_failed: 'Avaimensperän tuonti kankaalle epäonnistui. Yritä uudelleen.',
     hole: 'Reikä',
+    hole_fit_warning: 'Reikä ylittää ääriviivan. Suurenna kokoa tai siirrä reikää.',
     hole_options: {
       diameter: 'Halkaisija',
       hole_type: 'Tyyppi',

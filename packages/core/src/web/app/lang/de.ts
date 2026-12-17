@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Scharf',
         shrink: 'Verkleinern',
       },
+      array_angle_overlap: 'Kopien überlappen sich. Anzahl oder Winkelbereich ändern.',
       array_angle_range_invalid: 'Start- und Endwinkel müssen sich unterscheiden.',
       array_center_x: 'Mittelpunkt X',
       array_center_y: 'Mittelpunkt Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Prägung',
     export_failed: 'Schlüsselanhänger konnte nicht in die Arbeitsfläche importiert werden. Bitte versuchen Sie es erneut.',
     hole: 'Loch',
+    hole_fit_warning: 'Das Loch ragt über den Umriss hinaus. Größe erhöhen oder Loch verschieben.',
     hole_options: {
       diameter: 'Durchmesser',
       hole_type: 'Typ',

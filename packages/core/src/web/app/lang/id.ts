@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Tajam',
         shrink: 'Perkecil',
       },
+      array_angle_overlap: 'Salinan bertumpuk. Ubah jumlah atau rentang sudut.',
       array_angle_range_invalid: 'Sudut awal dan sudut akhir harus berbeda.',
       array_center_x: 'Pusat X',
       array_center_y: 'Pusat Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Embos',
     export_failed: 'Gagal mengimpor gantungan kunci ke kanvas. Silakan coba lagi.',
     hole: 'Lubang',
+    hole_fit_warning: 'Lubang melewati garis luar. Perbesar ukuran atau geser lubang.',
     hole_options: {
       diameter: 'Diameter',
       hole_type: 'Jenis',

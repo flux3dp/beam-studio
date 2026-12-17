@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Skarp',
         shrink: 'Krymp',
       },
+      array_angle_overlap: 'Kopiene overlapper. Endre antallet eller vinkelområdet.',
       array_angle_range_invalid: 'Start- og sluttvinkelen må være forskjellige.',
       array_center_x: 'Senter X',
       array_center_y: 'Senter Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Preging',
     export_failed: 'Kunne ikke importere nøkkelring til lerretet. Vennligst prøv igjen.',
     hole: 'Hull',
+    hole_fit_warning: 'Hullet går utenfor omrisset. Øk størrelsen eller flytt hullet.',
     hole_options: {
       diameter: 'Diameter',
       hole_type: 'Type',

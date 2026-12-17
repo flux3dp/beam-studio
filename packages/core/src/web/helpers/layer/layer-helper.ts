@@ -5,6 +5,7 @@ import alertConstants from '@core/app/constants/alert-constants';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { getLayerColorBarLabels } from '@core/app/lang/layerColorBarLabels';
 import type { StlObject } from '@core/app/stores/stlStore';
 import { installBitmaps, snapshotBitmaps } from '@core/app/svgedit/bitmapInstances/copy';
 import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
@@ -302,7 +303,22 @@ export const setLayersLock = (layerNames: string[], isLocked: boolean): IBatchCo
 };
 
 export const showMergeAlert = async (baseLayerName: string, layerNames: string[]): Promise<boolean> => {
-  const targetModule = getData(layerManager.getLayerElementByName(baseLayerName)!, 'module') as LayerModuleType;
+  const base = layerManager.getLayerElementByName(baseLayerName);
+
+  if (!base) return false;
+
+  if (base.getAttribute('data-lock') === 'true') {
+    alertCaller.popUp({
+      message: sprintf(
+        getLayerColorBarLabels(i18n.lang).layer_unavailable,
+        escapeHtml(toDisplayLayerName(baseLayerName)),
+      ),
+    });
+
+    return false;
+  }
+
+  const targetModule = getData(base, 'module') as LayerModuleType;
   const isPrinting = printingModules.has(targetModule);
   const shouldShowAlert = layerNames.some((layerName) => {
     const module = getData(layerManager.getLayerElementByName(layerName)!, 'module')!;

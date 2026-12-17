@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'シャープ',
         shrink: '縮小',
       },
+      array_angle_overlap: 'コピーが重なります。個数または角度範囲を変更してください。',
       array_angle_range_invalid: '開始角度と終了角度を同じにすることはできません。',
       array_center_x: '中心 X',
       array_center_y: '中心 Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'エンボス',
     export_failed: 'キーホルダーをキャンバスにインポートできませんでした。もう一度お試しください。',
     hole: '穴',
+    hole_fit_warning: '穴が輪郭からはみ出します。サイズを大きくするか、穴を移動してください。',
     hole_options: {
       diameter: '直径',
       hole_type: 'タイプ',

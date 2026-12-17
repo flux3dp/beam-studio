@@ -94,6 +94,7 @@ export const applyHoles = (
   state: KeyChainState,
   holeDefs: HoleOptionDef[],
   sizeRatio: number = 1,
+  onInvalidPunch?: () => void,
 ): paper.PathItem => {
   const outerCircles: paper.Path[] = [];
   const innerCircles: paper.Path[] = [];
@@ -138,9 +139,23 @@ export const applyHoles = (
 
     offsetPath.remove();
 
-    if (!center) continue;
+    if (!center) {
+      if (isPunch) onInvalidPunch?.();
+
+      continue;
+    }
 
     const innerRadius = (resolved.diameter / 2) * mmToPx;
+
+    // Punch diameter stays in physical units as the artwork scales. A punch
+    // must leave a closed hole, even when the inset split into multiple paths.
+    if (
+      isPunch &&
+      (!basePath.contains(center) || basePath.getNearestPoint(center).getDistance(center) <= innerRadius)
+    ) {
+      onInvalidPunch?.();
+      continue;
+    }
 
     innerCircles.push(new paper.Path.Circle(center, innerRadius));
 

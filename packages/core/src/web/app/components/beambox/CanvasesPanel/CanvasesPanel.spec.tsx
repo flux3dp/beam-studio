@@ -48,7 +48,9 @@ jest.mock('./thumbnails/thumbnailService', () => {
 
 jest.mock('@core/app/svgedit/workarea', () => ({ height: 2000, width: 4000 }));
 
+import ActiveCanvasChip from './CanvasChooser';
 import CanvasesPanel from './CanvasesPanel';
+import { useCanvasChooserStore } from './chooserStore';
 
 describe('CanvasesPanel', () => {
   beforeEach(() => {
@@ -174,6 +176,20 @@ describe('CanvasesPanel', () => {
     expect(screen.queryByRole('menuitem', { name: 'Compare with Current Canvas' })).not.toBeInTheDocument();
   });
 
+  test('Escape on the open chooser dismisses it without clearing the canvas selection', () => {
+    useCanvasChooserStore.setState({ isOpen: true });
+    render(<ActiveCanvasChip />);
+
+    const chip = screen.getByRole('button', { name: 'Choose canvas: Back' });
+    const onCanvasKey = jest.fn();
+
+    window.addEventListener('keydown', onCanvasKey);
+    fireEvent.keyDown(chip, { key: 'Escape' });
+    window.removeEventListener('keydown', onCanvasKey);
+    expect(onCanvasKey).not.toHaveBeenCalled();
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('F2 renames in place; Escape keeps the old name, Enter commits', () => {
     mockRenameCanvas.mockReturnValueOnce('Another canvas already has this name.').mockReturnValueOnce(null);
     render(<CanvasesPanel />);
@@ -190,7 +206,7 @@ describe('CanvasesPanel', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Another canvas already has this name.');
 
     fireEvent.change(input, { target: { value: 'Back side' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
     expect(mockRenameCanvas).toHaveBeenLastCalledWith('c-back', 'Back side');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });

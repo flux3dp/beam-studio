@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: 'Tajam',
         shrink: 'Kecilkan',
       },
+      array_angle_overlap: 'Salinan bertindih. Tukar bilangan atau julat sudut.',
       array_angle_range_invalid: 'Sudut mula dan sudut akhir mestilah berbeza.',
       array_center_x: 'Pusat X',
       array_center_y: 'Pusat Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: 'Timbul',
     export_failed: 'Gagal mengimport rantai kunci ke kanvas. Sila cuba lagi.',
     hole: 'Lubang',
+    hole_fit_warning: 'Lubang melepasi garis luar. Besarkan saiz atau alihkan lubang.',
     hole_options: {
       diameter: 'Diameter',
       hole_type: 'Jenis',

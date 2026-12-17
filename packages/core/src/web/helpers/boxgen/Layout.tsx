@@ -125,15 +125,14 @@ export const getLayouts = (
   const textColor = DEFAULT_LABEL_COLOR;
   const shapes = getPanelShapes(data);
 
-  if (data.sides !== undefined) {
-    const margin = options.compRadius * 4;
+  // Pagination can split a kit across sheets but cannot split an individual panel.
+  const margin = options.compRadius * 4;
 
-    if (
-      !shapes.length ||
-      shapes.some(({ height, width }) => width + margin > canvasWidth || height + margin > canvasHeight)
-    ) {
-      return { pages: [] };
-    }
+  if (
+    !shapes.length ||
+    shapes.some(({ height, width }) => width + margin > canvasWidth || height + margin > canvasHeight)
+  ) {
+    return { pages: [] };
   }
 
   const outputs: OutputPage[] = [new OutputPage(canvasWidth, canvasHeight, options)];

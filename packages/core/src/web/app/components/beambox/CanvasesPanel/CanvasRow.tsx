@@ -126,7 +126,11 @@ const RenameInput = ({
         onKeyDown={(e) => {
           e.stopPropagation();
 
+          if (e.nativeEvent.isComposing) return;
+
           if (e.key === 'Enter') {
+            // Commit restores focus to the row button. Do not activate it with the same Enter.
+            e.preventDefault();
             commit();
           } else if (e.key === 'Escape') {
             isDone.current = true;

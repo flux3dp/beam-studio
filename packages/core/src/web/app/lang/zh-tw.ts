@@ -1692,6 +1692,7 @@ const lang: ILang = {
         sharp: '尖角',
         shrink: '內縮',
       },
+      array_angle_overlap: '複本會重疊。請調整數量或角度範圍。',
       array_angle_range_invalid: '起始角度與結束角度不可相同。',
       array_center_x: '中心 X',
       array_center_y: '中心 Y',
@@ -3252,6 +3253,7 @@ const lang: ILang = {
     emboss: '浮雕',
     export_failed: '無法將鑰匙圈匯入畫布，請再試一次。',
     hole: '掛孔',
+    hole_fit_warning: '孔洞超出外框。請放大本體或移動孔洞。',
     hole_options: {
       diameter: '直徑',
       hole_type: '類型',

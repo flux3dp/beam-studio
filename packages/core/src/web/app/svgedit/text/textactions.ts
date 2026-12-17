@@ -19,10 +19,11 @@ import selectionManager from '../selection';
 import { recalculateDimensions } from '../transform/recalculate';
 import { getBBox } from '../utils/getBBox';
 
+import { fromClipboardText, toClipboardText } from './clipboardText';
 import { isClipped } from './curve/bounds';
 import { matrixToCanvas } from './curve/model';
 import { moveCaret } from './moveCaret';
-import { isFitText } from './textedit';
+import { getTextContent, isFitText } from './textedit';
 
 enum TextType {
   MULTI_LINE = 1,
@@ -717,23 +718,7 @@ class TextActions {
 
     // For fit-text with wrapped tspans, group consecutive wrapped tspans into manual lines
     if (isFitText(curtext)) {
-      const manualLines: string[] = [];
-      let currentLine = '';
-
-      for (const child of children) {
-        if (child.getAttribute('data-wrapped')) {
-          currentLine += child.textContent ?? '';
-        } else {
-          if (manualLines.length > 0 || currentLine) {
-            manualLines.push(currentLine);
-          }
-
-          currentLine = child.textContent ?? '';
-        }
-      }
-      manualLines.push(currentLine);
-
-      this.textinput.value = manualLines.join('\u0085');
+      this.textinput.value = getTextContent(curtext).replaceAll('\n', '\u0085');
     } else {
       this.textinput.value = children.map((child) => child.textContent).join('\u0085');
     }
@@ -894,7 +879,7 @@ class TextActions {
     const selectedText = textinput.value.substring(textinput.selectionStart!, textinput.selectionEnd!);
 
     try {
-      await navigator.clipboard.writeText(selectedText);
+      await navigator.clipboard.writeText(toClipboardText(selectedText));
       console.log('Copying to clipboard was successful!', selectedText);
     } catch (err) {
       console.error('Async: Could not copy text: ', err);
@@ -914,7 +899,7 @@ class TextActions {
     const start = textinput.selectionStart!;
 
     try {
-      await navigator.clipboard.writeText(selectedText);
+      await navigator.clipboard.writeText(toClipboardText(selectedText));
       console.log('Copying to clipboard was successful!', selectedText);
     } catch (err) {
       console.error('Async: Could not copy text: ', err);
@@ -927,15 +912,13 @@ class TextActions {
 
   pasteText = async () => {
     const { textinput } = this;
-    const clipboardText = await navigator.clipboard.readText();
-    const start = textinput.selectionStart!;
+    const target = this.curtext;
+    const clipboardText = fromClipboardText(await navigator.clipboard.readText());
 
-    textinput.value =
-      textinput.value.substring(0, textinput.selectionStart!) +
-      clipboardText +
-      textinput.value.substring(textinput.selectionEnd!);
-    textinput.selectionStart = start + clipboardText.length;
-    textinput.selectionEnd = start + clipboardText.length;
+    if (!this.isEditing || this.curtext !== target || document.activeElement !== textinput) return;
+
+    textinput.setRangeText(clipboardText, textinput.selectionStart!, textinput.selectionEnd!, 'end');
+    textinput.dispatchEvent(new Event('input'));
   };
 
   selectAll = () => {

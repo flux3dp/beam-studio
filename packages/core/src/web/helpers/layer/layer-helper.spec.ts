@@ -277,6 +277,14 @@ describe('showMergeAlert', () => {
     await expect(promise).resolves.toBe(false);
   });
 
+  it('refuses a merge into a locked destination before asking about printing', async () => {
+    layers['Laser <1>'].setAttribute('data-lock', 'true');
+    await expect(showMergeAlert('Laser <1>', ['Print'])).resolves.toBe(false);
+    expect(alertCaller.popUp).toHaveBeenCalledWith({
+      message: expect.stringContaining('“Laser &lt;1&gt;” is locked'),
+    });
+  });
+
   it('asks nothing when every layer is a laser layer', async () => {
     await expect(showMergeAlert('Laser <1>', ['Laser 2'])).resolves.toBe(true);
     expect(alertCaller.popUp).not.toHaveBeenCalled();
