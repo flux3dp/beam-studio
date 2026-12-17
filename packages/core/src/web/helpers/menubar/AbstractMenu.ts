@@ -4,6 +4,7 @@ import menuActions from '@core/app/actions/beambox/menuActions';
 import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import { MenuEvents } from '@core/app/constants/ipcEvents';
+import { checkMenuActionInSymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
 import DeviceMaster from '@core/helpers/device-master';
 import {
   canStartCurveEngraving,
@@ -50,6 +51,9 @@ export default abstract class AbstractMenu {
           },
         ) => {
           const actionId = menuItem.id;
+
+          if (!checkMenuActionInSymbolEdit(actionId)) return;
+
           const commonActions: MenuActions = {
             ...menuActions,
             ...customMenuActionProvider.getCustomMenuActions(),

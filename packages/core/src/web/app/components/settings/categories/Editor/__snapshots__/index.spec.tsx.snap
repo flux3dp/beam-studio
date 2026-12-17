@@ -295,6 +295,45 @@ exports[`settings/Editor initially no warning 1`] = `
   </div>
   <div>
     mock-select-control id:
+    set-symbol-layer-conflict
+    label:
+    Inserting a symbol whose layer name is already on the canvas
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Use Canvas Layer","value":"canvas"},{"label":"Use Symbol Parameters","value":"symbol"}]
+    <input
+      class="select-control"
+      id="set-symbol-layer-conflict"
+    />
+  </div>
+  <div>
+    mock-select-control id:
+    set-symbol-name-conflict
+    label:
+    Inserting a symbol whose name is already in the file
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Replace","value":"replace"},{"label":"Keep Both","value":"keep"}]
+    <input
+      class="select-control"
+      id="set-symbol-name-conflict"
+    />
+  </div>
+  <div>
+    mock-select-control id:
+    set-symbol-move-layer
+    label:
+    Moving symbol instances to another layer
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Move Symbol","value":"rewrite"},{"label":"Keep on Layer","value":"stay"}]
+    <input
+      class="select-control"
+      id="set-symbol-move-layer"
+    />
+  </div>
+  <div>
+    mock-select-control id:
     set-bitmap-quality
     label:
     Bitmap Preview Quality
@@ -673,6 +712,45 @@ exports[`settings/Editor initially no warning 2`] = `
     <input
       class="select-control"
       id="font-convert"
+    />
+  </div>
+  <div>
+    mock-select-control id:
+    set-symbol-layer-conflict
+    label:
+    Inserting a symbol whose layer name is already on the canvas
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Use Canvas Layer","value":"canvas"},{"label":"Use Symbol Parameters","value":"symbol"}]
+    <input
+      class="select-control"
+      id="set-symbol-layer-conflict"
+    />
+  </div>
+  <div>
+    mock-select-control id:
+    set-symbol-name-conflict
+    label:
+    Inserting a symbol whose name is already in the file
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Replace","value":"replace"},{"label":"Keep Both","value":"keep"}]
+    <input
+      class="select-control"
+      id="set-symbol-name-conflict"
+    />
+  </div>
+  <div>
+    mock-select-control id:
+    set-symbol-move-layer
+    label:
+    Moving symbol instances to another layer
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Move Symbol","value":"rewrite"},{"label":"Keep on Layer","value":"stay"}]
+    <input
+      class="select-control"
+      id="set-symbol-move-layer"
     />
   </div>
   <div>
@@ -1059,6 +1137,45 @@ exports[`settings/Editor initially no warning 3`] = `
   </div>
   <div>
     mock-select-control id:
+    set-symbol-layer-conflict
+    label:
+    Inserting a symbol whose layer name is already on the canvas
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Use Canvas Layer","value":"canvas"},{"label":"Use Symbol Parameters","value":"symbol"}]
+    <input
+      class="select-control"
+      id="set-symbol-layer-conflict"
+    />
+  </div>
+  <div>
+    mock-select-control id:
+    set-symbol-name-conflict
+    label:
+    Inserting a symbol whose name is already in the file
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Replace","value":"replace"},{"label":"Keep Both","value":"keep"}]
+    <input
+      class="select-control"
+      id="set-symbol-name-conflict"
+    />
+  </div>
+  <div>
+    mock-select-control id:
+    set-symbol-move-layer
+    label:
+    Moving symbol instances to another layer
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Move Symbol","value":"rewrite"},{"label":"Keep on Layer","value":"stay"}]
+    <input
+      class="select-control"
+      id="set-symbol-move-layer"
+    />
+  </div>
+  <div>
+    mock-select-control id:
     set-bitmap-quality
     label:
     Bitmap Preview Quality
@@ -1437,6 +1554,45 @@ exports[`settings/Editor initially no warning 4`] = `
     <input
       class="select-control"
       id="font-convert"
+    />
+  </div>
+  <div>
+    mock-select-control id:
+    set-symbol-layer-conflict
+    label:
+    Inserting a symbol whose layer name is already on the canvas
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Use Canvas Layer","value":"canvas"},{"label":"Use Symbol Parameters","value":"symbol"}]
+    <input
+      class="select-control"
+      id="set-symbol-layer-conflict"
+    />
+  </div>
+  <div>
+    mock-select-control id:
+    set-symbol-name-conflict
+    label:
+    Inserting a symbol whose name is already in the file
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Replace","value":"replace"},{"label":"Keep Both","value":"keep"}]
+    <input
+      class="select-control"
+      id="set-symbol-name-conflict"
+    />
+  </div>
+  <div>
+    mock-select-control id:
+    set-symbol-move-layer
+    label:
+    Moving symbol instances to another layer
+    url:
+    options:
+    [{"label":"Always Ask","value":"ask"},{"label":"Move Symbol","value":"rewrite"},{"label":"Keep on Layer","value":"stay"}]
+    <input
+      class="select-control"
+      id="set-symbol-move-layer"
     />
   </div>
   <div>

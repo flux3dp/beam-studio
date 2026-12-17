@@ -11,6 +11,12 @@ import { createPastedStlObject } from '@core/app/svgedit/stl/clipboard';
 import { is3dProjection } from '@core/app/svgedit/stl/getters';
 import { convertPastedTo3d, get2dCounterpart } from '@core/app/svgedit/stl/pasteConversion';
 import { syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
+import { addPastedSymbolDefs } from '@core/app/svgedit/symbolDef/clipboard';
+import {
+  completePastedInstances,
+  createPasteSymbolContext,
+  preparePastedSymbols,
+} from '@core/app/svgedit/symbolDef/paste';
 import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import updateElementColor from '@core/helpers/color/updateElementColor';
@@ -99,6 +105,10 @@ export const pasteElements = async ({
   const innerEngraving = isInnerEngravingActive();
   const batchCmd = new history.BatchCommand('Paste elements');
   const drawing = svgCanvas.getCurrentDrawing();
+  const symbolContext = createPasteSymbolContext();
+
+  // instances copied in another tab bring their definitions (docs/prd/symbol.md S2)
+  if (!useCache) await addPastedSymbolDefs(clipboard, clipboardCore.getSymbolPackages(), batchCmd);
 
   for (const elem of clipboard) {
     if (!elem) continue;
@@ -133,8 +143,14 @@ export const pasteElements = async ({
     if (stlSource && !to2d) pastedStl.push({ copy: copy as unknown as SVGElement, source: stlSource });
 
     let targetLayer = layerManager.getCurrentLayer()!;
+    // an instance always goes on the layer of its definition, unlike other elements
+    const symbolLayerName = preparePastedSymbols(copy, symbolContext);
 
-    if (copy.getAttribute('data-origin-layer') && clipboard.length > 1) {
+    if (symbolLayerName) {
+      const layer = layerManager.getLayerByName(symbolLayerName);
+
+      if (layer) targetLayer = layer;
+    } else if (copy.getAttribute('data-origin-layer') && clipboard.length > 1) {
       const layer = layerManager.getLayerByName(copy.getAttribute('data-origin-layer')!);
 
       if (layer) targetLayer = layer;
@@ -167,6 +183,9 @@ export const pasteElements = async ({
       if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
     }
   }
+
+  // the parts of a pasted instance follow the current layers of its definition
+  completePastedInstances(pasted, batchCmd);
 
   if (innerEngraving) {
     // 2D elements have nowhere to go on the inner engraving canvas as they are: they are extruded

@@ -113,6 +113,10 @@ class TabManager {
       this.sendToOtherViews(e.sender.id, TabEvents.StorageValueChanged, key, value);
     });
 
+    ipcMain.on(TabEvents.SymbolLibraryChanged, (e, ids: string[]) => {
+      this.sendToOtherViews(e.sender.id, TabEvents.SymbolLibraryChanged, ids);
+    });
+
     ipcMain.on(TabEvents.UpdateDevices, (e, data) => {
       this.sendToOtherViews(e.sender.id, TabEvents.UpdateDevices, data);
     });

@@ -28,6 +28,7 @@ jest.mock('@core/app/components/AiGenerate/mobile/MobileAiGenerate', () => () =>
 jest.mock('@core/app/components/Generators', () => () => <div>MockGenerators</div>);
 jest.mock('@core/app/components/Generators/mobile/MobileGenerators', () => () => <div>MockGenerators</div>);
 jest.mock('@core/app/components/dialogs/ElementPanel/ElementPanel', () => () => <div>MockElementPanel</div>);
+jest.mock('@core/app/components/SymbolsDrawer', () => () => <div>MockSymbolsDrawer</div>);
 
 jest.mock('./Banner', () => () => <div>MockBanner</div>);
 jest.mock('./DpiInfo', () => () => <div>MockDpiInfo</div>);

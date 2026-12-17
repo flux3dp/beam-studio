@@ -5,6 +5,7 @@ import Tutorials from '@core/app/actions/beambox/tutorials';
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import Dialog from '@core/app/actions/dialog-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import { showExportSymbolsModal } from '@core/app/components/dialogs/ExportSymbolsModal';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { showCurvePanel, showSharpenPanel } from '@core/app/components/dialogs/image';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
@@ -12,6 +13,7 @@ import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { showPrintAndCut } from '@core/app/components/dialogs/PrintAndCut';
 import { showRotarySettings } from '@core/app/components/dialogs/RotarySettings';
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
+import { openSymbolsDrawer } from '@core/app/components/SymbolsDrawer';
 import { getGestureIntroduction } from '@core/app/constants/media-tutorials';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
@@ -19,6 +21,7 @@ import { groupSelectedElements, ungroupSelectedElement } from '@core/app/svgedit
 import historyUtils from '@core/app/svgedit/history/utils';
 import { cloneSelectedElements, pasteElements, pasteWithDefaultPosition } from '@core/app/svgedit/operations/clipboard';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
+import { importSymbols } from '@core/app/svgedit/symbolDef/library/importPicker';
 import workareaManager from '@core/app/svgedit/workarea';
 import { loadLayout, togglePanel } from '@core/app/widgets/dockable/utils';
 import { externalLinkMemberDashboard, signOut } from '@core/helpers/api/flux-id';
@@ -86,6 +89,7 @@ export default {
   EXPORT_JPG: (): Promise<void> => exportAsImage('jpg'),
   EXPORT_PNG: (): Promise<void> => exportAsImage('png'),
   EXPORT_SVG: (): Promise<void> => exportAsSVG(),
+  EXPORT_SYMBOLS: () => showExportSymbolsModal(),
   EXPORT_UV_PRINT: (): Promise<void> => exportUvPrintAsPdf(),
   FITS_TO_WINDOW: (): void => workareaManager.resetView(),
   FOLLOW_US: (): void => Dialog.showSocialMedia(),
@@ -96,6 +100,7 @@ export default {
   IMAGE_SHARPEN: (): Promise<void> | void => showSharpenPanel(),
   IMAGE_STAMP: (): void => Dialog.showStampMakerPanel(),
   IMAGE_VECTORIZE: (): Promise<void> => imageEdit.traceImage(),
+  IMPORT_SYMBOLS: () => importSymbols(),
   LAYER_COLOR_CONFIG: (): void => Dialog.showLayerColorConfig(),
   MAINTENANCE_CHECKLIST: (): void => showMaintenanceChecklist(),
   MANAGE_ACCOUNT: (): Promise<void> => externalLinkMemberDashboard(),
@@ -178,6 +183,7 @@ export default {
     });
   },
   START_UI_INTRO: (): Promise<void> => Tutorials.startInterfaceTutorial(() => {}),
+  SYMBOLS_IN_FILE: () => openSymbolsDrawer('file'),
   UNDO: (): void => historyUtils.undo(),
   UNGROUP: () => ungroupSelectedElement(),
   ZOOM_IN: (): void => workareaManager.zoomIn(),

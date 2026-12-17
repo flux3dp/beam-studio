@@ -4,6 +4,7 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { moveElements } from '@core/app/svgedit/operations/move';
 import selectionManager from '@core/app/svgedit/selection';
+import { removeSymbolsOnLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import updateElementColor from '@core/helpers/color/updateElementColor';
@@ -103,6 +104,9 @@ export const generateAlignedCutLayer = (): void => {
   const previousCutLayers = getGeneratedCutLayers();
   const previousCutLayer = previousCutLayers[0] ?? null;
 
+  // a symbol made of content on a generated layer lets go of it, like on any layer delete: the
+  // definition would otherwise bring the layer back at the next rebuild of its instances
+  removeSymbolsOnLayers(previousCutLayers.map(getLayerName), batchCmd);
   previousCutLayers.forEach((layer) => {
     deleteLayerByName(getLayerName(layer), { parentCmd: batchCmd });
   });

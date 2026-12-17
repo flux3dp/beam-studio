@@ -144,13 +144,14 @@ describe('settings/Editor', () => {
       />,
     );
 
-    // Editor renders: Workarea -> Text -> Performance (when wrapped=false)
+    // Editor renders: Workarea -> Text -> Symbol -> Performance (when wrapped=false)
     // Workarea: model and model-annotation for initModel, model, show_guides, guide_x0, guide_y0,
     //           auto-switch-tab, continuous_drawing, enable-custom-backlash, enable-uv-print-file,
     //           print-advanced-mode, use-real-boundary, crop-task-thumbnail
     // Text: font-substitute, font-convert
+    // Symbol: symbol-layer-conflict, symbol-name-conflict, symbol-move-layer
     // Performance: image_downsampling, anti-aliasing, simplify_clipper_path, path-engine
-    expect(mockGetPreference).toHaveBeenCalledTimes(20);
+    expect(mockGetPreference).toHaveBeenCalledTimes(23);
     expect(mockGetPreference).toHaveBeenNthCalledWith(1, 'model');
     expect(mockGetPreference).toHaveBeenNthCalledWith(2, 'model-annotation');
     expect(mockGetPreference).toHaveBeenNthCalledWith(3, 'model');
@@ -166,17 +167,21 @@ describe('settings/Editor', () => {
     expect(mockGetPreference).toHaveBeenNthCalledWith(13, 'crop-task-thumbnail');
     expect(mockGetPreference).toHaveBeenNthCalledWith(14, 'font-substitute');
     expect(mockGetPreference).toHaveBeenNthCalledWith(15, 'font-convert');
-    expect(mockGetPreference).toHaveBeenNthCalledWith(16, 'path-engine');
-    expect(mockGetPreference).toHaveBeenNthCalledWith(17, 'image_downsampling');
-    expect(mockGetPreference).toHaveBeenNthCalledWith(18, 'anti-aliasing');
-    expect(mockGetPreference).toHaveBeenNthCalledWith(19, 'simplify_clipper_path');
-    expect(mockGetPreference).toHaveBeenNthCalledWith(20, 'use_ga_reorder');
+    expect(mockGetPreference).toHaveBeenNthCalledWith(16, 'symbol-layer-conflict');
+    expect(mockGetPreference).toHaveBeenNthCalledWith(17, 'symbol-name-conflict');
+    expect(mockGetPreference).toHaveBeenNthCalledWith(18, 'symbol-move-layer');
+    expect(mockGetPreference).toHaveBeenNthCalledWith(19, 'path-engine');
+    expect(mockGetPreference).toHaveBeenNthCalledWith(20, 'image_downsampling');
+    expect(mockGetPreference).toHaveBeenNthCalledWith(21, 'anti-aliasing');
+    expect(mockGetPreference).toHaveBeenNthCalledWith(22, 'simplify_clipper_path');
+    expect(mockGetPreference).toHaveBeenNthCalledWith(23, 'use_ga_reorder');
     expect(container).toMatchSnapshot();
 
-    // Test SettingSelect controls - order is now (Workarea -> Text -> Performance):
+    // Test SettingSelect controls - order is now (Workarea -> Text -> Symbol -> Performance):
     // Workarea: [0] default-units, [1] model
     // Text: [2] font-family, [3] font-style, [4] font-convert
-    // Performance: [5] image_downsampling
+    // Symbol: [5] symbol-layer-conflict, [6] symbol-name-conflict, [7] symbol-move-layer
+    // Performance: [8] image_downsampling
     const selectControls = container.querySelectorAll('.select-control');
 
     // Default units select
@@ -242,8 +247,18 @@ describe('settings/Editor', () => {
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'font-convert', '2.0');
     mockSetPreference.mockClear();
 
+    // Symbol prompt selects
+    fireEvent.change(selectControls[5], { target: { value: 'symbol' } });
+    fireEvent.change(selectControls[6], { target: { value: 'keep' } });
+    fireEvent.change(selectControls[7], { target: { value: 'stay' } });
+    expect(mockSetPreference).toHaveBeenCalledTimes(3);
+    expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'symbol-layer-conflict', 'symbol');
+    expect(mockSetPreference).toHaveBeenNthCalledWith(2, 'symbol-name-conflict', 'keep');
+    expect(mockSetPreference).toHaveBeenNthCalledWith(3, 'symbol-move-layer', 'stay');
+    mockSetPreference.mockClear();
+
     // Image downsampling select
-    fireEvent.change(selectControls[5], { target: { value: true } });
+    fireEvent.change(selectControls[8], { target: { value: true } });
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'image_downsampling', true);
     mockSetPreference.mockClear();

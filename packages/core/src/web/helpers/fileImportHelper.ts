@@ -40,6 +40,8 @@ export type FileData =
   | { filePath: string; type: 'open' }
   | { filePath: string; type: 'recent' }
   // Add a new type for opening files from a path
+  | { id: string; type: 'symbol-library' }
+  // a library symbol to edit in the new tab (docs/prd/symbol.md S10)
   | { key: ExampleFileKey; type: 'example' };
 
 const id = 'import-file-in-another-tab';
@@ -133,6 +135,11 @@ export const importFileInCurrentTab = async (importingFile: FileData): Promise<v
     })
     .with({ type: 'example' }, async (importingFile) => {
       await loadExampleFile(importingFile.key);
+    })
+    .with({ type: 'symbol-library' }, async ({ id }) => {
+      const { enterLibrarySymbolEdit } = await import('@core/app/svgedit/symbolDef/library/editTab');
+
+      await enterLibrarySymbolEdit(id);
     })
     .with({ type: 'open' }, async (importingFile) => {
       const { filePath } = importingFile;

@@ -8,6 +8,7 @@
 import NS from '@core/app/constants/namespaces';
 import { BatchCommand, ChangeElementCommand } from '@core/app/svgedit/history/history';
 
+import { isSymbolInstance } from '../symbolDef/getters';
 import { getBBox } from '../utils/getBBox';
 
 import { remapElement } from './coords';
@@ -86,6 +87,59 @@ const remapTspanChildren = (
 };
 
 /**
+ * A symbol instance keeps its transform on itself instead of pushing it into its children: the
+ * children are rebuilt from the definition on every apply, so the transform is the only place the
+ * instance placement can live (docs/prd/symbol.md §5.2).
+ *
+ * The list is reduced to `[R][M]`: `R` is the rotation the editor reads and edits (the first rotate
+ * of the list, around the transformed bbox center, as `setRotationAngle` places it) and `M` is
+ * everything else, so `R·M` equals the whole list. A rotation fixes its own center, so the center is
+ * the content center mapped by the whole list.
+ */
+const recalculateSymbolInstance = (
+  selected: SVGGElement,
+  tlist: SVGTransformList,
+  svgroot: SVGSVGElement,
+): InstanceType<typeof BatchCommand> | null => {
+  const initialTransform = startTransform ?? '';
+
+  if (tlist.numberOfItems === 0) {
+    selected.removeAttribute('transform');
+
+    return null;
+  }
+
+  const angle = getRotationAngle(selected);
+  const total = svgedit.math.transformListToTransform(tlist).matrix as DOMMatrix;
+
+  tlist.clear();
+
+  let rest = total;
+
+  if (angle) {
+    const box = getBBox(selected, { ignoreTransform: true });
+    const center = svgedit.math.transformPoint(box.x + box.width / 2, box.y + box.height / 2, total);
+    const rotation = svgroot.createSVGTransform();
+
+    rotation.setRotate(angle, center.x, center.y);
+    rest = svgedit.math.matrixMultiply(rotation.matrix.inverse(), total);
+    tlist.appendItem(rotation);
+  }
+
+  if (!svgedit.math.isIdentity(rest)) tlist.appendItem(svgroot.createSVGTransformFromMatrix(rest));
+
+  if (tlist.numberOfItems === 0) selected.removeAttribute('transform');
+
+  if ((selected.getAttribute('transform') ?? '') === initialTransform) return null;
+
+  const batchCmd = new BatchCommand('Transform');
+
+  batchCmd.addSubCommand(new ChangeElementCommand(selected, { transform: initialTransform }));
+
+  return batchCmd;
+};
+
+/**
  * Decides the course of action based on the element's transform list.
  * Absorbs translate/scale into element attributes, keeping only rotation.
  *
@@ -101,6 +155,8 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
   const tlist = getTransformList(selected as SVGGraphicsElement);
 
   if (!tlist) return null;
+
+  if (isSymbolInstance(selected)) return recalculateSymbolInstance(selected, tlist, svgroot);
 
   if (selected.getAttribute('data-textpath') === '1') {
     selected.removeAttribute('x');

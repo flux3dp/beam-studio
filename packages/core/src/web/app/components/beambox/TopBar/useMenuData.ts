@@ -463,6 +463,9 @@ const useMenuData = (email?: string): MenuNode[] => {
         type: 'submenu',
       },
       divider,
+      { id: 'IMPORT_SYMBOLS', label: lang.symbol.import_symbols, type: 'item' },
+      { id: 'EXPORT_SYMBOLS', label: lang.symbol.export_symbols, type: 'item' },
+      divider,
       { hotkey: 'preferences', id: 'PREFERENCE', type: 'item' },
     ],
     label: menuCms.file,
@@ -511,6 +514,7 @@ const useMenuData = (email?: string): MenuNode[] => {
         label: menuCms.svg_edit,
         type: 'submenu',
       },
+      { id: 'SYMBOLS_IN_FILE', label: lang.symbol.file_symbols, type: 'item' },
       {
         children: [{ id: 'LAYER_COLOR_CONFIG', label: menuCms.layer_color_config, type: 'item' }],
         id: 'LAYER',

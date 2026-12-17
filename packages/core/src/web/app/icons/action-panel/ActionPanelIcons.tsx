@@ -33,6 +33,14 @@ import SimplifyMobile from './simplify-mobile.svg';
 import Simplify from './simplify.svg';
 import SmartNest from './smart-nest.svg';
 import Stamp from './stamp.svg';
+import SymbolAddToLibraryMobile from './symbol-add-to-library-mobile.svg';
+import SymbolAddToLibrary from './symbol-add-to-library.svg';
+import SymbolEditMobile from './symbol-edit-mobile.svg';
+import SymbolEdit from './symbol-edit.svg';
+import ConvertToSymbolMobile from './symbol-mobile.svg';
+import SymbolUnlinkMobile from './symbol-unlink-mobile.svg';
+import SymbolUnlink from './symbol-unlink.svg';
+import ConvertToSymbol from './symbol.svg';
 import Tab from './tab.svg';
 import Trace from './trace.svg';
 import Upscale from './upscale.svg';
@@ -50,6 +58,8 @@ export default {
   ConvertToImage,
   ConvertToPath,
   ConvertToPathMobile,
+  ConvertToSymbol,
+  ConvertToSymbolMobile,
   CreateTextpath,
   Crop,
   Decompose,
@@ -74,6 +84,12 @@ export default {
   SimplifyMobile,
   SmartNest,
   Stamp,
+  SymbolAddToLibrary,
+  SymbolAddToLibraryMobile,
+  SymbolEdit,
+  SymbolEditMobile,
+  SymbolUnlink,
+  SymbolUnlinkMobile,
   Tab,
   Trace,
   Upscale,

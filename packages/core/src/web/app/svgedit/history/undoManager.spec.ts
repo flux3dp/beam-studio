@@ -68,3 +68,27 @@ describe('UndoManager.appendCommandToLast', () => {
     expect(undoManager.getUndoStackSize()).toBe(3);
   });
 });
+
+describe('UndoManager.stash', () => {
+  test('sets the history aside and puts it back', () => {
+    const undoManager = new UndoManager();
+    const command = (text: string) => new history.BatchCommand(text);
+
+    undoManager.addCommandToHistory(command('a'));
+    undoManager.addCommandToHistory(command('b'));
+    undoManager.undo();
+
+    const stashed = undoManager.stash();
+
+    expect(undoManager.getUndoStackSize()).toBe(0);
+    expect(undoManager.getRedoStackSize()).toBe(0);
+
+    undoManager.addCommandToHistory(command('edit'));
+    expect(undoManager.getNextUndoCommandText()).toBe('edit');
+
+    undoManager.restore(stashed);
+    expect(undoManager.getUndoStackSize()).toBe(1);
+    expect(undoManager.getNextUndoCommandText()).toBe('a');
+    expect(undoManager.getNextRedoCommandText()).toBe('b');
+  });
+});

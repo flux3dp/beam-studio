@@ -1,5 +1,6 @@
 import history from '@core/app/svgedit/history/history';
 import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/handleHistoryActionOptions';
+import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -51,7 +52,9 @@ const pasteRef = async (useElement: SVGUseElement, options?: HistoryActionOption
 
 export const handlePastedRef = async (copy: SVGGElement, opts: { parentCmd?: IBatchCommand } = {}): Promise<void> => {
   const promises = Array.of<Promise<void>>();
-  const uses = Array.from(copy.querySelectorAll('use'));
+  // the <use> inside an instance is rebuilt from the definition and shares its symbol with the
+  // definition and every other instance, so it is not given a copy of its own
+  const uses = Array.from(copy.querySelectorAll('use')).filter((use) => !use.closest(instanceSelector));
 
   if (copy.tagName === 'use') {
     uses.push(copy as SVGUseElement);

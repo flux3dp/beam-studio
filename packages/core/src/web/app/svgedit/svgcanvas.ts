@@ -52,6 +52,7 @@ import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getAttributes } from '@core/helpers/element/attribute';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
+import { getImagesWithSource } from '@core/helpers/image/getImagesWithSource';
 import { initLayerConfig } from '@core/helpers/layer/layer-config-helper';
 import * as LayerHelper from '@core/helpers/layer/layer-helper';
 import logMemory from '@core/helpers/log-memory';
@@ -78,6 +79,8 @@ import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
 import selectionManager from './selection';
 import selector from './selector';
+import { symbolTextAttrs } from './symbolDef/constants';
+import { isSymbolDef } from './symbolDef/getters';
 import textActions from './text/textactions';
 import textEdit from './text/textedit';
 import { getStartTransform, recalculateDimensions, setStartTransform } from './transform/recalculate';
@@ -1281,6 +1284,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         return false;
       }
 
+      // a symbol definition stays without instances until it is deleted (docs/prd/symbol.md S12)
+      if (isSymbolDef(node)) {
+        return true;
+      }
+
       const originSymbol = node.getAttribute('data-origin-symbol');
 
       if (originSymbol && defelem_uses.includes(originSymbol)) {
@@ -1513,7 +1521,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
           }
 
           if (attrVal) {
-            if (attrVal.indexOf('pointer-events') === 0) {
+            const isTextAttr = symbolTextAttrs.has(attr.nodeName);
+
+            if (!isTextAttr && attrVal.indexOf('pointer-events') === 0) {
               continue;
             }
 
@@ -1529,7 +1539,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
             const floatValue = svgedit.units.shortFloat(attrVal);
 
-            if (!Number.isNaN(Number(attrVal))) {
+            if (isTextAttr) {
+              // a name, not a number: kept as typed
+            } else if (!Number.isNaN(Number(attrVal))) {
               attrVal = floatValue;
             } else if (unitRe.test(attrVal)) {
               attrVal = floatValue + unit;
@@ -1651,7 +1663,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // Returns:
   // String or Binary containing image ids and image sources
   this.getImageSource = async () => {
-    const images = $('#svgcontent').find('image').toArray();
+    // the canvas and the symbol definitions, which are outside it
+    const images = getImagesWithSource();
     const ret = {};
 
     for (let i = 0; i < images.length; i++) {

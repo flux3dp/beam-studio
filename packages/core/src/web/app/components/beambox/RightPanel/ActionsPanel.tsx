@@ -19,11 +19,19 @@ import { textButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import ActionPanelIcons from '@core/app/icons/action-panel/ActionPanelIcons';
 import { isMobile } from '@core/app/stores/screenStore';
+import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { autoFit } from '@core/app/svgedit/operations/autoFit';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import selectionManager from '@core/app/svgedit/selection';
+import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
+import { getConvertBlockReason } from '@core/app/svgedit/symbolDef/convertCheck';
+import { convertSelectedToSymbol, getConvertBlockMessage } from '@core/app/svgedit/symbolDef/convertToSymbol';
+import { enterSymbolEditMode } from '@core/app/svgedit/symbolDef/editMode/session';
+import { getSelectedInstanceParts } from '@core/app/svgedit/symbolDef/getters';
+import { addFileSymbolToLibrary } from '@core/app/svgedit/symbolDef/library/actions';
+import { unlinkSelectedSymbols } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import textEdit from '@core/app/svgedit/text/textedit';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
 import updateElementColor from '@core/helpers/color/updateElementColor';
@@ -82,6 +90,8 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
   const forceUpdate = useForceUpdate();
   const tab = i18n.tab_panel.title;
   const lang = i18n.beambox.right_panel.object_panel.actions_panel;
+  const tSymbol = i18n.symbol;
+  const canConvertToSymbol = useSelectedElementStore((state) => state.canConvertToSymbol);
   const replaceImage = async (): Promise<void> => {
     setTimeout(() => ObjectPanelController.updateActiveKey(null), 300);
 
@@ -578,6 +588,44 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
     ];
   };
 
+  const renderSymbolInstanceActions = (): Section[] => {
+    // a part of the instance: all parts share the definition and the transform
+    const part = getSelectedInstanceParts(elem)![0];
+
+    return [
+      {
+        buttons: [
+          renderButtons(
+            'edit_symbol',
+            tSymbol.edit,
+            () => enterSymbolEditMode(part.getAttribute(SymbolAttr.ref)!, part),
+            <ActionPanelIcons.SymbolEdit />,
+            <ActionPanelIcons.SymbolEditMobile />,
+            { isFullLine: true },
+          ),
+          renderArrayButton({ isFullLine: true }),
+          renderButtons(
+            'unlink_symbol',
+            tSymbol.unlink,
+            () => unlinkSelectedSymbols(),
+            <ActionPanelIcons.SymbolUnlink />,
+            <ActionPanelIcons.SymbolUnlinkMobile />,
+            { isFullLine: true },
+          ),
+          renderButtons(
+            'add_symbol_to_library',
+            tSymbol.add_to_library,
+            () => addFileSymbolToLibrary(part.getAttribute(SymbolAttr.ref)!),
+            <ActionPanelIcons.SymbolAddToLibrary />,
+            <ActionPanelIcons.SymbolAddToLibraryMobile />,
+            { isFullLine: true },
+          ),
+        ],
+        title: 'ACTIONS',
+      },
+    ];
+  };
+
   const renderGroupActions = (): Section[] => [
     {
       buttons: [renderOffsetButton(), renderArrayButton()],
@@ -736,11 +784,34 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
     .with('use', renderUseActions)
     .with('g', () =>
       match(elem)
+        .when((e) => Boolean(getSelectedInstanceParts(e)), renderSymbolInstanceActions)
         .when((e) => e.getAttribute('data-tempgroup') === 'true', renderMultiSelectActions)
         .when((e) => e.getAttribute('data-textpath-g'), renderTextOnPathActions)
         .otherwise(renderGroupActions),
     )
     .otherwise(() => null);
+
+  // every 2D type and the multi-selection offer "Convert to Symbol" (docs/prd/symbol.md §5.5)
+  if (sections && canConvertToSymbol && !is3d) {
+    // a temp group holding an image also holds its selection border rect, which is not content
+    const elems =
+      elem.getAttribute('data-tempgroup') === 'true'
+        ? Array.from(elem.children).filter((child) => child.getAttribute('data-imageborder') !== 'true')
+        : [elem];
+    const blocked = getConvertBlockReason(elems) !== null;
+    const button = renderButtons(
+      'convert_to_symbol',
+      tSymbol.convert_to_symbol,
+      () => convertSelectedToSymbol(),
+      <ActionPanelIcons.ConvertToSymbol />,
+      <ActionPanelIcons.ConvertToSymbolMobile />,
+      { isDisabled: blocked, isFullLine: true, tooltipIfDisabled: getConvertBlockMessage(elems) },
+    );
+    const conversions = sections.find(({ title }) => title === 'CONVERSIONS');
+
+    if (conversions) conversions.buttons.push(button);
+    else sections.splice(Math.min(1, sections.length), 0, { buttons: [button], title: 'CONVERSIONS' });
+  }
 
   // Watch for changes in the `fill` attribute for path, `data-shading` for image, and variable text and
   // single-line font for text (both disable welding)

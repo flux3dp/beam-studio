@@ -68,6 +68,9 @@ export type DocumentState = {
 };
 export type DocumentStateKey = keyof DocumentState;
 
+/** `ask` shows the prompt every time; any other value answers it without asking */
+export type SymbolConflictPreference<Choice extends string> = 'ask' | Choice;
+
 /**
  * Global Preference Store
  * Use useGlobalPreferenceStore.subscribe to subscribe to changes outside of React components if needed.
@@ -126,6 +129,12 @@ export type GlobalPreference = {
   simplify_clipper_path: boolean;
   /** Auto Align also snaps to objects detected in the camera preview */
   snap_to_object_center: boolean;
+  /** docs/prd/symbol.md §5.11 A: inserting a symbol whose layer name is already on the canvas; unset = ask */
+  'symbol-layer-conflict'?: SymbolConflictPreference<'canvas' | 'symbol'>;
+  /** §5.11 C: moving instances to another layer; unset = ask */
+  'symbol-move-layer'?: SymbolConflictPreference<'rewrite' | 'stay'>;
+  /** §5.11 B: inserting a symbol whose name the file already has; unset = ask */
+  'symbol-name-conflict'?: SymbolConflictPreference<'keep' | 'replace'>;
   /**
    * Auto turn on auto-exposure if possible when previewing
    */
