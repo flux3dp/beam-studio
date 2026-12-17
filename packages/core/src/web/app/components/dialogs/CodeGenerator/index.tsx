@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import React, { useMemo, useRef, useState } from 'react';
 
 import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Button, Segmented, Switch } from 'antd';
+import { Alert, Button, Segmented, Switch } from 'antd';
 import type { Options } from 'jsbarcode';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
@@ -68,6 +68,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
   const {
     alert: tAlert,
     beambox: {
+      popup,
       right_panel: {
         object_panel: { option_panel: tOptionPanel },
       },
@@ -99,6 +100,9 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
   const generatorRef = useRef<BarcodeRef | QRcodeRef>(null);
   const [sideLength, setSideLength] = useState<null | number>(() => (initial ? initial.sideLength : defaultSideLength));
   const isSideLengthValid = isLengthInRange(sideLength, MIN_QR_SIDE_LENGTH, maxSideLength, isInch);
+  const pending = useRef(false);
+  const [importing, setImporting] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [artworkSize, setArtworkSize] = useState<ArtworkSize | null>(null);
   const canImport = Boolean(text) && (tabKey === 'qrcode' ? isSideLengthValid : artworkSize !== null);
   const settings: CodeSettings = {
@@ -126,6 +130,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
 
   const handleReset = () => {
     setIsInvert(false);
+    setFailed(false);
     setText('');
     setVtType(VariableTextType.NONE);
     setVtOffset(0);
@@ -168,13 +173,21 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
       });
     }
 
-    if (elem && isVTToggleOn) {
+    // Import can return an empty list if the document changed while the job
+    // was preparing. Keep the form and regenerate the mutated preview on retry.
+    if (!elem) {
+      if (!batchCmd.isEmpty()) batchCmd.unapply(undefined);
+
+      throw new Error('No generated artwork imported');
+    }
+
+    if (isVTToggleOn) {
       setVariableCodeData(elem, vtType, vtOffset, isInvert, props, tabKey);
     }
 
-    if (elem) placeNewContent([elem as SVGGraphicsElement], batchCmd);
+    placeNewContent([elem as SVGGraphicsElement], batchCmd);
 
-    if (elem && editableCaption) {
+    if (editableCaption) {
       const { default: disassembleUse } = await import('@core/app/svgedit/operations/disassembleUse');
 
       await disassembleUse([elem], { parentCmd: batchCmd, showProgress: false, skipConfirm: true });
@@ -182,17 +195,33 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
 
     if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
 
-    if (elem) rememberSettings('code', settings);
+    rememberSettings('code', settings);
 
     svgElement.remove();
 
-    if (elem && !editableCaption) selectionManager.selectOnly([elem], true);
+    if (!editableCaption) selectionManager.selectOnly([elem], true);
 
     onClose();
   };
 
   // the insert keeps the canvas it started on: no canvas can be shown until it is done
-  const handleOk = () => withCanvasLocked(importCode);
+  const handleOk = async () => {
+    if (pending.current || !canImport) return;
+
+    pending.current = true;
+    setImporting(true);
+    setFailed(false);
+    try {
+      await withCanvasLocked(importCode);
+    } catch (error) {
+      console.error('Failed to import generated code', error);
+      setFailed(true);
+      setFieldsKey((key) => key + 1);
+    } finally {
+      pending.current = false;
+      setImporting(false);
+    }
+  };
 
   const tabOptions = useMemo(
     () => [
@@ -207,6 +236,8 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
       block
       onChange={(value) => {
         // each tab starts from its own factory options, as when it was a fresh form
+        setArtworkSize(null);
+        setFailed(false);
         setTabKey(value);
         setIsInvert(false);
         setErrorLevel(DEFAULT_ERROR_LEVEL);
@@ -258,7 +289,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
               <UnitInput
                 min={0}
                 onChange={(val) => {
-                  if (val) setVtOffset(val);
+                  if (val != null) setVtOffset(val);
                 }}
                 precision={0}
                 value={vtOffset}
@@ -295,6 +326,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
         artworkSize={artworkSize}
         isInch={isInch}
         isInvert={isInvert}
+        key={fieldsKey}
         onArtworkSizeChange={setArtworkSize}
         onOptionsChange={setBarcodeOptions}
         options={barcodeOptions}
@@ -309,21 +341,28 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
 
   return (
     <GeneratorDialog
+      closable={!importing}
       disableMobileDrag
       footer={
-        <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault} onReset={handleReset} />}>
-          <Button onClick={onClose}>{tAlert.cancel}</Button>
-          <Button disabled={!canImport} onClick={handleOk} type="primary">
+        <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault || importing} onReset={handleReset} />}>
+          <Button disabled={importing} onClick={onClose}>
+            {tAlert.cancel}
+          </Button>
+          <Button disabled={!canImport} loading={importing} onClick={handleOk} type="primary">
             {tCodeGenerator.import}
           </Button>
         </GeneratorFooter>
       }
+      keyboard={!importing}
       maskClosable={false}
-      onCancel={onClose}
+      onCancel={() => !pending.current && onClose()}
       open
       title={tGenerators.code_generator}
     >
-      {renderContent()}
+      {failed && <Alert message={popup.failed_to_load_svg} showIcon type="error" />}
+      <div inert={importing} style={{ display: 'contents' }}>
+        {renderContent()}
+      </div>
     </GeneratorDialog>
   );
 }

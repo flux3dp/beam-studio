@@ -26,11 +26,13 @@ function extractFontDetails(fontStyle: string): {
   isBold: boolean;
   isItalic: boolean;
 } {
-  const isBold = /bold/i.test(fontStyle);
-  const isItalic = /italic/i.test(fontStyle);
-  const fontSizeInfo = fontStyle.match(/(\d+px|\d+em|\d+rem|\d+pt)/)?.[0] || '16px';
-  const fontSize = Number.parseFloat(fontSizeInfo.match(/^(\d+(\.\d+)?)/)?.[0] ?? '') || 16;
-  const fontFamily = fontStyle.replace(/font:\s*|bold|italic|(\d+px|\d+em|\d+rem|\d+pt)/g, '').trim();
+  // JsBarcode writes the family after the size. Only the prefix contains
+  // style flags, even when a family name also includes "Bold" or "Italic".
+  const font = fontStyle.match(/font:\s*([^;]*?)((?:\d*\.)?\d+)(?:px|em|rem|pt)\s+([^;]+)/i);
+  const isBold = /\bbold\b/i.test(font?.[1] ?? '');
+  const isItalic = /\bitalic\b/i.test(font?.[1] ?? '');
+  const fontSize = Number.parseFloat(font?.[2] ?? '') || 16;
+  const fontFamily = font?.[3].trim() || 'Noto Sans';
 
   return { fontFamily, fontSize, isBold, isItalic };
 }
@@ -186,7 +188,18 @@ async function getDFromBarcodeSvgElement(svgElement: SVGElement, isInvert = fals
 }
 
 async function getSubtractedDFromBarcodeSvgElement(svgElement: SVGElement) {
-  const { height, width } = svgElement.getBoundingClientRect();
+  // The preview is zoomed with a CSS transform. Bars are in SVG units.
+  const [, , viewWidth, viewHeight] =
+    svgElement
+      .getAttribute('viewBox')
+      ?.trim()
+      .split(/[\s,]+/)
+      .map(Number) ?? [];
+  const width = viewWidth || Number.parseFloat(svgElement.getAttribute('width') ?? '');
+  const height = viewHeight || Number.parseFloat(svgElement.getAttribute('height') ?? '');
+
+  if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw new Error('Invalid barcode size');
+
   const backgroundPath = document.createElementNS(NS.SVG, 'path');
 
   backgroundPath.setAttribute('fill', 'black');
@@ -218,12 +231,12 @@ export async function importBarcodeSvgElement(
 ): Promise<SVGElement> {
   // Variable barcodes must regenerate as a whole. Inverted captions are holes in the background.
   const captions = opts?.editableCaption && !isInvert ? ([] as string[]) : undefined;
-  const d = isInvert
-    ? await getSubtractedDFromBarcodeSvgElement(svgElement)
-    : await getDFromBarcodeSvgElement(svgElement, false, captions);
   const width = (svgElement.getAttribute('width') ?? '').replace('px', 'mm');
   const height = (svgElement.getAttribute('height') ?? '').replace('px', 'mm');
   const viewBox = svgElement.getAttribute('viewBox') ?? '';
+  const d = isInvert
+    ? await getSubtractedDFromBarcodeSvgElement(svgElement)
+    : await getDFromBarcodeSvgElement(svgElement, false, captions);
   const svgString = `<svg width="${width}" height="${height}" viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg">
   <path d="${d}" fill="black" fill-opacity="1"></path>${captions?.join('') ?? ''}</svg>`;
 

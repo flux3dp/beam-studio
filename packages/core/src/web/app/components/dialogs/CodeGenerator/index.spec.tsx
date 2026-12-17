@@ -12,9 +12,17 @@ jest.mock('@core/app/widgets/AntdSelect', () => () => null);
 jest.mock('@core/helpers/hooks/useWorkarea', () => () => 'fbm1');
 
 const mockSetVariableCodeData = jest.fn();
+const mockSupportsVariable = jest.fn();
+
+jest.mock('@core/app/widgets/UnitInput', () => ({ onChange }: { onChange: (value: number) => void }) => (
+  <>
+    <button onClick={() => onChange(4)}>offset-four</button>
+    <button onClick={() => onChange(0)}>offset-zero</button>
+  </>
+));
 
 jest.mock('@core/helpers/variableText', () => ({
-  isVariableTextSupported: () => false,
+  isVariableTextSupported: () => mockSupportsVariable(),
   setVariableCodeData: (...args: unknown[]) => mockSetVariableCodeData(...args),
 }));
 jest.mock('@core/implementations/browser', () => ({ open: jest.fn() }));
@@ -39,7 +47,7 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
   addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
 }));
 
-const mockBatchCommand = { addSubCommand: jest.fn(), isEmpty: () => false };
+const mockBatchCommand = { addSubCommand: jest.fn(), isEmpty: () => false, unapply: jest.fn() };
 
 jest.mock('@core/app/svgedit/history/HistoryCommandFactory', () => ({
   createBatchCommand: () => mockBatchCommand,
@@ -57,6 +65,7 @@ const MockGenerator = (props: any) => {
   return (
     <>
       {tabSlot}
+      {props.variableSettings}
       <button onClick={() => setText('hello')}>set-text</button>
       {onSideLengthChange && <button onClick={() => onSideLengthChange(25.4)}>set-one-inch</button>}
       {onSideLengthChange && <button onClick={() => onSideLengthChange(400)}>set-too-long</button>}
@@ -106,10 +115,69 @@ describe('CodeGenerator', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     forgetAllSettings();
+    mockSupportsVariable.mockReturnValue(false);
     mockLengthUnit.unit = 'mm';
     mockImportQrCodeSvgElement.mockResolvedValue(imported);
     mockImportBarcodeSvgElement.mockResolvedValue(imported);
     mockSetSvgElemSize.mockImplementation((type: string) => ({ isEmpty: () => false, type }));
+  });
+
+  it('imports a QR code only once while an asynchronous import is pending', async () => {
+    const { getByText } = render(<CodeGenerator onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('set-text'));
+    await act(async () => {
+      fireEvent.click(getByText('Import to Canvas'));
+      fireEvent.click(getByText('Import to Canvas'));
+    });
+    expect(mockImportQrCodeSvgElement).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows a variable QR sequence offset to be reset to zero', async () => {
+    mockSupportsVariable.mockReturnValue(true);
+
+    const { getByRole, getByText } = render(<CodeGenerator onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('set-text'));
+    fireEvent.click(getByRole('switch'));
+    fireEvent.click(getByText('offset-four'));
+    fireEvent.click(getByText('offset-zero'));
+    await act(async () => {
+      fireEvent.click(getByText('Import to Canvas'));
+    });
+    expect(mockSetVariableCodeData.mock.calls[0][2]).toBe(0);
+  });
+
+  it('requires a fresh barcode preview after leaving and returning to its tab', () => {
+    const { getByText } = render(<CodeGenerator onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Barcode'));
+    fireEvent.click(getByText('set-text'));
+    fireEvent.click(getByText('render-barcode'));
+    fireEvent.click(getByText('QR Code'));
+    fireEvent.click(getByText('Barcode'));
+    expect(getByText('Import to Canvas').closest('button')).toBeDisabled();
+  });
+
+  it('keeps the draft and history intact when the SVG import returns no element', async () => {
+    mockImportQrCodeSvgElement.mockResolvedValueOnce(undefined);
+
+    const close = jest.fn();
+    const { getByText } = render(<CodeGenerator onClose={close} />);
+
+    fireEvent.click(getByText('set-text'));
+    await act(async () => {
+      fireEvent.click(getByText('Import to Canvas'));
+    });
+    expect(close).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(getByText('Unable to load SVG data')).toBeVisible();
+    await act(async () => {
+      fireEvent.click(getByText('Import to Canvas'));
+    });
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 
   it('does not close when the mask is clicked', () => {

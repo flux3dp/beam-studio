@@ -26,6 +26,7 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
     }),
 }));
 
+const mockRequestFonts = jest.fn();
 const mockGetFontObj = jest.fn();
 const mockConvertTextToPathByFontkit = jest.fn();
 
@@ -34,7 +35,11 @@ jest.mock('@core/app/actions/beambox/font-funcs', () => ({
   convertTextToPathByFontkit: (...args: unknown[]) => mockConvertTextToPathByFontkit(...args),
   default: {
     getFontOfPostscriptName: jest.fn(),
-    requestFontsOfTheFontFamily: () => [{ family: 'Noto Sans', postscriptName: 'NotoSans-Regular', weight: 400 }],
+    requestFontsOfTheFontFamily: (family: string) => {
+      mockRequestFonts(family);
+
+      return [{ family, postscriptName: 'NotoSans-Regular', weight: 400 }];
+    },
   },
   getFontObj: (...args: unknown[]) => mockGetFontObj(...args),
 }));
@@ -175,6 +180,45 @@ describe('test svgOperation output', () => {
 
     return svg;
   };
+
+  it('uses the intrinsic barcode dimensions for inverse fill at 50 percent preview zoom', async () => {
+    const svg = invertedBarcode();
+
+    svg.getBoundingClientRect = () => ({ height: 60, width: 111 }) as DOMRect;
+    await importBarcodeSvgElement(svg, true);
+    expect(mockTryWorkerBoolean.mock.calls[0][0].operands[0].d).toBe('M0 0h222v120H0z');
+  });
+
+  it('keeps submitted barcode dimensions when the preview changes during subtraction', async () => {
+    const svg = invertedBarcode();
+
+    mockTryWorkerBoolean.mockImplementationOnce(async () => {
+      svg.setAttribute('viewBox', '0 0 350 200');
+      svg.setAttribute('width', '350px');
+
+      return 'M0 0H222V120Z';
+    });
+    await importBarcodeSvgElement(svg, true);
+    expect(mockImportSvgString.mock.calls[0][0]).toContain('width="222mm" height="120mm" viewBox="0 0 222 120"');
+  });
+
+  it('preserves fractional barcode type size in the editable caption', async () => {
+    const svg = invertedBarcode();
+
+    svg.querySelector('text')!.setAttribute('style', 'font: 12.5px Noto Sans');
+    await importBarcodeSvgElement(svg, false, { editableCaption: true });
+    expect(mockImportSvgString.mock.calls[0][0]).toContain('font-size="12.5"');
+    expect(mockRequestFonts).toHaveBeenCalledWith('Noto Sans');
+  });
+
+  it('does not interpret a family name containing Italic as a style instruction', async () => {
+    const svg = invertedBarcode();
+
+    svg.querySelector('text')!.setAttribute('style', 'font: 20px Italiana Italic');
+    await importBarcodeSvgElement(svg, false, { editableCaption: true });
+    expect(mockRequestFonts).toHaveBeenCalledWith('Italiana Italic');
+    expect(mockImportSvgString.mock.calls[0][0]).toContain('font-style="normal"');
+  });
 
   it('subtracts positioned bars and caption outlines with nonzero winding in one hidden import', async () => {
     const svg = invertedBarcode();
