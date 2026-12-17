@@ -28,7 +28,7 @@ interface GoogleFontsPanelProps {
   getDocumentFonts?: typeof getDocumentFonts;
   initialPreviewText?: string;
   onClose: () => void;
-  onFontSelect: (fontFamily: string) => void;
+  onFontSelect: (fontFamily: string) => Promise<void> | void;
   visible: boolean;
 }
 
@@ -98,7 +98,7 @@ const GoogleFontsPanel = ({
   }, [art, t, categoryOptions, isChinese, locale]);
 
   const candidates = useMemo<FontResult[]>(
-    () => (visible && documentOnly && getDocumentFonts ? getDocumentFonts(fonts, locale, online) : fonts),
+    () => (visible && documentOnly && getDocumentFonts ? getDocumentFonts(fonts, locale, online) : online ? fonts : []),
     [documentOnly, fonts, getDocumentFonts, locale, online, visible],
   );
   const results = useMemo(
@@ -148,7 +148,10 @@ const GoogleFontsPanel = ({
     try {
       if (!selected.beam && !selected.usage?.inMenu) await loadFontForTextEditing(selected.family);
 
-      onFontSelect(selected.family);
+      const applied = onFontSelect(selected.family);
+
+      if (applied) await applied;
+
       onClose();
     } catch (error) {
       console.error('Error selecting font:', error);
@@ -333,13 +336,15 @@ const GoogleFontsPanel = ({
                     disabled={saving}
                     font={font}
                     isSelected={selected === font}
+                    language={
+                      language || (locale === 'ja' ? 'japanese' : locale === 'zh-cn' ? 'chinese-simplified' : '')
+                    }
                     loadFont={loadFont}
                     onClick={() => {
                       setSelectedFamily(font.family);
                       setLoadError(false);
                     }}
                     previewText={previewText}
-                    showJapanese={language === 'japanese' || (!language && locale === 'ja')}
                   />
                 )}
               </VirtualList>

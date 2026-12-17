@@ -120,7 +120,10 @@ export const useGoogleFontData = () => {
       await pendingPreviews.current.get(family)?.catch(() => undefined);
       await loadGoogleFont(family);
 
-      const { failedLoads, sessionLoadedFonts } = useGoogleFontStore.getState();
+      const { cssLinks, failedLoads, sessionLoadedFonts } = useGoogleFontStore.getState();
+
+      // A failed upgrade leaves the single-weight preview loaded and records no failedLoads entry.
+      if (cssLinks.get(family)?.purpose === 'preview') throw new Error('Font editing stylesheet unavailable');
 
       if (!sessionLoadedFonts.has(family) && failedLoads.has(family)) throw new Error(failedLoads.get(family)?.error);
     },

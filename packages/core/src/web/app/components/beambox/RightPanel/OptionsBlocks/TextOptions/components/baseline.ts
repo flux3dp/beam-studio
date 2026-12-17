@@ -12,7 +12,10 @@ export const pitchFontMm = (element: SVGTextElement): null | number => {
   if (
     !element.isConnected ||
     element.children.length < 2 ||
-    !element.hasAttribute('font-size') ||
+    // getFontSize reads the numeric part of the presentation attribute. A CSS override
+    // or a relative/physical unit would give a different rendered size.
+    element.style.fontSize ||
+    !/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(?:px)?$/i.test(element.getAttribute('font-size')?.trim() ?? '') ||
     element.hasAttribute('data-textpath') ||
     element.hasAttribute('data-vt-type') ||
     getIsVertical(element) ||
@@ -46,7 +49,9 @@ export const convertPitch = (fontMm: number, draft: string) => {
   if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) return null;
 
   const requested = Number(value);
-  const ratio = Math.round((requested / fontMm) * 100) / 100;
+  // Divide after scaling to avoid losing the half step (28.9 / 20 * 100 is just below 144.5).
+  const hundredths = (requested * 100) / fontMm;
+  const ratio = Math.round(hundredths + Number.EPSILON * hundredths) / 100;
 
   if (
     requested < fontMm * 0.8 - 1e-10 ||

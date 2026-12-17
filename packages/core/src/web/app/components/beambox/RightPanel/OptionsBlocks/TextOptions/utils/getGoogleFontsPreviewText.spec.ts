@@ -19,6 +19,13 @@ const createText = (lines: Array<[string, boolean?]>): SVGTextElement => {
 };
 
 describe('getGoogleFontsPreviewText', () => {
+  test('keeps text outside inline spans in the selected sample', () => {
+    const text = document.createElementNS(NS, 'text');
+
+    text.innerHTML = 'Order <tspan>FLUX</tspan> today';
+    expect(getGoogleFontsPreviewText([text])).toBe('Order FLUX today');
+  });
+
   test('should use the text of a single plain text and trim it', () => {
     expect(getGoogleFontsPreviewText([createText([['  Hello 雷射  ']])])).toBe('Hello 雷射');
   });

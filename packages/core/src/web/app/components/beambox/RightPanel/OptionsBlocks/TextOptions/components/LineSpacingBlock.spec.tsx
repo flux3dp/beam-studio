@@ -8,6 +8,10 @@ import i18n from '@core/helpers/i18n';
 const mockGetLineSpacing = jest.fn();
 const mockSetLineSpacing = jest.fn();
 
+jest.mock('@core/app/svgedit/text/curve/model', () => ({
+  matrixToCanvas: () => ({ a: 1, b: 0, c: 0, d: 1 }),
+}));
+
 jest.mock('@core/app/svgedit/text/textedit', () => ({
   getLineSpacing: (...args: any[]) => mockGetLineSpacing(...args),
   setLineSpacing: (...args: any[]) => mockSetLineSpacing(...args),
@@ -60,6 +64,73 @@ describe('LineSpacingBlock', () => {
     jest.clearAllMocks();
     useScreenStore.setState({ isMobile: false });
     mockGetLineSpacing.mockReturnValue(1);
+  });
+
+  const multiline = () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+    svg.innerHTML = '<text font-size="5"><tspan>one</tspan><tspan>two</tspan></text>';
+    document.body.append(svg);
+
+    return svg.querySelector('text')!;
+  };
+
+  test('does not offer a physical distance for a non-pixel or overridden font size', () => {
+    const text = multiline();
+
+    try {
+      for (const [size, style] of [
+        ['12pt', ''],
+        ['12', 'font-size: 20px'],
+      ]) {
+        text.setAttribute('font-size', size);
+        text.setAttribute('style', style);
+
+        const { container, unmount } = render(<LineSpacingBlock textElements={[text]} />);
+
+        expect(container.querySelector('#line-spacing-convert')).toBeNull();
+        unmount();
+      }
+    } finally {
+      text.ownerSVGElement?.remove();
+    }
+  });
+
+  test('opening the converter and accepting the initial distance does not alter small text', async () => {
+    const text = multiline();
+
+    mockGetLineSpacing.mockReturnValue(1.23);
+
+    const { getByRole } = render(<LineSpacingBlock textElements={[text]} />);
+
+    try {
+      fireEvent.click(
+        getByRole('button', { name: i18n.lang.beambox.right_panel.object_panel.option_panel.line_spacing_convert }),
+      );
+
+      const input = document.getElementById('pitch-mm')!;
+
+      expect(input).toHaveValue('0.615');
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+      expect(mockSetLineSpacing).not.toHaveBeenCalled();
+    } finally {
+      text.ownerSVGElement?.remove();
+    }
+  });
+
+  test('withdraws the converter as soon as ordinary text becomes variable', async () => {
+    const text = multiline();
+    const { container } = render(<LineSpacingBlock textElements={[text]} />);
+
+    try {
+      expect(container.querySelector('#line-spacing-convert')).toBeInTheDocument();
+      text.setAttribute('data-vt-type', '2');
+      await waitFor(() => expect(container.querySelector('#line-spacing-convert')).toBeNull());
+      text.removeAttribute('data-vt-type');
+      await waitFor(() => expect(container.querySelector('#line-spacing-convert')).toBeInTheDocument());
+    } finally {
+      text.ownerSVGElement?.remove();
+    }
   });
 
   test('should render desktop OptionsInput with line spacing value', () => {

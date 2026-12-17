@@ -10,16 +10,19 @@ import type { FontResult } from '../utils/documentFonts';
 
 import styles from './GoogleFontsPanel.module.scss';
 
-const getSampleText = ({ family, subsets }: CatalogFont, showJapanese: boolean): string => {
-  if (subsets.includes('japanese') && (showJapanese || !subsets.includes(TRADITIONAL))) return 'あいうえお';
+const getSampleText = ({ family, subsets }: CatalogFont, language: string): string => {
+  // Prefer the script selected by the user when a family covers several scripts.
+  const scripts = subsets.includes(language) ? [language] : subsets;
 
-  if (subsets.includes(TRADITIONAL) || subsets.includes('chinese-hongkong')) return '語言之美';
+  if (scripts.includes('japanese') && !scripts.includes(TRADITIONAL)) return 'あいうえお';
 
-  if (subsets.includes('chinese-simplified')) return '语言之美';
+  if (scripts.includes(TRADITIONAL) || scripts.includes('chinese-hongkong')) return '語言之美';
 
-  if (subsets.includes('korean')) return '아름다운 글자';
+  if (scripts.includes('chinese-simplified')) return '语言之美';
 
-  if (subsets.includes('arabic')) return 'جمال الحروف';
+  if (scripts.includes('korean')) return '아름다운 글자';
+
+  if (scripts.includes('arabic')) return 'جمال الحروف';
 
   if (/code|mono/i.test(family)) return 'const beam = { x: 120, y: 45 }';
 
@@ -30,25 +33,25 @@ interface FontPreviewProps {
   disabled?: boolean;
   font: FontResult;
   isSelected: boolean;
+  language?: string;
   loadFont: (font: CatalogFont) => Promise<void>;
   onClick: () => void;
   previewText?: string;
   ref?: React.Ref<HTMLButtonElement>;
-  showJapanese?: boolean;
 }
 
 const FontPreview = ({
   disabled,
   font,
   isSelected,
+  language = '',
   loadFont,
   onClick,
   previewText,
   ref,
-  showJapanese = false,
 }: FontPreviewProps) => {
   const { google_font_panel: t } = useI18n();
-  const sample = previewText?.trim() ? previewText : getSampleText(font, showJapanese);
+  const sample = previewText?.trim() ? previewText : getSampleText(font, language);
   const styleCount = font.variants.length;
   const styleCountText = sprintf(styleCount === 1 ? t.style_count_one : t.style_count_other, styleCount);
   const category = t.categories[font.category as keyof typeof t.categories] ?? font.category;

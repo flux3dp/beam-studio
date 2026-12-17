@@ -9,3 +9,8 @@ test('preview the achievable distance, including decimal commas', () => {
 test.each(['', '0', '1.2.3', '15.99', '-3', 'Infinity', '16 mm'])('reject %s', (v) =>
   expect(convertPitch(20, v)).toBeNull(),
 );
+
+test('rounds a requested half step to the higher hundredth of a multiplier', () => {
+  expect(convertPitch(20, '28.9')?.ratio).toBe(1.45);
+  expect(convertPitch(20, '28.899')?.ratio).toBe(1.44);
+});

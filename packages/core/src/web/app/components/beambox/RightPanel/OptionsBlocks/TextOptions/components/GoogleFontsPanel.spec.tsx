@@ -16,6 +16,7 @@ const mockLoad = jest.fn();
 let mockOnline = true;
 let mockLocale = 'en';
 const mockStore = {
+  cssLinks: new Map(),
   failedLoads: new Map(),
   isNetworkAvailableForGoogleFonts: () => mockOnline,
   loadGoogleFont: mockLoad,
@@ -99,6 +100,7 @@ describe('Font Manager', () => {
     jest.clearAllMocks();
     mockLocale = 'en';
     mockStore.sessionLoadedFonts.clear();
+    mockStore.cssLinks.clear();
     mockPreview.mockImplementation(async (family: string) => {
       mockStore.sessionLoadedFonts.add(family);
     });
@@ -280,6 +282,29 @@ describe('Font Manager', () => {
     expect(mockGetCache).toHaveBeenCalledTimes(2);
   });
 
+  it('samples the selected language on a multilingual font', async () => {
+    mockGetCache.mockResolvedValueOnce({
+      items: [makeFont('Roboto', ['chinese-traditional', 'chinese-simplified', 'latin'])],
+    });
+    await renderLoaded();
+    fireEvent.mouseDown(screen.getByLabelText('Language'));
+    fireEvent.click(await screen.findByText('Chinese Simplified'));
+    expect(screen.getByText('语言之美')).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByLabelText('Language'));
+    fireEvent.click(await screen.findByText('Latin'));
+    expect(screen.getByText('The quick brown fox jumps over the lazy dog')).toBeInTheDocument();
+  });
+
+  it('clears the displayed catalog count when the network disconnects', async () => {
+    const { container, rerender } = await renderLoaded();
+
+    expect(container.querySelector('[aria-live="polite"] strong')).toHaveTextContent('5');
+    mockOnline = false;
+    rerender(<GoogleFontsPanel {...props} />);
+    expect(screen.getByText(langEn.google_font_panel.no_internet_connection)).toBeInTheDocument();
+    expect(container.querySelector('[aria-live="polite"] strong')).toHaveTextContent('0');
+  });
+
   it('does not fetch or enable selection offline', async () => {
     mockOnline = false;
 
@@ -313,6 +338,33 @@ describe('Font Manager', () => {
     afterEach(() => {
       document.getElementById('svgcontent')?.remove();
       useCanvasesStore.setState(useCanvasesStore.getInitialState());
+    });
+
+    it('recognizes the primary CSS family before fallbacks without splitting a quoted comma', () => {
+      scene(`<g class="layer">
+        <text font-family="'Local', sans-serif">Coffee</text>
+        <text font-family="'A, B', monospace">Tea</text>
+      </g>`);
+
+      const fonts = getDocumentFonts([], 'en', false);
+
+      expect(fonts.map(({ family }) => family)).toEqual(['Local', 'A, B']);
+      expect(fonts[0].usage?.available).toBe(true);
+    });
+
+    it('distinguishes font usage on two identically named canvases', () => {
+      scene(`<g class="layer"><text font-family="Local">One</text></g>
+        <g class="layer" data-canvas-id="b"><text font-family="Local">Two</text></g>`);
+      useCanvasesStore.setState({
+        canvases: [
+          { id: 'a', name: 'Proof' },
+          { id: 'b', name: 'Proof' },
+        ],
+      });
+
+      const [font] = getDocumentFonts([], 'en', true);
+
+      expect(font.usage?.sources.map(({ canvas }) => canvas)).toEqual(['(1) Proof', '(2) Proof']);
     });
 
     it('lists each family once with its sources and never fetches a preview or applies it while browsing', async () => {
@@ -470,6 +522,44 @@ describe('Font Manager', () => {
       ]);
       expect(fonts[1].usage?.sources).toEqual([{ canvas: 'Front', count: 1, sample: 'Two lines' }]);
     });
+  });
+
+  it('does not apply a preview-only family when upgrading its editing stylesheet failed', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      await renderLoaded();
+      mockStore.cssLinks.set('Roboto', { purpose: 'preview' });
+      fireEvent.click(screen.getByText('Roboto'));
+      fireEvent.click(confirm());
+      expect(await screen.findByRole('alert')).toHaveTextContent(langEn.google_font_panel.load_error);
+      expect(props.onFontSelect).not.toHaveBeenCalled();
+      expect(props.onClose).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it('keeps the manager open until the editor applies a family and reports a rejected change', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    let reject!: () => void;
+    const pending = new Promise<void>((_, fail) => {
+      reject = () => fail(new Error('Editor unavailable'));
+    });
+
+    void pending.catch(() => undefined);
+    props.onFontSelect.mockReturnValueOnce(pending);
+    try {
+      await renderLoaded();
+      fireEvent.click(screen.getByText('Roboto'));
+      fireEvent.click(confirm());
+      await waitFor(() => expect(props.onFontSelect).toHaveBeenCalledWith('Roboto'));
+      reject();
+      expect(props.onClose).not.toHaveBeenCalled();
+      expect(await screen.findByRole('alert')).toHaveTextContent(langEn.google_font_panel.load_error);
+    } finally {
+      error.mockRestore();
+    }
   });
 
   it('keeps the dialog open and reports selection errors', async () => {

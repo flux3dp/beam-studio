@@ -45,7 +45,13 @@ const collectDocumentFonts = (
 ): FamilyUsage[] => {
   if (!root || !canvases.length) return [];
 
-  const names = new Map(canvases.map(({ id, name }) => [id, name]));
+  const names = new Map(
+    canvases.map(({ id, name }, index) => {
+      const duplicate = canvases.some((other) => other.id !== id && other.name === name);
+
+      return [id, duplicate ? `(${index + 1}) ${name}` : name] as const;
+    }),
+  );
   const families = new Map<string, FamilyUsage>();
 
   // A multi-selection moves the real objects into a temporary sibling of the layers on the active canvas.
@@ -61,8 +67,10 @@ const collectDocumentFonts = (
       if (text.closest(excluded) || !text.textContent?.trim()) continue;
 
       // Read the saved family, never a computed fallback or the current text tool's default.
-      const name = text.getAttribute('data-font-family') || text.style.fontFamily || text.getAttribute('font-family');
-      const family = unquote(name ?? '');
+      const css = text.style.fontFamily || text.getAttribute('font-family') || '';
+      // A comma inside a quoted family name is not a fallback separator.
+      const primary = css.trim().match(/^("[^"]*"|'[^']*'|[^,]+)/)?.[0];
+      const family = unquote(text.getAttribute('data-font-family') || primary || '');
 
       if (!family) continue;
 

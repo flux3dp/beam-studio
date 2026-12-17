@@ -37,7 +37,13 @@ export default function BaselineConverter({ element, fontMm, onApply, ratio }: P
         aria-label={t.line_spacing_convert}
         className={styles.convert}
         id="line-spacing-convert"
-        onClick={() => setDraft((fontMm * ratio).toFixed(2))}
+        onClick={() => {
+          const distance = fontMm * ratio;
+          const rounded = distance.toFixed(2);
+
+          // Small type may need a fraction of a hundredth of a millimetre to retain its spacing.
+          setDraft(convertPitch(fontMm, rounded)?.ratio === ratio ? rounded : String(Number(distance.toFixed(10))));
+        }}
         title={t.line_spacing_convert}
         type="button"
       >
