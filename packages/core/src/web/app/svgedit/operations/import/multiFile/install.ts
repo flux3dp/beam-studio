@@ -14,6 +14,7 @@ import i18n from '@core/helpers/i18n';
 import { type BeamDesign, createBeamInserter } from './beam';
 import { artworkOf } from './beamArtwork';
 import { type DesignGeometry, type DesignPlacement, measureDesign, withMeasurableLayers } from './layout';
+import { placementMatrix } from './placementMatrix';
 import type { MultiFileOptions } from './types';
 
 export interface Design {
@@ -46,13 +47,8 @@ export function measureSource({ defs, layers }: BeamDesign, nesting: boolean): D
 // absorb the translation into its local coordinates and scale it a second time. Keep a
 // leading rotation about each object's new center so the editor can still edit its angle.
 export function placeDesign(elements: SVGElement[], box: DesignGeometry, placement: DesignPlacement): void {
-  const { rotation, x, y } = placement;
-  const { height, width } = box;
-  const turnsSideways = rotation % 180 !== 0;
-  const change = new DOMMatrix()
-    .translate(x + (turnsSideways ? height : width) / 2, y + (turnsSideways ? width : height) / 2)
-    .rotate(rotation)
-    .translate(-box.x - width / 2, -box.y - height / 2);
+  const { rotation } = placement;
+  const change = placementMatrix(box, placement);
 
   for (const element of elements) {
     const matrix = change.multiply(matrixToCanvas(element));

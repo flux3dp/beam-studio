@@ -187,6 +187,19 @@ describe('whole-design nesting', () => {
     ]);
   });
 
+  test('stops the running nesting worker immediately when the preview settings change', async () => {
+    const stop = jest.fn();
+    const controller = new AbortController();
+
+    mockNest.mockReturnValueOnce(stop);
+
+    const layout = planLayout([design(100, 100), design(100, 100)], nesting, controller.signal);
+
+    controller.abort();
+    expect(stop).toHaveBeenCalledTimes(1);
+    await expect(layout).resolves.toHaveLength(1);
+  });
+
   test('terminates a stalled search and retains quarter-turn placement for a tall design', async () => {
     jest.useFakeTimers();
 

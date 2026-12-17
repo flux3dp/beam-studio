@@ -1,17 +1,20 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Input, Modal, Radio, Switch } from 'antd';
 import { sprintf } from 'sprintf-js';
 
-import type { MultiFileOptions } from '@core/app/svgedit/operations/import/multiFile/types';
+import type { MultiFileOptions, PreviewBuilder } from '@core/app/svgedit/operations/import/multiFile/types';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './index.module.scss';
 import LayoutIllustration from './LayoutIllustration';
+import Preview from './Preview';
+import usePreview from './usePreview';
 
 export interface MultiFileImportProps {
   beamCount: number;
+  buildPreview: PreviewBuilder;
   files: File[];
   height: number;
   onClose: (options: MultiFileOptions | null) => void;
@@ -24,42 +27,9 @@ const DEFAULT_GAP = 2;
 const parse = (text: string) =>
   /^\s*(?:\d+(?:[.,]\d*)?|[.,]\d+)\s*$/.test(text) ? Number(text.replace(',', '.')) : Number.NaN;
 
-function FileList({ files }: { files: File[] }) {
-  const { files: label } = useI18n().multi_file_import;
-
-  return (
-    <div className={styles.files}>
-      <div className={styles.fileHeading}>
-        {label}
-        <span>{files.length}</span>
-      </div>
-      <ul aria-label={label} tabIndex={0}>
-        {files.map(({ name }, index) => {
-          // Keep trailing serial numbers visible when several files share a long prefix.
-          const characters = Array.from(name);
-          const extension = name.match(/\.([a-z\d]{1,4})$/i)?.[1].toUpperCase();
-
-          return (
-            <li key={index} title={name}>
-              {extension && (
-                <span aria-hidden="true" className={styles.extension}>
-                  {extension}
-                </span>
-              )}
-              <bdi>
-                <span>{characters.slice(0, -9).join('')}</span>
-                {characters.slice(-9).join('')}
-              </bdi>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
 export default function MultiFileImport({
   beamCount,
+  buildPreview,
   files,
   height,
   onClose,
@@ -102,14 +72,11 @@ export default function MultiFileImport({
   };
   const invalidSize = invalid.width || invalid.height;
   const invalidGap = invalid.gapX || invalid.gapY;
-  const disabled = auto && (invalidSize || invalidGap);
+  const valid = !auto || !(invalidSize || invalidGap);
+  const options = useMemo<MultiFileOptions | null>(() => {
+    if (!valid) return null;
 
-  useEffect(() => initial.current?.focus(), []);
-
-  const submit = () => {
-    if (disabled) return;
-
-    onClose({
+    return {
       gapX: auto ? parse(draft.gapX) : DEFAULT_GAP,
       gapY: auto ? parse(draft.gapY) : DEFAULT_GAP,
       height: auto ? parse(draft.height) : height,
@@ -117,7 +84,14 @@ export default function MultiFileImport({
       mode,
       nesting: auto && nesting,
       width: auto ? parse(draft.width) : width,
-    });
+    };
+  }, [auto, draft.gapX, draft.gapY, draft.height, draft.width, height, mergeBy, mode, nesting, valid, width]);
+  const view = usePreview(buildPreview, options);
+
+  useEffect(() => initial.current?.focus(), []);
+
+  const submit = () => {
+    if (view.ready && options) onClose(options);
   };
 
   const field = (key: keyof typeof fields, label: string, prefix?: string) => {
@@ -151,16 +125,16 @@ export default function MultiFileImport({
       centered
       className={styles.modal}
       maskClosable={false}
-      okButtonProps={{ disabled }}
+      okButtonProps={{ disabled: !view.ready }}
       okText={topbar.menu.import}
       onCancel={() => onClose(null)}
       onOk={submit}
       open
       title={<span id={id}>{t.title}</span>}
-      width={744}
+      width={960}
     >
       <div className={styles.body}>
-        <FileList files={files} />
+        <Preview files={files} options={options} view={view} />
         <div className={styles.settings}>
           <div>
             <div aria-describedby={id + '-mode'} aria-labelledby={id} className={styles.modes} role="radiogroup">

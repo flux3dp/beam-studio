@@ -105,7 +105,11 @@ function arrangeRows(
   return pages;
 }
 
-export async function planLayout(designs: DesignGeometry[], options: MultiFileOptions): Promise<DesignPlacement[][]> {
+export async function planLayout(
+  designs: DesignGeometry[],
+  options: MultiFileOptions,
+  signal?: AbortSignal,
+): Promise<DesignPlacement[][]> {
   if (options.mode === 'separate') return designs.map((_, index) => [{ index, rotation: 0, x: 0, y: 0 }]);
 
   const width = options.width * dpmm;
@@ -124,5 +128,5 @@ export async function planLayout(designs: DesignGeometry[], options: MultiFileOp
   const spacing = Math.max(gapX, gapY);
   const rows = arrangeRows(designs, width, height, spacing, spacing, true);
 
-  return designs.length < 2 ? rows : nestDesigns(designs, width, height, spacing, rows);
+  return designs.length < 2 ? rows : nestDesigns(designs, width, height, spacing, rows, signal);
 }

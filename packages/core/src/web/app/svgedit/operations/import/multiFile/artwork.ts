@@ -69,6 +69,7 @@ const importArtwork = async (file: File, type: ArtworkType, choices: BatchChoice
       },
       parentCmd,
       skipByLayer: type !== 'svg',
+      waitForImage: true,
     });
 
     return Boolean(elements?.length);

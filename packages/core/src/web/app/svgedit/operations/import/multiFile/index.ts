@@ -12,14 +12,15 @@ import workareaManager from '@core/app/svgedit/workarea';
 import { pauseCapture } from '@core/helpers/browserCopies/signals';
 import { escapeHtml } from '@core/helpers/device-error-handler';
 import i18n from '@core/helpers/i18n';
+import { ProgressTypes } from '@core/interfaces/IProgress';
 
 import { getImportFileType } from '../getImportFileType';
 import { captureImportDestination } from '../vectorImport/destination';
 
 import { type ArtworkType, type BatchChoices, readArtwork } from './artwork';
 import { readBeamDesigns } from './beam';
-import { type Design, installDesigns, measureSource } from './install';
-import { OversizedDesignError, planLayout } from './layout';
+import { type Design, installDesigns } from './install';
+import { createPreviewSession } from './preview';
 import type { MultiFileOptions } from './types';
 
 interface Input {
@@ -30,8 +31,12 @@ interface Input {
 
 const progress = 'loading_image';
 
-const runImport = async (inputs: Input[], options: MultiFileOptions): Promise<boolean> => {
+const runImport = async (inputs: Input[]): Promise<boolean> => {
   const messages = i18n.lang.multi_file_import;
+  const separateOnly = inputs.some(({ type }) => type === 'ai' || type === 'pdf' || type === 'dxf');
+  const beamCount = inputs.filter(({ type }) => type === 'beam').length;
+  const height = workareaManager.maxY / dpmm;
+  const width = workareaManager.width / dpmm;
   const { isCurrent } = captureImportDestination();
   const selectedLayers = layerManager.getSelectedLayers();
   const activeLayer = layerManager.getCurrentLayerName();
@@ -58,9 +63,10 @@ const runImport = async (inputs: Input[], options: MultiFileOptions): Promise<bo
       const status = {
         caption: sprintf(messages.progress, position + 1, inputs.length),
         id: progress,
-        percentage: Math.round((90 * position) / inputs.length),
+        percentage: Math.round((100 * position) / inputs.length),
         revealOnEsc: false,
-        showTips: true,
+        // A preceding vector converter can leave its indeterminate loader open under this ID.
+        type: ProgressTypes.STEPPING,
       };
 
       if (progressCaller.checkIdExist(progress)) progressCaller.update(progress, status);
@@ -94,25 +100,35 @@ const runImport = async (inputs: Input[], options: MultiFileOptions): Promise<bo
     }
 
     const designs = sources.flat();
-    const geometry = designs.map(({ file, source }) => {
-      current = file;
+    const { buildPreview, getPlan } = createPreviewSession(designs, separateOnly, isCurrent);
+    let options: MultiFileOptions | null;
 
-      return options.mode === 'separate' ? { height: 0, width: 0, x: 0, y: 0 } : measureSource(source, options.nesting);
-    });
+    progressCaller.popById(progress);
 
-    const status = { caption: messages.title, id: progress, percentage: 90, revealOnEsc: false, showTips: true };
+    if (inputs.length === 1) {
+      // File > Import also accepts a single BEAM as artwork, without a merge dialog.
+      options = { gapX: 0, gapY: 0, height, mergeBy: 'name', mode: 'separate', nesting: false, width };
+      await buildPreview(options, () => undefined, new AbortController().signal);
+    } else {
+      options = await openMultiFileImport({
+        beamCount,
+        buildPreview,
+        files: inputs.map(({ file }) => file),
+        height,
+        separateOnly,
+        width,
+      });
+    }
 
-    if (progressCaller.checkIdExist(progress)) progressCaller.update(progress, status);
-    else await progressCaller.openSteppingProgress(status);
+    if (!options || !isCurrent()) return false;
 
-    if (!isCurrent()) return false;
+    // Only the successfully previewed settings can be committed. No second conversion or search.
+    const plan = getPlan(options);
 
-    const pages = await planLayout(geometry, options);
-
-    if (!isCurrent()) return false;
+    if (!plan) return false;
 
     resume();
-    installDesigns(designs, geometry, pages, options);
+    installDesigns(designs, plan.geometry, plan.pages, plan.options);
     completed = true;
     canvasEvents.addImage();
 
@@ -121,10 +137,7 @@ const runImport = async (inputs: Input[], options: MultiFileOptions): Promise<bo
     console.error('Failed to import designs', error);
 
     if (isCurrent()) {
-      const oversized = error instanceof OversizedDesignError;
-      const name = oversized ? sources.flat()[error.index].file.name : current.name;
-
-      alertCaller.popUpError({ message: sprintf(oversized ? messages.oversized : messages.failed, escapeHtml(name)) });
+      alertCaller.popUpError({ message: sprintf(messages.failed, escapeHtml(current.name)) });
     }
 
     return false;
@@ -147,7 +160,6 @@ const runImport = async (inputs: Input[], options: MultiFileOptions): Promise<bo
 export const importMultipleFiles = async (files: File[]): Promise<boolean> => {
   if (!files.length) return false;
 
-  const { isCurrent } = captureImportDestination();
   const inputs: Input[] = [];
 
   for (const [index, file] of files.entries()) {
@@ -168,16 +180,5 @@ export const importMultipleFiles = async (files: File[]): Promise<boolean> => {
     return false;
   }
 
-  const separateOnly = inputs.some(({ type }) => type === 'ai' || type === 'pdf' || type === 'dxf');
-  const beamCount = inputs.filter(({ type }) => type === 'beam').length;
-  const height = workareaManager.maxY / dpmm;
-  const width = workareaManager.width / dpmm;
-  const options: MultiFileOptions | null =
-    files.length === 1
-      ? { gapX: 0, gapY: 0, height, mergeBy: 'name', mode: 'separate', nesting: false, width }
-      : await openMultiFileImport({ beamCount, files, height, separateOnly, width });
-
-  if (!options || !isCurrent() || !canAddCanvas()) return false;
-
-  return withCanvasLocked(() => runImport(inputs, separateOnly ? { ...options, mode: 'separate' } : options));
+  return withCanvasLocked(() => runImport(inputs));
 };

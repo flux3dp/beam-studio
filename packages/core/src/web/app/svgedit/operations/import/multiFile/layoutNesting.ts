@@ -167,6 +167,7 @@ export function nestDesigns(
   height: number,
   spacing: number,
   fallback: DesignPlacement[][],
+  signal?: AbortSignal,
 ): Promise<DesignPlacement[][]> {
   const job: NestJob = {
     // The solver reserves spacing on all four edges. Only the gap *between* files is requested.
@@ -180,11 +181,21 @@ export function nestDesigns(
     let best = fallback;
     let stop: (() => void) | undefined;
     const finish = () => {
+      signal?.removeEventListener('abort', finish);
       clearTimeout(timer);
       stop?.();
       resolve(best);
     };
     const timer = setTimeout(finish, 5000);
+
+    if (signal?.aborted) {
+      finish();
+
+      return;
+    }
+
+    signal?.addEventListener('abort', finish, { once: true });
+
     const receive = (result: NestResult) => {
       if (result.placements.length > best.length) return false;
 

@@ -262,6 +262,7 @@ const importSvg = async (
     parentCmd,
     skipByLayer = false,
     targetModule = null,
+    waitForImage = false,
   }: Partial<{
     importType?: ImportType;
     isFromNounProject?: boolean;
@@ -269,6 +270,7 @@ const importSvg = async (
     parentCmd?: IBatchCommand;
     skipByLayer: boolean;
     targetModule: LayerModuleType | null;
+    waitForImage: boolean;
   }> = {},
 ): Promise<SVGElement[] | undefined> => {
   const { lang } = i18n;
@@ -311,7 +313,14 @@ const importSvg = async (
 
     if (!isCurrent()) return;
 
-    const bitmap = await handleBitmapImport(outputData, targetModule, batchCmd, processedElements.length > 0, lang);
+    const bitmap = await handleBitmapImport(
+      outputData,
+      targetModule,
+      batchCmd,
+      processedElements.length > 0,
+      lang,
+      waitForImage,
+    );
 
     if (!isCurrent()) return;
 

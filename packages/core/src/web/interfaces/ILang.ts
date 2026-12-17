@@ -3889,6 +3889,7 @@ export interface ILang {
     auto_hint: string;
     by_name: string;
     by_settings: string;
+    designs: string;
     failed: string;
     files: string;
     material: string;

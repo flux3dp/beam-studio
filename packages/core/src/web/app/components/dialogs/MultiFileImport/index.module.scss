@@ -19,29 +19,143 @@
 
 .body {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 48%);
   max-height: calc(100dvh - 160px);
   overflow: auto;
   color: tokens.role(text);
   overflow-wrap: anywhere;
 }
 
-.files {
+.pane {
   display: flex;
   flex-direction: column;
-  padding-block: 24px 16px;
+  min-width: 0;
+  min-height: 360px;
+  gap: 16px;
+  padding: 24px;
   background: tokens.role(surface-panel);
   border-inline-end: 1px solid tokens.role(control-border-raised);
-  ul {
-    flex: 1 0 0;
-    min-height: 120px;
-    overflow-y: auto;
-    list-style: none;
-    margin: 0;
-    padding: 0 20px;
-    &:focus-visible {
-      outline-offset: -2px;
+}
+
+.views {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: tokens.role(text-secondary);
+    background: none;
+    border: none;
+    padding: 4px 0;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+    &[aria-pressed='true'] {
+      color: tokens.role(action);
+      border-color: currentColor;
     }
+    &:hover {
+      color: tokens.role(action-hover);
+    }
+  }
+  span {
+    min-width: 24px;
+    padding-inline: 8px;
+    border-radius: 10px;
+    background: tokens.role(surface-hover);
+    color: tokens.role(text-secondary);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.preview:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.workspace {
+  position: relative;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  flex: 1;
+  min-height: 140px;
+  background: radial-gradient(tokens.role(divider) 1px, transparent 1px) center center / 12px 12px;
+  .error {
+    background: tokens.role(surface-panel);
+    padding: 12px;
+    text-align: center;
+    max-height: 100cqh;
+    overflow: auto;
+  }
+}
+
+.paper {
+  display: block;
+  grid-area: 1/1;
+  background: tokens.role(canvas-bed);
+  box-shadow:
+    0 0 0 1px tokens.role(divider),
+    0 4px 12px color-mix(in srgb, tokens.role(scrim) 20%, transparent);
+}
+
+.loading {
+  grid-area: 1/1;
+  width: min(100%, 300px);
+  padding: 16px;
+  background: tokens.role(surface-panel);
+  border-radius: 8px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.metadata,
+.navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: tokens.role(text-secondary);
+}
+
+.metadata {
+  min-height: 20px;
+  justify-content: space-between;
+  strong {
+    color: tokens.role(text);
+  }
+}
+
+.navigation {
+  min-height: 32px;
+  justify-content: center;
+  .pageSelect {
+    flex: 1;
+    min-width: 0;
+    max-width: 240px;
+  }
+  > span {
+    white-space: nowrap;
+    margin-inline: 4px;
+  }
+}
+
+.files {
+  flex: 1 0 0;
+  min-height: 120px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  &:focus-visible {
+    outline-offset: -2px;
   }
   li {
     display: flex;
@@ -61,24 +175,6 @@
   }
 }
 
-.fileHeading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 20px 12px;
-  font-weight: 600;
-  span {
-    min-width: 24px;
-    padding-inline: 8px;
-    border-radius: 10px;
-    background: tokens.role(surface-hover);
-    color: tokens.role(text-secondary);
-    font-size: 12px;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
 .extension {
   flex: 0 0 40px;
   border: 1px solid tokens.role(control-border-raised);
@@ -93,6 +189,7 @@
 
 .settings {
   display: grid;
+  align-content: start;
   gap: 20px;
   padding: 24px;
 }
@@ -252,15 +349,11 @@
   .body {
     grid-template-columns: minmax(0, 1fr);
   }
-  .files {
-    padding-block: 12px;
+  .pane {
+    padding: 12px 20px;
+    min-height: 300px;
+    gap: 8px;
     border: none;
-    ul {
-      min-height: 72px;
-    }
-  }
-  .fileHeading {
-    padding-bottom: 4px;
   }
   .settings {
     gap: 16px;
@@ -299,6 +392,11 @@
   }
   .body {
     max-height: calc(100dvh - 136px);
+  }
+  .pane {
+    min-height: 300px;
+    gap: 8px;
+    padding: 12px 16px;
   }
   .settings {
     padding-block: 12px;
