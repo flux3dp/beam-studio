@@ -8,6 +8,7 @@ import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import JobHistoryPanel, { HISTORY_HEADING_ID } from './JobHistoryPanel';
+import styles from './QueuePanel.module.scss';
 
 // Local history remains independent of discovery and the control socket.
 const QueuePanel = lazy(() => import('./QueuePanel'));
@@ -38,6 +39,7 @@ const JobHistoryDialog = ({
 
   return (
     <DraggableModal
+      classNames={tab === 'queue' ? { body: styles.queueBody, content: styles.queueDialog } : undefined}
       closable={!busy}
       footer={null}
       keyboard={!busy}

@@ -29,6 +29,7 @@ Support manual production on storage-capable machines without a firmware schedul
 3. From the selected machine's menu open **Job History**. Sent jobs retain their local history, filters, thumbnails and Details. The second tab reads the selected machine's queue, with pending and completed counts, thumbnails, estimates, paging and refresh. Missing previews retain a placeholder. The sent tab works offline.
 4. Confirm Start on one pending job. Verify serial, compatibility, file presence, connection and idle state. Acknowledge a previous finished or aborted job only for a confirmed start and recheck idle. Record that dispatch and bring forward the Dashboard. A declined start must leave playback untouched.
 5. Mark one or several jobs complete. Refresh or reopen to verify the completed list persists on the machine. Select items to delete, review the machine and filenames, cancel to keep them, or confirm to remove only those jobs. Surface the names of any failed operations and reload the list.
+6. Open a queue of 16 jobs at desktop and phone widths. Keep the machine selector, counts and paging controls reachable while scrolling the jobs. At 1360 × 826 with standard zoom, show at least eight complete jobs both before and after selecting rows. Select jobs on both pages and confirm that batch actions target the selected jobs only.
 
 ## Must not change
 
@@ -51,6 +52,8 @@ Paths below are relative to packages/core/src/web. Component names include their
 Run a serial preflight, then compile and transfer one full scene at a time using the regular conversion engine and thumbnail generation. Allocate 80 percent of each job's progress to preparation and 20 percent to storage. Keep the editor locked during the temporary canvas changes. Cancellation may have to wait for the current upload to settle.
 
 Check target, control socket and locale before machine commands. Serialize mutations across app tabs with the existing job locks and serialize device commands through the control socket. Read visible thumbnails on demand. A start uses the existing launch guard and machine-file capture.
+
+Keep the queue controls and pagination outside the scrolling list. Keep the dialog within the viewport and allow a single scrolling dialog on short landscape screens. Use a compact row with a zoomable thumbnail and the estimated duration. On narrow screens, show two lines of the filename with labeled action icons. Click or tap the name to read the full text.
 
 ## Data contracts
 
@@ -76,4 +79,5 @@ The protocol has no cross-client atomic create-if-absent. Independent controller
 
 - Scenarios 1–2 use productionQueue, PathPreview, JobActionsButton and GoButton tests, plus a browser run against FLUXGhost's SVG parser and control API with in-memory storage. Check distinct payloads, names and embedded PNGs.
 - Scenarios 3–5 use JobHistory, SelectMachineButton, production-queue, device-master and MonitorContext tests. Exercise selection, completed markers, delete confirmation, stale connections and launch refusal.
+- Scenario 6 uses a browser run with 16 distinct FC jobs and embedded previews. Check row counts, thumbnail magnification, horizontal overflow, page changes and cross-page selection in the queue. In a 16-job Traditional Chinese browser test at standard zoom, the list showed 7 complete rows at 1280 × 720, 9 at 1360 × 826, 10 at 1440 × 900, 12 at 1920 × 1080 and 7 at 390 × 844.
 - Hardware check uses only newly created, uniquely named test files on an authorized idle BM2. Read them back and remove the test data. Never initiate physical playback during the upload check. On 2026-12-17 a beamo II running 6.5.6 returned identical bytes and PNG previews for two zero-motion jobs in the Traditional Chinese folder and a third in the English folder. Marker creation, listing and cleanup passed. The machine stayed idle. This run used Unicode spaces. The final underscore naming convention was checked via the control API with simulated storage. The SDK reported UNKNOWN_COMMAND for removal of temporary pairing records. Ephemeral test keys were discarded.

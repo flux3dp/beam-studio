@@ -14,8 +14,13 @@
   }
 
   &.queue {
-    width: 72px;
-    height: 48px;
+    width: 66px;
+    height: 42px;
+
+    @media screen and (max-width: 620px) {
+      width: 54px;
+      height: 40px;
+    }
   }
 
   &.small {

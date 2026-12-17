@@ -92,3 +92,32 @@ test('failed reads allow retry without pretending the queue is empty', async () 
   fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
   expect(await screen.findByText(first.fileName)).toBeInTheDocument();
 });
+
+test('keeps a selection across pages and marks only those files complete', async () => {
+  const jobs = Array.from({ length: 16 }, (_, index) => ({ completed: false, fileName: `Badge_${index + 1}.fc` }));
+
+  mockQueue.list.mockResolvedValueOnce(jobs);
+  mount();
+  fireEvent.click(await screen.findByRole('checkbox', { name: jobs[0].fileName }));
+  expect(screen.queryByText(jobs[12].fileName)).toBeNull();
+  expect(mockQueue.details).toHaveBeenCalledTimes(12);
+  fireEvent.click(screen.getByText('2'));
+  fireEvent.click(await screen.findByRole('checkbox', { name: jobs[12].fileName }));
+  expect(screen.getByText('2 selected')).toBeVisible();
+  expect(mockQueue.details).toHaveBeenCalledTimes(16);
+  fireEvent.click(screen.getByRole('button', { name: /Mark complete/ }));
+  await waitFor(() => expect(mockQueue.list).toHaveBeenCalledTimes(2));
+  expect(mockQueue.complete.mock.calls).toEqual([[jobs[0]], [jobs[12]]]);
+  expect(screen.queryByText('2 selected')).toBeNull();
+});
+
+test('shows a long filename on demand without starting or selecting the job', async () => {
+  const job = { ...first, fileName: 'December workshop_coffee counter sign and drink menu.fc' };
+
+  mockQueue.list.mockResolvedValueOnce([job]);
+  mount();
+  fireEvent.click(await screen.findByRole('button', { name: job.fileName }));
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(job.fileName);
+  expect(screen.getByRole('checkbox', { name: job.fileName })).not.toBeChecked();
+  expect(mockQueue.start).not.toHaveBeenCalled();
+});

@@ -7,7 +7,7 @@ import {
   PlayCircleOutlined,
   ReloadOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Checkbox, Modal, Pagination, Segmented, Select, Spin } from 'antd';
+import { Alert, Button, Checkbox, Modal, Pagination, Segmented, Select, Spin, Tooltip } from 'antd';
 import { sprintf } from 'sprintf-js';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
@@ -272,6 +272,7 @@ const QueuePanel = ({ initialMachine, onBusy, onStarted }: QueuePanelProps): Rea
               <div className={styles.controls}>
                 {!completed && (
                   <Button
+                    aria-label={t.complete}
                     disabled={busy}
                     icon={<CheckOutlined />}
                     onClick={() => run('complete', selected)}
@@ -281,6 +282,7 @@ const QueuePanel = ({ initialMachine, onBusy, onStarted }: QueuePanelProps): Rea
                   </Button>
                 )}
                 <Button
+                  aria-label={h.delete}
                   danger
                   disabled={busy}
                   icon={<DeleteOutlined />}
@@ -308,9 +310,11 @@ const QueuePanel = ({ initialMachine, onBusy, onStarted }: QueuePanelProps): Rea
                   />
                   <JobThumbnail blob={info?.thumbnail} size="queue" />
                   <div className={styles.title}>
-                    <div className={styles.name} title={job.fileName}>
-                      {job.fileName}
-                    </div>
+                    <Tooltip title={job.fileName} trigger="click">
+                      <button className={styles.name} type="button">
+                        {job.fileName}
+                      </button>
+                    </Tooltip>
                     {info?.incompatible && <div className={styles.meta}>{lang.canvas_control.not_supported}</div>}
                     {info?.duration != null && !info.incompatible && (
                       <div className={styles.meta}>
@@ -323,18 +327,22 @@ const QueuePanel = ({ initialMachine, onBusy, onStarted }: QueuePanelProps): Rea
                       {!completed && (
                         <>
                           <Button
+                            aria-label={t.start}
                             disabled={busy || info?.incompatible}
                             icon={<PlayCircleOutlined />}
                             onClick={() => setConfirm({ jobs: [job], operation: 'start' })}
                             size="small"
+                            title={t.start}
                           >
                             {t.start}
                           </Button>
                           <Button
+                            aria-label={t.complete}
                             disabled={busy}
                             icon={<CheckOutlined />}
                             onClick={() => run('complete', [job])}
                             size="small"
+                            title={t.complete}
                             type="text"
                           >
                             {t.complete}
