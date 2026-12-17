@@ -28,7 +28,10 @@ jest.mock('@core/app/svgedit/warp/draft', () => ({ useWarpDraft: { getState: () 
 jest.mock('@core/app/svgedit/workarea', () => ({ boundary: { maxX: 3000, maxY: 2100, minX: 0, minY: 0 } }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: () => false }));
 jest.mock('@core/helpers/hooks/useNewShortcutsScope', () => () => mockScope());
-jest.mock('@core/helpers/is-web', () => () => true);
+
+const mockIsWeb = jest.fn(() => true);
+
+jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
 jest.mock('@core/implementations/dialog', () => ({ writeFileDialog: (...args: unknown[]) => mockWrite(...args) }));
 
 import SelectedSvg from './SelectedSvg';
@@ -110,4 +113,18 @@ test('does not finish node editing or allow an export in this mode', () => {
   fireEvent.click(screen.getByRole('button', { name: i18n.lang.alert.cancel }));
   expect(mockOnClose).toHaveBeenCalled();
   expect(mockWrite).not.toHaveBeenCalled();
+});
+
+test('cancelling the desktop file picker leaves a ready preview available for retry', async () => {
+  const { button } = open();
+
+  mockIsWeb.mockReturnValueOnce(false);
+  mockWrite.mockResolvedValueOnce(null);
+  fireEvent.load(screen.getByRole('img', { name: 'selection.svg' }));
+  fireEvent.click(button);
+  await waitFor(() => expect(button).not.toHaveClass('ant-btn-loading'));
+  expect(mockOnClose).not.toHaveBeenCalled();
+  expect(mockMessage).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2));
 });

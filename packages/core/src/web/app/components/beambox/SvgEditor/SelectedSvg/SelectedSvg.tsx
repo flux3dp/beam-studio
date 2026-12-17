@@ -102,7 +102,7 @@ const SelectedSvg = ({ canvas, onClose, target }: SelectedSvgProps) => {
     };
 
     try {
-      await dialog.writeFileDialog(getContent, topmenu.file.save_svg, fileName, [
+      const saved = await dialog.writeFileDialog(getContent, topmenu.file.save_svg, fileName, [
         { extensions: ['svg'], name: topmenu.file.svg_files },
       ]);
 
@@ -111,6 +111,11 @@ const SelectedSvg = ({ canvas, onClose, target }: SelectedSvgProps) => {
           content: sprintf(message.file_download_requested, fileName),
           level: MessageLevel.INFO,
         });
+      } else if (saved === null) {
+        pending.current = false;
+        setSaving(false);
+
+        return;
       }
 
       onClose();

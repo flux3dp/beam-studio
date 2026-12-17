@@ -59,7 +59,9 @@ function validate(node: SVGElement, layer: boolean) {
   if (layer) {
     check(Number(read('opacity') ?? '1') === 1);
   } else {
-    check(node.matches(dashShapes) && !node.childElementCount);
+    // Imported titles and descriptions do not paint. copyGeometry rebuilds
+    // the vector without copying private names or descriptions.
+    check(node.matches(dashShapes) && Array.from(node.children).every((child) => child.matches('title,desc')));
     check(!['d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r'].some((p) => node.style.getPropertyValue(p)));
   }
 }
@@ -169,6 +171,7 @@ function build({ boundary, layers, selected, temp }: SelectionInput) {
     excluded: excluded - (temp ? 0 : sources.length),
     height: height / 10,
     layer,
+    origin: { x, y },
     outside: x < boundary.minX || y < boundary.minY || right > boundary.maxX || bottom > boundary.maxY,
     sources,
     width: width / 10,
@@ -193,6 +196,8 @@ export function isCurrent(preview: Preview, current: ReturnType<typeof selectedS
   return (
     typeof current !== 'string' &&
     current.content === preview.content &&
+    current.origin.x === preview.origin.x &&
+    current.origin.y === preview.origin.y &&
     current.layer === preview.layer &&
     current.excluded === preview.excluded &&
     current.outside === preview.outside &&

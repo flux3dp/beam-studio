@@ -114,6 +114,35 @@ function copyStyle(source: SVGElement, copy: SVGElement, scale: number) {
   return { cap, join, miter, width };
 }
 
+// Only painted subpaths contribute to a fill-only page. Keep the original
+// geometry in the exported SVG, and work on absolute coordinates for bounds.
+function fillContours(data: SVG, evenOdd: boolean) {
+  const paths = new Map<number | string, typeof data.commands>();
+  let start = 0;
+
+  for (let i = 1; i <= data.commands.length; i++) {
+    if (i < data.commands.length && data.commands[i].type !== SVG.MOVE_TO) continue;
+
+    const commands = data.commands.slice(start, i);
+
+    start = i;
+
+    const length = commands.length - Number(commands.at(-1)?.type === SVG.CLOSE_PATH);
+
+    if (length < 2 || (length === 2 && commands[1].type === SVG.LINE_TO)) continue;
+
+    // Two identical subpaths toggle even-odd fill twice.
+    const key = evenOdd ? SVG.encode(commands) : i;
+
+    if (paths.has(key)) paths.delete(key);
+    else paths.set(key, commands);
+  }
+
+  check(paths.size);
+
+  return new SVG(Array.from(paths.values()).flat());
+}
+
 export function prepareShape(source: SVGElement, parent: paper.Matrix) {
   const copy = copyGeometry(source);
   const matrix = elementMatrix(source, parent);
@@ -127,9 +156,11 @@ export function prepareShape(source: SVGElement, parent: paper.Matrix) {
 
   check(path);
 
-  const data = new SVG(path).toAbs().normalizeHVZ(false);
+  let data = new SVG(path).toAbs().normalizeHVZ(false);
 
   check(data.commands[0]?.type === SVG.MOVE_TO && data.commands.length <= 10_000);
+
+  if (!width && copy.localName === 'path') data = fillContours(data, copy.getAttribute('fill-rule') === 'evenodd');
 
   const bounds = data.matrix(a, b, c, d, tx, ty).getBounds();
   let { maxX, maxY, minX, minY } = bounds;
@@ -138,7 +169,16 @@ export function prepareShape(source: SVGElement, parent: paper.Matrix) {
 
   if (!width && copy.matches('path,polygon,polyline')) {
     // A diagonal segment can have a nonempty bounding box but no painted area.
-    check(Math.abs(readPaths(path).area) > 0);
+    const outline = readPaths(path);
+
+    if (!outline.area) {
+      // Equal contours of opposite winding can cancel in the signed sum even
+      // when both are painted. Reject coincident cancelling rings and lines.
+      const contour = (outline.children as paper.Path[]).find((part) => part.area !== 0);
+
+      outline.fillRule = copy.getAttribute('fill-rule') ?? 'nonzero';
+      check(contour && outline.contains(contour.interiorPoint));
+    }
   }
 
   if (width > 0) {

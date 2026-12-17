@@ -151,6 +151,13 @@ test('measures a rotated mitered rectangle about its actual outer corners', () =
   expect(result.height).toBeCloseTo(18 * a);
 });
 
+test('opposite winding on separate filled contours does not cancel their painted area', () => {
+  const input = setup('<path id="piece" fill="black" d="M0 0H40V40H0Z M60 0V40H100V0Z"/>');
+
+  expect(preview(input)).toMatchObject({ height: 4, width: 10 });
+  expect(svg(input).querySelector('path')?.getAttribute('d')?.match(/M/g)).toHaveLength(2);
+});
+
 test('does not round the coordinates of a path with a hole or carry handlers', () => {
   const input = setup(
     '<path id="piece" d="M0 0h40.1234v40H0ZM10 10h10v10H10Z" opacity="0.4" fill-rule="evenodd" onclick="private()"/>',
@@ -170,6 +177,7 @@ test.each([
   '<ellipse id="piece" rx="10" ry="0"/>',
   '<path id="piece" d="M0 0LNaN 50"/>',
   '<path id="piece" d="M1 2L3 4"/>',
+  '<path id="piece" d="M0 0H40V40H0Z M0 0V40H40V0Z"/>',
   '<polygon id="piece" points="1,1 2,2 3,3"/>',
   '<line id="piece" x1="10" y1="10" x2="10" y2="10" stroke="black" stroke-linecap="round"/>',
   '<image id="piece"/>',
@@ -209,4 +217,40 @@ test('rechecks artwork identity, active layer membership, appearance and license
   original.replaceWith(clone);
   expect(isCurrent(item, selectedSvg({ ...input, selected: [clone] }))).toBe(false);
   expect(selectedSvg(input)).toBe('unsupported');
+});
+
+test('a move after preview invalidates the selection even if cropping hides the translation', () => {
+  const input = setup(piece);
+  const original = preview(input);
+  const matrix = { a: 1, b: 0, c: 0, d: 1, e: 10, f: 20 };
+
+  input.selected[0].setAttribute('transform', 'translate(10 20)');
+  Object.defineProperty(input.selected[0], 'transform', {
+    value: { baseVal: { getItem: () => ({ matrix }), numberOfItems: 1 } },
+  });
+
+  const moved = preview(input);
+
+  expect(moved.content).toEqual(original.content);
+  expect(isCurrent(original, moved)).toBe(false);
+});
+
+test('an object with a fully cancelled even-odd fill contributes no painted artwork', () => {
+  const ring = 'M0 0H40V40H0Z';
+
+  expect(selectedSvg(setup('<path id="piece" fill-rule="evenodd" d="' + ring + ring + '"/>'))).toBe('unsupported');
+});
+
+test('an open unpainted subpath does not enlarge the page of a filled path', () => {
+  const input = setup('<path id="piece" d="M20 20H100V60H20Z M200 200L300 300" fill="black" stroke="none"/>');
+
+  expect(preview(input)).toMatchObject({ height: 4, width: 8 });
+});
+
+test('allows a named vector without including its private description in the download', () => {
+  const input = setup('<rect id="piece" width="50" height="70"><title>Customer</title><desc>Private</desc></rect>');
+  const item = preview(input);
+
+  expect(item).toMatchObject({ height: 7, width: 5 });
+  expect(item.content).not.toMatch(/Customer|Private|<title|<desc/);
 });

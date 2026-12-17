@@ -65,7 +65,7 @@ export default function CanvasPngExport({ onClose }: { onClose: () => void }) {
     let name = '';
 
     try {
-      await exportPages(
+      const saved = await exportPages(
         source,
         selected,
         (n, page) => {
@@ -75,7 +75,10 @@ export default function CanvasPngExport({ onClose }: { onClose: () => void }) {
         control.signal,
       );
 
-      if (!control.signal.aborted) onClose();
+      if (!control.signal.aborted) {
+        if (saved) onClose();
+        else setStep(0);
+      }
     } catch (error) {
       if (control.signal.aborted) return;
 
