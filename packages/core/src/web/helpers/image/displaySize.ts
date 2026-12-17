@@ -11,6 +11,10 @@ export function displaySize(width: number, height: number, downsample: boolean, 
     height = Math.max(1, Math.round(height * ratio));
   }
 
+  // A placement in SVG units can be narrower than one raster pixel.
+  width = Math.max(1, Math.floor(width));
+  height = Math.max(1, Math.floor(height));
+
   if (width * height > MAX_IMAGE_PIXEL) {
     const ratio = Math.sqrt(MAX_IMAGE_PIXEL / (width * height));
 

@@ -18,7 +18,7 @@ import updateImageDisplay from './updateImageDisplay';
 const updateImagesResolution = async (): Promise<() => void> => {
   const allLayers = getAllLayers();
   const placements = new Map<Element, Promise<string>>();
-  const changedImages: SVGImageElement[] = [];
+  const restoreDisplays: Array<() => void> = [];
   const rendered = new Map<Element, Map<string, Promise<string>>>();
   const fullSizeUses: Element[] = [];
 
@@ -91,17 +91,30 @@ const updateImagesResolution = async (): Promise<() => void> => {
     if (isBitmapUse(image)) {
       jobBitmapDisplays.set(image.id, display);
     } else {
-      changedImages.push(image as SVGImageElement);
-      image.setAttributeNS(NS.XLINK, 'xlink:href', display);
+      // Restore the actual preview, including its import resolution. Re-rendering
+      // from the SVG frame can shrink it and can finish after a later edit.
+      const modern = image.getAttribute('href');
+      const legacy = image.getAttribute('xlink:href');
+
+      if (modern !== null) image.setAttribute('href', display);
+
+      if (legacy !== null || modern === null) image.setAttributeNS(NS.XLINK, 'xlink:href', display);
+
+      restoreDisplays.push(() => {
+        if (modern !== null && image.getAttribute('href') === display) image.setAttribute('href', modern);
+
+        if (image.getAttribute('xlink:href') !== display) return;
+
+        if (legacy !== null) image.setAttributeNS(NS.XLINK, 'xlink:href', legacy);
+        else if (modern === null) image.removeAttributeNS(NS.XLINK, 'href');
+      });
     }
   }
 
   return () => {
     jobBitmapDisplays.clear();
     fullSizeUses.forEach(rememberDisplaySize);
-    changedImages.forEach((image) => {
-      updateImageDisplay(image);
-    });
+    restoreDisplays.forEach((restore) => restore());
   };
 };
 

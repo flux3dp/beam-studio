@@ -4,6 +4,7 @@ import updateElementColor from '@core/helpers/color/updateElementColor';
 import { displaySize } from '@core/helpers/image/displaySize';
 import { blobToDataUrl } from '@core/helpers/image/originalColors';
 import imageData from '@core/helpers/image-data';
+import { reportImageEditError } from '@core/helpers/image-edit-panel/useImageEditTask';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import { tryImportGrayscale } from '@core/helpers/swiftray-editor/client';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -65,6 +66,18 @@ const readBitmapFile = async (
   let original = new Blob([arrayBuffer]);
   let source = URL.createObjectURL(original);
   let display: null | string = null;
+  const renderDisplay = () =>
+    new Promise<string>((resolve, reject) => {
+      const rendering = imageData(source, {
+        grayscale: gray ? { is_rgba: true, is_shading: true, is_svg: false, threshold: 254 } : undefined,
+        height: img.naturalHeight,
+        onComplete: ({ pngBase64 }) => resolve(pngBase64),
+        onError: reject,
+        width: img.naturalWidth,
+      });
+
+      rendering?.catch(reject);
+    });
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -93,6 +106,10 @@ const readBitmapFile = async (
 
       if (png && isCurrent()) display = await blobToDataUrl(png).catch(() => null);
     }
+
+    // A 3D photo needs its texture immediately. Never leave an untracked image
+    // in the document if rendering fails or the destination changes.
+    if (waitForImage && !display && isCurrent()) display = await renderDisplay();
 
     if (!isCurrent()) {
       URL.revokeObjectURL(source);
@@ -127,26 +144,24 @@ const readBitmapFile = async (
     element: 'image',
   });
 
-  const imageReady = new Promise<void>((resolve) => {
-    if (display) {
-      svgCanvas.setHref(newImage, display);
-      resolve();
+  if (display) {
+    svgCanvas.setHref(newImage, display);
+  } else {
+    void renderDisplay()
+      .then((pixels) => {
+        // A user can already have replaced the image or applied a new threshold.
+        if (
+          newImage.getAttribute('origImage') === source &&
+          !newImage.hasAttribute('href') &&
+          !newImage.hasAttribute('xlink:href')
+        ) {
+          svgCanvas.setHref(newImage, pixels);
+        }
+      })
+      .catch(reportImageEditError);
+  }
 
-      return;
-    }
-
-    imageData(source, {
-      grayscale: gray ? { is_rgba: true, is_shading: true, is_svg: false, threshold: 254 } : undefined,
-      height,
-      onComplete: ({ pngBase64 }) => {
-        svgCanvas.setHref(newImage, pngBase64);
-        resolve();
-      },
-      width,
-    });
-  });
-
-  if (fit && gray) updateElementColor(newImage, { grayscalePrepared: true });
+  if ((fit || waitForImage) && gray) updateElementColor(newImage, { grayscalePrepared: true });
   else updateElementColor(newImage);
 
   selectionManager.selectOnly([newImage]);
@@ -155,9 +170,6 @@ const readBitmapFile = async (
 
   if (!parentCmd) undoManager.addCommandToHistory(cmd);
   else parentCmd.addSubCommand(cmd);
-
-  // for callers that read the processed image right away, e.g. as the texture of a photo plane
-  if (waitForImage) await imageReady;
 
   return isCurrent() ? (newImage as SVGImageElement) : null;
 };

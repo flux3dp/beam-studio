@@ -73,6 +73,26 @@ describe('ChangeElementCommand transform relocation', () => {
     expect(line.getAttribute('data-object-name')).toBe('Top');
   });
 
+  test('undoing a pixel edit does not move an image rotated about an external point', () => {
+    const photo = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    const pivot = 'rotate(30 100 200)';
+
+    photo.setAttribute('width', '80');
+    photo.setAttribute('height', '60');
+    photo.setAttribute('transform', pivot);
+    photo.setAttribute('href', 'blob:inverted');
+    mockGetTransformList.mockReturnValue(makeTlist([{ angle: 30, type: 4 }]));
+
+    const command = new ChangeElementCommand(photo, { href: 'blob:original' });
+
+    command.unapply();
+    expect(photo.getAttribute('href')).toBe('blob:original');
+    expect(photo.getAttribute('transform')).toBe(pivot);
+    command.apply();
+    expect(photo.getAttribute('transform')).toBe(pivot);
+    expect(photo.getAttribute('href')).toBe('blob:inverted');
+  });
+
   test('still re-centers a pure rotational transform', () => {
     const elem = makeElem('rotate(30 10 10)');
 

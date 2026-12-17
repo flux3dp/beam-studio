@@ -170,6 +170,38 @@ describe('readBitmapFile', () => {
     expect(mockImageData).toHaveBeenCalledWith('blob:source', expect.objectContaining(dimensions));
   });
 
+  test('a photo-plane processing error settles before creating an orphaned image or history', async () => {
+    const beforeInsert = jest.fn();
+
+    mockImageData.mockImplementationOnce(async (_, options) => options.onError?.(new Error('Rendering failed')));
+
+    const loading = readBitmapFile(new Blob(['photo']), { beforeInsert, waitForImage: true });
+
+    await expect(Promise.race([loading, new Promise((resolve) => setTimeout(resolve, 100))])).rejects.toThrow(
+      'Rendering failed',
+    );
+    expect(mockRevokeObjectURL).toHaveBeenCalledWith('blob:source');
+    expect(beforeInsert).not.toHaveBeenCalled();
+    expect(mockAddSvgElementFromJson).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('a delayed import display cannot overwrite a replacement made after insertion', async () => {
+    let complete!: (result: { pngBase64: string }) => void;
+
+    mockImageData.mockImplementationOnce(async (_, options) => {
+      complete = options.onComplete;
+    });
+
+    const elem = await readBitmapFile(new Blob(['photo']), { fit: { height: 50, width: 100 } });
+
+    elem!.setAttribute('origImage', 'blob:replacement');
+    elem!.setAttribute('href', 'blob:new-display');
+    complete({ pngBase64: 'data:image/png;base64,OLD' });
+    await Promise.resolve();
+    expect(mockSetHref).not.toHaveBeenCalled();
+  });
+
   test('a decoded image is inserted on its intended layer before display processing completes', async () => {
     const beforeInsert = jest.fn();
     let complete: ((result: { pngBase64: string }) => void) | undefined;

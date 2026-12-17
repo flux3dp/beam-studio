@@ -7,6 +7,7 @@ const mockRead = jest.fn();
 jest.mock('@core/implementations/imageProcessor', () => ({ read: mockRead }));
 jest.mock('exifr', () => ({ parse: jest.fn() }));
 
+import { displaySize } from './image/displaySize';
 import imageData from './image-data';
 
 describe('grayscale image orientation', () => {
@@ -74,4 +75,8 @@ describe('long, thin display images', () => {
     expect(canvas.width).toBe(Math.round(1.5 * window.innerWidth));
     expect(canvas.height).toBe(1);
   });
+});
+
+it('preserves narrow artwork below a pixel when display downsampling is disabled', () => {
+  expect(displaySize(20, 0.4, false)).toEqual({ height: 1, width: 20 });
 });

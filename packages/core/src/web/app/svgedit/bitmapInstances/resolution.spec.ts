@@ -195,3 +195,42 @@ test('a broken grayscale URL reports a decode error before the export waits for 
     constructor.mockRestore();
   }
 });
+
+test.each([false, true])(
+  'a high DPI job restores the exact previous display immediately (SVG 2 %s)',
+  async (modern) => {
+    layer.setAttribute('data-dpi', 'high');
+
+    const plain = source.cloneNode(true) as SVGImageElement;
+
+    plain.id = 'photo-plain';
+
+    if (modern) {
+      plain.removeAttribute('xlink:href');
+      plain.setAttribute('href', preview);
+    }
+
+    layer.prepend(plain);
+
+    const before = plain.outerHTML;
+    const restore = await updateImagesResolution();
+
+    expect(plain.getAttribute(modern ? 'href' : 'xlink:href')).toBe('FULL');
+    restore();
+    expect(plain.outerHTML).toBe(before);
+  },
+);
+
+test('cleanup cannot discard a newer edit made while a full-size display was in use', async () => {
+  layer.setAttribute('data-dpi', 'high');
+
+  const plain = source.cloneNode(true) as SVGImageElement;
+
+  layer.prepend(plain);
+
+  const restore = await updateImagesResolution();
+
+  setHref(plain, 'replacement');
+  restore();
+  expect(href(plain)).toBe('replacement');
+});

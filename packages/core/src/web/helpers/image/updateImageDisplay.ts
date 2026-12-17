@@ -3,6 +3,8 @@ import imageData from '@core/helpers/image-data';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import type { IImageDataResult } from '@core/interfaces/IImage';
 
+const pending = new WeakMap<SVGImageElement, symbol>();
+
 const updateImageDisplay = (
   elem: SVGImageElement,
   { rejectOnError = false, useNativeSize = false }: { rejectOnError?: boolean; useNativeSize?: boolean } = {},
@@ -28,6 +30,10 @@ const updateImageDisplay = (
     isFullColor = elem.getAttribute('data-fullcolor') === '1';
   }
 
+  const request = Symbol();
+
+  pending.set(elem, request);
+
   const displayingFullColor = elem.getAttribute('display-fullcolor') === '1';
 
   if (
@@ -42,6 +48,9 @@ const updateImageDisplay = (
   const threshold = Number.parseInt(elem.getAttribute('data-threshold') || '128', 10);
 
   return new Promise<void>((resolve, reject) => {
+    // A failed editor repaint keeps its last preview. File loads that need
+    // guaranteed pixels still reject, including errors from the load callback.
+    const failed = (error: unknown) => (rejectOnError ? reject(error) : resolve());
     const loading = imageData(imgUrl, {
       grayscale: isFullColor
         ? undefined
@@ -53,7 +62,18 @@ const updateImageDisplay = (
           },
       height: useNativeSize ? undefined : Number.parseFloat(elem.getAttribute('height') ?? '0'),
       onComplete: (result: IImageDataResult) => {
-        elem.setAttributeNS(NS.XLINK, 'xlink:href', result.pngBase64);
+        if (pending.get(elem) !== request || imgUrl !== elem.getAttribute('origImage')) {
+          if (rejectOnError) reject(new Error('Image changed while loading'));
+          else resolve();
+
+          return;
+        }
+
+        if (elem.hasAttribute('href')) elem.setAttribute('href', result.pngBase64);
+
+        if (!elem.hasAttribute('href') || elem.hasAttribute('xlink:href')) {
+          elem.setAttributeNS(NS.XLINK, 'xlink:href', result.pngBase64);
+        }
 
         // using this image to avoid redundant update
         if (isFullColor) {
@@ -64,12 +84,12 @@ const updateImageDisplay = (
 
         resolve();
       },
-      onError: rejectOnError ? reject : undefined,
+      onError: failed,
       width: useNativeSize ? undefined : Number.parseFloat(elem.getAttribute('width') ?? '0'),
     });
 
     // Grayscale decoding finishes in a load callback. Full-color decoding rejects the promise.
-    if (rejectOnError) loading.catch(reject);
+    loading.catch(failed);
   });
 };
 
