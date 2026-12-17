@@ -9,7 +9,7 @@ import styles from './index.module.scss';
 import type { EndpointRow } from './inspectEndpoints';
 import { outline } from './inspectEndpoints';
 
-export function Endpoints({ factor, rows }: { factor: number; rows: EndpointRow[] }) {
+export function Endpoints({ factor, rows }: { factor: null | number; rows: EndpointRow[] }) {
   const lang = useI18n();
   const t = lang.beambox.popup.import_dxf;
   const [index, setIndex] = useState(0);
@@ -20,6 +20,10 @@ export function Endpoints({ factor, rows }: { factor: number; rows: EndpointRow[
     () => new Intl.NumberFormat(toBcp47(), { maximumFractionDigits: 6, minimumFractionDigits: 2 }),
     [],
   );
+  const view = useMemo(() => (open && row ? outline(row, zoom) : null), [open, row, zoom]);
+
+  if (factor === null) return null;
+
   const number = (v: number) => (v > 0 && v < 0.000001 ? '< ' + format.format(0.000001) : format.format(v));
   const label = (item: EndpointRow) =>
     '#' +
@@ -33,12 +37,11 @@ export function Endpoints({ factor, rows }: { factor: number; rows: EndpointRow[
     ' · ' +
     number(item.gap * factor) +
     ' mm';
-  const view = useMemo(() => (open && row ? outline(row, zoom) : null), [open, row, zoom]);
 
   if (!rows.length) return <div className={styles.hint}>{t.endpoint_scope}</div>;
 
   return (
-    <details className={styles.check} id="dxf-endpoints" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className={styles.check} id="dxf-endpoints" onToggle={(e) => setOpen(e.currentTarget.open)} open={open}>
       <summary>
         {t.check_endpoints} ({rows.length})
       </summary>

@@ -141,6 +141,90 @@ describe('read-only measurement session', () => {
     expect(isMeasuring()).toBe(false);
   });
 
+  test('continues keyboard navigation from snapped A, not the nearby mouse click', () => {
+    start();
+    pick(107, 40);
+    key('ArrowRight');
+    key('Enter');
+    expect(screen.getByText('ΔX +10.00 mm')).toBeVisible();
+    expect(screen.getByText('B · Snapped')).toBeVisible();
+  });
+
+  test('drops the provisional endpoint when panning starts without a scroll event', () => {
+    start();
+    pick(110, 40);
+    fireEvent.mouseMove(surface(), { clientX: 410, clientY: 440 });
+    expect(screen.getByText('ΔX +30.00 mm')).toBeVisible();
+    fireEvent.mouseDown(surface(), { button: 1, clientX: 410, clientY: 440 });
+    fireEvent.mouseUp(surface(), { button: 1 });
+    expect(screen.queryByText(/ΔX/)).not.toBeInTheDocument();
+    expect(screen.getByText('A · Snapped')).toBeVisible();
+  });
+
+  test.each(['visibility="collapse"', 'stroke="none"', 'stroke-opacity="0"', 'stroke-width="0"'])(
+    'does not snap to invisible line endpoints with %s',
+    (attribute) => {
+      const [key, value] = attribute.split('=');
+
+      document.querySelector('line')!.setAttribute(key, value.slice(1, -1));
+      start();
+      pick(110, 40);
+      expect(screen.getByText('A · Free point')).toBeVisible();
+    },
+  );
+
+  test('two equally close keyboard targets require disambiguation before Enter', () => {
+    start();
+    fireEvent.mouseMove(surface(), { clientX: 160, clientY: 100 });
+    key('ArrowUp');
+    key('Enter');
+    expect(screen.getByText(t.ambiguous)).toBeVisible();
+    expect(screen.queryByText(t.end)).not.toBeInTheDocument();
+    pick(110, 40);
+    expect(screen.getByText(t.end)).toBeVisible();
+  });
+
+  test('a second direction resolves tied corners of a centered rectangle without a mouse', () => {
+    const layer = document.querySelector('g.layer')!;
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    Object.assign(rect, { getScreenCTM: transform });
+    for (const [name, value] of Object.entries({ height: 200, rx: 0, ry: 0, width: 200, x: 140, y: 130 })) {
+      Object.assign(rect, { [name]: { baseVal: { value } } });
+    }
+    layer.replaceChildren(rect);
+    start();
+    key('ArrowRight');
+    expect(screen.getByText(t.ambiguous)).toBeVisible();
+    key('ArrowUp');
+    key('Enter');
+    expect(screen.getByText(t.end)).toBeVisible();
+    key('ArrowLeft');
+    key('Enter');
+    expect(screen.getByText('ΔX -20.00 mm')).toBeVisible();
+    expect(screen.getByText('ΔY 0.00 mm')).toBeVisible();
+  });
+
+  test('an endpoint scrolled out of view cannot be committed by Enter', () => {
+    start();
+    pick(110, 40);
+    key('ArrowRight');
+    expect(screen.getByText('ΔX +10.00 mm')).toBeVisible();
+    transform.mockReturnValue({ ...matrix, e: -300 });
+    fireEvent.scroll(document.getElementById('workarea')!);
+    key('Enter');
+    expect(screen.getByText(t.end)).toBeVisible();
+    expect(screen.queryByText(/ΔX/)).not.toBeInTheDocument();
+  });
+
+  test('releasing a different mouse button does not end a middle button pan', () => {
+    start();
+    fireEvent.mouseDown(surface(), { button: 1, clientX: 200, clientY: 150 });
+    fireEvent.mouseUp(surface(), { button: 0, buttons: 4 });
+    fireEvent.mouseMove(surface(), { buttons: 4, clientX: 180, clientY: 150 });
+    expect(document.getElementById('workarea')!.scrollLeft).toBe(20);
+  });
+
   test('survives layer hover, cursor writes and zoom but discards stale anchors after a visibility change', async () => {
     start();
     pick(110, 40);

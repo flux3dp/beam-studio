@@ -193,7 +193,7 @@ const DxfUnitDialog = ({
         <div aria-live="polite" className={styles.size}>
           {isValid && size ? sprintf(t.size, numberFormat.format(size.width), numberFormat.format(size.height)) : null}
         </div>
-        {endpoints && isValid && factor !== null && <Endpoints factor={factor} rows={endpoints} />}
+        {endpoints && <Endpoints factor={isValid ? factor : null} rows={endpoints} />}
       </div>
     </Modal>
   );

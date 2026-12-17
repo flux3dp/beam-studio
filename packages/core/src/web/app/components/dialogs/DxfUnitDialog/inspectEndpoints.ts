@@ -72,7 +72,9 @@ export function outline({ closed, end, gap, start, vertices }: EndpointRow, zoom
   const detail = zoom && gap > 0;
   const cx = detail ? (start.x + end.x) / 2 : (left + right) / 2;
   const cy = detail ? (start.y + end.y) / 2 : (top + bottom) / 2;
-  const scale = detail ? 72 / gap : Math.min(280 / (right - left || 1), 96 / (top - bottom || 1));
+  // A flat drawing has only one limiting dimension, regardless of its drawing units.
+  const fit = Math.min(280 / (right - left), 96 / (top - bottom));
+  const scale = detail ? 72 / gap : Number.isFinite(fit) ? fit : 1;
   const project = ({ x, y }: Vertex) => [160 + (x - cx) * scale, 64 - (y - cy) * scale];
 
   return {

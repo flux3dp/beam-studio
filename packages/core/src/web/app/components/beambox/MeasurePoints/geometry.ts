@@ -42,11 +42,37 @@ function unproject({ a, b, c, d, e, f }: Matrix, point: Point): Point {
 }
 
 function visible(element: Element) {
-  if (element.matches('[display="none"],[opacity="0"],[visibility="hidden"]')) return false;
+  if (element.matches('[display="none"],[opacity="0"],[visibility="hidden"],[visibility="collapse"]')) return false;
 
   const style = getComputedStyle(element);
 
-  return style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0';
+  if (style.display === 'none' || ['collapse', 'hidden'].includes(style.visibility) || style.opacity === '0') {
+    return false;
+  }
+
+  if (element.matches('line, rect')) {
+    const invisible = (paint: null | string) =>
+      paint === 'none' || paint === 'transparent' || /^rgba\(.+,\s*0\)$/.test(paint ?? '');
+    const fill = style.fill || element.getAttribute('fill');
+    const filled =
+      element.localName === 'rect' &&
+      !invisible(fill) &&
+      Number.parseFloat(style.fillOpacity || element.getAttribute('fill-opacity') || '1') > 0;
+
+    if (filled) return true;
+
+    const stroke = style.stroke || element.getAttribute('stroke');
+
+    if (
+      invisible(stroke) ||
+      Number.parseFloat(style.strokeOpacity || element.getAttribute('stroke-opacity') || '1') === 0 ||
+      Number.parseFloat(style.strokeWidth || element.getAttribute('stroke-width') || '1') === 0
+    ) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 /** The only group we look inside besides a layer is the editor's transient multi-selection. */
@@ -129,14 +155,15 @@ export function readDistance(a: PickedPoint, b: PickedPoint, inch: boolean) {
   const suffix = inch ? ' in' : ' mm';
   const x = (b.x - a.x) / factor;
   const y = (b.y - a.y) / factor;
+  const fixed = (value: number) => (value + Number.EPSILON * value).toFixed(digits);
   const signed = (value: number) => {
-    const rounded = Math.abs(value).toFixed(digits);
+    const rounded = fixed(Math.abs(value));
 
     if (Number(rounded) === 0) return rounded + suffix;
 
     return (value > 0 ? '+' : '-') + rounded + suffix;
   };
-  const distance = Math.hypot(x, y).toFixed(digits);
+  const distance = fixed(Math.hypot(x, y));
   const length = Number(distance) === 0 && !samePoint(a, b) ? '< ' + (inch ? '0.0001' : '0.01') : distance;
 
   return { distance: (a.snapped && b.snapped ? '' : '≈ ') + length + suffix, x: signed(x), y: signed(y) };

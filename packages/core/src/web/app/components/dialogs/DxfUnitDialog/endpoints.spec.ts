@@ -45,3 +45,23 @@ test('only visible straight planar top-level entities', () => {
     }),
   ).toEqual([expect.objectContaining({ number: 6 })]);
 });
+
+test.each([
+  [0.02, 0, 280],
+  [0, 0.02, 96],
+])('fits a short axis-aligned polyline (%p, %p) to the overview', (x, y, span) => {
+  const [row] = inspectEndpoints({
+    entities: [
+      {
+        ...poly,
+        vertices: [
+          { x: 0, y: 0 },
+          { x, y },
+        ],
+      },
+    ],
+  });
+  const { a, b } = outline(row, false);
+
+  expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeCloseTo(span);
+});

@@ -97,3 +97,28 @@ describe('two point geometry', () => {
     ]);
   });
 });
+
+test('an unpainted rectangle does not offer invisible measurement corners', () => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+  svg.innerHTML = '<g data-tempgroup="true"><rect fill="none" stroke="none"/></g>';
+
+  const rect = svg.querySelector('rect')!;
+
+  Object.assign(rect, { getScreenCTM: () => matrix });
+  for (const [key, value] of Object.entries({ height: 20, rx: 0, ry: 0, width: 10, x: 0, y: 0 })) {
+    Object.assign(rect, { [key]: { baseVal: { value } } });
+  }
+
+  expect(collectAnchors(svg, matrix)).toEqual([]);
+  rect.setAttribute('fill', 'black');
+  expect(collectAnchors(svg, matrix)).toHaveLength(4);
+});
+
+test('half a hundredth on the ruler rounds consistently for both directions', () => {
+  const first = { snapped: true, x: 0, y: 0 };
+  const second = { ...first, x: 13.35 };
+
+  expect(readDistance(first, second, false)).toMatchObject({ distance: '1.34 mm', x: '+1.34 mm' });
+  expect(readDistance(second, first, false).x).toBe('-1.34 mm');
+});

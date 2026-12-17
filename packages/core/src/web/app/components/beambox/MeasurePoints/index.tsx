@@ -78,13 +78,15 @@ export function startMeasurePoints() {
   let a: PickedPoint | undefined;
   let b: PickedPoint | undefined;
   let cursor: Point | undefined;
-  let keyboard: PickedPoint | undefined;
+  let keyboard: 'ambiguous' | PickedPoint | undefined;
+  let tied: Point[] = [];
   let different = false;
   let space = false;
   let pan: Point | undefined;
 
   function restart() {
-    a = b = keyboard = cursor = undefined;
+    a = b = cursor = undefined;
+    keyboard = undefined;
     different = false;
     focus();
     update();
@@ -96,13 +98,25 @@ export function startMeasurePoints() {
 
     if (matrix && !anchors) anchors = collectAnchors(content, matrix);
 
+    if (matrix && keyboard && keyboard !== 'ambiguous') {
+      const { x, y } = project(matrix, keyboard);
+
+      if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) keyboard = undefined;
+    }
+
     const hovered = !b && cursor && matrix && anchors ? pickPoint(anchors, matrix, cursor) : keyboard;
     const point = hovered === 'ambiguous' ? undefined : hovered;
 
     if (matrix && pick && point && !b) {
-      if (!a) a = point;
-      else if (samePoint(a, point)) different = true;
-      else b = point;
+      if (!a) {
+        a = point;
+        // Keyboard navigation starts at the chosen anchor, even if the click was a few pixels away.
+        cursor = keyboard = undefined;
+      } else if (samePoint(a, point)) {
+        different = true;
+      } else {
+        b = point;
+      }
     }
 
     const error = !matrix ? 'unavailable' : hovered === 'ambiguous' ? 'ambiguous' : different ? 'different' : undefined;
@@ -118,25 +132,43 @@ export function startMeasurePoints() {
     if (!matrix || !anchors || b) return;
 
     const { bottom, left, right, top } = viewport.getBoundingClientRect();
-    const current = keyboard ?? a;
+    // A centered rectangle can tie on all four initial moves. A second
+    // direction (e.g. right, then up) chooses among the tied corners.
+    const resolving = keyboard === 'ambiguous';
+    const current = keyboard === 'ambiguous' ? undefined : (keyboard ?? a);
     const origin = cursor ?? (current ? project(matrix, current) : { x: (left + right) / 2, y: (top + bottom) / 2 });
     const direction = directions[key];
+    const candidates: Point[] = [];
     let nearest = Infinity;
 
-    for (const anchor of anchors) {
+    for (const anchor of resolving ? tied : anchors) {
       const { x, y } = project(matrix, anchor);
 
       if (x < left || y < top || x > right || y > bottom) continue;
 
       const dx = x - origin.x;
       const dy = y - origin.y;
-      const distance = dx * dx + dy * dy;
+      const along = dx * direction.x + dy * direction.y;
 
-      if (dx * direction.x + dy * direction.y <= 0 || distance >= nearest) continue;
+      if (!resolving && along <= 0) continue;
 
-      nearest = distance;
-      keyboard = { ...anchor, snapped: true };
+      const score = resolving ? -along : dx * dx + dy * dy;
+
+      if (Math.abs(score - nearest) < 1e-7) {
+        if (!samePoint(candidates[0], anchor)) candidates.push(anchor);
+      } else if (score < nearest) {
+        nearest = score;
+        candidates.length = 0;
+        candidates.push(anchor);
+      }
+    }
+
+    if (candidates.length) {
+      tied = candidates;
+      keyboard = candidates.length > 1 ? 'ambiguous' : { ...candidates[0], snapped: true };
       cursor = undefined;
+    } else if (resolving) {
+      keyboard = undefined;
     }
 
     different = false;
@@ -189,8 +221,10 @@ export function startMeasurePoints() {
 
     if (pick && (event.button === 1 || (space && event.button === 0))) {
       pan = next;
-      cursor = undefined;
+      cursor = keyboard = undefined;
+      different = false;
       surface.style.cursor = 'grabbing';
+      update();
 
       return;
     }
@@ -241,7 +275,13 @@ export function startMeasurePoints() {
   area.addEventListener('scroll', redraw, options);
   window.addEventListener('pointerdown', outside, options);
   window.addEventListener('keydown', onKey, options);
-  window.addEventListener('mouseup', endPan, options);
+  window.addEventListener(
+    'mouseup',
+    (event) => {
+      if (!(event.buttons & 4)) endPan();
+    },
+    options,
+  );
   window.addEventListener('blur', releaseSpace, options);
   window.addEventListener(
     'keyup',
