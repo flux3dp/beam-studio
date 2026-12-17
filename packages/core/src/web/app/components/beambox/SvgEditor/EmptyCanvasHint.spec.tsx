@@ -14,6 +14,7 @@ jest.mock('@core/helpers/addOn/innerEngraving', () => ({
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { DialogContext } from '@core/app/contexts/DialogContext';
+import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { markFreshDocument, retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
@@ -104,6 +105,19 @@ describe('EmptyCanvasHint', () => {
     act(() => useCanvasStore.setState({ drawerMode: 'none', mode: CanvasMode.Draw, mouseMode: 'select' }));
     expect(queryByText(hintText)).toBeInTheDocument();
   });
+
+  it.each([{ isPreviewMode: true }, { isStarting: true }])(
+    'hides under the preview floating bar with the select cursor: %o',
+    (state) => {
+      const { queryByText } = render(<EmptyCanvasHint />);
+
+      act(() => useCameraPreviewStore.setState(state));
+      expect(queryByText(hintText)).not.toBeInTheDocument();
+
+      act(() => useCameraPreviewStore.setState({ isPreviewMode: false, isStarting: false }));
+      expect(queryByText(hintText)).toBeInTheDocument();
+    },
+  );
 
   describe('with something drawn on the canvas', () => {
     let layer: SVGGElement;

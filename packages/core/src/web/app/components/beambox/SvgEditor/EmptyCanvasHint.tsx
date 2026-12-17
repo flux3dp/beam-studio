@@ -5,6 +5,7 @@ import { sprintf } from 'sprintf-js';
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { DialogContext } from '@core/app/contexts/DialogContext';
+import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
@@ -39,6 +40,8 @@ const EmptyCanvasHint = (): React.ReactNode => {
   const isTutorialRunning = dialogComponents.some(({ id }) => TUTORIAL_DIALOG_IDS.includes(id));
   // the keyboard shape hint takes this spot while the canvas has keyboard focus (72-9); hidden, not retired
   const isKeyboardHintShown = useKeyboardShapeHintStore((state) => state.isShown);
+  // PreviewFloatingBar stays up with the select cursor while the camera is connected or starting
+  const isPreviewing = useCameraPreviewStore((state) => state.isPreviewMode || state.isStarting);
 
   const isOtherwiseShown =
     isFresh &&
@@ -48,7 +51,8 @@ const EmptyCanvasHint = (): React.ReactNode => {
     mouseMode === 'select' &&
     drawerMode === 'none' &&
     !isTutorialRunning &&
-    !isKeyboardHintShown;
+    !isKeyboardHintShown &&
+    !isPreviewing;
   // a fresh document can still have something drawn over it: the material test generator previews
   // its table in the document before it is committed, and Cancel takes it away again
   const hasDrawing = useCanvasHasDrawing(isOtherwiseShown);
