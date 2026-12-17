@@ -87,7 +87,6 @@ export type GlobalPreference = {
   auto_align: boolean;
   continuous_drawing: boolean;
   'contour-engine': 'onnx' | 'opencv';
-  'crop-task-thumbnail': boolean;
   'default-autofocus': boolean;
   'default-borderless': boolean;
   'default-diode': boolean;
@@ -143,6 +142,7 @@ export type GlobalPreference = {
   'symbol-move-layer'?: SymbolConflictPreference<'rewrite' | 'stay'>;
   /** §5.11 B: inserting a symbol whose name the file already has; unset = ask */
   'symbol-name-conflict'?: SymbolConflictPreference<'keep' | 'replace'>;
+  'task-thumbnail-scope': 'content' | 'workarea';
   /**
    * Auto turn on auto-exposure if possible when previewing
    */

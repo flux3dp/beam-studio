@@ -24,7 +24,6 @@ const DEFAULT_PREFERENCE: BeamboxPreference = {
   borderless: false,
   continuous_drawing: false,
   'contour-engine': 'onnx',
-  'crop-task-thumbnail': false,
   'customized-dimension': { fpm1: { height: 150, width: 150 } },
   'default-autofocus': false,
   'default-borderless': false,
@@ -99,6 +98,7 @@ const DEFAULT_PREFERENCE: BeamboxPreference = {
   snap_to_object_center: true,
   'svg-preprocessing': true,
   'swap-4c-ink-order': false,
+  'task-thumbnail-scope': 'content',
   'use-material-browser': true,
   'use-real-boundary': false,
   'use-union-boundary': true,
@@ -156,6 +156,9 @@ class BeamboxPreferenceClass {
           preference['module-offsets'] = { ado1: preference['module-offsets'] as ModuleOffsets['ado1'] };
         }
       }
+
+      // The previous switch stored false even when untouched. Start upgrades on the new content default.
+      delete (preference as { 'crop-task-thumbnail'?: boolean })['crop-task-thumbnail'];
 
       // update preference from old version (allowing missing fields and used defaults directly)
       // and handle new keys in nested objects

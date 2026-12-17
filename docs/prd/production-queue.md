@@ -30,6 +30,7 @@ Support manual production on storage-capable machines without a firmware schedul
 4. Confirm Start on one pending job. Verify serial, compatibility, file presence, connection and idle state. Acknowledge a previous finished or aborted job only for a confirmed start and recheck idle. Record that dispatch and bring forward the Dashboard. A declined start must leave playback untouched.
 5. Mark one or several jobs complete. Refresh or reopen to verify the completed list persists on the machine. Select items to delete, review the machine and filenames, cancel to keep them, or confirm to remove only those jobs. Surface the names of any failed operations and reload the list.
 6. Open a queue of 16 jobs at desktop and phone widths. Keep the machine selector, counts and paging controls reachable while scrolling the jobs. At 1360 × 826 with standard zoom, show at least eight complete jobs both before and after selecting rows. Select jobs on both pages and confirm that batch actions target the selected jobs only.
+7. Open **Preferences → Editor → Work area → Thumbnail scope**. New and upgraded profiles default to **Job content**. Upload two canvases with small designs in different positions. Each thumbnail should frame its own design. Choose **Machine work area**, save and reopen the app. New jobs should show the full bed. Start a job from **Current position** and verify only its thumbnail uses content framing. Return to absolute positioning and verify the full bed again. Check the same choices for Path Preview's remaining work.
 
 ## Must not change
 
@@ -46,6 +47,11 @@ Paths below are relative to packages/core/src/web. Component names include their
 - helpers/api/control.ts and interfaces/IControlSocket.d.ts — existing storage and monitor transfers keep their legacy upload format. New storage capabilities are optional for alternate transports.
 - helpers/device-master.ts — MonitorContext.goFromFile callers retain atomic selection and start with no extra callback required.
 - interfaces/ILang.ts and app/lang/*.ts — all 23 locales include queue strings and valid folder names. Other menu strings are unchanged.
+- interfaces/Preference.d.ts, app/actions/beambox/beambox-preference.ts and app/stores/globalPreferenceStore.ts — profile startup, reload and setting updates preserve unrelated options. The shared test store mirrors the thumbnail default.
+- app/components/settings/categories/Editor/Workarea.tsx — Settings keeps staged edits, cancellation and mobile layout. Other work area controls retain their values.
+- app/actions/beambox/export/generate-thumbnail.ts — export-funcs.ts and export-funcs-swiftray.ts keep their PNG data and blob URL contracts for preview, monitor, variable text and batch conversion. Preserve 3D inner engraving renders.
+- helpers/file/export/utils/getBBox.ts — existing canvas measurements for framing and file export retain their inclusion rules.
+- app/components/beambox/PathPreview/PathPreview.tsx — Start Here and remaining exports keep the same cut position and path bytes. Only the preview image changes.
 
 ## Design
 
@@ -55,7 +61,11 @@ Check target, control socket and locale before machine commands. Serialize mutat
 
 Keep the queue controls and pagination outside the scrolling list. Keep the dialog within the viewport and allow a single scrolling dialog on short landscape screens. Use a compact row with a zoomable thumbnail and the estimated duration. On narrow screens, show two lines of the filename with labeled action icons. Click or tap the name to read the full text.
 
+Frame new 2D job thumbnails using the active canvas or the whole bed. Fit the remaining path in a partial export. Use proportional padding for small designs. Keep the original bed when no usable content bounds exist. Current position overrides the scope for that job alone. Previously saved files, sent history and project covers keep their original images.
+
 ## Data contracts
+
+Persist `task-thumbnail-scope` as `content` or `workarea`. The old `crop-task-thumbnail` flag was saved even for untouched profiles, so it cannot distinguish the old default from a manual choice. Start both groups on content and respect subsequent selections.
 
 Store `SD/<localized folder>/<document>_<canvas>.fc`. Strip the project extension, normalize Unicode and replace invalid path characters. Replace whitespace in filenames and folder names with underscores. BM2 firmware 6.5.6 rejects ASCII spaces in upload commands with BAD_PARAMS even when the path is quoted for FLUXGhost. Show the actual stored filename throughout the queue. Leave room for numeric suffixes and completion markers. Localized folders remain separate when switching languages. Mark completion with an empty sibling directory named `<filename>.done`. Keep all original bytes until explicit deletion. The local sent history remains independent of the queue.
 
@@ -80,4 +90,5 @@ The protocol has no cross-client atomic create-if-absent. Independent controller
 - Scenarios 1–2 use productionQueue, PathPreview, JobActionsButton and GoButton tests, plus a browser run against FLUXGhost's SVG parser and control API with in-memory storage. Check distinct payloads, names and embedded PNGs.
 - Scenarios 3–5 use JobHistory, SelectMachineButton, production-queue, device-master and MonitorContext tests. Exercise selection, completed markers, delete confirmation, stale connections and launch refusal.
 - Scenario 6 uses a browser run with 16 distinct FC jobs and embedded previews. Check row counts, thumbnail magnification, horizontal overflow, page changes and cross-page selection in the queue. In a 16-job Traditional Chinese browser test at standard zoom, the list showed 7 complete rows at 1280 × 720, 9 at 1360 × 826, 10 at 1440 × 900, 12 at 1920 × 1080 and 7 at 390 × 844.
+- Scenario 7 uses profile, Editor, export thumbnail and Path Preview tests. Compare embedded PNGs in a browser run with both origins and scopes. Verify normal and preview generation agree. On 2026-12-17, three canvases produced nine FC files through FLUXGhost with simulated BM2 storage. Switching scope preserved all three CONT chunks byte for byte. With the work area selected, all three current-position previews matched the content previews pixel for pixel.
 - Hardware check uses only newly created, uniquely named test files on an authorized idle BM2. Read them back and remove the test data. Never initiate physical playback during the upload check. On 2026-12-17 a beamo II running 6.5.6 returned identical bytes and PNG previews for two zero-motion jobs in the Traditional Chinese folder and a third in the English folder. Marker creation, listing and cleanup passed. The machine stayed idle. This run used Unicode spaces. The final underscore naming convention was checked via the control API with simulated storage. The SDK reported UNKNOWN_COMMAND for removal of temporary pairing records. Ephemeral test keys were discarded.

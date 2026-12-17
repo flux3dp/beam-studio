@@ -1,14 +1,24 @@
 jest.mock('@core/app/components/beambox/InnerEngraving/utils/thumbnail', () => ({
   renderInnerEngravingThumbnail: jest.fn(),
 }));
-jest.mock('@core/app/stores/globalPreferenceStore', () => ({ useGlobalPreferenceStore: { getState: () => ({}) } }));
+
+const mockPreferences = { 'task-thumbnail-scope': 'workarea' };
+const mockDocument = { 'enable-job-origin': false };
+
+jest.mock('@core/app/stores/globalPreferenceStore', () => ({
+  useGlobalPreferenceStore: { getState: () => mockPreferences },
+}));
+jest.mock('@core/app/stores/documentStore', () => ({ useDocumentStore: { getState: () => mockDocument } }));
+jest.mock('@core/app/constants/addOn', () => ({ getAddOnInfo: () => ({ jobOrigin: true }) }));
 jest.mock('@core/app/svgedit/utils/findDef', () => () => document.getElementById('svg_defs'));
 jest.mock('@core/app/svgedit/workarea', () => ({}));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: jest.fn() }));
-jest.mock('@core/helpers/file/export/utils/getBBox', () => ({}));
+jest.mock('@core/helpers/file/export/utils/getBBox', () => ({ getSvgContentActualBBox: jest.fn() }));
 
 import { renderInnerEngravingThumbnail } from '@core/app/components/beambox/InnerEngraving/utils/thumbnail';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+
+import { getSvgContentActualBBox } from '@core/helpers/file/export/utils/getBBox';
 
 import generateThumbnail from './generate-thumbnail';
 
@@ -27,6 +37,8 @@ describe('export thumbnails', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPreferences['task-thumbnail-scope'] = 'workarea';
+    mockDocument['enable-job-origin'] = false;
     jest.useFakeTimers();
   });
 
@@ -124,6 +136,65 @@ describe('export thumbnails', () => {
         if (originalOffscreen) Object.defineProperty(window, 'OffscreenCanvas', originalOffscreen);
         else Reflect.deleteProperty(window, 'OffscreenCanvas');
       }
+    },
+  );
+
+  test.each([
+    ['content', false, 'monitor'],
+    ['workarea', true, 'monitor'],
+    ['workarea', true, 'preview'],
+  ] as const)(
+    'fits %s with current position %s in %s without changing preferences',
+    async (scope, currentPosition, target) => {
+      jest.useRealTimers();
+      mockPreferences['task-thumbnail-scope'] = scope;
+      mockDocument['enable-job-origin'] = currentPosition;
+      document.body.innerHTML = `
+      <svg id="svgroot" width="800" height="600"><defs id="svg_defs"/>
+        <svg id="canvasBackground"/>
+        <svg id="svgcontent" x="200" y="150" width="400" height="300">
+          <g class="layer" data-repeat="0"><path id="skip"/></g>
+          <g class="layer"><path id="keep"/></g>
+        </svg>
+      </svg>`;
+
+      const original = document.body.innerHTML;
+      const image = document.createElement('img');
+      const canvas = document.createElement('canvas');
+      const drawImage = jest.fn();
+
+      jest.spyOn(window, 'Image').mockImplementation(() => image);
+      jest
+        .spyOn(HTMLCanvasElement.prototype, 'getContext')
+        .mockReturnValue({ canvas, drawImage, fillRect: jest.fn() } as unknown as CanvasRenderingContext2D);
+      jest.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob(['png'])));
+      jest.mocked(getSvgContentActualBBox).mockResolvedValueOnce({ height: 80, width: 160, x: 240, y: 50 } as DOMRect);
+
+      const result = generateThumbnail(target);
+
+      await Promise.resolve();
+      expect(image.src).toBe('blob:snapshot');
+      image.dispatchEvent(new Event('load'));
+      await result;
+      expect(getSvgContentActualBBox).toHaveBeenCalledWith(false, undefined, 'job');
+      expect(canvas.width).toBe(500);
+      expect(canvas.height).toBe(278);
+      expect(drawImage).toHaveBeenCalledWith(image, 0, 0);
+
+      const source = jest.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
+      const svg = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result as string);
+        reader.readAsText(source);
+      });
+
+      expect(svg).toContain('viewBox="230 40 180 100"');
+      expect(svg).toContain('id="keep"');
+      expect(svg).not.toContain('id="skip"');
+      expect(svg).not.toContain('canvasBackground');
+      expect(document.body.innerHTML).toBe(original);
+      expect(mockPreferences['task-thumbnail-scope']).toBe(scope);
     },
   );
 

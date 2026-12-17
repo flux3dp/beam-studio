@@ -4683,8 +4683,6 @@ export interface ILang {
     confirm_remove_default: string;
     confirm_reset: string;
     continuous_drawing: string;
-    crop_task_thumbnail: string;
-    crop_task_thumbnail_tooltip: string;
     custom_preview_height: string;
     default_beambox_model: string;
     default_borderless_mode: string;
@@ -4813,6 +4811,10 @@ export interface ILang {
       general: string;
     };
     text_path_calc_optimization: string;
+    thumbnail_scope: string;
+    thumbnail_scope_content: string;
+    thumbnail_scope_description: string;
+    thumbnail_scope_workarea: string;
     top_down: string;
     trace_output: string;
     update_beta: string;

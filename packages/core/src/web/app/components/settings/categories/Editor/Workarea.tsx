@@ -35,6 +35,7 @@ function Workarea({ unitInputProps }: Props): React.JSX.Element {
   useGlobalPreferenceStore((state) => state.standard_toolbar);
   useGlobalPreferenceStore((state) => state.arrange_buttons);
   useGlobalPreferenceStore((state) => state.layer_color_bar);
+  useGlobalPreferenceStore((state) => state['task-thumbnail-scope']);
 
   const isMobile = useIsMobile();
   const toolbar = getToolbarLabels(lang);
@@ -176,12 +177,16 @@ function Workarea({ unitInputProps }: Props): React.JSX.Element {
         onChange={(e) => setPreference('use-real-boundary', e)}
         tooltip={lang.settings.use_real_boundary_tooltip}
       />
-      <SettingSwitch
-        checked={getPreference('crop-task-thumbnail')}
-        id="crop-task-thumbnail"
-        label={lang.settings.crop_task_thumbnail}
-        onChange={(e) => setPreference('crop-task-thumbnail', e)}
-        tooltip={lang.settings.crop_task_thumbnail_tooltip}
+      <SettingSelect
+        description={lang.settings.thumbnail_scope_description}
+        id="task-thumbnail-scope"
+        label={lang.settings.thumbnail_scope}
+        onChange={(value) => setPreference('task-thumbnail-scope', value)}
+        options={[
+          { label: lang.settings.thumbnail_scope_workarea, value: 'workarea' },
+          { label: lang.settings.thumbnail_scope_content, value: 'content' },
+        ]}
+        value={getPreference('task-thumbnail-scope')}
       />
     </>
   );

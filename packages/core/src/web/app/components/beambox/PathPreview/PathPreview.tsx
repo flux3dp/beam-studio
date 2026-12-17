@@ -9,6 +9,7 @@ import constant, { promarkModels } from '@core/app/actions/beambox/constant';
 import { usePreparingJob } from '@core/app/actions/beambox/export/GoButton/preparingJob';
 import type { PathEngine, PreviewProgress } from '@core/app/actions/beambox/export/parserOperation';
 import { waitForPreviewPaint } from '@core/app/actions/beambox/export/preparationScheduler';
+import { fitThumbnailToContent } from '@core/app/actions/beambox/export/thumbnailFrame';
 import exportFuncs from '@core/app/actions/beambox/export-funcs';
 import { dpiTextMap } from '@core/app/actions/beambox/export-funcs-swiftray';
 import progressCaller from '@core/app/actions/progress-caller';
@@ -62,6 +63,7 @@ import Pointable from './Pointable';
 import { type PreparedTask, type TaskInput, unpackTask } from './prepareTask';
 import PreviewPreparation, { type Preparation } from './PreviewPreparation';
 import ProgressBar from './ProgressBar';
+import { getRemainingThumbnailFrame } from './remainingThumbnail';
 import { PathWorkerError, runTask } from './runTask';
 import { getSendState, isSendEnabled } from './sendState';
 import type { SendState } from './sendState';
@@ -1582,8 +1584,13 @@ class PathPreview extends React.Component<Props, State> {
       const canvas = document.createElement('canvas');
       const { machineHeight, machineWidth } = this;
 
-      canvas.width = machineWidth;
-      canvas.height = machineHeight;
+      const scope = useGlobalPreferenceStore.getState()['task-thumbnail-scope'];
+      const frame = fitThumbnailToContent(scope, !!this.jobOrigin)
+        ? getRemainingThumbnailFrame(this.gcodePreview.array, workspace.simTime, workspace.rotaryScale)
+        : null;
+
+      canvas.width = frame?.pixelWidth ?? machineWidth;
+      canvas.height = frame?.pixelHeight ?? machineHeight;
 
       const gl = canvas.getContext('webgl', {
         alpha: true,
@@ -1597,12 +1604,14 @@ class PathPreview extends React.Component<Props, State> {
 
       try {
         const cameraHeight = 300;
-        const fovy = 2 * Math.atan(canvas.height / (2 * cameraHeight));
+        const fovy = 2 * Math.atan((frame?.height ?? canvas.height) / (2 * cameraHeight));
         const { x, y } = this.jobOrigin ?? { x: 0, y: 0 };
+        const centerX = frame ? frame.x + frame.width / 2 : machineWidth / 2 - x;
+        const centerY = frame ? frame.y + frame.height / 2 : -machineHeight / 2 + y;
         const camera = calcCamera(
           {
-            center: [machineWidth / 2 - x, -machineHeight / 2 + y, 0],
-            eye: [machineWidth / 2 - x, -machineHeight / 2 + y, cameraHeight],
+            center: [centerX, centerY, 0],
+            eye: [centerX, centerY, cameraHeight],
             fovy,
             showPerspective: false,
             up: [0, 1, 0],
@@ -1612,12 +1621,16 @@ class PathPreview extends React.Component<Props, State> {
         );
 
         gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.clearColor(0.94, 0.94, 0.94, 1);
+
+        const background = frame ? 1 : 0.94;
+
+        gl.clearColor(background, background, background, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.enable(gl.BLEND);
 
-        this.grid.draw(drawCommands, camera, machineWidth, machineHeight, this.jobOrigin);
+        if (!frame) this.grid.draw(drawCommands, camera, machineWidth, machineHeight, this.jobOrigin);
+
         drawTaskPreview(this.gcodePreview, {}, canvas, drawCommands, workspace, camera, {
           showRemaining: true,
         });

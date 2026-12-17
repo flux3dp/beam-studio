@@ -37,6 +37,25 @@ describe('passthrough measurement', () => {
     document.body.innerHTML = '';
   });
 
+  test('job scope excludes zero-repeat vectors and passthrough images without changing the editor', async () => {
+    const content = document.querySelector<SVGSVGElement>('#svgcontent')!;
+
+    content.querySelector('#other')!.parentElement!.setAttribute('data-repeat', '0');
+
+    const before = content.innerHTML;
+
+    content.getBBox = () => {
+      expect(getAppliedCanvasMask()).toContain('g.layer[data-repeat="0"]');
+      expect(getAppliedCanvasMask()).toContain('data-canvas-id="back"');
+
+      return { height: 10, width: 5, x: 1, y: 2 } as DOMRect;
+    };
+    await getSvgContentActualBBox(false, undefined, 'job');
+    expect(getAppliedCanvasMask()).toBe('/* back */');
+    expect(content.innerHTML).toBe(before);
+    expect(svgStringToCanvas).not.toHaveBeenCalled();
+  });
+
   test('restores the mask and all prior display values when the cover measurement throws', async () => {
     const content = document.getElementById('svgcontent') as unknown as SVGSVGElement;
     const before = content.innerHTML;

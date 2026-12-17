@@ -121,6 +121,8 @@ describe('settings/Editor', () => {
 
       if (key === 'path-engine') return 'swiftray';
 
+      if (key === 'task-thumbnail-scope') return 'content';
+
       return false;
     });
   });
@@ -159,7 +161,7 @@ describe('settings/Editor', () => {
       'enable-uv-print-file',
       'print-advanced-mode',
       'use-real-boundary',
-      'crop-task-thumbnail',
+      'task-thumbnail-scope',
       'font-substitute',
       'font-convert',
       'symbol-layer-conflict',
@@ -308,10 +310,10 @@ describe('settings/Editor', () => {
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'use-real-boundary', true);
     mockSetPreference.mockClear();
 
-    // crop-task-thumbnail
-    fireEvent.click(input('crop-task-thumbnail'));
-    expect(mockSetPreference).toHaveBeenCalledTimes(1);
-    expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'crop-task-thumbnail', true);
+    fireEvent.change(input('task-thumbnail-scope'), { target: { value: 'workarea' } });
+    fireEvent.change(input('task-thumbnail-scope'), { target: { value: 'content' } });
+    expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'task-thumbnail-scope', 'workarea');
+    expect(mockSetPreference).toHaveBeenNthCalledWith(2, 'task-thumbnail-scope', 'content');
     mockSetPreference.mockClear();
 
     // font-substitute
