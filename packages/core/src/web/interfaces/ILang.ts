@@ -1681,6 +1681,7 @@ export interface ILang {
     calculating_task: string;
     contour: string;
     contour_desc: string;
+    finishing_round: string;
     framing: string;
     framing_desc: string;
     hull: string;

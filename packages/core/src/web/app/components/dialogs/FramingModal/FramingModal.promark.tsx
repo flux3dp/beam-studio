@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { InfoCircleOutlined, LoadingOutlined } from '@ant-design/icons';
-import { Button, Divider, Flex, Spin, Tooltip } from 'antd';
+import { Button, Checkbox, Divider, Flex, Spin, Tooltip } from 'antd';
 import classNames from 'classnames';
 
 import { handleExportClick } from '@core/app/actions/beambox/export/GoButton/handleExportClick';
@@ -25,7 +25,6 @@ interface Props {
   startOnOpen?: boolean;
 }
 
-// TODO: add unit test
 const PromarkFramingModal = ({ device, onClose, startOnOpen = false }: Props): React.JSX.Element => {
   const lang = useI18n();
   const { framing: tFraming } = lang;
@@ -34,6 +33,7 @@ const PromarkFramingModal = ({ device, onClose, startOnOpen = false }: Props): R
   const [framingPower, updateFramingPower] = useState(getFramingPower);
   const [isFraming, setIsFraming] = useState<boolean>(false);
   const [type, setType] = useState<TFramingType>(options[0]);
+  const [loop, setLoop] = useState(false);
   const manager = useRef<FramingTaskManager | null>(null);
   const shortcutHandler = useRef<(() => void) | null>(null);
 
@@ -41,13 +41,13 @@ const PromarkFramingModal = ({ device, onClose, startOnOpen = false }: Props): R
     async (forceType = type) => {
       setType(forceType);
 
-      const res = await manager.current?.startFraming(forceType, { lowPower: isBeamGo ? framingPower : 0 });
+      const res = await manager.current?.startFraming(forceType, { loop, lowPower: isBeamGo ? framingPower : 0 });
 
       if (!res) {
         setType(type);
       }
     },
-    [type, isBeamGo, framingPower],
+    [type, loop, isBeamGo, framingPower],
   );
 
   const handleStop = useCallback(async () => {
@@ -131,36 +131,48 @@ const PromarkFramingModal = ({ device, onClose, startOnOpen = false }: Props): R
         )}
         <Flex gap={16}>
           {options.map((option) => (
-            <Button
-              className={styles['icon-text-button']}
-              key={`framing-${option}`}
-              onClick={async () => {
-                if (isFraming) {
-                  await handleStop();
-                  await new Promise((resolve) => setTimeout(resolve, 500));
-                }
+            <div className={styles.option} key={`framing-${option}`}>
+              <Button
+                className={styles['icon-text-button']}
+                onClick={async () => {
+                  if (isFraming) {
+                    await handleStop();
+                    await new Promise((resolve) => setTimeout(resolve, 500));
+                  }
 
-                if (!isFraming || option !== type) {
-                  handleStart(option);
-                }
-              }}
-            >
-              <div className={styles['icon-text-container']}>
-                {renderIcon(option)}
-                <span className={styles.text}>{tFraming[framingOptions[option].title]}</span>
-              </div>
-            </Button>
+                  if (!isFraming || option !== type) {
+                    handleStart(option);
+                  }
+                }}
+              >
+                <div className={styles['icon-text-container']}>
+                  {renderIcon(option)}
+                  <span className={styles.text}>{tFraming[framingOptions[option].title]}</span>
+                </div>
+              </Button>
+              {/* under the button it belongs to: only the rotary frame repeats */}
+              {option === FramingType.RotateFraming && (
+                <Tooltip title={tFraming.rotation_frame_warning}>
+                  <Checkbox
+                    checked={loop}
+                    className={styles['option-checkbox']}
+                    onChange={(e) => {
+                      // Takes effect on a rotary frame in progress too: on, it goes on to another round;
+                      // off, the round in progress is the last one. It never starts a run by itself.
+                      setLoop(e.target.checked);
+                      manager.current?.setLoop(e.target.checked);
+                    }}
+                  >
+                    {tFraming.repeat}
+                    <InfoCircleOutlined className={styles.hint} />
+                  </Checkbox>
+                </Tooltip>
+              )}
+            </div>
           ))}
         </Flex>
         <div className={styles.desc}>
-          <div className={styles.content}>
-            {tFraming[framingOptions[type].description]}
-            {type === FramingType.RotateFraming && (
-              <Tooltip title={tFraming.rotation_frame_warning}>
-                <InfoCircleOutlined className={styles.hint} />
-              </Tooltip>
-            )}
-          </div>
+          <div className={styles.content}>{tFraming[framingOptions[type].description]}</div>
           <Divider />
           <div className={styles.content}>{tFraming.start_task_description}</div>
         </div>

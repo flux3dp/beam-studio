@@ -467,10 +467,16 @@ class SwiftrayControl extends EventEmitter implements IControlSocket {
     return this.sc.startFraming(opt, toStartLensParams(lens));
   };
 
-  stopFraming = async () => {
+  stopFraming = async (opts?: { finishRoundWithinMs?: number }) => {
     console.log('SwiftrayControl.stopFraming');
 
-    return this.sc.stopFraming();
+    return this.sc.stopFraming(opts);
+  };
+
+  setFramingLoop = async (loop: boolean) => {
+    console.log('SwiftrayControl.setFramingLoop', loop);
+
+    return this.sc.setFramingLoop(loop);
   };
 
   select = async (path: any, fileName: string) => {

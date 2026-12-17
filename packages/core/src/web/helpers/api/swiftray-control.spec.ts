@@ -1,10 +1,14 @@
 const mockSetDeviceCorrection = jest.fn();
 const mockSetScanaheadParams = jest.fn();
 const mockStartTask = jest.fn();
+const mockStopFraming = jest.fn();
+const mockSetFramingLoop = jest.fn();
 const mockGetDeviceClient = jest.fn().mockResolvedValue({
   setDeviceCorrection: mockSetDeviceCorrection,
+  setFramingLoop: mockSetFramingLoop,
   setScanaheadParams: mockSetScanaheadParams,
   startTask: mockStartTask,
+  stopFraming: mockStopFraming,
 });
 
 jest.mock('./swiftray-client', () => ({
@@ -41,6 +45,33 @@ describe('SwiftrayControl', () => {
       scaleY: 6,
       trapeX: 4,
       trapeY: 8,
+    });
+  });
+
+  describe('the rotary red light', () => {
+    test('stopFraming passes on how long a round may take to finish, and the answer', async () => {
+      const control = new SwiftrayControl('COM1');
+
+      await control.connect();
+      mockStopFraming.mockResolvedValue({ finishing: true, success: true });
+      await expect(control.stopFraming({ finishRoundWithinMs: 2000 })).resolves.toEqual({
+        finishing: true,
+        success: true,
+      });
+      expect(mockStopFraming).toHaveBeenLastCalledWith({ finishRoundWithinMs: 2000 });
+
+      // a plain stop stays a plain stop
+      await control.stopFraming();
+      expect(mockStopFraming).toHaveBeenLastCalledWith(undefined);
+    });
+
+    test('setFramingLoop passes on the choice and the answer', async () => {
+      const control = new SwiftrayControl('COM1');
+
+      await control.connect();
+      mockSetFramingLoop.mockResolvedValue({ loop: true, success: true });
+      await expect(control.setFramingLoop(true)).resolves.toEqual({ loop: true, success: true });
+      expect(mockSetFramingLoop).toHaveBeenCalledWith(true);
     });
   });
 

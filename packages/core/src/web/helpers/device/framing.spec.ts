@@ -22,6 +22,7 @@ const mockGetVisibleElementsAndBBoxes = jest.fn();
 const mockCheckDeviceStatus = jest.fn();
 const mockStartFraming = jest.fn();
 const mockStopFraming = jest.fn();
+const mockSetFramingLoop = jest.fn();
 const mockGetRotaryInfo = jest.fn();
 const mockGetSpinningAxis = jest.fn();
 const mockGetAddOnInfo = jest.fn();
@@ -74,6 +75,7 @@ jest.mock('@core/helpers/device-master', () => ({
   getReport: jest.fn().mockResolvedValue({ st_id: 0 }),
   quit: jest.fn(),
   setField: jest.fn(),
+  setFramingLoop: (...args: any[]) => mockSetFramingLoop(...args),
   setGalvoParameters: jest.fn(),
   startFraming: (...args: any[]) => mockStartFraming(...args),
   stopFraming: (...args: any[]) => mockStopFraming(...args),
@@ -526,5 +528,582 @@ describe('framing.ts — getCoords frame-preview coordinate logic (via Promark F
     // Only the rect counts: [10,10]..[20,20]. If the 0x0 g were counted, minX/minY would be 0.
     expect(points[0]).toEqual([10, 10]);
     expect(points[1]).toEqual([20, 20]);
+  });
+});
+
+describe('framing.ts — Promark rotary red light keeps going until stopped', () => {
+  const { getReport: mockGetReport } = jest.requireMock('@core/helpers/device-master');
+  const RUNNING = { st_id: 16 };
+  const COMPLETED = { st_id: 64 };
+  const ABORTED = { st_id: 128 };
+  // rotary axis at y = 50mm, splits of 20mm: the scene below (y 10..90mm) spans 4 splits
+  const rotaryInfo = { useAAxis: false, y: 50, yOverlap: 0, yRatio: 1, ySplit: 20 };
+
+  const start = async (onStatus = jest.fn(), loop = true) => {
+    const manager = new FramingTaskManager(PROMARK_DEVICE);
+
+    manager.on('status-change', onStatus);
+    await manager.startFraming(FramingType.RotateFraming, { loop });
+
+    return manager;
+  };
+
+  /** one polling step: the timer, then the report and whatever it leads to */
+  const poll = async (ms = 300) => {
+    await jest.advanceTimersByTimeAsync(ms);
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    mockConvertVariableText.mockResolvedValue(jest.fn());
+    mockHasVariableText.mockReturnValue(false);
+    mockGetData.mockReturnValue(1);
+    mockGetRotaryInfo.mockReturnValue(rotaryInfo);
+    mockGetAddOnInfo.mockReturnValue({ redLight: false });
+    mockCheckDeviceStatus.mockResolvedValue(true);
+    mockPromarkGet.mockReturnValue({ redDot: null });
+    mockGetAllLayers.mockReturnValue([makeLayer('a')]);
+    mockGetVisibleElementsAndBBoxes.mockReturnValue([bbox(100, 100, 200, 800)]);
+    mockGetReport.mockResolvedValue(RUNNING);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  describe('with a Swiftray that repeats the round itself', () => {
+    beforeEach(() => {
+      mockStartFraming.mockResolvedValue({ loop: true, success: true });
+      mockStopFraming.mockResolvedValue({ finishing: false, success: true });
+      mockSetFramingLoop.mockImplementation(async (loop: boolean) => ({ loop, success: true }));
+    });
+
+    test('asks for the repeating once and sends no further round', async () => {
+      const onStatus = jest.fn();
+
+      await start(onStatus);
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(mockStartFraming.mock.calls[0][0]).toEqual(expect.objectContaining({ loop: true, rotaryInfo }));
+
+      await poll(3000);
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(onStatus.mock.calls).toEqual([[true]]);
+
+      // the job is only over when Swiftray ended it
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+    });
+
+    test('a stop leaves the choice to Swiftray; cut right away, the run is over at once', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+
+      await poll();
+      await manager.stopFraming();
+      expect(mockStopFraming.mock.calls).toEqual([[{ finishRoundWithinMs: 2000 }]]);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+    });
+
+    test('a stop that Swiftray turns into finishing the round waits for the job to complete', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+
+      await poll();
+      mockStopFraming.mockResolvedValue({ finishing: true, success: true });
+
+      let stopped = false;
+      const stopping = manager.stopFraming().then(() => {
+        stopped = true;
+      });
+
+      await poll();
+      expect(stopped).toBe(false);
+      expect(onStatus.mock.calls).toEqual([[true]]);
+      expect(mockOpenMessage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ content: 'Finishing the current round...', duration: 0 }),
+      );
+
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      await stopping;
+      expect(stopped).toBe(true);
+      expect(mockStopFraming).toHaveBeenCalledTimes(1);
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+    });
+
+    test('asking again while it waits for the round cuts it right away', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+
+      await poll();
+      mockStopFraming.mockResolvedValue({ finishing: true, success: true });
+
+      const first = manager.stopFraming();
+
+      await poll();
+      await manager.stopFraming();
+      await first;
+      expect(mockStopFraming.mock.calls).toEqual([[{ finishRoundWithinMs: 2000 }], []]);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+    });
+
+    test('without repeat, one round is asked for and the run ends with it', async () => {
+      const onStatus = jest.fn();
+
+      mockStartFraming.mockResolvedValue({ success: true });
+      await start(onStatus, false);
+      expect(mockStartFraming.mock.calls[0][0]).toEqual(expect.objectContaining({ loop: false }));
+      await poll();
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(mockStopFraming).not.toHaveBeenCalled();
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+    });
+
+    test('repeat turned on during a round is passed on, and Swiftray then does the repeating', async () => {
+      mockStartFraming.mockResolvedValue({ success: true });
+
+      const manager = await start(jest.fn(), false);
+
+      await poll();
+      manager.setLoop(true);
+      await poll();
+      expect(mockSetFramingLoop.mock.calls).toEqual([[true]]);
+
+      await poll(3000);
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+    });
+
+    test('repeat turned off during a round lets that round finish and ends the run', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+
+      await poll();
+      manager.setLoop(false);
+      await poll();
+      expect(mockSetFramingLoop.mock.calls).toEqual([[false]]);
+      expect(onStatus.mock.calls).toEqual([[true]]);
+
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(mockStopFraming).not.toHaveBeenCalled();
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+    });
+
+    test('repeat turned on too late for Swiftray to go on is carried on from here', async () => {
+      mockStartFraming.mockResolvedValue({ success: true });
+
+      const manager = await start(jest.fn(), false);
+
+      await poll();
+      // the round was over on Swiftray's side by the time the request came
+      mockSetFramingLoop.mockResolvedValue({ loop: false, success: true });
+      manager.setLoop(true);
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(2);
+      expect(mockStartFraming.mock.calls[1][0]).toEqual(expect.objectContaining({ loop: true }));
+    });
+  });
+
+  describe('with a Swiftray that runs one round per request', () => {
+    beforeEach(() => {
+      mockStartFraming.mockResolvedValue(undefined);
+      mockStopFraming.mockResolvedValue(undefined);
+      mockSetFramingLoop.mockResolvedValue(undefined);
+    });
+
+    test('starts the next round when one completes, with the same request', async () => {
+      const onStatus = jest.fn();
+
+      await start(onStatus);
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(mockStartFraming.mock.calls[0][0].rotaryInfo).toEqual(rotaryInfo);
+
+      await poll(); // running
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(2);
+      expect(mockStartFraming.mock.calls[1]).toEqual(mockStartFraming.mock.calls[0]);
+
+      // the "completed" still reported right after the restart is the previous round's
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(2);
+
+      mockGetReport.mockResolvedValue(RUNNING);
+      await poll();
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(3);
+      expect(onStatus.mock.calls).toEqual([[true]]);
+    });
+
+    test('a round that is never seen running still counts as completed after a while', async () => {
+      await start();
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll(1200);
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      await poll(600);
+      expect(mockStartFraming).toHaveBeenCalledTimes(2);
+    });
+
+    test('an aborted run ends without another round', async () => {
+      const onStatus = jest.fn();
+
+      await start(onStatus);
+      await poll();
+      mockGetReport.mockResolvedValue(ABORTED);
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+    });
+
+    test('a stop always cuts the round right away', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+
+      await poll();
+      await manager.stopFraming();
+      expect(mockStopFraming).toHaveBeenCalledTimes(1);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll(3000);
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+    });
+
+    test('repeat turned on during a round makes it go on to the next one', async () => {
+      const manager = await start(jest.fn(), false);
+
+      await poll();
+      manager.setLoop(true);
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(2);
+    });
+
+    test('a stop while the next round is being requested is repeated once the request went through', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+
+      await poll(2700);
+
+      let started: () => void = () => {};
+
+      mockStartFraming.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          started = resolve;
+        }),
+      );
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll(); // the round completed, the next one is on its way
+      expect(mockStartFraming).toHaveBeenCalledTimes(2);
+
+      await manager.stopFraming();
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+
+      started();
+      await poll();
+      // the first stop may have come before the round existed
+      expect(mockStopFraming).toHaveBeenCalledTimes(2);
+      expect(mockStartFraming).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('when something goes wrong', () => {
+    let consoleError: jest.SpyInstance;
+
+    beforeEach(() => {
+      consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+      mockStartFraming.mockResolvedValue({ loop: true, success: true });
+      mockStopFraming.mockResolvedValue({ finishing: false, success: true });
+      mockSetFramingLoop.mockImplementation(async (loop: boolean) => ({ loop, success: true }));
+    });
+
+    afterEach(() => {
+      consoleError.mockRestore();
+    });
+
+    test('a stop whose request fails is sent again as a plain stop, and the run ends', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+
+      await poll();
+      mockStopFraming.mockRejectedValueOnce(new Error('no answer'));
+      await manager.stopFraming();
+      expect(mockStopFraming.mock.calls).toEqual([[{ finishRoundWithinMs: 2000 }], []]);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+    });
+
+    test('a stop waiting for the round is released when the job is aborted instead', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+
+      await poll();
+      mockStopFraming.mockResolvedValue({ finishing: true, success: true });
+
+      let stopped = false;
+      const stopping = manager.stopFraming().then(() => {
+        stopped = true;
+      });
+
+      await poll();
+      expect(stopped).toBe(false);
+
+      mockGetReport.mockResolvedValue(ABORTED);
+      await poll();
+      await stopping;
+      expect(stopped).toBe(true);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+      expect(mockCloseMessage).toHaveBeenCalled();
+    });
+
+    test('Swiftray going away ends the run and the watching', async () => {
+      const onStatus = jest.fn();
+
+      await start(onStatus);
+      await poll();
+
+      const onDisconnected = mockSwiftrayOn.mock.calls.find(([event]) => event === 'disconnected')?.[1];
+
+      expect(onDisconnected).toEqual(expect.any(Function));
+      onDisconnected();
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+
+      mockGetReport.mockClear();
+      await poll(3000);
+      expect(mockGetReport).not.toHaveBeenCalled();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+    });
+
+    test('a stop waiting for the round is released when Swiftray goes away', async () => {
+      const manager = await start();
+
+      await poll();
+      mockStopFraming.mockResolvedValue({ finishing: true, success: true });
+
+      const stopping = manager.stopFraming();
+
+      await poll();
+      mockSwiftrayOn.mock.calls.find(([event]) => event === 'disconnected')?.[1]();
+      await expect(stopping).resolves.toBeUndefined();
+    });
+
+    test('a report that cannot be read is asked for again, the run goes on', async () => {
+      const onStatus = jest.fn();
+
+      await start(onStatus);
+      mockGetReport.mockRejectedValueOnce(new Error('timeout'));
+      await poll();
+      expect(onStatus.mock.calls).toEqual([[true]]);
+
+      mockGetReport.mockClear();
+      await poll();
+      expect(mockGetReport).toHaveBeenCalledTimes(1);
+      expect(onStatus.mock.calls).toEqual([[true]]);
+    });
+
+    test('a next round that Swiftray refuses ends the run', async () => {
+      const onStatus = jest.fn();
+
+      // a Swiftray that runs one round per request
+      mockStartFraming.mockResolvedValue(undefined);
+      await start(onStatus);
+      await poll();
+
+      mockStartFraming.mockRejectedValueOnce(new Error('Job already running'));
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(2);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+
+      await poll(3000);
+      expect(mockStartFraming).toHaveBeenCalledTimes(2);
+    });
+
+    test('a stop during the start request is sent again after it, and no round is watched', async () => {
+      const onStatus = jest.fn();
+      const manager = new FramingTaskManager(PROMARK_DEVICE);
+      let started: (res: unknown) => void = () => {};
+
+      manager.on('status-change', onStatus);
+      mockStartFraming.mockReturnValueOnce(
+        new Promise((resolve) => {
+          started = resolve;
+        }),
+      );
+
+      const starting = manager.startFraming(FramingType.RotateFraming, { loop: true });
+
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+
+      await manager.stopFraming();
+      expect(mockStopFraming.mock.calls).toEqual([[]]);
+
+      started({ loop: true, success: true });
+      await expect(starting).resolves.toBe(false);
+      expect(mockStopFraming.mock.calls).toEqual([[], []]);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+
+      mockGetReport.mockClear();
+      await poll(3000);
+      expect(mockGetReport).not.toHaveBeenCalled();
+    });
+
+    test('a rotary run that was stopped does not decide how a later plain red light is stopped', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+
+      await poll();
+      await manager.stopFraming();
+      mockStopFraming.mockClear();
+      mockSetFramingLoop.mockClear();
+
+      // would be taken for "the round is about to end" if the option were sent
+      mockStopFraming.mockResolvedValue({ finishing: true, success: true });
+      await manager.startFraming(FramingType.RotateAxis, { loop: true });
+      manager.setLoop(false);
+      await poll();
+      expect(mockSetFramingLoop).not.toHaveBeenCalled();
+
+      await manager.stopFraming();
+      expect(mockStopFraming.mock.calls).toEqual([[]]);
+      expect(onStatus.mock.calls).toEqual([[true], [false], [true], [false]]);
+    });
+
+    test('repeating changed while a stop waits for the round is not passed on', async () => {
+      const manager = await start();
+
+      await poll();
+      mockStopFraming.mockResolvedValue({ finishing: true, success: true });
+
+      const stopping = manager.stopFraming();
+
+      await poll();
+      manager.setLoop(false);
+      manager.setLoop(true);
+      await poll();
+      expect(mockSetFramingLoop).not.toHaveBeenCalled();
+
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      await expect(stopping).resolves.toBeUndefined();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+    });
+
+    test('repeating changed before a stop is answered is not passed on either', async () => {
+      const manager = await start();
+      let answer: (res: unknown) => void = () => {};
+
+      await poll();
+      mockStopFraming.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+
+      const stopping = manager.stopFraming();
+
+      await poll();
+      // off and on again: passed on, the second one would set the job going again
+      manager.setLoop(false);
+      manager.setLoop(true);
+      await poll();
+      expect(mockSetFramingLoop).not.toHaveBeenCalled();
+
+      answer({ finishing: true, success: true });
+      await poll();
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      await expect(stopping).resolves.toBeUndefined();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+    });
+
+    test('repeating turned off while the frame is being prepared starts a single round', async () => {
+      const manager = new FramingTaskManager(PROMARK_DEVICE);
+      let prepared: (revert: () => void) => void = () => {};
+
+      // variable text is converted before the frame is measured, which takes a while
+      mockHasVariableText.mockReturnValue(true);
+      mockConvertVariableText.mockReturnValueOnce(
+        new Promise((resolve) => {
+          prepared = resolve;
+        }),
+      );
+
+      const starting = manager.startFraming(FramingType.RotateFraming, { loop: true });
+
+      await poll();
+      expect(mockStartFraming).not.toHaveBeenCalled();
+      manager.setLoop(false);
+
+      prepared(jest.fn());
+      await expect(starting).resolves.toBe(true);
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(mockStartFraming.mock.calls[0][0]).toEqual(expect.objectContaining({ loop: false }));
+    });
+
+    test('repeating turned off while the start request is on its way is passed on after it', async () => {
+      const manager = new FramingTaskManager(PROMARK_DEVICE);
+      let started: (res: unknown) => void = () => {};
+
+      mockStartFraming.mockReturnValueOnce(
+        new Promise((resolve) => {
+          started = resolve;
+        }),
+      );
+
+      const starting = manager.startFraming(FramingType.RotateFraming, { loop: true });
+
+      await poll();
+      manager.setLoop(false);
+      expect(mockSetFramingLoop).not.toHaveBeenCalled();
+
+      started({ loop: true, success: true });
+      await expect(starting).resolves.toBe(true);
+      await poll();
+      expect(mockSetFramingLoop.mock.calls).toEqual([[false]]);
+    });
+
+    test('a failed change of repeating leaves the run as it is', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+
+      await poll();
+      mockSetFramingLoop.mockRejectedValue(new Error('no answer'));
+      manager.setLoop(false);
+      await poll();
+      expect(onStatus.mock.calls).toEqual([[true]]);
+      expect(mockStopFraming).not.toHaveBeenCalled();
+
+      // Swiftray was never told, so it keeps repeating until it is stopped
+      await manager.stopFraming();
+      expect(mockStopFraming).toHaveBeenCalledTimes(1);
+      expect(onStatus.mock.calls).toEqual([[true], [false]]);
+    });
+  });
+
+  test('the red light without rotation is started once and left to Swiftray to loop', async () => {
+    mockStartFraming.mockResolvedValue(undefined);
+    await (async () => {
+      const manager = new FramingTaskManager(PROMARK_DEVICE);
+
+      await manager.startFraming(FramingType.RotateAxis, {});
+    })();
+    expect(mockStartFraming.mock.calls[0][0].rotaryInfo).toBeNull();
+    mockGetReport.mockClear();
+    mockGetReport.mockResolvedValue(COMPLETED);
+    await poll(3000);
+    expect(mockGetReport).not.toHaveBeenCalled();
+    expect(mockStartFraming).toHaveBeenCalledTimes(1);
   });
 });
