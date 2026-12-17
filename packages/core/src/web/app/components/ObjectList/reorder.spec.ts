@@ -90,6 +90,20 @@ describe('planMove and restack', () => {
     return { cut, entry, mark, projection, root, target };
   };
 
+  test('does not create a restack for frontmost artwork followed only by metadata', () => {
+    const { entry, root, target } = setup();
+
+    root.querySelector('g.layer')!.insertAdjacentHTML('beforeend', '<metadata/>');
+    expect(planMove(project(root), entry('c'), target('top', null), { allowCrossLayer: false })).toBeNull();
+  });
+
+  test('refuses a step past a protected neighbour even for one selected object', () => {
+    const { entry, root, target } = setup();
+
+    root.querySelector('#b')!.setAttribute('display', 'none');
+    expect(planMove(project(root), entry('a'), target('above', 'b'), { allowCrossLayer: false })).toBeNull();
+  });
+
   test('above a row is in front of it, below is behind it, a heading is frontmost; one undo step each', () => {
     const { entry, projection, root, target } = setup();
 
@@ -163,6 +177,15 @@ describe('planMove and restack', () => {
     root.appendChild(group);
     group.appendChild(root.querySelector('#a')!);
     expect(planMove(projection, entry('a'), target('above', 'b'), { allowCrossLayer: false })).toBeNull();
+  });
+
+  test('rechecks a layer locked while a cross-layer drop was awaiting confirmation', () => {
+    const { entry, mark, projection, target } = setup();
+    const destination = target('top', null, mark);
+
+    expect(planMove(projection, entry('a'), destination, { allowCrossLayer: true })).not.toBeNull();
+    mark.group.setAttribute('data-lock', 'true');
+    expect(planMove(projection, entry('a'), destination, { allowCrossLayer: true })).toBeNull();
   });
 
   test('one step forward or backward stops at the layer edge', () => {

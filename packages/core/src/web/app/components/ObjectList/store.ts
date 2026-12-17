@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { normalizeQuery } from './rows';
+
 /**
  * The object list's own view state, per editor document (and later per canvas): what the user typed,
  * opened, focused and anchored. It survives closing and reopening the list in the same scope and is
@@ -78,13 +80,13 @@ export const useObjectListStore = create<ObjectListViewActions & ObjectListViewS
   setQuery: (query, scrollTop) => {
     const { query: previous, savedScrollTop } = get();
     const isStarting = !previous.trim() && Boolean(query.trim());
-    const isClearing = Boolean(previous.trim()) && !query.trim();
+    const changed = normalizeQuery(previous) !== normalizeQuery(query);
 
     set({
       query,
       savedScrollTop: isStarting ? (scrollTop ?? 0) : savedScrollTop,
       // a new search opens every layer with matches again
-      searchCollapsed: isStarting || isClearing ? new Set() : get().searchCollapsed,
+      searchCollapsed: changed ? new Set() : get().searchCollapsed,
     });
   },
   takeSavedScrollTop: () => {

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
@@ -151,6 +152,13 @@ describe('ObjectListPanel', () => {
     });
   });
 
+  test('refreshes the row type after converting a text label to a text box in place', async () => {
+    renderPanel();
+    expect(row('Front plate, Text, Mark')).toBeInTheDocument();
+    element('label').setAttribute('data-fit-text', '1');
+    expect(await screen.findByRole('treeitem', { name: 'Front plate, Text Box, Mark' })).toBeInTheDocument();
+  });
+
   test('opens beside the toolbar with layers frontmost first and the current layer open', () => {
     renderPanel();
 
@@ -166,6 +174,20 @@ describe('ObjectListPanel', () => {
     ]);
     expect(row('Mark, 2 objects')).toHaveAttribute('aria-expanded', 'true');
     expect(row('Cut, 2 objects')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('switching canvas clears the old search and expands the new current layer', () => {
+    renderPanel();
+    act(() => useObjectListStore.getState().setQuery('plate'));
+
+    act(() => {
+      document.getElementById('svgcontent')!.innerHTML = '<g class="layer"><title>Back@@c-back</title><rect/></g>';
+      useCanvasesStore.setState({ activeCanvasId: 'c-back' });
+      useLayerStore.setState({ currentLayerName: 'Back@@c-back', layers: [{} as never] });
+    });
+    reportSelection([]);
+    expect(useObjectListStore.getState().query).toBe('');
+    expect(row('Back, 1 object')).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('stays closed outside Draw and when another drawer owns the slot', () => {
@@ -283,6 +305,20 @@ describe('ObjectListPanel', () => {
 
     expect(search).toHaveValue('');
     expect(screen.getAllByRole('treeitem')).toHaveLength(4);
+  });
+
+  test('a changed query reveals matches even in a layer collapsed during the last search', () => {
+    renderPanel('Cut');
+
+    const search = screen.getByRole('textbox', { name: 'Search objects' });
+
+    fireEvent.change(search, { target: { value: 'Mark' } });
+    fireEvent.click(row('Mark, 2 objects'));
+    expect(row('Mark, 2 objects')).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.change(search, { target: { value: 'plate' } });
+    expect(row('Front plate, Text, Mark')).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: '' } });
+    expect(row('Mark, 2 objects')).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('a search that hides part of the selection says so', () => {

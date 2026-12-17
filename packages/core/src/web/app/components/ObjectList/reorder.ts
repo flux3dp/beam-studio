@@ -4,6 +4,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import moveElementsToLayer from '@core/helpers/layer/moveToLayer';
 
+import { hiddenInList, toArtwork } from './projection';
 import type { LayerEntry, ObjectEntry, Projection } from './types';
 
 /**
@@ -29,10 +30,12 @@ export interface MovePlan {
   source: LayerEntry;
 }
 
-const nextElementOf = (node: Node | null): Element | null => {
+const nextArtworkOf = (node: Node | null): Element | null => {
   let current = node;
 
-  while (current && current.nodeType !== Node.ELEMENT_NODE) current = current.nextSibling;
+  while (current && (current.nodeType !== Node.ELEMENT_NODE || !toArtwork(current as Element))) {
+    current = current.nextSibling;
+  }
 
   return current as Element | null;
 };
@@ -57,6 +60,15 @@ export const planMove = (
 
   if (source.isHidden || source.isLocked || layer.isHidden || layer.isLocked || current.isHidden) return null;
 
+  // A printing-boundary prompt can finish before the next projected frame.
+  if (
+    [source.group, layer.group].some(
+      (group) => !group.isConnected || group.matches('[display="none"],[data-lock="true"]'),
+    )
+  ) {
+    return null;
+  }
+
   const { element } = current;
 
   if (element.parentNode !== source.group) return null;
@@ -72,16 +84,23 @@ export const planMove = (
 
     if (!anchor || anchor.layerKey !== layer.key || anchor.element.parentNode !== layer.group) return null;
 
-    if (anchor.element === element) return null;
+    if (
+      anchor.element === element ||
+      anchor.isHidden ||
+      hiddenInList(anchor.element) ||
+      anchor.element.matches('[data-lock="true"], .lock')
+    ) {
+      return null;
+    }
 
     // the list is frontmost first, the DOM paints last on top: in front of a row is after it
     nextSibling = target.position === 'above' ? anchor.element.nextSibling : anchor.element;
   }
 
   if (!isCrossLayer) {
-    const plannedNext = nextElementOf(nextSibling);
+    const plannedNext = nextArtworkOf(nextSibling);
 
-    if (plannedNext === element || plannedNext === nextElementOf(element.nextSibling)) return null;
+    if (plannedNext === element || plannedNext === nextArtworkOf(element.nextSibling)) return null;
   }
 
   return { element, isCrossLayer, layer, nextSibling, source };

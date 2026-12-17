@@ -25,7 +25,7 @@ const ARTWORK_TAGS = new Set([
   'use',
 ]);
 
-/** Longest text kept for a row label and its search text; the row truncates long before this */
+/** Cap the fallback caption only. Search and rename still need the original content. */
 const TEXT_LIMIT = 200;
 
 let nextSessionNumber = 1;
@@ -75,8 +75,7 @@ export const toArtwork = (child: Element): null | SVGElement => {
   return child as SVGElement;
 };
 
-const collapse = (text: null | string | undefined): string =>
-  (text ?? '').replace(/\s+/g, ' ').trim().slice(0, TEXT_LIMIT);
+const collapse = (text: null | string | undefined): string => (text ?? '').replace(/\s+/g, ' ').trim();
 
 const getDirectTitle = (element: Element): string => {
   for (let child = element.firstElementChild; child; child = child.nextElementSibling) {
@@ -139,10 +138,19 @@ const countMembers = (group: Element): number => {
   return count;
 };
 
+export const hiddenInList = (element: Element): boolean => {
+  const style = (element as SVGElement).style;
+
+  return (
+    (style.display || element.getAttribute('display')) === 'none' ||
+    ['collapse', 'hidden'].includes(style.visibility || element.getAttribute('visibility') || '')
+  );
+};
+
 export const readEntry = (element: SVGElement, layerKey: string, tagNames: TagNames): ObjectEntry => {
   const { nodeType } = getDerivedData(element);
   const typeLabel = getTypeLabel(nodeType, tagNames);
-  const name = collapse(element.getAttribute('data-object-name')) || null;
+  const name = element.getAttribute('data-object-name')?.trim() || null;
   const title = getDirectTitle(element);
   const text = getText(element, nodeType);
   const id = element.getAttribute('id') || null;
@@ -152,9 +160,9 @@ export const readEntry = (element: SVGElement, layerKey: string, tagNames: TagNa
     element,
     glyph,
     id,
-    isHidden: element.getAttribute('display') === 'none',
+    isHidden: hiddenInList(element),
     key: getSessionKey(element),
-    label: name || title || text || typeLabel,
+    label: name || (title || text || typeLabel).slice(0, TEXT_LIMIT),
     layerKey,
     memberCount: glyph === 'group' && nodeType === 'g' ? countMembers(element) : null,
     name,
@@ -257,16 +265,6 @@ const getLayerKey = (group: Element): string => {
   return key;
 };
 
-const formatSuffix = (entry: ObjectEntry, isIdUnique: boolean): string => {
-  const numbered = entry.id?.match(/^svg_(\d+)$/);
-
-  if (numbered && isIdUnique) return `#${numbered[1]}`;
-
-  if (entry.id && isIdUnique) return `#${entry.id}`;
-
-  return `#${getSessionNumber(entry.element)}`;
-};
-
 /** Equal labels within one layer get a short suffix from the SVG ID, or a session number without one */
 const disambiguate = (objects: ObjectEntry[]): void => {
   const byLabel = new Map<string, ObjectEntry[]>();
@@ -286,9 +284,29 @@ const disambiguate = (objects: ObjectEntry[]): void => {
     same.forEach(({ id }) => {
       if (id) idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
     });
-    same.forEach((entry) => {
-      entry.suffix = formatSuffix(entry, Boolean(entry.id) && idCounts.get(entry.id!) === 1);
-    });
+
+    // Reserve real IDs first. A short editor ID or a session number can collide with an imported ID.
+    const taken = new Set<string>();
+
+    for (const entry of same) {
+      if (!entry.id || idCounts.get(entry.id) !== 1) continue;
+
+      const number = entry.id.match(/^svg_(\d+)$/)?.[1];
+
+      entry.suffix = '#' + (number && !idCounts.has(number) ? number : entry.id);
+      taken.add(entry.suffix);
+    }
+
+    for (const entry of same) {
+      if (entry.suffix) continue;
+
+      let number = getSessionNumber(entry.element);
+
+      while (taken.has('#' + number)) number++;
+
+      entry.suffix = '#' + number;
+      taken.add(entry.suffix);
+    }
   });
 };
 
@@ -389,6 +407,9 @@ export const buildProjection = (
 
       const entry = isClean ? { ...cached, suffix: null } : readEntry(element, key, tagNames);
 
+      // A single-child link is selected through its child, but the wrapper still controls display.
+      if (!isClean && node !== element && hiddenInList(node)) entry.isHidden = true;
+
       cache?.entries.set(node, entry);
 
       objects.push(entry);
@@ -404,8 +425,8 @@ export const buildProjection = (
       displayName: toDisplayLayerName(name),
       group,
       isFullColor: group.getAttribute('data-fullcolor') === '1',
-      isHidden: group.getAttribute('display') === 'none',
-      isLocked: Boolean(group.getAttribute('data-lock')),
+      isHidden: hiddenInList(group),
+      isLocked: group.getAttribute('data-lock') === 'true',
       key,
       name,
       objects,
