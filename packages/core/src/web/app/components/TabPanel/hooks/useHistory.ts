@@ -3,6 +3,7 @@ import { useCallback, useReducer } from 'react';
 import { match } from 'ts-pattern';
 
 type HistoryItem = {
+  autoSource?: string;
   pathData: string[];
 };
 

@@ -13,7 +13,7 @@ import selectionManager from '../../selection';
 import { getCurText } from './curText';
 import type { FitTextAlign } from './getters';
 import { getFitTextAlign, getIsVertical } from './getters';
-import { renderAll, renderText } from './renderText';
+import { renderText } from './renderText';
 
 export const textContentEvents = eventEmitterFactory.createEventEmitter('text-content');
 
@@ -59,12 +59,39 @@ export const setFontPostscriptName = (val: string, isSubCmd: boolean, elems: SVG
   return cmd.isEmpty() ? null : cmd;
 };
 
+// Reflow of rotated text updates the baseline and pivot in addition to the
+// requested attribute. Record those changes in the same history entry.
+const changeTextMetrics = (elems: SVGTextElement[], attrs: Record<string, string>): void => {
+  const batch = new history.BatchCommand('Change text metrics');
+
+  for (const elem of elems) {
+    const command = changeAttribute(elem, attrs);
+
+    if (!command) continue;
+
+    const geometry = ['x', 'y', 'transform'];
+    const oldGeometry = geometry.map((key) => elem.getAttribute(key));
+
+    renderText(elem);
+    geometry.forEach((key, index) => {
+      const value = elem.getAttribute(key);
+
+      if (value !== oldGeometry[index]) {
+        command.oldValues[key] = oldGeometry[index];
+        command.newValues[key] = value;
+      }
+    });
+    batch.addSubCommand(command);
+  }
+
+  if (!batch.isEmpty()) undoManager.addCommandToHistory(batch);
+};
+
 export const setFontSize = (val: number, textElems: SVGTextElement[]): void => {
   getCurText().font_size = val;
-  changeElementsAttribute(textElems, { 'font-size': val.toString() });
+  changeTextMetrics(textElems, { 'font-size': val.toString() });
   textActions.setFontSize(val);
   initCursor(textElems);
-  renderAll(textElems);
 };
 
 export const setFontWeight = (fontWeight: number, isSubCmd: boolean, textElems: SVGTextElement[]): ICommand | null => {
@@ -119,8 +146,7 @@ export const setItalic = (val: boolean, isSubCmd = false, textElems: SVGTextElem
 export const setLetterSpacing = (val: number, textElems: SVGTextElement[]): void => {
   const newValue = val ? `${val.toString()}em` : '0em';
 
-  changeElementsAttribute(textElems, { 'letter-spacing': newValue });
-  renderAll(textElems);
+  changeTextMetrics(textElems, { 'letter-spacing': newValue });
   initCursor(textElems);
 };
 

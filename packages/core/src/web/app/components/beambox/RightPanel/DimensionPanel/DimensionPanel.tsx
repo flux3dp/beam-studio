@@ -169,8 +169,7 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
   );
 
   const changeSize = useCallback(
-    (type: SizeKey, val: number): ICommand | null => {
-      const elemSize = val > 0.1 ? val : 0.1;
+    (type: SizeKey, elemSize: number): ICommand | null => {
       let cmd: ICommand | null = null;
 
       match(isBitmapUse(elem) ? 'image' : elem?.tagName)
@@ -209,7 +208,11 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const { dimensionValues } = response;
       const isRatioFixed = dimensionValues.isRatioFixed || false;
-      const sizeVal = val * Constant.dpmm;
+      // Use the applied SVG size for both the panel and aspect-ratio calculations.
+      const sizeVal = Math.max(0.1, val * Constant.dpmm);
+      const counterPart = fixedSizeMapping[type];
+
+      if (dimensionValues[type] === 0) return;
 
       let cmd = changeSize(type, sizeVal);
 
@@ -219,10 +222,9 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const newValues = { [type]: sizeVal };
 
-      if (isRatioFixed) {
+      if (isRatioFixed && dimensionValues[counterPart]) {
         const ratio = sizeVal / dimensionValues[type]!;
-        const counterPart = fixedSizeMapping[type];
-        const newCounterPartVal = ratio * dimensionValues[counterPart]!;
+        const newCounterPartVal = Math.max(0.1, ratio * dimensionValues[counterPart]!);
 
         cmd = changeSize(counterPart, newCounterPartVal);
 

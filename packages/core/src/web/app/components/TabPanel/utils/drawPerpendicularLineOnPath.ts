@@ -22,20 +22,19 @@ function drawPerpendicularLineOnGroup(path: paper.Path, group: paper.Group, offs
 }
 
 function highlightBetweenOffsets(path: paper.Path, group: paper.Group, offsetStart: number, offsetEnd: number) {
-  if (path.closed) path.splitAt(0);
-
   const pathClone = path.clone({ insert: false });
+  let lineBetween: paper.Path;
 
-  pathClone.splitAt(offsetEnd);
-
-  const lineBetween = pathClone.splitAt(offsetStart);
-
-  if (!lineBetween) {
-    pathClone.remove();
-    path.remove();
-
-    return;
+  if (path.closed) {
+    pathClone.splitAt(offsetStart);
+    pathClone.splitAt(offsetEnd > offsetStart ? offsetEnd - offsetStart : path.length - offsetStart + offsetEnd);
+    lineBetween = pathClone;
+  } else {
+    pathClone.splitAt(offsetEnd);
+    lineBetween = offsetStart ? pathClone.splitAt(offsetStart) : pathClone;
   }
+
+  if (!lineBetween) return;
 
   if (lineBetween.length) {
     lineBetween.strokeColor = new paper.Color('red');
@@ -44,8 +43,6 @@ function highlightBetweenOffsets(path: paper.Path, group: paper.Group, offsetSta
   } else {
     lineBetween.remove();
   }
-
-  pathClone.remove();
 
   return lineBetween;
 }
@@ -74,6 +71,9 @@ export function drawPerpendicularLineOnPath(
   }
 
   const [offsetStart, offsetEnd] = getCuttingRange(path, point, width);
+
+  if (offsetStart === offsetEnd) return;
+
   const perpendicularGroup = new paper.Group({ name: PERPENDICULAR_LINE_GROUP_NAME });
 
   highlightBetweenOffsets(path, perpendicularGroup, offsetStart, offsetEnd);

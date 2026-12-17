@@ -154,9 +154,28 @@ const getStrokeOffsetForBBox = (elem: Element): number => {
   return value / 2;
 };
 
+export const polygonBounds = (points: SVGPointList, matrix: SVGMatrix, offset: number) => {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (let i = 0; i < points.numberOfItems; i += 1) {
+    const { x, y } = points.getItem(i).matrixTransform(matrix);
+
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+
+  return { height: maxY - minY + 2 * offset, width: maxX - minX + 2 * offset, x: minX - offset, y: minY - offset };
+};
+
 interface GetBBoxOptions {
   ignoreRotation?: boolean;
   ignoreTransform?: boolean;
+  usePolygonVertices?: boolean;
   withStroke?: boolean;
 }
 
@@ -170,7 +189,12 @@ interface GetBBoxOptions {
  */
 export const getBBox = (
   elem: SVGElement,
-  { ignoreRotation = true, ignoreTransform = false, withStroke = false }: GetBBoxOptions = {},
+  {
+    ignoreRotation = true,
+    ignoreTransform = false,
+    usePolygonVertices = false,
+    withStroke = false,
+  }: GetBBoxOptions = {},
 ): { height: number; width: number; x: number; y: number } => {
   const { tagName } = elem;
   let bbox: { height: number; width: number; x: number; y: number };
@@ -232,6 +256,18 @@ export const getBBox = (
         }
 
         matrix = tlist.getItem(i).matrix.multiply(matrix);
+      }
+
+      // Alignment uses the actual vertices rather than empty corners of a
+      // rotated polygon's local bounding rectangle.
+      if (usePolygonVertices && tagName === 'polygon' && !ignoreRotation && tlist.numberOfItems) {
+        const { points } = elem as SVGPolygonElement;
+
+        if (points.numberOfItems) {
+          const offset = withStroke ? getStrokeOffsetForBBox(elem) : 0;
+
+          return polygonBounds(points, matrix, offset);
+        }
       }
 
       const { maxX, maxY, minX, minY } = [

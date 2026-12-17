@@ -19,11 +19,12 @@ export function handleChangePathDataCommand({
   element,
   subCommand,
 }: HandleChangePathDataCommandParams): void {
+  const changes = { d: element.getAttribute('d') ?? '' };
+
   element.setAttribute('d', d);
   // to normalize & upperCase the path data
   element.setAttribute('d', svgedit.utilities.convertPath(element));
 
-  const changes = { d };
   const command = new history.ChangeElementCommand(element, changes);
 
   if (subCommand) batchCommand.addSubCommand(subCommand);

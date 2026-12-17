@@ -345,6 +345,16 @@ describe('ConfigPanel: material picker in the preset slot', () => {
     );
   });
 
+  test('shows the actual label of a saved preset named parameters', () => {
+    mockState.configName = { value: 'parameters' };
+    mockPresetList.push({ isDefault: false, key: 'parameters', name: 'parameters', power: 37 });
+    render(<ConfigPanel />);
+    mockPresetList.pop();
+    expect(screen.getByTestId('material-picker-trigger')).toHaveTextContent(
+      'parameters type:default preset:parameters',
+    );
+  });
+
   test('shows Custom for a layer edited by hand', () => {
     mockState.configName = { value: ' ' };
     render(<ConfigPanel />);

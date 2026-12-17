@@ -6,6 +6,7 @@ import type { DropdownProps, MenuProps } from 'antd';
 import classNames from 'classnames';
 
 import { compactDropdownTheme } from '@core/app/constants/antd-config';
+import shortcuts from '@core/helpers/shortcuts';
 import { isIOS } from '@core/helpers/system-helper';
 
 import styles from './ContextMenu.module.scss';
@@ -27,6 +28,7 @@ interface ContextMenuProps {
   onClick?: MenuProps['onClick'];
   placement?: DropdownProps['placement'];
   rootClassName?: string;
+  suspendShortcuts?: boolean;
   trigger?: DropdownProps['trigger'];
 }
 
@@ -69,6 +71,7 @@ const ContextMenu = ({
   onClick,
   placement,
   rootClassName,
+  suspendShortcuts,
   trigger = ['contextMenu'],
 }: ContextMenuProps) => {
   const [open, setOpen] = useState(false);
@@ -84,6 +87,11 @@ const ContextMenu = ({
   useEffect(() => {
     if (disabled) changeOpen(false);
   }, [disabled, changeOpen]);
+
+  useEffect(
+    () => (suspendShortcuts && open && !disabled ? shortcuts.enterScope() : undefined),
+    [suspendShortcuts, open, disabled],
+  );
 
   useLayoutEffect(() => {
     if (!open || !getAnchor) return;

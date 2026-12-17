@@ -92,7 +92,7 @@ import { useIsPromarkUV } from './usePromarkLimit';
 import UVLightConfigs from './UVConfigs/UVLightConfigs';
 import UVPrintingConfigs from './UVConfigs/UVPrintingConfigs';
 
-const PARAMETERS_CONSTANT = 'parameters';
+const PARAMETERS_CONSTANT = '';
 
 let svgCanvas: ISVGCanvas;
 

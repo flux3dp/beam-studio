@@ -107,6 +107,24 @@ describe('CanvasesPanel', () => {
     expect(back).toHaveFocus();
   });
 
+  test('only consumes row commands before they reach canvas shortcuts', () => {
+    const onKeyDown = jest.fn();
+
+    render(
+      <div onKeyDown={onKeyDown}>
+        <CanvasesPanel />
+      </div>,
+    );
+
+    const back = screen.getByRole('button', { current: true });
+
+    fireEvent.keyDown(back, { key: 'ArrowUp' });
+    fireEvent.keyDown(back, { altKey: true, key: 'ArrowUp' });
+    expect(onKeyDown).not.toHaveBeenCalled();
+    fireEvent.keyDown(back, { key: 'Tab' });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+  });
+
   test('Alt + arrows and a drag move a canvas in the list', () => {
     render(<CanvasesPanel />);
 

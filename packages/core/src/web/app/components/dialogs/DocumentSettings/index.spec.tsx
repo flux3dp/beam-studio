@@ -39,6 +39,12 @@ jest.mock('@core/app/actions/alert-caller', () => ({
   popUp: (...args) => mockPopUp(...args),
 }));
 
+const mockAddHistory = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({
+  addCommandToHistory: (...args: unknown[]) => mockAddHistory(...args),
+}));
+
 const mockDirty = jest.fn();
 
 jest.mock('@core/app/svgedit/currentFileManager', () => ({
@@ -878,8 +884,12 @@ describe('test DocumentSettings', () => {
 
     selectDpi('Fine (500 DPI)');
     fireEvent.click(getByText('Save'));
-    expect(mockSwitchDpiGroup).toHaveBeenCalledWith(group, 'high');
-    expect(mockApplyDpiOverrides).toHaveBeenCalledWith(group, 'medium', 'high', 'fbm1');
+    expect(mockSwitchDpiGroup).toHaveBeenCalledWith(
+      group,
+      'high',
+      expect.objectContaining({ batchCmd: expect.anything() }),
+    );
+    expect(mockApplyDpiOverrides).toHaveBeenCalledWith(group, 'medium', 'high', 'fbm1', expect.anything());
     expect(mockInitConfigPanel).toHaveBeenCalledTimes(1);
     expect(mockDirty).toHaveBeenCalledWith(true);
   });
@@ -898,8 +908,11 @@ describe('test DocumentSettings', () => {
     fireEvent.click(getByText('Save'));
 
     expect(mockWriteDataLayer).toHaveBeenCalledTimes(2);
-    expect(mockWriteDataLayer).toHaveBeenCalledWith(mockGroup1, 'dpi', 'high');
-    expect(mockWriteDataLayer).toHaveBeenCalledWith(mockGroup2, 'dpi', 'high');
+
+    const { batchCmd } = mockWriteDataLayer.mock.calls[0][3];
+
+    expect(mockWriteDataLayer).toHaveBeenCalledWith(mockGroup1, 'dpi', 'high', { batchCmd });
+    expect(mockWriteDataLayer).toHaveBeenCalledWith(mockGroup2, 'dpi', 'high', { batchCmd });
     expect(mockConfigPanelChange).toHaveBeenCalledTimes(1);
     expect(mockConfigPanelChange).toHaveBeenCalledWith({ dpi: 'high' });
     expect(mockPopUp).not.toHaveBeenCalled();
@@ -1153,7 +1166,14 @@ describe('test DocumentSettings', () => {
       buttons[1].onClick();
       await waitFor(() => expect(mockUnmount).toHaveBeenCalledTimes(1));
       expect(mockWriteDataLayer).toHaveBeenCalledTimes(3);
-      groups.forEach((group) => expect(mockWriteDataLayer).toHaveBeenCalledWith(group, 'dpi', 'medium'));
+      groups.forEach((group) =>
+        expect(mockWriteDataLayer).toHaveBeenCalledWith(
+          group,
+          'dpi',
+          'medium',
+          expect.objectContaining({ batchCmd: expect.anything() }),
+        ),
+      );
     });
 
     it('keeps the dialog open and Mixed selectable when the review is cancelled', async () => {

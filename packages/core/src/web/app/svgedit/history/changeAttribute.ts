@@ -12,10 +12,8 @@ export const changeAttribute = (
   for (const key in newAttributes) {
     const oldValue = elem.getAttribute(key) || '';
 
-    if (oldValue === (newAttributes[key] ?? '')) {
-      delete newAttributes[key];
-      continue;
-    }
+    // The same attributes may be applied to several elements in one operation.
+    if (oldValue === (newAttributes[key] ?? '')) continue;
 
     oldAttributes[key] = oldValue;
 
@@ -26,7 +24,7 @@ export const changeAttribute = (
     }
   }
 
-  if (Object.keys(newAttributes).length === 0) {
+  if (Object.keys(oldAttributes).length === 0) {
     return null;
   }
 

@@ -32,6 +32,25 @@ describe('file notes Markdown', () => {
     expect(readEditor(root, images).images).toEqual({});
   });
 
+  it('keeps emphasis balanced in multi-line headings', () => {
+    const root = document.createElement('div');
+
+    root.innerHTML = '<h2><i>A<br></i><i>B</i></h2>';
+    expect(readEditor(root, {}).markdown).toBe('## _A_\n\n## _B_');
+  });
+
+  it.each(['ol', 'ul'])('preserves soft breaks inside %s items', (tag) => {
+    const root = document.createElement('div');
+
+    root.innerHTML = `<${tag}><li>A<br>B</li><li>C</li></${tag}>`;
+
+    const notes = readEditor(root, {});
+    const reopened = render(notes.markdown);
+
+    expect(reopened.innerHTML).toBe(root.innerHTML);
+    expect(readEditor(reopened, {})).toEqual(notes);
+  });
+
   it('retains both lines of a link across a soft break', () => {
     const root = document.createElement('div');
 

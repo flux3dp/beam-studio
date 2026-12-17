@@ -11,6 +11,11 @@ jest.mock('@core/helpers/system-helper', () => ({
   isIOS: jest.fn(() => false),
 }));
 
+const mockLeaveScope = jest.fn();
+const mockEnterScope = jest.fn(() => mockLeaveScope);
+
+jest.mock('@core/helpers/shortcuts', () => ({ enterScope: () => mockEnterScope() }));
+
 const mockIsIOS = systemHelper.isIOS as jest.Mock;
 const mockOnClick = jest.fn();
 
@@ -18,6 +23,20 @@ describe('test ContextMenu', () => {
   beforeEach(() => {
     mockOnClick.mockClear();
     mockIsIOS.mockReturnValue(false);
+  });
+
+  it('suspends canvas shortcuts only until the scoped menu closes', async () => {
+    render(
+      <ContextMenu items={[{ key: 'action', label: 'Action' }]} suspendShortcuts>
+        <button type="button">Trigger</button>
+      </ContextMenu>,
+    );
+
+    expect(mockEnterScope).not.toHaveBeenCalled();
+    fireEvent.contextMenu(screen.getByRole('button'));
+    fireEvent.click(await screen.findByText('Action'));
+    expect(mockEnterScope).toHaveBeenCalledTimes(1);
+    expect(mockLeaveScope).toHaveBeenCalledTimes(1);
   });
 
   it('should render children', () => {

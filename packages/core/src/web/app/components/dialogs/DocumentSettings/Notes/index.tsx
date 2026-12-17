@@ -364,12 +364,20 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
 
             if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
               // Chromium copies the formatting around the caret into the new line, even after Cmd+B turned it off.
+              const anchor = window.getSelection()?.anchorNode;
+              const element = anchor instanceof Element ? anchor : anchor?.parentElement;
+              const heading = element?.closest('h2');
               const typing = (['bold', 'italic'] as const).map(
                 (name) => [name, document.queryCommandState(name)] as const,
               );
 
               setTimeout(() => {
+                if (document.activeElement !== editor.current) return;
+
                 typing.forEach(([name, on]) => {
+                  // A heading's computed weight is not an explicit request for a bold paragraph.
+                  if (name === 'bold' && heading && !element?.closest('b,strong')) return;
+
                   if (document.queryCommandState(name) !== on) document.execCommand(name);
                 });
               });

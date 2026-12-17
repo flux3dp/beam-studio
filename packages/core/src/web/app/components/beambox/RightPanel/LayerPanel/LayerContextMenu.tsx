@@ -171,7 +171,7 @@ const LayerContextMenu = ({ children, renameLayer, selectOnlyLayer }: Props): Re
       </div>
     </>
   ) : (
-    <ContextMenu items={items}>
+    <ContextMenu items={items} suspendShortcuts>
       <div onContextMenu={handleContextMenu}>{children}</div>
     </ContextMenu>
   );

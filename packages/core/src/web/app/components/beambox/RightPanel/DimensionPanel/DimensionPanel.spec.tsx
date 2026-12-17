@@ -95,7 +95,13 @@ jest.mock('./SizeInput', () => ({ onBlur, onChange, type, value }: any) => (
     <div>Mock SizeInput</div>
     <div>type: {type}</div>
     <p>value: {value}</p>
-    <input id={`size-${type}`} onBlur={onBlur} onChange={() => onChange(type === 'w' ? 'width' : 'height', 100)} />
+    <input
+      id={`size-${type}`}
+      onBlur={onBlur}
+      onChange={(event) =>
+        onChange(type === 'w' ? 'width' : type === 'h' ? 'height' : type, Number(event.target.value))
+      }
+    />
   </div>
 ));
 
@@ -344,6 +350,35 @@ describe('test DimensionPanel', () => {
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockForceUpdate).toHaveBeenCalledTimes(1);
     expect(mockReRenderImageSymbol).not.toHaveBeenCalled();
+  });
+
+  it('skips zero height when resizing an aspect-locked horizontal path', () => {
+    mockElement.tagName = 'path';
+    mockGetDimensionValues.mockImplementation((response) => {
+      response.dimensionValues = { height: 0, isRatioFixed: true, width: 300 };
+    });
+    mockCreateBatchCommand.mockReturnValue({ addSubCommand: jest.fn(), isEmpty: () => false });
+    setSvgElemSize.mockClear();
+
+    const { container } = renderDimensionPanel(mockElement);
+
+    fireEvent.change(container.querySelector('#size-w')!, { target: { value: '55' } });
+    expect(setSvgElemSize).toHaveBeenCalledTimes(1);
+    expect(setSvgElemSize).toHaveBeenCalledWith('width', 550);
+  });
+
+  it('reports the actual minimum ellipse radius to the panel', () => {
+    mockElement.tagName = 'ellipse';
+    mockGetDimensionValues.mockImplementation((response) => {
+      response.dimensionValues = { rx: 300, ry: 200 };
+    });
+    mockCreateBatchCommand.mockReturnValue({ addSubCommand: jest.fn(), isEmpty: () => false });
+    mockFinishUndoableChange.mockReturnValue({ isEmpty: () => false });
+
+    const { container } = renderDimensionPanel(mockElement);
+
+    fireEvent.change(container.querySelector('#size-rx')!, { target: { value: '0.005' } });
+    expect(mockUpdateDimensionValues).toHaveBeenCalledWith({ rx: 0.1 });
   });
 
   test('rerender image symbol', () => {

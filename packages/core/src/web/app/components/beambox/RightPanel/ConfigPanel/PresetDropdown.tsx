@@ -30,7 +30,7 @@ import ObjectPanelItem from '../ObjectPanelItem';
 import styles from './ConfigPanel.module.scss';
 import initState from './initState';
 
-export const PARAMETERS_CONSTANT = 'parameters';
+export const PARAMETERS_CONSTANT = '';
 
 let svgCanvas: ISVGCanvas;
 

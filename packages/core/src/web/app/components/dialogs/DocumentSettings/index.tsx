@@ -40,6 +40,8 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { useStorageStore } from '@core/app/stores/storageStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { getFileNotes, MAX_MARKDOWN, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
+import history from '@core/app/svgedit/history/history';
+import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import { dimensions } from '@core/app/svgedit/rotary/document';
@@ -636,20 +638,30 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
     }
 
     if (dpiValue !== 'mixed') {
+      // Resolution and any preset adjustments are one edit, just as in the layer panel.
+      const batchCmd = new history.BatchCommand('Change document resolution');
       let refreshPanel = false;
 
       layerManager.getDocumentLayers().forEach((layer) => {
         const group = layer.getGroup();
         const previous = getData(group, 'dpi') ?? defaultEngraveDpiOptions[0];
 
-        writeDataLayer(group, 'dpi', dpiValue);
+        writeDataLayer(group, 'dpi', dpiValue, { batchCmd });
 
         if (previous === dpiValue) return;
 
-        if (switchPresetDpiGroup(group, dpiValue) || applyDpiOverrides(group, previous, dpiValue, workarea)) {
+        if (
+          switchPresetDpiGroup(group, dpiValue, { batchCmd }) ||
+          applyDpiOverrides(group, previous, dpiValue, workarea, batchCmd)
+        ) {
           refreshPanel = true;
         }
       });
+
+      if (!batchCmd.isEmpty() && !modeChanged && !workareaChanged && dpiValue !== initialDpi) {
+        batchCmd.onAfter = initConfigPanel;
+        undoManager.addCommandToHistory(batchCmd);
+      }
 
       if (refreshPanel) initConfigPanel();
       else useConfigPanelStore.getState().change({ dpi: dpiValue });

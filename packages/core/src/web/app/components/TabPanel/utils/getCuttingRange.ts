@@ -3,7 +3,14 @@ import type paper from 'paper';
 export function getCuttingRange(path: paper.Path, point: paper.Point, desiredWidth: number): [number, number] {
   const location = path.getNearestLocation(point);
 
-  if (!location) return [0, 1];
+  if (!location || desiredWidth <= 0 || path.length <= desiredWidth) return [0, 0];
+
+  // On a closed path, an end before the start means the bridge spans the seam.
+  if (path.closed) {
+    const start = (location.offset - desiredWidth / 2 + path.length) % path.length;
+
+    return [start, (start + desiredWidth) % path.length];
+  }
 
   // Calculate maximum allowed offsets for each side separately
   const maxStartOffset = location.offset; // How much we can go backward

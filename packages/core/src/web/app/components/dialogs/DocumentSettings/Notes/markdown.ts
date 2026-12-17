@@ -94,7 +94,10 @@ export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragmen
     paragraph = [];
   };
 
-  for (const line of markdown.replace(/\r\n?/g, '\n').split('\n')) {
+  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
     const item = line.match(/^(-|\d+\.) (.*)$/);
 
     if (item) {
@@ -109,7 +112,12 @@ export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragmen
 
       const li = document.createElement('li');
 
-      appendInline(li, item[2], images);
+      const indent = ' '.repeat(item[1].length + 1);
+      let text = item[2];
+
+      while (lines[i + 1]?.startsWith(indent)) text += '\n' + lines[++i].slice(indent.length);
+
+      appendInline(li, text, images);
       list.append(li);
     } else {
       list = null;
@@ -138,6 +146,13 @@ const blockTags = new Set(['p', 'div', 'h2', 'ul', 'ol']);
 export const readEditor = (root: HTMLElement, assets: FileNotes['images']): FileNotes => {
   const images: FileNotes['images'] = Object.create(null);
 
+  // Delimiters must balance on each line when heading blocks are serialized separately.
+  const mark = (text: string, marker: string) =>
+    text
+      .split('\n')
+      .map((line) => (line ? marker + line + marker : ''))
+      .join('\n');
+
   const inline = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) return escapeText((node.textContent ?? '').replace(/\u00A0/g, ' '));
 
@@ -164,14 +179,14 @@ export const readEditor = (root: HTMLElement, assets: FileNotes['images']): File
 
     if (tag === 'span') {
       const { fontStyle, fontWeight } = node.style;
-      const styled = fontStyle === 'italic' ? `_${content}_` : content;
+      const styled = fontStyle === 'italic' ? mark(content, '_') : content;
 
-      return fontWeight === 'bold' || Number(fontWeight) >= 600 ? `**${styled}**` : styled;
+      return fontWeight === 'bold' || Number(fontWeight) >= 600 ? mark(styled, '**') : styled;
     }
 
-    if (tag === 'b' || tag === 'strong') return `**${content}**`;
+    if (tag === 'b' || tag === 'strong') return mark(content, '**');
 
-    if (tag === 'i' || tag === 'em') return `_${content}_`;
+    if (tag === 'i' || tag === 'em') return mark(content, '_');
 
     if (tag === 'a') {
       const href = node.getAttribute('href') ?? '';
@@ -214,9 +229,10 @@ export const readEditor = (root: HTMLElement, assets: FileNotes['images']): File
             .filter((child) => !(child instanceof HTMLElement && ['ol', 'ul'].includes(child.localName)))
             .map(inline)
             .join('')
-            .replace(/\n/g, ' ');
+            .replace(/\n+$/, '');
+          const prefix = node.localName === 'ol' ? `${i + 1}. ` : '- ';
 
-          return `${node.localName === 'ol' ? `${i + 1}.` : '-'} ${text}`;
+          return prefix + text.replaceAll('\n', '\n' + ' '.repeat(prefix.length));
         });
 
         parts.push(lines.join('\n'));

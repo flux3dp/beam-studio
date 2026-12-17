@@ -406,7 +406,7 @@ export class SelectionManager {
     const allLayerNames = layerManager.getAllLayerNames();
 
     for (let i = 0; i < allLayerNames.length; i++) {
-      const elems = this.tempGroup.querySelectorAll(`[data-original-layer="${allLayerNames[i]}"]`);
+      const elems = this.getElementsFromTempGroupByLayer(allLayerNames[i]);
 
       for (let j = 0; j < elems.length; j++) {
         this.tempGroup.appendChild(elems[j]);
@@ -417,7 +417,9 @@ export class SelectionManager {
   getElementsFromTempGroupByLayer(layerName: string): Element[] {
     if (!this.tempGroup) return [];
 
-    return Array.from(this.tempGroup.querySelectorAll(`[data-original-layer="${layerName}"]`));
+    return Array.from(this.tempGroup.children).filter(
+      (element) => element.getAttribute('data-original-layer') === layerName,
+    );
   }
 
   pushTempGroupProperties(): IBatchCommand | null {

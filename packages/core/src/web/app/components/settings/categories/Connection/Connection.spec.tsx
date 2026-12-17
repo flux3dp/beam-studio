@@ -92,6 +92,20 @@ describe('test Connection', () => {
     expect(getByRole('alert')).toBeInTheDocument();
   });
 
+  test('stages each machine address once, in first-entry order', () => {
+    const { container, getByRole } = render(<Connection setWarnings={setWarnings} />);
+
+    for (const value of ['192.168.2.3', '192.168.2.2']) {
+      fireEvent.click(getByRole('button', { name: 'Add IP address' }));
+
+      const input = getInputs(container).at(-1)!;
+
+      fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+    }
+    expect(useSettingStore.getState().configChanges['poke-ip-addr']).toBe('192.168.2.2,192.168.2.3');
+  });
+
   test('a valid address is staged, blank rows are left out', () => {
     const { container, getByRole } = render(<Connection setWarnings={setWarnings} />);
 

@@ -64,13 +64,10 @@ function Connection({ setWarnings }: ConnectionProps): React.JSX.Element {
 
   const stage = (list: IpDraftItem[]): void => {
     setIpDraft(list);
-    setConfig(
-      'poke-ip-addr',
-      list
-        .map(({ value }) => value)
-        .filter((value) => value !== '' && checkIPFormat(value))
-        .join(','),
-    );
+
+    const addresses = list.map(({ value }) => value).filter((value) => value !== '' && checkIPFormat(value));
+
+    setConfig('poke-ip-addr', [...new Set(addresses)].join(','));
   };
 
   const setRowWarning = (rowId: string, hasError: boolean): void => {
