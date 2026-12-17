@@ -145,6 +145,52 @@ describe('PromarkFramingModal', () => {
     });
   });
 
+  describe('switching from one preview to another', () => {
+    // the other preview is stopped first, and the new one starts a moment later
+    const switchToFrame = async (during: () => void, before: () => void = () => {}) => {
+      jest.useFakeTimers();
+
+      try {
+        renderModal();
+        await clickOption('Rotate Axis');
+        act(() => emitStatus(true));
+        before();
+        mockStartFraming.mockClear();
+
+        await clickOption('Framing');
+        expect(mockStopFraming).toHaveBeenCalledTimes(1);
+        expect(mockStartFraming).not.toHaveBeenCalled();
+
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(200);
+        });
+        during();
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(300);
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+    };
+
+    test('repeat unticked during the wait starts a single round', async () => {
+      await switchToFrame(
+        () => fireEvent.click(getRepeat()),
+        () => fireEvent.click(getRepeat()),
+      );
+      expect(getRepeat()).not.toBeChecked();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(mockStartFraming).toHaveBeenCalledWith(FramingType.RotateFraming, { loop: false, lowPower: 0 });
+    });
+
+    test('repeat ticked during the wait starts repeating', async () => {
+      await switchToFrame(() => fireEvent.click(getRepeat()));
+      expect(getRepeat()).toBeChecked();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(mockStartFraming).toHaveBeenCalledWith(FramingType.RotateFraming, { loop: true, lowPower: 0 });
+    });
+  });
+
   test('BeamGo sends the selected power; Promark keeps zero', async () => {
     mockGetFramingOptions.mockReturnValue([FramingType.Framing]);
 

@@ -34,6 +34,9 @@ const PromarkFramingModal = ({ device, onClose, startOnOpen = false }: Props): R
   const [isFraming, setIsFraming] = useState<boolean>(false);
   const [type, setType] = useState<TFramingType>(options[0]);
   const [loop, setLoop] = useState(false);
+  // What a start reads: switching from one preview to another waits for the first to stop, and the
+  // checkbox may be changed during that wait.
+  const loopRef = useRef(false);
   const manager = useRef<FramingTaskManager | null>(null);
   const shortcutHandler = useRef<(() => void) | null>(null);
 
@@ -41,13 +44,16 @@ const PromarkFramingModal = ({ device, onClose, startOnOpen = false }: Props): R
     async (forceType = type) => {
       setType(forceType);
 
-      const res = await manager.current?.startFraming(forceType, { loop, lowPower: isBeamGo ? framingPower : 0 });
+      const res = await manager.current?.startFraming(forceType, {
+        loop: loopRef.current,
+        lowPower: isBeamGo ? framingPower : 0,
+      });
 
       if (!res) {
         setType(type);
       }
     },
-    [type, loop, isBeamGo, framingPower],
+    [type, isBeamGo, framingPower],
   );
 
   const handleStop = useCallback(async () => {
@@ -159,6 +165,7 @@ const PromarkFramingModal = ({ device, onClose, startOnOpen = false }: Props): R
                     onChange={(e) => {
                       // Takes effect on a rotary frame in progress too: on, it goes on to another round;
                       // off, the round in progress is the last one. It never starts a run by itself.
+                      loopRef.current = e.target.checked;
                       setLoop(e.target.checked);
                       manager.current?.setLoop(e.target.checked);
                     }}

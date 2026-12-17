@@ -719,6 +719,33 @@ describe('framing.ts — Promark rotary red light keeps going until stopped', ()
       mockSetFramingLoop.mockResolvedValue(undefined);
     });
 
+    test('no round is sent while a stop is on its way', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+      let answer: (res: unknown) => void = () => {};
+
+      await poll();
+      mockStopFraming.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+
+      const stopping = manager.stopFraming();
+
+      // the round completes before the stop is answered
+      mockGetReport.mockResolvedValue(COMPLETED);
+      await poll();
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+
+      answer(undefined);
+      await expect(stopping).resolves.toBeUndefined();
+      await poll();
+      expect(mockStartFraming).toHaveBeenCalledTimes(1);
+      expect(onStatus).toHaveBeenLastCalledWith(false);
+    });
+
     test('starts the next round when one completes, with the same request', async () => {
       const onStatus = jest.fn();
 
@@ -998,6 +1025,41 @@ describe('framing.ts — Promark rotary red light keeps going until stopped', ()
       await poll();
       await expect(stopping).resolves.toBeUndefined();
       expect(mockStartFraming).toHaveBeenCalledTimes(1);
+    });
+
+    test('a second stop before the first is answered cuts right away, and the late answer changes nothing', async () => {
+      const onStatus = jest.fn();
+      const manager = await start(onStatus);
+      let answer: (res: unknown) => void = () => {};
+
+      await poll();
+      mockStopFraming.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+
+      const first = manager.stopFraming();
+
+      await poll(0);
+
+      // e.g. the shortcut pressed twice: the second one is not another "finish the round"
+      await manager.stopFraming();
+      expect(mockStopFraming.mock.calls).toEqual([[{ finishRoundWithinMs: 2000 }], []]);
+      expect(onStatus).toHaveBeenLastCalledWith(false);
+
+      // a run started since then belongs to itself
+      await manager.startFraming(FramingType.RotateFraming, { loop: true });
+      expect(onStatus).toHaveBeenLastCalledWith(true);
+
+      answer({ finishing: true, success: true });
+      await expect(first).resolves.toBeUndefined();
+      await poll();
+      expect(onStatus).toHaveBeenLastCalledWith(true);
+      expect(mockStopFraming).toHaveBeenCalledTimes(2);
+      expect(mockOpenMessage).not.toHaveBeenCalledWith(
+        expect.objectContaining({ content: 'Finishing the current round...' }),
+      );
     });
 
     test('repeating changed before a stop is answered is not passed on either', async () => {
