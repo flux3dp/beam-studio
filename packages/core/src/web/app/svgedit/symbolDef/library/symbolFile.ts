@@ -2,6 +2,7 @@ import { CanvasElements } from '@core/app/constants/canvasElements';
 import NS from '@core/app/constants/namespaces';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import workareaManager from '@core/app/svgedit/workarea';
+import { blobUrlToDataUrl } from '@core/helpers/image/originalColors';
 
 import { SymbolAttr } from '../constants';
 import { getDefLayerNames, getSymbolDef, getSymbolName } from '../getters';
@@ -48,7 +49,15 @@ export interface ParsedSymbolFile {
  * of an imported SVG symbol is scoped by the symbol id and points at the defs inside the symbol
  */
 export const replaceIdsInCss = (css: string, idMap: Map<string, string>): string =>
-  css.replace(/#(-?[A-Za-z_][\w-]*)/g, (match, id: string) => (idMap.has(id) ? `#${idMap.get(id)}` : match));
+  // Plain hex colours are values, even if an imported selector has the same spelling.
+  css.replace(
+    /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)|#(-?[A-Za-z_][\w-]*)(?=[^{}]*\{)/g,
+    (match, urlId: string | undefined, selectorId: string) => {
+      const id = urlId ?? selectorId;
+
+      return idMap.has(id) ? match.replace('#' + id, '#' + idMap.get(id)) : match;
+    },
+  );
 
 /** Every element of the defs `def` refers to, directly or through another one, in document order */
 export const collectReferencedDefs = (def: Element): Element[] => {
@@ -69,17 +78,18 @@ export const collectReferencedDefs = (def: Element): Element[] => {
     queue.push(...getReferencedIds(elem));
   }
 
-  return Array.from(found.values());
-};
+  // Cloning a definition already includes its internal gradients and clip paths. Keep only
+  // the outermost definitions even when a child was found before the containing symbol.
+  return Array.from(found.values()).filter((element) => {
+    if (def.contains(element)) return false;
 
-const blobToDataUrl = (blob: Blob): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      if (found.get(parent.id) === parent) return false;
+    }
 
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
+    return true;
   });
+};
 
 /** Turns the blob: urls of images in `root` into data urls, so the file stands on its own */
 const inlineImages = async (root: Element): Promise<void> => {
@@ -92,17 +102,10 @@ const inlineImages = async (root: Element): Promise<void> => {
       if (!value?.startsWith('blob:')) return;
 
       tasks.push(
-        (async () => {
-          try {
-            const resp = await fetch(value);
-            const dataUrl = await blobToDataUrl(await resp.blob());
-
-            if (name === 'xlink:href') image.setAttributeNS(NS.XLINK, 'xlink:href', dataUrl);
-            else image.setAttribute(name, dataUrl);
-          } catch (error) {
-            console.error('Failed to inline symbol image', error);
-          }
-        })(),
+        blobUrlToDataUrl(value).then((dataUrl) => {
+          if (name === 'xlink:href') image.setAttributeNS(NS.XLINK, 'xlink:href', dataUrl);
+          else image.setAttribute(name, dataUrl);
+        }),
       );
     });
   });
@@ -115,8 +118,8 @@ export const makeSymbolThumbnail = async (def: SVGSymbolElement, extraDefs: Elem
   const defs = document.createElementNS(NS.SVG, 'defs');
   const content = document.createElementNS(NS.SVG, 'g');
 
-  svg.setAttribute('xmlns', NS.SVG);
-  svg.setAttribute('xmlns:xlink', NS.XLINK);
+  svg.setAttributeNS(NS.XMLNS, 'xmlns', NS.SVG);
+  svg.setAttributeNS(NS.XMLNS, 'xmlns:xlink', NS.XLINK);
   svg.setAttribute('style', 'position: absolute; left: -10000px; top: -10000px; visibility: hidden;');
   extraDefs.forEach((elem) => defs.appendChild(elem.cloneNode(true)));
   Array.from(def.children).forEach((group) => {
@@ -206,8 +209,8 @@ export const buildSymbolFile = async ({
   const thumbnailElem = document.createElementNS(NS.SVG, 'thumbnail');
   const defs = document.createElementNS(NS.SVG, 'defs');
 
-  svg.setAttribute('xmlns', NS.SVG);
-  svg.setAttribute('xmlns:xlink', NS.XLINK);
+  svg.setAttributeNS(NS.XMLNS, 'xmlns', NS.SVG);
+  svg.setAttributeNS(NS.XMLNS, 'xmlns:xlink', NS.XLINK);
   svg.setAttribute(FILE_VERSION_ATTR, SYMBOL_FILE_VERSION);
   svg.setAttribute(WORKAREA_ATTR, workarea);
   thumbnailElem.textContent = thumbnail;

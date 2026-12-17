@@ -21,7 +21,7 @@ import { SymbolAttr } from './constants';
 import { copyWithNewIds } from './copyContent';
 import { getDefLayerGroups } from './getters';
 import updateCopyColor from './updateCopyColor';
-import { getInstanceVtOffset } from './vtOffset';
+import { getInstanceVtOffset, offsetFields } from './vtOffset';
 
 let svgCanvas: ISVGCanvas;
 
@@ -58,9 +58,9 @@ export const copyDefLayerContent = (defLayerGroup: Element, instanceVtOffset = 0
     const copy = copyWithNewIds(child);
 
     if (instanceVtOffset) {
-      const vtElems = [copy, ...Array.from(copy.querySelectorAll('[data-vt-offset]'))].filter((elem) =>
-        elem.hasAttribute('data-vt-offset'),
-      );
+      const vtElems = Array.from(copy.querySelectorAll(offsetFields));
+
+      if (copy.matches(offsetFields)) vtElems.push(copy);
 
       vtElems.forEach((elem) => {
         elem.setAttribute('data-vt-offset', String(Number(elem.getAttribute('data-vt-offset')) + instanceVtOffset));

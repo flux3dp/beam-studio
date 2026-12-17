@@ -22,6 +22,11 @@ export const getReferencedIds = (elem: Element): string[] => {
 
   forEachReference(elem, (_node, _name, id) => ids.add(id));
 
+  // Imported symbols may keep paint and clipping references in their embedded stylesheet.
+  for (const style of elem.querySelectorAll('style')) {
+    for (const match of (style.textContent ?? '').matchAll(URL_REF)) ids.add(match[1]);
+  }
+
   return Array.from(ids);
 };
 

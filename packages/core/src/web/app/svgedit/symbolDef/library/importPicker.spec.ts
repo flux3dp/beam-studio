@@ -229,6 +229,17 @@ describe('test importPicker', () => {
       expect(getImported()).toEqual({ 'deep.bsym': 'deep.bsym', 'one.bsym': 'one.bsym', 'pack.zip': 'pack.zip' });
     });
 
+    test('reads ordinary file items alongside a dropped directory with entries', async () => {
+      const folder = dirEntry([[fileEntry(makeFile('nested.bsym'))]]);
+      const loose = makeFile('loose.bsym');
+
+      await importDroppedSymbols({
+        files: [loose],
+        items: [{ webkitGetAsEntry: () => folder }, { getAsFile: () => loose, webkitGetAsEntry: () => null }],
+      } as unknown as DataTransfer);
+      expect(getImported()).toEqual({ 'loose.bsym': 'loose.bsym', 'nested.bsym': 'nested.bsym' });
+    });
+
     test('falls back to the dropped files when entries are not available', async () => {
       const dataTransfer = {
         files: [makeFile('a.bsym'), makeFile('b.txt')],

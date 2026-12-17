@@ -4,15 +4,21 @@ import { sprintf } from 'sprintf-js';
 import i18n from '@core/helpers/i18n';
 
 const mockList = jest.fn();
+const mockGet = jest.fn();
+const mockSave = jest.fn();
 const mockPut = jest.fn();
 const mockPopUp = jest.fn();
 const mockOpenMessage = jest.fn();
 
 jest.mock('@core/implementations/symbolLibrary', () => ({
+  get: (id: string) => mockGet(id),
   list: (...args: any[]) => mockList(...args),
   put: (...args: any[]) => mockPut(...args),
 }));
-jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: any[]) => mockPopUp(...args) }));
+jest.mock('@core/app/actions/alert-caller', () => ({
+  popUp: (...args: any[]) => mockPopUp(...args),
+  popUpError: (...args: any[]) => mockPopUp(...args),
+}));
 jest.mock('@core/app/actions/message-caller', () => ({
   MessageLevel: { SUCCESS: 'success' },
   openMessage: (...args: any[]) => mockOpenMessage(...args),
@@ -21,13 +27,16 @@ jest.mock('@core/app/svgedit/history/history', () => ({}));
 jest.mock('@core/app/svgedit/history/undoManager', () => ({}));
 jest.mock('@core/app/svgedit/selection', () => ({}));
 jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }));
-jest.mock('@core/implementations/dialog', () => ({}));
+jest.mock('@core/implementations/dialog', () => ({
+  writeFileDialog: (content: () => Promise<Blob>) => mockSave(content),
+}));
 jest.mock('../fileSymbols', () => ({}));
 jest.mock('./addToDocument', () => ({}));
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({}));
 jest.mock('@core/app/svgedit/workarea', () => ({ model: 'fbm1' }));
 
-import { importSymbolSources } from './actions';
+import { addFileSymbolToLibrary, exportSymbols, importSymbolSources } from './actions';
+import * as symbolFile from './symbolFile';
 
 const makeFile = (name: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" data-symbol-file-version="1"><defs><symbol data-symbol-def="d" data-symbol-name="${name}"><g data-symbol-layer="Cut"><rect /></g></symbol></defs></svg>`;
@@ -44,6 +53,26 @@ describe('test importSymbolSources', () => {
     jest.clearAllMocks();
     mockList.mockResolvedValue([{ id: 'x', name: 'Badge', thumbnail: '', updatedAt: 0 }]);
     mockPut.mockResolvedValue(undefined);
+  });
+
+  test('reports a storage quota failure when adding an existing symbol to the library', async () => {
+    const serialize = jest.spyOn(symbolFile, 'serializeFileSymbol').mockResolvedValueOnce({
+      content: makeFile('Mark'),
+      id: 'd',
+      name: 'Mark',
+      thumbnail: '',
+    });
+
+    mockPut.mockRejectedValueOnce(new Error('Disk <full>'));
+    try {
+      await expect(addFileSymbolToLibrary('d')).resolves.toBe(false);
+      expect(mockOpenMessage).not.toHaveBeenCalled();
+      expect(mockPopUp).toHaveBeenCalledWith({
+        message: sprintf(i18n.lang.symbol.library_write_failed, 'Disk &lt;full&gt;'),
+      });
+    } finally {
+      serialize.mockRestore();
+    }
   });
 
   test('imports symbol files and suffixes taken names', async () => {
@@ -71,6 +100,49 @@ describe('test importSymbolSources', () => {
     expect(count).toBe(1);
     expect(mockPut).toHaveBeenCalledWith(expect.objectContaining({ name: 'One' }));
     expect(mockPopUp).toHaveBeenCalledWith({ message: expect.stringContaining('pack.zip/broken.bsym') });
+  });
+
+  test('keeps extracting valid symbols after a damaged entry in the same archive', async () => {
+    const zip = new JSZip();
+
+    zip.file('broken.bsym', 'unreadable');
+    zip.file('valid.bsym', makeFile('Valid'));
+
+    const data = await zip.generateAsync({ type: 'arraybuffer' });
+    const load = jest.spyOn(JSZip, 'loadAsync').mockResolvedValueOnce(zip);
+
+    jest.spyOn(zip.file('broken.bsym')!, 'async').mockRejectedValueOnce(new Error('Inflate failed'));
+    try {
+      expect(await importSymbolSources([{ data, name: 'pack.zip' }])).toBe(1);
+      expect(mockPut).toHaveBeenCalledWith(expect.objectContaining({ name: 'Valid' }));
+      expect(mockPopUp).toHaveBeenCalledWith({ message: expect.stringContaining('pack.zip/broken.bsym') });
+    } finally {
+      load.mockRestore();
+    }
+  });
+
+  test('a damaged selection cannot silently turn a multi-symbol export into one file', async () => {
+    mockGet.mockResolvedValueOnce(makeFile('Mark')).mockResolvedValueOnce('<svg/>');
+    await exportSymbols([
+      { id: 'first', kind: 'library' },
+      { id: 'damaged', kind: 'library' },
+    ]);
+
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(mockPopUp).toHaveBeenCalledWith({ message: i18n.lang.symbol.invalid_file });
+  });
+
+  test('an exported zip preserves both case-only names when unpacked on a case-insensitive filesystem', async () => {
+    mockGet.mockImplementation(async (id: string) => makeFile(id));
+    await exportSymbols([
+      { id: 'Mark', kind: 'library' },
+      { id: 'mark', kind: 'library' },
+    ]);
+
+    const result = await JSZip.loadAsync(await mockSave.mock.calls[0][0]());
+
+    expect(Object.keys(result.files)).toEqual(['Mark.bsym', 'mark 2.bsym']);
+    expect(await result.file('mark 2.bsym')!.async('string')).toContain('data-symbol-name="mark"');
   });
 
   test('reports when nothing is found', async () => {

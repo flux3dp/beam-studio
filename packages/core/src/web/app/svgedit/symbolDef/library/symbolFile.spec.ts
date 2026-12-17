@@ -1,7 +1,15 @@
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({ getLayerElementByName: jest.fn() }));
 jest.mock('@core/app/svgedit/workarea', () => ({ model: 'fbm1' }));
 
-import { getReferencedIds, parseSymbolFile, renameSymbolFile, replaceIdsInCss, replaceReferences } from './symbolFile';
+import {
+  buildSymbolFile,
+  collectReferencedDefs,
+  getReferencedIds,
+  parseSymbolFile,
+  renameSymbolFile,
+  replaceIdsInCss,
+  replaceReferences,
+} from './symbolFile';
 
 const file = `<?xml version="1.0" encoding="utf-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" data-symbol-file-version="1" data-workarea="ado1">
@@ -236,5 +244,67 @@ describe('test symbolFile', () => {
     expect(parsed.name).toBe('Logo');
     expect(parsed.id).toBe('def-1');
     expect(parsed.layers).toHaveLength(1);
+  });
+});
+
+describe('portable symbol artwork', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  test('an unreadable original picture cannot be saved as a temporary URL in a portable symbol', async () => {
+    const root = svg(
+      '<symbol data-symbol-def="s"><g data-symbol-layer="Cut"><image href="data:image/png;base64,AA" origImage="blob:gone"/></g></symbol>',
+    );
+    const previous = globalThis.fetch;
+
+    globalThis.fetch = jest.fn().mockResolvedValue({ blob: async () => new Blob(['missing']), ok: false });
+    try {
+      const write = () =>
+        buildSymbolFile({
+          def: root.querySelector('symbol')!,
+          extraDefs: [],
+          layers: new Map(),
+          thumbnail: '',
+          workarea: 'fbm1',
+        });
+
+      await expect(write()).rejects.toThrow();
+      globalThis.fetch = jest
+        .fn()
+        .mockResolvedValue({ blob: async () => new Blob(['A'], { type: 'image/png' }), ok: true });
+
+      const restored = parseSymbolFile(await write());
+
+      expect(restored?.def.querySelector('image')?.getAttribute('origImage')).toBe('data:image/png;base64,QQ==');
+      expect(root.querySelector('image')?.getAttribute('origImage')).toBe('blob:gone');
+    } finally {
+      globalThis.fetch = previous;
+    }
+  });
+
+  test('keeps a nested gradient inside its owner instead of exporting the same id twice', () => {
+    document.body.innerHTML = `<svg><defs>
+      <symbol id="badge"><use href="#logo"/></symbol>
+      <symbol id="logo"><linearGradient id="ink"/><path fill="url(#ink)"/></symbol>
+    </defs></svg>`;
+
+    expect(collectReferencedDefs(document.getElementById('badge')!).map((node) => node.id)).toEqual(['logo']);
+  });
+
+  test('exports a gradient referenced only by an imported symbol stylesheet', () => {
+    document.body.innerHTML = `<svg><defs>
+      <symbol id="badge"><use href="#logo"/></symbol>
+      <symbol id="logo"><style>#logo path { fill: url("#ink"); }</style><path/></symbol>
+      <linearGradient id="ink"/>
+    </defs></svg>`;
+
+    expect(collectReferencedDefs(document.getElementById('badge')!).map((node) => node.id)).toEqual(['logo', 'ink']);
+  });
+
+  test('rewriting a selector or paint reference never changes a matching hex color', () => {
+    const css = '#abc .mark { stroke: #abc; fill: url(#abc) }';
+
+    expect(replaceIdsInCss(css, new Map([['abc', 'svg_9']]))).toBe('#svg_9 .mark { stroke: #abc; fill: url(#svg_9) }');
   });
 });

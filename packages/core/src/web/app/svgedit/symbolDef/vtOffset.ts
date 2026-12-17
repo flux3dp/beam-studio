@@ -7,6 +7,9 @@ import { SymbolAttr } from './constants';
 const OFFSET_TYPES = [VariableTextType.NUMBER, VariableTextType.CSV];
 const offsetTextSelector = OFFSET_TYPES.map((type) => `[data-vt-type="${type}"]`).join(',');
 
+/** Legacy number/CSV fields can omit their zero offset. Keep untyped offset attributes too. */
+export const offsetFields = `${offsetTextSelector}, [data-vt-offset]:not([data-vt-type])`;
+
 /** What an instance adds to the variable text offsets of its definition */
 export const getInstanceVtOffset = (group: Element): number => Number(group.getAttribute(SymbolAttr.vtOffset)) || 0;
 
@@ -33,7 +36,7 @@ export const setInstanceVtOffset = (parts: Element[], value: number): IBatchComm
 
     part.setAttribute(SymbolAttr.vtOffset, String(value));
     batchCmd.addSubCommand(new history.ChangeElementCommand(part, { [SymbolAttr.vtOffset]: old }));
-    part.querySelectorAll('[data-vt-offset]').forEach((text) => {
+    part.querySelectorAll(offsetFields).forEach((text) => {
       const oldOffset = text.getAttribute('data-vt-offset');
 
       text.setAttribute('data-vt-offset', String(Number(oldOffset) + delta));
