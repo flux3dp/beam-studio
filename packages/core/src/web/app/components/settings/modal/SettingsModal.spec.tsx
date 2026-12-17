@@ -369,6 +369,21 @@ describe('test SettingsModal close and apply', () => {
     expect(mockResetChanges).toHaveBeenCalledTimes(1);
   });
 
+  test('keeps canvas shortcuts out of the preferences panel', () => {
+    const onKeyDown = jest.fn();
+    const { getByText } = render(
+      <div onKeyDown={onKeyDown}>
+        <SettingsModal onClose={onClose} />
+      </div>,
+    );
+
+    fireEvent.keyDown(getByText('mock-content'), { key: 'ArrowDown' });
+    fireEvent.keyDown(getByText('mock-content'), { key: 'Backspace' });
+    expect(onKeyDown).not.toHaveBeenCalled();
+    fireEvent.keyDown(getByText('mock-content'), { key: 'Escape' });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+  });
+
   test('X or Esc without changes closes without asking', () => {
     const { getByText } = render(<SettingsModal onClose={onClose} />);
 

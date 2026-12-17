@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: 'Persegi Panjang',
       array_rotate_copies: 'Putar Salinan',
       array_start_angle: 'Sudut Awal',
+      array_stationary: 'Salinan akan bertumpuk. Pindahkan pusat atau aktifkan rotasi salinan.',
       array_step_summary: 'Langkah %s° · Terakhir %s° · Termasuk asli',
       array_total_size: 'Ukuran total %1$s × %2$s %3$s',
       cancel: 'Batal',

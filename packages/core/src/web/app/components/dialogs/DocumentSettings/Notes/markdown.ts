@@ -83,6 +83,7 @@ const appendInline = (root: HTMLElement, source: string, images: FileNotes['imag
 export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragment => {
   const fragment = document.createDocumentFragment();
   let paragraph: string[] = [];
+  let blanks = 0;
   let list: HTMLElement | null = null;
   const flushParagraph = () => {
     if (!paragraph.length) return;
@@ -99,6 +100,8 @@ export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragmen
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     const item = line.match(/^(-|\d+\.) (.*)$/);
+
+    if (line !== '') blanks = 0;
 
     if (item) {
       flushParagraph();
@@ -131,6 +134,14 @@ export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragmen
         fragment.append(heading);
       } else if (line === '') {
         flushParagraph();
+        blanks += 1;
+
+        if (blanks % 2 === 0) {
+          const empty = document.createElement('p');
+
+          empty.append(document.createElement('br'));
+          fragment.append(empty);
+        }
       } else {
         paragraph.push(line);
       }
@@ -239,7 +250,10 @@ export const readEditor = (root: HTMLElement, assets: FileNotes['images']): File
       } else {
         const body = blocks(node);
 
-        if (body) {
+        if (!body && node.childNodes.length === 1 && node.firstChild?.nodeName === 'BR') {
+          // An empty paragraph between two ordinary paragraphs adds another pair of newlines.
+          parts.push('');
+        } else if (body) {
           parts.push(
             node.localName === 'h2'
               ? body

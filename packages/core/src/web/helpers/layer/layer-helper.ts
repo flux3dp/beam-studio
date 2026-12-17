@@ -302,18 +302,19 @@ export const setLayersLock = (layerNames: string[], isLocked: boolean): IBatchCo
   return batchCmd;
 };
 
+const showUnavailableLayer = (name: string) => {
+  alertCaller.popUp({
+    message: sprintf(getLayerColorBarLabels(i18n.lang).layer_unavailable, escapeHtml(toDisplayLayerName(name))),
+  });
+};
+
 export const showMergeAlert = async (baseLayerName: string, layerNames: string[]): Promise<boolean> => {
   const base = layerManager.getLayerElementByName(baseLayerName);
 
   if (!base) return false;
 
   if (base.getAttribute('data-lock') === 'true') {
-    alertCaller.popUp({
-      message: sprintf(
-        getLayerColorBarLabels(i18n.lang).layer_unavailable,
-        escapeHtml(toDisplayLayerName(baseLayerName)),
-      ),
-    });
+    showUnavailableLayer(baseLayerName);
 
     return false;
   }
@@ -622,8 +623,19 @@ export const confirmPrintingBoundary = (
  * and a non-printing layer: then the directional printing-conversion dialog asks once for the whole move.
  */
 export const moveToOtherLayer = (destLayer: string, callback: () => void): void => {
+  const destination = layerManager.getLayerElementByName(destLayer);
+
+  if (!destination) return;
+
+  if (destination.getAttribute('data-lock') === 'true' || destination.getAttribute('display') === 'none') {
+    showUnavailableLayer(destLayer);
+
+    return;
+  }
+
   const moveToLayer = async () => {
-    await moveSelectedToLayer(destLayer);
+    if (!(await moveSelectedToLayer(destLayer))) return;
+
     layerManager.setSelectedLayers([destLayer]);
     callback?.();
   };

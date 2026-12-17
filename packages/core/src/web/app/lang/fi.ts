@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: 'Suorakulmainen',
       array_rotate_copies: 'Kierrä kopioita',
       array_start_angle: 'Alkukulma',
+      array_stationary: 'Kopiot osuisivat päällekkäin. Siirrä keskipistettä tai ota kopioiden kierto käyttöön.',
       array_step_summary: 'Askel %s° · Viimeinen %s° · Sis. alkuperäisen',
       array_total_size: 'Kokonaiskoko %1$s × %2$s %3$s',
       cancel: 'Peruuta',

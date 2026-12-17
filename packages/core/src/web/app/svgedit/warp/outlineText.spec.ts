@@ -30,7 +30,14 @@ test('outlines text after setElementsColor marks each span with the parent vecto
 
   Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: Promise.resolve() } });
   try {
-    await expect(outlineText(doc.querySelector('text')!)).resolves.toBe('M1 2L5 6');
+    const text = doc.querySelector('text')!;
+
+    await expect(outlineText(text)).resolves.toBe('M1 2L5 6');
+    text.setAttribute('data-verti', 'true');
+    text.querySelector('tspan')!.setAttribute('letter-spacing', '0');
+    await expect(outlineText(text)).resolves.toBe('M1 2L5 6');
+    text.querySelector('tspan')!.setAttribute('letter-spacing', '1em');
+    await expect(outlineText(text)).rejects.toThrow('Unsupported text layout');
   } finally {
     if (fonts) Object.defineProperty(document, 'fonts', fonts);
     else Reflect.deleteProperty(document, 'fonts');

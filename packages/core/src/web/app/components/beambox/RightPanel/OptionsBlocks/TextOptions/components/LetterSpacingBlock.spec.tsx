@@ -36,6 +36,7 @@ jest.mock(
       displayMultiValue,
       id,
       onChange,
+      outOfRange,
       unit,
       value,
     }: any) => (
@@ -44,6 +45,7 @@ jest.mock(
         <input
           aria-label={ariaLabel}
           aria-valuetext={ariaValueText}
+          data-range={outOfRange}
           data-testid="desktop-input"
           onChange={(e) => onChange(+e.target.value)}
         />
@@ -70,6 +72,12 @@ describe('LetterSpacingBlock', () => {
 
     expect(wrapper.textContent).toContain('value:0.1');
     expect(wrapper.textContent).toContain('multi:false');
+  });
+
+  test('opts into edit-only commits so tabbing through the default spacing cannot create an undo entry', () => {
+    const { getByTestId } = render(<LetterSpacingBlock textElements={[mockTextElement]} />);
+
+    expect(getByTestId('desktop-input').getAttribute('data-range')).toBe('clamp');
   });
 
   test('should name the desktop input after its field', () => {

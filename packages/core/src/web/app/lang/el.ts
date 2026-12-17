@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: 'Ορθογώνιος',
       array_rotate_copies: 'Περιστροφή αντιγράφων',
       array_start_angle: 'Γωνία έναρξης',
+      array_stationary: 'Τα αντίγραφα θα συμπέσουν. Μετακινήστε το κέντρο ή ενεργοποιήστε την περιστροφή αντιγράφων.',
       array_step_summary: 'Βήμα %s° · Τελευταίο %s° · Με το αρχικό',
       array_total_size: 'Συνολικό μέγεθος %1$s × %2$s %3$s',
       cancel: 'Ακύρωση',

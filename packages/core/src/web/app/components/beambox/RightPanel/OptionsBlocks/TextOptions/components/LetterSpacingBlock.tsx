@@ -89,6 +89,7 @@ const LetterSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactN
         displayMultiValue={state.hasMultiValue}
         id="letter_spacing"
         onChange={handleChange}
+        outOfRange="clamp"
         precision={2}
         step={0.05}
         unit="em"

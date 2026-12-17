@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: 'สี่เหลี่ยม',
       array_rotate_copies: 'หมุนสำเนา',
       array_start_angle: 'มุมเริ่มต้น',
+      array_stationary: 'สำเนาจะซ้อนทับกัน ให้ย้ายจุดศูนย์กลางหรือเปิดการหมุนสำเนา',
       array_step_summary: 'ระยะ %s° · สุดท้าย %s° · รวมต้นฉบับ',
       array_total_size: 'ขนาดรวม %1$s × %2$s %3$s',
       cancel: 'ยกเลิก',

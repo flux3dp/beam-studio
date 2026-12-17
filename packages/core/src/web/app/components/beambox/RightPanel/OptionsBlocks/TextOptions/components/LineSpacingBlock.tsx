@@ -116,6 +116,7 @@ const LineSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactNod
         id="line_spacing"
         min={0.8}
         onChange={handleChange}
+        outOfRange="clamp"
         precision={2}
         step={0.1}
         unit="×"

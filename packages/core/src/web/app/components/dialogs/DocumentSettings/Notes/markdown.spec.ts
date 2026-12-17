@@ -32,6 +32,18 @@ describe('file notes Markdown', () => {
     expect(readEditor(root, images).images).toEqual({});
   });
 
+  it('retains intentional blank paragraphs between instructions', () => {
+    const root = document.createElement('div');
+
+    root.innerHTML = 'Cut<div><br></div><div>Part</div><div>End</div>';
+
+    const notes = readEditor(root, {});
+    const reopened = render(notes.markdown);
+
+    expect(reopened.innerHTML).toBe('<p>Cut</p><p><br></p><p>Part</p><p>End</p>');
+    expect(readEditor(reopened, {})).toEqual(notes);
+  });
+
   it('keeps emphasis balanced in multi-line headings', () => {
     const root = document.createElement('div');
 

@@ -2,7 +2,7 @@ jest.mock('../text/curve/bounds', () => ({}));
 jest.mock('../text/textedit', () => ({ isFitText: () => false }));
 jest.mock('../transform/transformlist', () => ({}));
 
-import { getBBox, polygonBounds } from './getBBox';
+import { ellipseBounds, getBBox, polygonBounds } from './getBBox';
 
 it('uses transformed vertices when aligning a polygon rotated 45 degrees', () => {
   const vertices = [
@@ -39,4 +39,16 @@ it('measures blank rows for height without widening narrow text', () => {
   expect(getBBox(text, { ignoreTransform: true })).toEqual({ height: 40, width: 6, x: 10, y: 20 });
   expect(text.textContent).toBe('I');
   text.remove();
+});
+
+it('projects an ellipse onto the alignment axes without including the corners of its local frame', () => {
+  const k = Math.SQRT1_2;
+  const matrix = { a: k, b: k, c: -k, d: k, e: 10, f: 12 } as SVGMatrix;
+  const bounds = ellipseBounds({ height: 8, width: 10, x: -5, y: -4 }, matrix, 1);
+  const radius = 5 * k + 1;
+
+  expect(bounds.x).toBeCloseTo(10 - radius);
+  expect(bounds.y).toBeCloseTo(12 - radius);
+  expect(bounds.width).toBeCloseTo(2 * radius);
+  expect(bounds.height).toBeCloseTo(2 * radius);
 });

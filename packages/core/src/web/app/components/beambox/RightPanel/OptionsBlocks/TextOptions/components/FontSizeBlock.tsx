@@ -117,6 +117,7 @@ const FontSizeBlock = ({ onSizeChange, textElements }: Props): React.ReactNode =
           onChange={(val) => {
             if (val !== null) commitMm(isInch ? val * 25.4 : val);
           }}
+          outOfRange="clamp"
           precision={precision}
           step={isInch ? 0.01 : 0.1}
           unit={unitLabel}

@@ -277,6 +277,31 @@ describe('ArrayModal', () => {
     expect(container.querySelector('[data-testid="array-step"]')).toBeNull();
   });
 
+  it('prevents a no-op 1 × 1 grid while allowing single rows and columns', async () => {
+    const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+    setValue(container, 'column', '1');
+    expect(getConfirmButton(getByText)).toBeEnabled();
+    setValue(container, 'row', '1');
+    expect(getConfirmButton(getByText)).toBeDisabled();
+    expect(await getLatestGeneratePreview()()).toBeNull();
+    setValue(container, 'column', '2');
+    expect(getConfirmButton(getByText)).toBeEnabled();
+  });
+
+  it('rejects a zero-radius orbit only when the copies cannot rotate', () => {
+    mockGetBBoxFromElements.mockReturnValue({ height: 300, width: 300, x: 1350, y: 900 });
+
+    const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Circular'));
+    expect(getConfirmButton(getByText)).toBeEnabled();
+    fireEvent.click(getByTestId('array-rotate-copies'));
+    expect(getConfirmButton(getByText)).toBeDisabled();
+    setValue(container, 'center-x', '160');
+    expect(getConfirmButton(getByText)).toBeEnabled();
+  });
+
   it('keeps remembered pitch but shows overlap on axes with actual copies only', () => {
     mockGetBBoxFromElements.mockReturnValue({ height: 100, width: 200, x: 0, y: 0 });
 

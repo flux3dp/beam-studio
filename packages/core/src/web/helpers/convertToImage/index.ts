@@ -121,6 +121,10 @@ export const convertSvgToImage: MainConverterFunc = async ({
     const scale = getLayerDpmm(layer ? layerManager.getLayerElementByName(layer) : null) / dpmm;
     const combinedImage = await combineImagesIntoSingleElement(result.imageElements, { scale });
 
+    const name = svgElement.getAttribute('data-object-name');
+
+    if (name) combinedImage.setAttribute('data-object-name', name);
+
     parentCmd.addSubCommand(new history.InsertElementCommand(combinedImage));
     parentCmd.addSubCommand(deleteElements([...result.svgElements, ...result.imageElements], true));
 

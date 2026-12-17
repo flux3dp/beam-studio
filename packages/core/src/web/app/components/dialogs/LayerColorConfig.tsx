@@ -12,6 +12,7 @@ import DraggableModal from '@core/app/widgets/DraggableModal';
 import Input from '@core/app/widgets/Input';
 import InputKeyWrapper from '@core/app/widgets/InputKeyWrapper';
 import normalizeLayerColor from '@core/helpers/color/normalizeLayerColor';
+import { PLAIN_NUMBER } from '@core/helpers/evaluateExpression';
 import useI18n from '@core/helpers/useI18n';
 import storage from '@core/implementations/storage';
 import type { Storage } from '@core/interfaces/IStorage';
@@ -37,6 +38,13 @@ interface EditableCellProps {
   title: React.ReactNode;
   unit: string;
 }
+
+const parseCell = (raw: string, unit: string) => {
+  const text = raw.trim();
+  const value = unit && text.endsWith(unit) ? text.slice(0, -unit.length).trim() : text;
+
+  return PLAIN_NUMBER.test(value) ? Number(value) : Number.NaN;
+};
 
 const EditableCell = ({
   borderColor,
@@ -101,19 +109,18 @@ const EditableCell = ({
           max={max}
           min={min}
           onBlur={(event) => {
-            const raw = event.target.value.replace(unit, '').trim();
-            const value = Number(raw);
+            const value = parseCell(event.target.value, unit);
 
             setEditing(false);
 
-            if (!raw || !Number.isFinite(value)) return;
+            if (!Number.isFinite(value)) return;
 
             const bounded = Math.min(max, Math.max(min, value));
 
             handleSave({ ...record, [dataIndex]: dataIndex === 'repeat' ? Math.round(bounded) : bounded });
           }}
           onPressEnter={() => inputRef.current?.blur()}
-          parser={(value) => Number(value?.replace(unit, ''))}
+          parser={(value) => parseCell(value ?? '', unit)}
           ref={inputRef as any}
           size="small"
         />

@@ -50,6 +50,12 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
   const [activeTool, setActiveTool] = useState(0);
   const [formats, setFormats] = useState<string[]>([]);
 
+  const pending = busy || url !== null;
+
+  useEffect(() => {
+    onPending(pending);
+  }, [pending, onPending]);
+
   const rememberSelection = useCallback(() => {
     const sel = window.getSelection();
 
@@ -166,7 +172,6 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
 
     importing.current = true;
     setBusy(true);
-    onPending(true);
     setError('');
     try {
       for (const file of files) {
@@ -200,7 +205,6 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
 
       if (editor.current) {
         setBusy(false);
-        onPending(false);
       }
     }
   };

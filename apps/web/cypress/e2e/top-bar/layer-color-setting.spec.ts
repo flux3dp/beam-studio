@@ -58,6 +58,8 @@ it('persists whole passes and the displayed power after a range correction', () 
   cell(3).find('input').clear().type('2.3{enter}');
   cell(2).find('.editable-cell-value-wrap').click();
   cell(2).find('input').clear().type('111').blur();
+  cell(2).find('.editable-cell-value-wrap').click();
+  cell(2).find('input').clear().type('1%5').blur();
   cy.contains('.ant-modal-footer button', 'Save').click();
   cy.get('.ant-modal').should('not.exist');
   open();

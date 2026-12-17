@@ -1,5 +1,24 @@
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
+const words = new Intl.Segmenter(undefined, { granularity: 'word' });
+
+export const wordBoundary = (value: string, focus: number, forward: boolean): number => {
+  const segments = words.segment(value);
+  let index = focus;
+
+  while (index >= 0 && index <= value.length) {
+    const word = segments.containing(forward ? index : index - 1);
+
+    if (!word) break;
+
+    index = word.index + (forward ? word.segment.length : 0);
+
+    if (word.isWordLike) break;
+  }
+
+  return index;
+};
+
 // SVG hit testing returns a UTF-16 index, including positions within a glyph.
 export const caretAtGlyph = (value: string, index: number, after: boolean): number => {
   const segment = segmenter.segment(value).containing(index);

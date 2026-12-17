@@ -1712,6 +1712,7 @@ export interface ILang {
       array_rectangular: string;
       array_rotate_copies: string;
       array_start_angle: string;
+      array_stationary: string;
       array_step_summary: string;
       array_total_size: string;
       cancel: string;

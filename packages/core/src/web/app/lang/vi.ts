@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: 'Chữ nhật',
       array_rotate_copies: 'Xoay bản sao',
       array_start_angle: 'Góc bắt đầu',
+      array_stationary: 'Các bản sao sẽ trùng nhau. Di chuyển tâm hoặc bật xoay bản sao.',
       array_step_summary: 'Bước %s° · Cuối %s° · Gồm bản gốc',
       array_total_size: 'Tổng kích thước %1$s × %2$s %3$s',
       cancel: 'Hủy',

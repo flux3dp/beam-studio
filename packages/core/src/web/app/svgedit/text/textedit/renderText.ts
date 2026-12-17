@@ -73,7 +73,11 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
 
       tspan.textContent = lines[i];
 
+      // Vertical layout places characters individually. Inheriting an SVG
+      // letter-spacing as well would add space along the horizontal axis.
       if (isVertical) {
+        tspan.setAttribute('letter-spacing', '0');
+
         const xPos = Number(text.getAttribute('x')) - i * lineSpacing * charHeight;
         let yPos = Number(text.getAttribute('y'));
         // Always set first x, y position
@@ -89,6 +93,8 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
         tspan.setAttribute('x', x.join(' '));
         tspan.setAttribute('y', y.join(' '));
       } else {
+        if (tspan.getAttribute('letter-spacing') === '0') tspan.removeAttribute('letter-spacing');
+
         tspan.setAttribute('x', text.getAttribute('x')!);
         tspan.setAttribute(
           'y',
@@ -158,6 +164,8 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
 
   const createTspan = (): SVGTextContentElement => {
     const tspan = document.createElementNS(NS.SVG, 'tspan') as unknown as SVGTextContentElement;
+
+    if (isVertical) tspan.setAttribute('letter-spacing', '0');
 
     text.appendChild(tspan);
     isNewElementCreated = true;

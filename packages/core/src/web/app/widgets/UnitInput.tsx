@@ -131,8 +131,12 @@ const UnitInput = ({
 
       const normalized = input.trim().replaceAll(',', '.');
 
-      if (checksRange && !allowExpression && !PLAIN_NUMBER.test(normalized) && !NUMBER_WITH_SUFFIX.test(normalized)) {
-        return Number.NaN;
+      if (checksRange && !allowExpression && !PLAIN_NUMBER.test(normalized)) {
+        const suffix = unit?.trim();
+
+        if (!suffix || !normalized.toLowerCase().endsWith(suffix.toLowerCase())) return Number.NaN;
+
+        if (!PLAIN_NUMBER.test(normalized.slice(0, -suffix.length).trim())) return Number.NaN;
       }
 
       let typed =
@@ -144,7 +148,7 @@ const UnitInput = ({
 
       return typed * (isInch ? 25.4 : 1);
     },
-    [allowExpression, checksRange, isInch],
+    [allowExpression, checksRange, isInch, unit],
   );
 
   const parser = useCallback(

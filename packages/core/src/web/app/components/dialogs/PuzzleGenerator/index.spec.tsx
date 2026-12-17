@@ -18,11 +18,25 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 
 const mockExportToCanvas = jest.fn();
 
-jest.mock('./geometry', () => ({ exportToCanvas: (...args: unknown[]) => mockExportToCanvas(...args) }));
-jest.mock('./components/Preview', () => ({ onViewModeChange }: any) => (
-  <button onClick={() => onViewModeChange('exploded')} type="button">
-    explode
-  </button>
+jest.mock('@core/app/components/boxgen/useBoxgenWorkarea', () => () => ({
+  workarea: { canvasHeight: 210, canvasWidth: 300 },
+}));
+jest.mock('./geometry', () => ({
+  computeExportLayout: ({ frameHeight, frameWidth }: any) => ({ totalHeight: frameHeight, totalWidth: frameWidth }),
+  exportToCanvas: (...args: unknown[]) => mockExportToCanvas(...args),
+}));
+jest.mock('./components/Preview', () => ({ onGeometryComputed, onViewModeChange }: any) => (
+  <>
+    <button onClick={() => onGeometryComputed({ frameHeight: 300, frameWidth: 300 })} type="button">
+      large
+    </button>
+    <button onClick={() => onGeometryComputed({ frameHeight: 210, frameWidth: 300 })} type="button">
+      fits
+    </button>
+    <button onClick={() => onViewModeChange('exploded')} type="button">
+      explode
+    </button>
+  </>
 ));
 jest.mock('./components/TypeSelector', () => ({ onTypeChange }: any) => (
   <button onClick={() => onTypeChange('circle')} type="button">
@@ -91,6 +105,15 @@ describe('test PuzzleGenerator remembered settings', () => {
     fireEvent.click(screen.getByText('explode'));
     fireEvent.click(screen.getByText('circle'));
     expect(mockPopUp).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects an oversized puzzle and still accepts an exact fit', () => {
+    render(<PuzzleGenerator onClose={jest.fn()} />);
+    fireEvent.click(screen.getByText('large'));
+    expect(screen.getByRole('alert')).toHaveTextContent(/outside the work area/);
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeDisabled();
+    fireEvent.click(screen.getByText('fits'));
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeEnabled();
   });
 
   it('opens on the defaults the first time', () => {

@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: '矩形',
       array_rotate_copies: '旋转副本',
       array_start_angle: '起始角度',
+      array_stationary: '副本会完全重叠。请移动中心点或开启旋转副本。',
       array_step_summary: '每格 %s° · 末件 %s° · 含原件',
       array_total_size: '整体尺寸 %1$s × %2$s %3$s',
       cancel: '取消',

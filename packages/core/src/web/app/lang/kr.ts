@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: '직사각형',
       array_rotate_copies: '복사본 회전',
       array_start_angle: '시작 각도',
+      array_stationary: '복사본이 겹칩니다. 중심을 이동하거나 복사본 회전을 켜세요.',
       array_step_summary: '간격 %s° · 마지막 %s° · 원본 포함',
       array_total_size: '전체 크기 %1$s × %2$s %3$s',
       cancel: '취소',

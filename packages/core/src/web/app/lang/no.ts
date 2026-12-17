@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: 'Rektangulær',
       array_rotate_copies: 'Roter kopier',
       array_start_angle: 'Startvinkel',
+      array_stationary: 'Kopiene vil overlappe. Flytt sentrum eller slå på rotering av kopier.',
       array_step_summary: 'Trinn %s° · Siste %s° · Inkl. original',
       array_total_size: 'Total størrelse %1$s × %2$s %3$s',
       cancel: 'Avbryt',

@@ -19,10 +19,10 @@ import selectionManager from '../selection';
 import { recalculateDimensions } from '../transform/recalculate';
 import { getBBox } from '../utils/getBBox';
 
-import { fromClipboardText, toClipboardText } from './clipboardText';
+import { fromClipboardText, replaceTextSelection, toClipboardText } from './clipboardText';
 import { isClipped } from './curve/bounds';
 import { matrixToCanvas } from './curve/model';
-import { caretAtGlyph, moveCaret } from './moveCaret';
+import { caretAtGlyph, moveCaret, wordBoundary } from './moveCaret';
 import { getTextContent, isFitText } from './textedit';
 
 enum TextType {
@@ -838,10 +838,17 @@ class TextActions {
     document.getElementById('text_selectblock')?.remove();
   }
 
-  onArrowKey = (key: string, extend: boolean, command = false) => {
+  onArrowKey = (key: string, extend: boolean, command = false, byWord = false) => {
     const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
     const acrossRows = horizontal === this.isVertical;
     const forward = horizontal ? key === (this.isVertical ? 'ArrowLeft' : 'ArrowRight') : key === 'ArrowDown';
+
+    if (byWord && !acrossRows && !command) {
+      this.wrappedEnd = null;
+      moveCaret(this.textinput, forward, extend, (focus) => wordBoundary(this.textinput.value, focus, forward));
+
+      return;
+    }
 
     if (command) {
       moveCaret(this.textinput, forward, extend, (focus) => {
@@ -874,17 +881,7 @@ class TextActions {
     this.wrappedEnd = null;
   };
 
-  newLine = () => {
-    const { textinput } = this;
-    const oldSelectionStart = textinput.selectionStart!;
-
-    textinput.value = `${textinput.value.substring(
-      0,
-      textinput.selectionStart!,
-    )}\u0085${textinput.value.substring(textinput.selectionEnd!)}`;
-    textinput.selectionStart = oldSelectionStart + 1;
-    textinput.selectionEnd = oldSelectionStart + 1;
-  };
+  newLine = () => replaceTextSelection(this.textinput, '\u0085');
 
   copyText = async () => {
     const { textinput } = this;
@@ -914,19 +911,22 @@ class TextActions {
       return;
     }
 
-    const selectedText = textinput.value.substring(textinput.selectionStart!, textinput.selectionEnd!);
-    const start = textinput.selectionStart!;
+    const { selectionEnd, selectionStart, value } = textinput;
+    const target = this.curtext;
 
     try {
-      await navigator.clipboard.writeText(toClipboardText(selectedText));
-      console.log('Copying to clipboard was successful!', selectedText);
+      await navigator.clipboard.writeText(toClipboardText(value.substring(selectionStart!, selectionEnd!)));
     } catch (err) {
-      console.error('Async: Could not copy text: ', err);
+      console.error('Async: Could not cut text: ', err);
+
+      return;
     }
-    textinput.value =
-      textinput.value.substring(0, textinput.selectionStart!) + textinput.value.substring(textinput.selectionEnd!);
-    textinput.selectionStart = start;
-    textinput.selectionEnd = start;
+
+    if (!this.isEditing || this.curtext !== target || textinput.value !== value) return;
+
+    if (textinput.selectionStart === selectionStart && textinput.selectionEnd === selectionEnd) {
+      replaceTextSelection(textinput, '');
+    }
   };
 
   pasteText = async () => {
@@ -936,8 +936,7 @@ class TextActions {
 
     if (!this.isEditing || this.curtext !== target || document.activeElement !== textinput) return;
 
-    textinput.setRangeText(clipboardText, textinput.selectionStart!, textinput.selectionEnd!, 'end');
-    textinput.dispatchEvent(new Event('input'));
+    if (clipboardText) replaceTextSelection(textinput, clipboardText);
   };
 
   selectAll = () => {

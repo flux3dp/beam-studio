@@ -1,4 +1,4 @@
-import { caretAtGlyph, moveCaret } from './moveCaret';
+import { caretAtGlyph, moveCaret, wordBoundary } from './moveCaret';
 
 const inputAtEnd = (value: string) => {
   const input = document.createElement('input');
@@ -53,4 +53,14 @@ it.each(['😀', '👩‍🔬', 'e\u0301'])('snaps pointer hits on %s to a full 
     expect(caretAtGlyph(value, i, false)).toBe(1);
     expect(caretAtGlyph(value, i, true)).toBe(1 + character.length);
   }
+});
+
+it('skips punctuation between words, including selections and manual line breaks', () => {
+  const input = inputAtEnd('Hello,\u0085World');
+
+  moveCaret(input, false, true, (focus) => wordBoundary(input.value, focus, false));
+  expect([input.selectionStart, input.selectionEnd]).toEqual([7, 12]);
+  expect(wordBoundary(input.value, 7, false)).toBe(0);
+  expect(wordBoundary(input.value, 5, true)).toBe(12);
+  expect(wordBoundary(input.value, 12, true)).toBe(12);
 });

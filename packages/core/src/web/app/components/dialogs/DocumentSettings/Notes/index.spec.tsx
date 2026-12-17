@@ -59,7 +59,7 @@ describe('note editor interactions', () => {
     expect(onPending).toHaveBeenCalledWith(true);
     await waitFor(() => expect(getByRole('img', { name: 'Setup.png' })).toHaveAttribute('src', png));
     expect(mockImportImage).toHaveBeenCalledWith(files[0]);
-    expect(onPending).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(onPending).toHaveBeenLastCalledWith(false));
     expect(onChange).toHaveBeenLastCalledWith({
       images: { 'img-1': png },
       markdown: '![Setup.png](notes:img-1)',
@@ -116,6 +116,17 @@ describe('note editor interactions', () => {
     } finally {
       document.queryCommandState = query;
     }
+  });
+
+  test('keeps document Save pending until the link has been applied or cancelled', () => {
+    const pending = jest.fn();
+    const { getByRole } = render(<NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={pending} />);
+
+    fireEvent.click(getByRole('button', { name: 'Insert link' }));
+    fireEvent.click(getByRole('button', { name: 'Apply' }));
+    expect(pending).toHaveBeenLastCalledWith(true);
+    fireEvent.keyDown(getByRole('textbox', { name: 'Insert link' }), { key: 'Escape' });
+    expect(pending).toHaveBeenLastCalledWith(false);
   });
 
   test('uses the native formatting commands and validates a link before inserting it', () => {

@@ -33,6 +33,7 @@ const mockSetCategoryState = jest.fn();
 const mockStore = {
   isModified: false,
   setCategoryState: (...args: unknown[]) => mockSetCategoryState(...args),
+  shape: { bounds: { height: 40, width: 50 } },
   state: { categoryId: 'capsule', ratio: 100 },
 };
 
@@ -52,8 +53,21 @@ describe('test KeyChainGenerator', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     forgetAllSettings();
+    mockStore.shape = { bounds: { height: 40, width: 50 } };
     mockStore.state = { categoryId: 'capsule', ratio: 100 };
     mockExportToCanvas.mockResolvedValue(undefined);
+  });
+
+  it('keeps an empty build off the canvas until a valid shape replaces it', () => {
+    mockStore.shape = { bounds: { height: 0, width: 0 } };
+
+    const { rerender } = render(<KeyChainGenerator onClose={jest.fn()} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Please add objects first');
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeDisabled();
+    mockStore.shape = { bounds: { height: 40, width: 50 } };
+    rerender(<KeyChainGenerator onClose={jest.fn()} />);
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeEnabled();
   });
 
   it('remembers the settings of a successful import only', async () => {

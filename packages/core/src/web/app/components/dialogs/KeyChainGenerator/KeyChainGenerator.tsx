@@ -22,12 +22,14 @@ interface KeyChainGeneratorProps {
 }
 
 const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Element => {
-  const { generators: tGenerators, global: tGlobal, keychain_generator: t } = useI18n();
+  const { generators: tGenerators, global: tGlobal, keychain_generator: t, topbar } = useI18n();
   const defaultCategory = getDefaultCategory();
   const [isExporting, setIsExporting] = useState(false);
 
   const categoryId = useKeychainShapeStore((s) => s.state.categoryId);
-  const invalidPunch = useKeychainShapeStore((s) => s.shape?.invalidPunch);
+  const shape = useKeychainShapeStore((s) => s.shape);
+  const invalidPunch = shape?.invalidPunch;
+  const empty = shape && !(shape.bounds.width > 0 && shape.bounds.height > 0);
   const isModified = useKeychainShapeStore((s) => s.isModified);
   const setCategoryState = useKeychainShapeStore((s) => s.setCategoryState);
   const keychainState = useKeychainShapeStore((s) => s.state);
@@ -96,7 +98,13 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
             {tGlobal.cancel}
           </Button>
           {invalidPunch && <span role="alert">{t.hole_fit_warning}</span>}
-          <Button disabled={invalidPunch} loading={isExporting} onClick={handleImport} type="primary">
+          {empty && <span role="alert">{topbar.alerts.add_content_first}</span>}
+          <Button
+            disabled={!shape || Boolean(empty) || invalidPunch}
+            loading={isExporting}
+            onClick={handleImport}
+            type="primary"
+          >
             {tGenerators.general.import_to_canvas}
           </Button>
         </GeneratorFooter>

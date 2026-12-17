@@ -1,10 +1,11 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 
 import { Button } from 'antd';
 import { ErrorBoundary } from 'react-error-boundary';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import useBoxgenWorkarea from '@core/app/components/boxgen/useBoxgenWorkarea';
 import GeneratorDialog, { GeneratorWorkspace } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import {
@@ -20,7 +21,7 @@ import OptionsPanel from './components/OptionsPanel';
 import Preview from './components/Preview';
 import TypeSelector from './components/TypeSelector';
 import type { ViewMode } from './constants';
-import { exportToCanvas } from './geometry';
+import { computeExportLayout, exportToCanvas } from './geometry';
 import styles from './index.module.scss';
 import { getDefaultPuzzleStateById, getDefaultPuzzleType, getPuzzleTypeById, PUZZLE_TYPES } from './puzzleTypes.config';
 import type { NestedStateKey, PuzzleGeometry, PuzzleState, PuzzleStateUpdate, ShapeType } from './types';
@@ -32,7 +33,7 @@ interface PuzzleGeneratorProps {
 }
 
 const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element => {
-  const { generators: tGenerators, global: tGlobal, puzzle_generator: t } = useI18n();
+  const { generators: tGenerators, global: tGlobal, puzzle_generator: t, topbar } = useI18n();
 
   const defaultType = getDefaultPuzzleType();
   // the settings of the last import in this tab, if its puzzle type still exists, in the initial view
@@ -46,8 +47,15 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
   const [isModified, setIsModified] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
-  // Ref to hold geometry computed by Preview — avoids recomputation on export
-  const geometryRef = useRef<null | PuzzleGeometry>(null);
+  // Reuse the preview's cached geometry, including any board and bleed.
+  const [geometry, setGeometry] = useState<PuzzleGeometry>();
+  const {
+    workarea: { canvasHeight, canvasWidth },
+  } = useBoxgenWorkarea();
+  const layout = geometry && computeExportLayout(geometry, state.border.enabled);
+  const outside = layout && (layout.totalWidth > canvasWidth || layout.totalHeight > canvasHeight);
+  // Separate pieces can be rearranged after import. Only block a single oversized panel.
+  const panelTooLarge = geometry && (geometry.frameWidth > canvasWidth || geometry.frameHeight > canvasHeight);
 
   const currentTypeConfig = useMemo(() => getPuzzleTypeById(state.typeId) ?? defaultType, [state.typeId, defaultType]);
 
@@ -127,7 +135,7 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
 
     try {
       // Pass geometry from Preview to avoid recomputation
-      await exportToCanvas(state, currentTypeConfig, geometryRef.current ?? undefined);
+      await exportToCanvas(state, currentTypeConfig, geometry);
       rememberSettings('puzzle', state);
       onClose();
     } catch (error) {
@@ -138,12 +146,13 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
     } finally {
       setIsExporting(false);
     }
-  }, [state, currentTypeConfig, onClose, t]);
+  }, [state, currentTypeConfig, geometry, onClose, t]);
 
   return (
     <GeneratorDialog
       footer={
         <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault || isExporting} onReset={handleReset} />}>
+          {outside && <span role="alert">{topbar.alerts.outside_work_area_message}</span>}
           {invalidBoard && (
             <span role="alert">
               {t.board_radius} ≤ {maxBoardRadius} mm
@@ -152,7 +161,7 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}
           </Button>
-          <Button disabled={invalidBoard} loading={isExporting} onClick={handleImport} type="primary">
+          <Button disabled={invalidBoard || panelTooLarge} loading={isExporting} onClick={handleImport} type="primary">
             {tGenerators.general.import_to_canvas}
           </Button>
         </GeneratorFooter>
@@ -175,9 +184,7 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
           >
             <Preview
               dimensions={puzzleDimensions}
-              onGeometryComputed={(geo) => {
-                geometryRef.current = geo;
-              }}
+              onGeometryComputed={setGeometry}
               onViewModeChange={handleViewModeChange}
               state={state}
               typeConfig={currentTypeConfig}

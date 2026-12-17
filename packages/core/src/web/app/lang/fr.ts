@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: 'Rectangulaire',
       array_rotate_copies: 'Faire pivoter les copies',
       array_start_angle: 'Angle de début',
+      array_stationary: 'Les copies se superposeraient. Déplacez le centre ou activez la rotation des copies.',
       array_step_summary: 'Pas %s° · Dernier %s° · Original inclus',
       array_total_size: 'Taille totale %1$s × %2$s %3$s',
       cancel: 'Annuler',

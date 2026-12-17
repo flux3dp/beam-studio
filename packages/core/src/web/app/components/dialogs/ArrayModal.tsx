@@ -312,9 +312,21 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
         : undefined;
   const isAngleRangeValid = !angleError;
   const isSelectionMeasured = Number.isFinite(selection.width) && Number.isFinite(selection.height);
+  const singleCell = !isCircular && data.column === 1 && data.row === 1;
+  // With no per-copy rotation an orbit of radius zero simply redraws the
+  // original. Ignore subpixel noise from SVG matrix round trips.
+  const stationary =
+    isCircular &&
+    isSelectionMeasured &&
+    !circular.rotateCopies &&
+    Math.hypot(
+      toPixel(circular.centerX) - selection.x - selection.width / 2,
+      toPixel(circular.centerY) - selection.y - selection.height / 2,
+    ) < 0.001;
+
   const areCountsValid = isCircular
-    ? isCircularCountValid && isAngleRangeValid && isSelectionMeasured
-    : isColumnValid && isRowValid && data.dx !== null && data.dy !== null;
+    ? isCircularCountValid && isAngleRangeValid && isSelectionMeasured && !stationary
+    : !singleCell && isColumnValid && isRowValid && data.dx !== null && data.dy !== null;
   const newObjects = !areCountsValid
     ? 0
     : selection.count * (isCircular ? circular.count! - 1 : data.column! * data.row! - 1);
@@ -834,6 +846,8 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             </>
           )}
           <div aria-live="polite" className={styles.status} data-testid="array-status" id="array-status">
+            {singleCell && <div className={styles.error}>{sprintf(t.array_fit_total, 1, 0)}</div>}
+            {stationary && <div className={styles.error}>{t.array_stationary}</div>}
             {totalSize && <div className={styles['total-size']}>{totalSize.text}</div>}
             {overlapText && (
               <div className={styles['overlap-note']} data-testid="array-overlap">

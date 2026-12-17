@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: 'Rechthoekig',
       array_rotate_copies: 'Kopieën draaien',
       array_start_angle: 'Beginhoek',
+      array_stationary: 'De kopieën zouden samenvallen. Verplaats het middelpunt of schakel rotatie van kopieën in.',
       array_step_summary: 'Stap %s° · Laatste %s° · Incl. origineel',
       array_total_size: 'Totale grootte %1$s × %2$s %3$s',
       cancel: 'Annuleren',

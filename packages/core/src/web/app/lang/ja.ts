@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: '矩形',
       array_rotate_copies: 'コピーを回転',
       array_start_angle: '開始角度',
+      array_stationary: 'コピーが重なります。中心を移動するか、コピーの回転を有効にしてください。',
       array_step_summary: '間隔 %s° · 最後 %s° · 元の図形を含む',
       array_total_size: '全体サイズ %1$s × %2$s %3$s',
       cancel: 'キャンセル',

@@ -3202,7 +3202,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       bboxes[i] = getBBoxFromElements(unit as unknown as SVGGraphicsElement[], {
         ignoreRotation: false,
-        usePolygonVertices: true,
+        useShapeBounds: true,
         withStroke: true,
       });
 

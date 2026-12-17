@@ -1718,6 +1718,7 @@ const lang: ILang = {
       array_rectangular: 'Obdélníkové',
       array_rotate_copies: 'Otáčet kopie',
       array_start_angle: 'Počáteční úhel',
+      array_stationary: 'Kopie by se překrývaly. Posuňte střed nebo zapněte otáčení kopií.',
       array_step_summary: 'Krok %s° · Poslední %s° · Včetně originálu',
       array_total_size: 'Celková velikost %1$s × %2$s %3$s',
       cancel: 'Storno',

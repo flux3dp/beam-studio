@@ -37,6 +37,6 @@ it('forwards macOS Command and Shift for line-boundary selection', () => {
   document.body.appendChild(input);
   setupTextInputEvents();
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', metaKey: true, shiftKey: true }));
-  expect(textActions.onArrowKey).toHaveBeenCalledWith('ArrowLeft', true, true);
+  expect(textActions.onArrowKey).toHaveBeenCalledWith('ArrowLeft', true, true, false);
   input.remove();
 });

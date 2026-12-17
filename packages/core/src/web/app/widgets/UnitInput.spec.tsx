@@ -292,6 +292,20 @@ describe('test UnitInput', () => {
       expect(input).toHaveValue('10');
     });
 
+    test('requires a matching suffix on range-checked fields', () => {
+      const { getByRole } = render(
+        <UnitInput onChange={mockOnChange} onOutOfRange={mockOnOutOfRange} unit="mm" value={5} />,
+      );
+      const input = getByRole('spinbutton');
+
+      fireEvent.change(input, { target: { value: '3in' } });
+      fireEvent.blur(input);
+      expect(mockOnChange).not.toHaveBeenCalled();
+      fireEvent.change(input, { target: { value: '3 mm' } });
+      fireEvent.blur(input);
+      expect(mockOnChange).toHaveBeenCalledWith(3);
+    });
+
     test('an untouched field commits and reports nothing', () => {
       const { getByRole } = render(
         <UnitInput id="test" max={100} onChange={mockOnChange} onOutOfRange={mockOnOutOfRange} value={5} />,

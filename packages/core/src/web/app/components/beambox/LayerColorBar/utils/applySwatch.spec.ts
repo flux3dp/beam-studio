@@ -119,12 +119,13 @@ const mockMoveElementsToLayer = jest.fn((name: string, elements: SVGElement[]) =
   return { isEmpty: () => elements.length === 0, moved: name };
 });
 
-jest.mock(
-  '@core/helpers/layer/moveToLayer',
-  () =>
-    (...args: [string, SVGElement[]]) =>
-      mockMoveElementsToLayer(...args),
-);
+const mockMoveWithSymbols = jest.fn();
+
+jest.mock('@core/helpers/layer/moveToLayer', () => ({
+  __esModule: true,
+  default: (...args: [string, SVGElement[]]) => mockMoveElementsToLayer(...args),
+  moveWithSymbols: (...args: unknown[]) => mockMoveWithSymbols(...args),
+}));
 
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 
@@ -237,6 +238,21 @@ describe('applySwatch', () => {
   });
 
   describe('with objects selected', () => {
+    test('a symbol follows the same move confirmation as the Layers panel', async () => {
+      const instance = document.createElementNS(NS, 'g');
+
+      instance.setAttribute('data-symbol-instance', 'one');
+      layer1.append(instance);
+      mockSelection = [instance];
+      mockMoveWithSymbols.mockResolvedValue(null);
+      applySwatch('#B53031', { type: 'new' });
+      await Promise.resolve();
+      expect(mockMoveWithSymbols).toHaveBeenCalledTimes(1);
+      expect(mockMoveElementsToLayer).not.toHaveBeenCalled();
+      expect(mockCreateLayer).not.toHaveBeenCalled();
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
     test('a colour a layer has: the selection moves there as one undo step, kept selected, focus kept', () => {
       const cut = mockMakeLayer('Cut', '#B53031');
       const rect = addShape(layer1);

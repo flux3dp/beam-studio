@@ -231,3 +231,18 @@ describe('text box wrapping', () => {
     expect(Array.from(text.children, (span) => span.textContent)).toEqual(['', 'AB']);
   });
 });
+
+it('applies letter spacing only along the writing direction when toggling vertical text', () => {
+  const text = createText();
+
+  text.setAttribute('data-verti', 'true');
+  text.setAttribute('letter-spacing', '0.5em');
+  renderText(text, 'ABC');
+  expect(text.firstElementChild?.getAttribute('letter-spacing')).toBe('0');
+  expect(text.firstElementChild?.getAttribute('y')).toBe('20.00 35.00 50.00');
+  text.setAttribute('data-verti', 'false');
+  renderText(text);
+  expect(text.firstElementChild?.hasAttribute('letter-spacing')).toBe(false);
+  expect(text.getAttribute('letter-spacing')).toBe('0.5em');
+  text.remove();
+});

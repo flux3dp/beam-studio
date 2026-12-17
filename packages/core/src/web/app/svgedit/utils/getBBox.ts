@@ -168,6 +168,24 @@ const getStrokeOffsetForBBox = (elem: Element): number => {
   return value / 2;
 };
 
+// Each axis is a sinusoid after applying the affine transform. Its
+// amplitude gives the true radius along that axis, including at a rotation.
+export const ellipseBounds = (
+  bbox: Pick<DOMRect, 'height' | 'width' | 'x' | 'y'>,
+  matrix: SVGMatrix,
+  offset: number,
+) => {
+  const { a, b, c, d, e, f } = matrix;
+  const cx = bbox.x + bbox.width / 2;
+  const cy = bbox.y + bbox.height / 2;
+  const rx = bbox.width / 2 - offset;
+  const ry = bbox.height / 2 - offset;
+  const w = Math.hypot(a * rx, c * ry) + offset;
+  const h = Math.hypot(b * rx, d * ry) + offset;
+
+  return { height: h * 2, width: w * 2, x: a * cx + c * cy + e - w, y: b * cx + d * cy + f - h };
+};
+
 export const polygonBounds = (points: SVGPointList, matrix: SVGMatrix, offset: number) => {
   let minX = Infinity;
   let minY = Infinity;
@@ -189,7 +207,7 @@ export const polygonBounds = (points: SVGPointList, matrix: SVGMatrix, offset: n
 interface GetBBoxOptions {
   ignoreRotation?: boolean;
   ignoreTransform?: boolean;
-  usePolygonVertices?: boolean;
+  useShapeBounds?: boolean;
   withStroke?: boolean;
 }
 
@@ -203,12 +221,7 @@ interface GetBBoxOptions {
  */
 export const getBBox = (
   elem: SVGElement,
-  {
-    ignoreRotation = true,
-    ignoreTransform = false,
-    usePolygonVertices = false,
-    withStroke = false,
-  }: GetBBoxOptions = {},
+  { ignoreRotation = true, ignoreTransform = false, useShapeBounds = false, withStroke = false }: GetBBoxOptions = {},
 ): { height: number; width: number; x: number; y: number } => {
   const { tagName } = elem;
   let bbox: { height: number; width: number; x: number; y: number };
@@ -272,9 +285,13 @@ export const getBBox = (
         matrix = tlist.getItem(i).matrix.multiply(matrix);
       }
 
+      if (useShapeBounds && (tagName === 'ellipse' || tagName === 'circle') && !ignoreRotation && tlist.numberOfItems) {
+        return ellipseBounds(bbox, matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
+      }
+
       // Alignment uses the actual vertices rather than empty corners of a
       // rotated polygon's local bounding rectangle.
-      if (usePolygonVertices && tagName === 'polygon' && !ignoreRotation && tlist.numberOfItems) {
+      if (useShapeBounds && tagName === 'polygon' && !ignoreRotation && tlist.numberOfItems) {
         const { points } = elem as SVGPolygonElement;
 
         if (points.numberOfItems) {

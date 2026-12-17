@@ -145,6 +145,17 @@ describe('Workshop project geometry', () => {
     expect(side.firstSegment.point.getDistance(side.lastSegment.point)).toBeCloseTo(150);
   });
 
+  test.each([
+    [1.13, 0.21],
+    [1.16, 0.22],
+    [1.1, 0.2],
+  ])('accepts the exact minimum slot at stock %s, step %s', (stock, step) => {
+    const [gauge] = cut('G18', { each: 3, step, stock });
+
+    expect(gauge.curves[2].length).toBeCloseTo(5);
+    expect(build('G18', { each: 3, step, stock: stock - 0.01 })).toBeNull();
+  });
+
   test('the gauge steps symmetrically around the sheet size and rejects unusable slots', () => {
     const [gauge] = cut('G18', { each: 1, step: 0.05, stock: 3 });
 
