@@ -96,10 +96,11 @@ const SampleDialog = ({ grid, onClose }: SampleDialogProps) => {
 
     submitting.current = false;
     setBusy(false);
+    // The next cell must compare against the library including our own successful write.
+    setLibrary(readLibrary());
 
     if (typeof result === 'string') {
       setError(result);
-      setLibrary(readLibrary());
 
       if (result === 'conflict') setTimeout(() => input.current?.select());
 

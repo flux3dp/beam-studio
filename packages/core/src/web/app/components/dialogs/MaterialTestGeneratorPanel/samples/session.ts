@@ -105,17 +105,23 @@ const matchesOperation = (group: SVGGElement, operation: Operation): boolean => 
 
   for (const node of nodes) {
     const style = window.getComputedStyle(node);
+    const clip = style.clipPath || node.style.clipPath || node.getAttribute('clip-path');
+    const workareaClip = node === group && node.matches('g.layer') && clip?.replaceAll('"', '') === 'url(#scene_mask)';
 
     if (
       style.visibility !== 'visible' ||
       style.display === 'none' ||
       Number(style.opacity) <= 0 ||
-      node.matches('[clip-path],[mask],[data-lock="true"]')
+      node.matches('[mask],[data-lock="true"],.lock') ||
+      (clip && clip !== 'none' && !workareaClip) ||
+      [style.maskImage, node.style.mask].some((value) => value && value !== 'none')
     ) {
       return false;
     }
 
     if (node.localName === 'g') continue;
+
+    if (node.matches('text,tspan') && !node.textContent?.trim()) continue;
 
     if (!node.matches('rect,ellipse,circle,line,polyline,polygon,path,text,tspan')) return false;
 

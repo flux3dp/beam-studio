@@ -20,9 +20,24 @@ export const validName = (name: string): boolean =>
 
 export const readLibrary = () => {
   try {
-    return isMaterialBrowserActive()
-      ? { key: 'materials' as const, list: storage.get('materials') }
-      : { key: 'presets' as const, list: storage.get('presets') };
+    if (isMaterialBrowserActive()) {
+      const list = storage.get('materials');
+
+      if (
+        !Array.isArray(list?.userMaterials) ||
+        !Array.isArray(list.userPresets) ||
+        !Array.isArray(list.disabledPresetIds) ||
+        !list.presetOverrides
+      ) {
+        return null;
+      }
+
+      return { key: 'materials' as const, list };
+    }
+
+    const list = storage.get('presets');
+
+    return Array.isArray(list) ? { key: 'presets' as const, list } : null;
   } catch {
     return null;
   }
@@ -42,7 +57,7 @@ export const stillSaved = ({ material, name, values }: SavedSample): boolean => 
     return Boolean(
       material &&
         data &&
-        data.userMaterials.some(({ id }) => id === MY_MATERIALS_ID) &&
+        data.userMaterials.some((entry) => entry?.id === MY_MATERIALS_ID) &&
         !data.disabledPresetIds.includes(material.id) &&
         !data.presetOverrides[material.id] &&
         data.userPresets.some((p) => same(p, material)),

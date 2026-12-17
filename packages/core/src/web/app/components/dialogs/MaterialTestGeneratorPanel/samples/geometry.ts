@@ -1,5 +1,6 @@
 import constant from '@core/app/actions/beambox/constant';
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { ORIGINAL_LAYER_ATTR } from '@core/app/svgedit/layer/layerNames';
 
 // All new layers contain a title and a colour filter. Neither the filter nor its primitives
 // draw artwork or implement getScreenCTM / getBBox.
@@ -10,7 +11,20 @@ export const artworkNodes = (group: SVGGElement): SVGElement[] =>
   Array.from(group.querySelectorAll<SVGElement>('*')).filter((node) => !node.closest(definitions));
 
 // Layer activation changes pointer-events. Compare paint and geometry independently of that, zoom and pan.
-const paint = ['display', 'visibility', 'opacity', 'fill', 'fill-opacity', 'stroke', 'stroke-opacity', 'stroke-width'];
+const paint = [
+  'clip-path',
+  'mask',
+  'display',
+  'visibility',
+  'opacity',
+  'fill',
+  'fill-opacity',
+  'stroke',
+  'stroke-opacity',
+  'stroke-width',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+];
 const appearance = (element: SVGElement) =>
   JSON.stringify(
     [...paint, 'rx', 'ry', 'font-size', 'font-family', 'transform-origin'].map((key) => [
@@ -35,19 +49,22 @@ const geometry = (element: SVGGraphicsElement, inverse: DOMMatrix) => {
   ];
 };
 
+// Preparing a job derives data-dpmm from DPI. Ungrouping a selection leaves the original layer hint
+// behind. The target's actual parents, order and DPI are checked independently.
+const transient = new Set(['cursor', 'data-dpmm', 'opacity', 'pointer-events', 'style', ORIGINAL_LAYER_ATTR]);
+
 export const layerSignature = (layer: SVGGElement): string =>
   JSON.stringify([
     appearance(layer),
     ...layer
       .getAttributeNames()
-      .filter((key) => key.startsWith('data-'))
+      .filter((key) => key.startsWith('data-') && !transient.has(key))
       .sort()
       .map((key) => [key, layer.getAttribute(key)]),
   ]);
 
 // A target can contain nested groups and text spans. Retain both identity and contents. Layer
 // hovering resets opacity to 1 and selecting a layer rewrites cursor and pointer-events.
-const transient = new Set(['cursor', 'opacity', 'pointer-events', 'style']);
 const describe = (node: SVGElement): string =>
   JSON.stringify([
     node.getAttribute('opacity') ?? '1',
@@ -93,6 +110,7 @@ export const captureGeometry = (root: SVGSVGElement, layers: SVGGElement[]): (()
       bounds: geometry(child as SVGGraphicsElement, inverse),
       child,
       text: child.textContent,
+      textStyles: Array.from(child.querySelectorAll('tspan'), appearance),
     })),
     signature: layerSignature(layer),
   }));
@@ -113,8 +131,14 @@ export const captureGeometry = (root: SVGSVGElement, layers: SVGGElement[]): (()
         return false;
       }
 
-      return shapes.every(({ appearance: original, bounds, child, text }) => {
+      return shapes.every(({ appearance: original, bounds, child, text, textStyles }) => {
         if (child.parentNode !== layer || child.textContent !== text || appearance(child as SVGElement) !== original) {
+          return false;
+        }
+
+        const spans = child.querySelectorAll('tspan');
+
+        if (spans.length !== textStyles.length || textStyles.some((style, i) => appearance(spans[i]) !== style)) {
           return false;
         }
 

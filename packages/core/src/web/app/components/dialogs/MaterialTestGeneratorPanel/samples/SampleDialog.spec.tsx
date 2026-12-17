@@ -2,13 +2,14 @@ import React from 'react';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import storage from '@core/implementations/storage';
+
 import type { SampleGrid } from './session';
 
 const mockScope = jest.fn();
 
 jest.mock('@core/helpers/hooks/useNewShortcutsScope', () => () => mockScope());
 
-const mockSave = jest.fn();
 const mockApply = jest.fn();
 const mockTarget = jest.fn();
 
@@ -25,12 +26,10 @@ jest.mock(
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({ resolvePresetConfig: (values: unknown) => values }));
 jest.mock('./apply', () => ({ applySample: (...args: unknown[]) => mockApply(...args) }));
 jest.mock('./session', () => ({ targetFor: () => mockTarget() }));
-jest.mock('./library', () => ({
-  readLibrary: () => ({ key: 'presets', list: [] }),
-  saveSample: (...args: unknown[]) => mockSave(...args),
-  validName: () => true,
-}));
+jest.unmock('@core/app/stores/storageStore');
+jest.mock('@core/helpers/materials/isMaterialBrowserActive', () => ({ isMaterialBrowserActive: () => false }));
 
+import * as library from './library';
 import { isSampleDialogOpen } from './openState';
 import SampleDialog from './SampleDialog';
 
@@ -55,11 +54,17 @@ const buildGrid = (): SampleGrid => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  storage.clearAll().set('presets', []);
   mockTarget.mockReturnValue({ name: 'Design', values });
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 test('arrow keys only move focus, changing cells retires the previous apply action', async () => {
   const grid = buildGrid();
+  const mockSave = jest.spyOn(library, 'saveSample');
 
   render(<SampleDialog grid={grid} onClose={jest.fn()} />);
   expect(screen.getByTestId('save-sample')).toBeDisabled();
@@ -92,6 +97,7 @@ test('arrow keys only move focus, changing cells retires the previous apply acti
 
 test('a refused save keeps the draft, and a stale grid stops the next selection', async () => {
   const grid = buildGrid();
+  const mockSave = jest.spyOn(library, 'saveSample');
 
   render(<SampleDialog grid={grid} onClose={jest.fn()} />);
   fireEvent.click(screen.getByTestId('sample-2-3'));
@@ -117,4 +123,20 @@ test('guards keyboard and desktop menu commands even while viewing the canvas', 
   expect(isSampleDialogOpen()).toBe(true);
   unmount();
   expect(isSampleDialogOpen()).toBe(false);
+});
+
+test('saves two different samples in one dialog without reporting a concurrent change', async () => {
+  render(<SampleDialog grid={buildGrid()} onClose={jest.fn()} />);
+
+  for (const [cell, name] of [
+    ['sample-1-1', 'Maple'],
+    ['sample-2-3', 'Birch'],
+  ]) {
+    fireEvent.click(screen.getByTestId(cell));
+    fireEvent.change(screen.getByTestId('sample-name'), { target: { value: name } });
+    fireEvent.click(screen.getByTestId('save-sample'));
+    expect(await screen.findByTestId('apply-sample')).toBeVisible();
+  }
+
+  expect(storage.get('presets').map(({ speed }) => speed)).toEqual([70, 72]);
 });

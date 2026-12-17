@@ -1,6 +1,8 @@
+import { annotateLayerDpmm } from '@core/app/actions/beambox/export/annotateLayerDpmm';
 import { useDocumentStore } from '@core/app/stores/documentStore';
-import storage from '@core/implementations/storage';
+import { rememberLayerPosition, returnToLayer } from '@core/app/svgedit/selection/originalLayer';
 import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
+import storage from '@core/implementations/storage';
 
 const mockSelected = jest.fn();
 const mockGetLayer = jest.fn();
@@ -8,6 +10,7 @@ const mockCanvas = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getActiveCanvasId: () => mockCanvas(),
+  getAllLayers: () => Array.from(document.querySelectorAll('#svgcontent > g'), (group) => ({ getGroup: () => group })),
   getLayerByName: () => ({ getDisplayName: () => 'Badge', getGroup: () => mockGetLayer() }),
   getLayerElementByName: () => mockGetLayer(),
   getSelectedLayers: () => mockSelected(),
@@ -15,6 +18,9 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
 jest.mock('@core/helpers/layer/layer-config-helper', () =>
   jest.requireActual('@core/helpers/layer/layer-config-helper'),
 );
+jest.mock('@core/helpers/layer/layer-helper', () => ({
+  getObjectLayer: () => ({ elem: mockGetLayer(), title: 'Badge' }),
+}));
 jest.mock('@core/helpers/presets/preset-helper', () => ({}));
 jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({}));
 jest.mock('@core/helpers/layer/full-color/toggleFullColorLayer', () => jest.fn());
@@ -410,3 +416,122 @@ test.each(['resize', 'replace', 'edit text', 'transform group'])(
     expect(stillSaved(saved)).toBe(true);
   },
 );
+
+test('preparing a job leaves the sample available for saving and applying', async () => {
+  setup().publish();
+
+  const grid = getGrid();
+
+  annotateLayerDpmm(null);
+  expect(grid.cells[5].layer.hasAttribute('data-dpmm')).toBe(true);
+  expect(grid.target!.group.hasAttribute('data-dpmm')).toBe(true);
+
+  const saved = await save();
+
+  if (typeof saved === 'string') throw new Error(saved);
+
+  expect(applySample(grid, saved)).toMatchObject({ name: 'Badge' });
+});
+
+test.each(['data-dpi', 'data-strength', 'data-speed'])(
+  'changing %s after job preparation still invalidates the affected layer',
+  (attribute) => {
+    setup().publish();
+
+    const grid = getGrid();
+    const value = attribute === 'data-dpi' ? 'high' : '75';
+
+    annotateLayerDpmm(null);
+    grid.target!.group.setAttribute(attribute, value);
+    expect(targetFor(grid, grid.cells[0].values)).toBeNull();
+    expect(grid.isCurrent()).toBe(true);
+    grid.cells[0].layer.setAttribute(attribute, value);
+    expect(grid.isCurrent()).toBe(false);
+  },
+);
+
+test('switching a sample to dashed cutting invalidates it even with identical bounds', async () => {
+  setup().publish();
+
+  const rect = getGrid().cells[5].rect;
+
+  rect.setAttribute('stroke-dasharray', '20 10');
+  expect(await save()).toBe('stale');
+  expect(storage.get('presets')).toHaveLength(0);
+  rect.removeAttribute('stroke-dasharray');
+  expect(getGrid().isCurrent()).toBe(true);
+});
+
+test('returning artwork from a temporary selection keeps an unchanged target eligible', () => {
+  setup().publish();
+
+  const grid = getGrid();
+  const original = grid.target!.group;
+  const rect = original.querySelector('rect')!;
+  const temporary = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+  rememberLayerPosition(rect);
+  temporary.append(rect);
+  expect(targetFor(grid, grid.cells[0].values)).toBeNull();
+  returnToLayer(rect);
+  expect(rect).toHaveAttribute('data-original-layer', 'Badge');
+  expect(targetFor(grid, grid.cells[0].values)?.group).toBe(original);
+});
+
+test('a locked object from a group cannot receive a test preset', () => {
+  mockGetLayer.mockReturnValue(makeLayer('<g class="lock"><path d="M0 0H10" stroke="#000"/></g>'));
+  setup().publish();
+  expect(getGrid().target).toBeNull();
+});
+
+test('a CSS clipped original is not a complete sample destination', () => {
+  mockGetLayer.mockReturnValue(makeLayer('<rect style="clip-path:url(#crop)" stroke="#000"/>'));
+  setup().publish();
+  expect(getGrid().target).toBeNull();
+});
+
+test('a layer containing only an empty text placeholder cannot receive settings', () => {
+  mockGetLayer.mockReturnValue(makeLayer('<text stroke="#000">   </text>'));
+  setup().publish();
+  expect(getGrid().target).toBeNull();
+});
+
+test('a mask added to one imported swatch invalidates its saved parameters', async () => {
+  const { blocks, publish } = setup();
+
+  publish();
+  blocks[0].rect.setAttribute('mask', 'url(#cutout)');
+  expect(await save()).toBe('stale');
+  expect(storage.get('presets')).toHaveLength(0);
+});
+
+test('hiding part of a label without changing its text invalidates the comparison', () => {
+  const { info, publish } = setup();
+  const label = info.querySelector('text')!;
+
+  label.innerHTML = '<tspan>20</tspan><tspan>0</tspan>';
+  publish();
+  label.lastElementChild!.setAttribute('visibility', 'hidden');
+  expect(getGrid().isCurrent()).toBe(false);
+});
+
+test('a corrupted library after saving cannot crash Apply or update the destination', async () => {
+  setup().publish();
+
+  const result = await save();
+
+  if (typeof result === 'string') throw new Error(result);
+
+  storage.set('presets', {} as never);
+  expect(applySample(getGrid(), result)).toBe('preset_changed');
+  expect(mockHistory).not.toHaveBeenCalled();
+});
+
+test('the workarea clip still allows applying settings to an otherwise eligible layer', () => {
+  const original = mockGetLayer();
+
+  original.classList.add('layer');
+  original.setAttribute('clip-path', 'url(#scene_mask)');
+  setup().publish();
+  expect(getGrid().target?.group).toBe(original);
+});
