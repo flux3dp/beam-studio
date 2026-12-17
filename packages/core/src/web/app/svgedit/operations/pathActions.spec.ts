@@ -3,6 +3,9 @@ import { SVGPathData } from 'svg-pathdata';
 import type { BaseHistoryCommand } from '@core/app/svgedit/history/history';
 import type Path from '@core/app/svgedit/path/Path';
 
+// The Paper scope exposes Project via its prototype, which the test transpiler skips.
+jest.mock('paper', () => ({ Project: jest.requireActual('paper').Project }));
+
 // Use the same segment-list and grip APIs as Beam Studio. jsdom represents paths as SVGElement.
 Object.defineProperty(window, 'SVGPathElement', { configurable: true, value: SVGElement });
 require('../../../../../public/js/lib/svgeditor/pathseg.js');
@@ -15,6 +18,7 @@ const mockSetStarted = jest.fn();
 const mockSelectOnly = jest.fn();
 const mockUnregister = jest.fn();
 let mockId = 0;
+let mockPathActions: ReturnType<typeof initPathActions>;
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (cb: (svg: object) => void) =>
@@ -22,6 +26,9 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
       Canvas: {
         addCommandToHistory: (cmd: BaseHistoryCommand) => mockAddHistory(cmd),
         call: jest.fn(),
+        get pathActions() {
+          return mockPathActions;
+        },
         undoMgr: { addCommandToHistory: (cmd: BaseHistoryCommand) => mockAddHistory(cmd) },
       },
       Editor: { updateContextPanel: jest.fn() },
@@ -119,6 +126,7 @@ const canvas = {
 const actions = initPathActions(canvas);
 const handler = { handleHistoryEvent: actions.handleHistoryEvent, renderText: jest.fn() };
 
+mockPathActions = actions;
 Object.assign(canvas, { pathActions: actions });
 
 const drawPoint = (x: number, y: number) => {
@@ -127,6 +135,7 @@ const drawPoint = (x: number, y: number) => {
 };
 
 beforeAll(() => {
+  edit.units = { shortFloat: (point: number[]) => point };
   edit.browser = { supportsPathInsertItemBefore: () => true, supportsPathReplaceItem: () => true };
   edit.utilities = {
     assignAttributes,
@@ -151,6 +160,124 @@ beforeEach(() => {
 afterEach(() => {
   actions.clear();
   edit.path.clearData();
+});
+
+test('honors an explicitly unlinked corner even with symmetric handle coordinates', () => {
+  const elem = addPath('M0 0C10 10 15 0 20 0C25 0 30 10 40 10');
+
+  elem.setAttribute('data-nodeTypes', '{"1":0}');
+  actions.toEditMode(elem);
+  expect(getPath().nodePoints[1].linkType).toBe(0);
+  elem.removeAttribute('data-nodeTypes');
+  getPath().reloadGeometry();
+  expect(getPath().nodePoints[1].linkType).toBe(2);
+  getPath().addPtsToSelection(1);
+  getPath().setSelectedNodeType(0);
+
+  const [command] = mockAddHistory.mock.calls[0];
+
+  command.unapply(handler);
+  expect(getPath().nodePoints[1].linkType).toBe(2);
+  command.apply(handler);
+  expect(getPath().nodePoints[1].linkType).toBe(0);
+});
+
+test('rounds a selection of sharp nodes in a single undo step', () => {
+  const elem = addPath('M0 0L20 10L30 20L40 40');
+
+  actions.toEditMode(elem);
+
+  const before = elem.getAttribute('d');
+
+  getPath().addPtsToSelection([1, 2]);
+  actions.setRound();
+
+  const after = elem.getAttribute('d');
+
+  expect(after).not.toBe(before);
+  expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+  const [cmd] = mockAddHistory.mock.calls[0];
+
+  cmd.unapply(handler);
+  expect(elem.getAttribute('d')).toBe(before);
+  cmd.apply(handler);
+  expect(elem.getAttribute('d')).toBe(after);
+});
+
+test('does not straighten a cubic after its parent layer becomes locked', () => {
+  const elem = addPath('M0 0C10 10 15 0 20 0L35 0');
+
+  actions.toEditMode(elem);
+  getPath().addPtsToSelection([0, 1]);
+
+  const segment = selectedCubic(getPath())!;
+
+  expect(segment).toBeTruthy();
+  getLayer().setAttribute('data-lock', 'true');
+  actions.straightenSegment(segment);
+  expect(mockAddHistory).not.toHaveBeenCalled();
+  expect(selectedCubic(getPath())).toBeNull();
+});
+
+test('joins coincident nodes from separate contours without a zero-length bridge', () => {
+  const elem = addPath('M0 0L20 0M20 0L40 0');
+
+  actions.toEditMode(elem);
+  getPath().addPtsToSelection([1, 2]);
+  actions.connectNodes();
+  expect(getPath().nodePoints.map(({ x }) => x)).toEqual([0, 20, 40]);
+  expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+  const [cmd] = mockAddHistory.mock.calls[0];
+
+  cmd.unapply(handler);
+  expect(getPath().nodePoints).toHaveLength(4);
+});
+
+test('disconnect preserves later quadratic handle ownership and node linkage through undo and redo', () => {
+  const elem = addPath('M0 0L20 0L40 0Q50 20 60 0');
+
+  assignAttributes(elem, { 'data-nodeTypes': '{"3":1}', 'data-segInfo': '{"3":1}' });
+  actions.toEditMode(elem);
+  getPath().addPtsToSelection([1]);
+
+  const last = () => getPath().nodePoints.at(-1)!;
+
+  expect(last().controlPoints).toHaveLength(1);
+  actions.disconnectNode();
+  expect(last().controlPoints).toHaveLength(1);
+  expect(last().linkType).toBe(1);
+
+  const [cmd] = mockAddHistory.mock.calls[0];
+
+  cmd.unapply(handler);
+  expect(last().controlPoints).toHaveLength(1);
+  cmd.apply(handler);
+  expect(last().controlPoints).toHaveLength(1);
+  expect(last().linkType).toBe(1);
+});
+
+test('reversing a joined contour keeps its arcs and quadratic handles on the original nodes', () => {
+  const elem = addPath('M0 0Q10 20 20 0A20 10 15 0 1 40 0M100 10L140 10');
+
+  assignAttributes(elem, { 'data-segInfo': '{"1":1}' });
+  actions.toEditMode(elem);
+  getPath().addPtsToSelection([0, 3]);
+
+  const css = jest.spyOn(window, 'getComputedStyle').mockReturnValue(document.body.style);
+
+  try {
+    actions.connectNodes();
+  } finally {
+    css.mockRestore();
+  }
+  expect(getPath().segs.map(({ type }) => type)).toEqual([2, 10, 8, 4, 4]);
+
+  const { angle, r1, r2, sweepFlag } = getPath().segs[1].item;
+
+  expect([r1, r2, angle, Boolean(sweepFlag)]).toEqual([20, 10, 15, false]);
+  expect(getPath().segs[2].controlPoints[0].nodePoint?.x).toBe(20);
 });
 
 test('Done releases the edit overlay and segment cache before the next edit', () => {
@@ -960,6 +1087,53 @@ describe('Pen endpoint gestures', () => {
     expect(first.getAttribute('d')).toBe(expected);
   });
 
+  test('keeps a fractional pen anchor at its displayed position on finish and redo', () => {
+    setMouseMode('path');
+    drawPoint(10.25, 10.75);
+    drawPoint(40.125, 30.25);
+    actions.finishPath();
+    expect([getPath().nodePoints[1].x, getPath().nodePoints[1].y]).toEqual([40.125, 30.25]);
+
+    const [cmd] = mockAddHistory.mock.calls[0];
+
+    cmd.unapply(handler);
+    cmd.apply(handler);
+    expect(getLayer().querySelector('path')!.getAttribute('d')).toContain('40.125');
+  });
+
+  test('keeps a Shift-constrained anchor on its snapped axis when dragging a handle', () => {
+    const previous = edit.math;
+
+    edit.math = { snapToAngle: () => ({ x: 50, y: 10 }) };
+    try {
+      setMouseMode('path');
+      drawPoint(10, 10);
+      actions.mouseDown(new MouseEvent('mousedown', { shiftKey: true }), getLayer(), 50, 14);
+      actions.mouseMove(55, 25);
+      actions.mouseUp(new MouseEvent('mouseup'));
+      actions.finishPath();
+
+      const { x, x2, y, y2 } = getPath().segs[1].item;
+
+      expect([x, y, x2, y2]).toEqual([50, 10, 45, -5]);
+    } finally {
+      edit.math = previous;
+    }
+  });
+
+  test('preserves a dragged handle when the next anchor is tapped without a hover event', () => {
+    setMouseMode('path');
+    actions.mouseDown(new MouseEvent('mousedown'), getLayer(), 10, 10);
+    actions.mouseMove(20, 30);
+    actions.mouseUp(new MouseEvent('mouseup'));
+    drawPoint(50, 10);
+    actions.finishPath();
+
+    const { x1, x2, y1, y2 } = getPath().segs[1].item;
+
+    expect([x1, y1, x2, y2]).toEqual([20, 30, 50, 10]);
+  });
+
   test('extends from node editing, preserving a curve and adding the dragged handle', () => {
     const line = addPath('M10 10C20 30 40 30 50 10');
 
@@ -1196,6 +1370,33 @@ describe('Pen endpoint gestures', () => {
     expect(mockAddHistory).toHaveBeenCalledTimes(1);
   });
 
+  test('the Pen cannot extend a path protected by the editor lock class', () => {
+    const locked = addPath('M10 10H50');
+
+    locked.classList.add('lock');
+    setMouseMode('path');
+    expect(actions.penTarget(50, 10)).toBeNull();
+    drawPoint(50, 10);
+    drawPoint(100, 50);
+    actions.finishPath();
+    expect(locked.getAttribute('d')).toBe('M10 10H50');
+  });
+
+  test('rebuilds cached Pen targets after a path moves or is replaced on the same layer', () => {
+    const path = addPath('M10 10H50');
+
+    setMouseMode('path');
+    expect(actions.penTarget(50, 10)?.element).toBe(path);
+    path.setAttribute('d', 'M10 10H80');
+    expect(actions.penTarget(50, 10)).toBeNull();
+    expect(actions.penTarget(80, 10)?.element).toBe(path);
+
+    const replacement = path.cloneNode(true);
+
+    path.replaceWith(replacement);
+    expect(actions.penTarget(80, 10)?.element).toBe(replacement);
+  });
+
   test('only highlights eligible ends and removes the overlay on a tool switch', () => {
     addPath('M10 10H50V50Z', 'closed');
     addPath('M60 10H80', 'hidden').setAttribute('display', 'none');
@@ -1258,6 +1459,16 @@ describe('straight node edits', () => {
     command.apply(handler);
     expect(elem.outerHTML).toBe(after);
     expect(path.nodePoints.map(({ linkType }) => linkType)).toEqual(types);
+  });
+
+  test('skips cuts of an outline with invisible zero-width stroke', () => {
+    const path = select(arch, [1, 2]);
+    const cut = selectedCut(path)!;
+
+    path.elem.setAttribute('stroke-width', '0');
+    actions.cutSegment(cut);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+    expect(selectedCut(path)).toBeNull();
   });
 
   test('a middle cut survives leaving Edit Path and reading the serialized path into a fresh editor', () => {
@@ -1845,6 +2056,26 @@ describe('positioning several straight nodes', () => {
     actions.setNodePosition(start, 'y', y);
     expect(elem.outerHTML).toBe(before);
     expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test('a changed transform that fixes both selected tips still invalidates the shared-axis draft', () => {
+    const elem = addPath('M0 0L100 0L100 100L0 100Z');
+
+    actions.toEditMode(elem);
+
+    const path = getPath();
+
+    path.addPtsToSelection([0, 1]);
+
+    const start = nodePosition(path)!;
+    const transform = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(new DOMMatrix([1, 0, 0, 2, 0, 0]));
+
+    try {
+      actions.setNodePosition(start, 'y', 1);
+      expect(mockAddHistory).not.toHaveBeenCalled();
+    } finally {
+      transform.mockRestore();
+    }
   });
 
   test('ignores stale input when a different tip replaces a selection member or the path is locked', () => {

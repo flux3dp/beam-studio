@@ -66,12 +66,31 @@ export function solidOutline(elem: SVGPathElement): boolean {
   const style = getComputedStyle(elem);
   const fill = style.fill || elem.getAttribute('fill');
 
-  if (fill !== 'none' || style.stroke?.startsWith('url(') || style.stroke === 'none') return false;
+  const stroke = style.stroke || elem.getAttribute('stroke');
+  const width = style.strokeWidth || elem.getAttribute('stroke-width') || '1';
+  const alpha = style.strokeOpacity || elem.getAttribute('stroke-opacity') || '1';
+
+  if (
+    fill !== 'none' ||
+    stroke?.startsWith('url(') ||
+    stroke === 'none' ||
+    stroke === 'transparent' ||
+    Number.parseFloat(width) <= 0 ||
+    Number.parseFloat(alpha) <= 0
+  ) {
+    return false;
+  }
 
   for (let node: Element | null = elem; node && node.id !== 'svgcontent'; node = node.parentElement) {
     const paint = node === elem ? style : getComputedStyle(node);
 
-    if (paint.display === 'none' || paint.visibility === 'hidden') return false;
+    if (
+      paint.display === 'none' ||
+      ['collapse', 'hidden'].includes(paint.visibility) ||
+      Number.parseFloat(paint.opacity || node.getAttribute('opacity') || '1') <= 0
+    ) {
+      return false;
+    }
 
     for (const name of [
       'stroke-dasharray',

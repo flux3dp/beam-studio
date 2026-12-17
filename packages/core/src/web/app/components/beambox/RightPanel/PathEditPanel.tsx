@@ -207,6 +207,10 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
                 getSessionKey(currentPath.elem),
                 isInch,
                 position.source,
+                position.a,
+                position.b,
+                position.c,
+                position.d,
                 position.nodes.map(({ point, x, y }) => [point.index, x, y]),
               ])}
               onCommit={svgCanvas.pathActions.setNodePosition}

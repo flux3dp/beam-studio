@@ -45,5 +45,5 @@ export const selectedSegment = (path: ISVGPath): ISegment | null => {
 export const selectedCubic = (path: ISVGPath): ISegment | null => {
   const segment = selectedSegment(path);
 
-  return segment?.type === 6 ? segment : null;
+  return segment?.type === 6 && !path.elem.closest('.lock, [data-lock="true"]') ? segment : null;
 };

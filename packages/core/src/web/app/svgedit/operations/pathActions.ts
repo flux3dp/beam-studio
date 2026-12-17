@@ -600,9 +600,22 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
 
       svgedit.path.removePath(newpath.id);
 
-      let newSegment;
-      let sSegment;
       const len = segments.numberOfItems;
+      // A tap may arrive without a hover event. Use the anchor's outgoing
+      // handle, not the last pointer position stored on the preview overlay.
+      const appendTo = (endX: number, endY: number) => {
+        const last = segments.getItem(len - 1);
+        const handle =
+          last.pathSegType === 6
+            ? [2 * last.x - last.x2, 2 * last.y - last.y2]
+            : len === 1 && firstCtrl && [firstCtrl[0] / currentZoom, firstCtrl[1] / currentZoom];
+
+        const segment = handle
+          ? newpath.createSVGPathSegCurvetoCubicAbs(endX, endY, handle[0], handle[1], endX, endY)
+          : newpath.createSVGPathSegLinetoAbs(endX, endY);
+
+        segments.appendItem(segment);
+      };
 
       // if we clicked on an existing point, then we are done this path, commit it
       // (i, i+1) are the x,y that were clicked on
@@ -616,22 +629,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
           const absX = segments.getItem(0).x;
           const absY = segments.getItem(0).y;
 
-          sSegment = stretchy.pathSegList.getItem(1);
-
-          if (sSegment.pathSegType === 4) {
-            newSegment = drawnPath.createSVGPathSegLinetoAbs(absX, absY);
-          } else {
-            newSegment = drawnPath.createSVGPathSegCurvetoCubicAbs(
-              absX,
-              absY,
-              sSegment.x1 / currentZoom,
-              sSegment.y1 / currentZoom,
-              absX,
-              absY,
-            );
-          }
-
-          segments.appendItem(newSegment);
+          appendTo(absX, absY);
           segments.appendItem(drawnPath.createSVGPathSegClosePath());
         } else if (!penOrigin && len < 2) {
           return false;
@@ -684,23 +682,8 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
           mouseY = y * currentZoom;
         }
 
-        // Use the segment defined by stretchy
-        sSegment = stretchy.pathSegList.getItem(1);
-
-        if (sSegment.pathSegType === 4) {
-          newSegment = drawnPath.createSVGPathSegLinetoAbs(Math.round(x), Math.round(y));
-        } else {
-          newSegment = drawnPath.createSVGPathSegCurvetoCubicAbs(
-            Math.round(x),
-            Math.round(y),
-            sSegment.x1 / currentZoom,
-            sSegment.y1 / currentZoom,
-            sSegment.x2 / currentZoom,
-            sSegment.y2 / currentZoom,
-          );
-        }
-
-        drawnPath.pathSegList.appendItem(newSegment);
+        newPoint = [x, y];
+        appendTo(x, y);
         removedAnchors.length = 0;
         publishPenHistory();
 
@@ -1784,12 +1767,14 @@ const handleHistoryEvent = (eventType: string, cmd: ICommand) => {
 };
 
 const setRound = () => {
-  // Todo fix too many new undo commands
-  const selectedPath: ISVGPath = svgedit.path.path;
+  const selectedPath: Path = svgedit.path.path;
 
-  selectedPath.selected_pts.forEach((nodeIndex) => {
-    selectedPath.createControlPointsAtGrip(nodeIndex);
-  });
+  if (!selectedPath.selected_pts.length) return;
+
+  selectedPath.storeD();
+  selectedPath.selected_pts.forEach((nodeIndex) => selectedPath.createControlPointsAtGrip(nodeIndex, true));
+  selectedPath.saveSegmentControlPointInfo();
+  selectedPath.endChanges('Add control points');
 };
 
 const setSharp = () => {
@@ -1891,6 +1876,7 @@ const straightenSegment = (segment: ISegment): void => {
 
   if (
     !path ||
+    path.dragging ||
     getMouseMode() !== 'pathedit' ||
     path.elem.getAttribute('d') !== path.lastD ||
     selectedCubic(path) !== segment

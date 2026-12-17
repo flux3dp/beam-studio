@@ -190,6 +190,12 @@ export function reposition(path: ISVGPath, previous: NodePosition, axis: Axis, m
   if (
     !current ||
     current.source !== previous.source ||
+    // Scaling perpendicular to a row of anchors can leave every displayed
+    // coordinate unchanged while changing the inverse displacement.
+    current.a !== previous.a ||
+    current.b !== previous.b ||
+    current.c !== previous.c ||
+    current.d !== previous.d ||
     current.nodes.length !== previous.nodes.length ||
     current.nodes.some(({ point, x, y }, i) => {
       const start = previous.nodes[i];
