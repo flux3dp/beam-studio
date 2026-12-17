@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Bovenaanzicht',
       guidance: 'Sleep om te draaien · Scrol om te zoomen',
       laser_on_time: 'Tijd dat de laser aan staat',
+      load_failed: 'Het 3D-voorbeeld kon niet worden geladen. Sla je werk op en open Beam Studio opnieuw.',
       loading: '3D-voorbeeld maken…',
       local_paths: 'Padvoorbeeld',
       local_paths_hint: 'De tijden worden lokaal geschat. Bereid het taakbestand voor om de machine-instellingen te controleren en een startpunt te kiezen.',

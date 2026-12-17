@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Vista superior',
       guidance: 'Arrossega per girar · Fes servir la roda per ajustar el zoom',
       laser_on_time: 'Temps d’emissió del làser',
+      load_failed: 'No s’ha pogut carregar la previsualització 3D. Desa la feina i torna a obrir Beam Studio.',
       loading: 'Generant la previsualització 3D…',
       local_paths: 'Previsualització dels traçats',
       local_paths_hint: 'Els temps s’estimen localment. Prepara el fitxer de treball per comprovar la configuració de la màquina i triar un punt d’inici.',

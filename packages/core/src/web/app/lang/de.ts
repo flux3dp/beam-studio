@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Draufsicht',
       guidance: 'Zum Drehen ziehen · Zum Zoomen scrollen',
       laser_on_time: 'Laser-Einschaltdauer',
+      load_failed: 'Die 3D-Vorschau konnte nicht geladen werden. Speichern Sie Ihre Arbeit und öffnen Sie Beam Studio erneut.',
       loading: '3D-Vorschau wird erstellt…',
       local_paths: 'Pfadvorschau',
       local_paths_hint: 'Die Zeiten werden lokal geschätzt. Bereiten Sie die Auftragsdatei vor, um die Maschineneinstellungen zu prüfen und einen Startpunkt auszuwählen.',

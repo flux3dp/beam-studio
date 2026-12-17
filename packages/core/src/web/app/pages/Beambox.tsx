@@ -10,6 +10,7 @@ import StartupNotices from '@core/app/components/beambox/StartupNotices';
 import SvgEditor from '@core/app/components/beambox/SvgEditor';
 import RealSvgEditor from '@core/app/components/beambox/SvgEditor/RealSvgEditor';
 import TopBar from '@core/app/components/beambox/TopBar';
+import { CraftHost } from '@core/app/components/CraftTools/entry';
 import ImageTracePanel from '@core/app/components/dialogs/ImageTracePanel/ImageTracePanel';
 import FirstProjectGuide from '@core/app/components/FirstProjectGuide';
 import CanvasTabBar from '@core/app/components/mobile/CanvasTabBar';
@@ -101,6 +102,7 @@ const Beambox = (): React.JSX.Element => {
       <ImageTracePanel />
       {/* opened only from the machine checklist (openFirstProjectGuide); nothing while closed */}
       <FirstProjectGuide />
+      {!isMobile && <CraftHost />}
     </CanvasProvider>
   );
 };

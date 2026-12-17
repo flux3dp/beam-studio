@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Tampak atas',
       guidance: 'Seret untuk memutar tampilan · Gulir untuk memperbesar atau memperkecil',
       laser_on_time: 'Durasi laser menyala',
+      load_failed: 'Pratinjau 3D gagal dimuat. Simpan pekerjaan Anda dan buka kembali Beam Studio.',
       loading: 'Membuat pratinjau 3D…',
       local_paths: 'Pratinjau jalur',
       local_paths_hint: 'Waktu diperkirakan di perangkat ini. Siapkan file pekerjaan untuk memeriksa pengaturan mesin dan memilih titik awal.',

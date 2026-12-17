@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Pandangan atas',
       guidance: 'Seret untuk memutar pandangan · Tatal untuk zum',
       laser_on_time: 'Tempoh laser menyala',
+      load_failed: 'Pratonton 3D tidak dapat dimuatkan. Simpan kerja anda dan buka semula Beam Studio.',
       loading: 'Menjana pratonton 3D…',
       local_paths: 'Pratonton laluan',
       local_paths_hint: 'Masa dianggarkan pada peranti ini. Sediakan fail tugasan untuk menyemak tetapan mesin dan memilih titik mula.',

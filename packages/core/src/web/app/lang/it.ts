@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Vista dall’alto',
       guidance: 'Trascina per ruotare · Scorri per regolare lo zoom',
       laser_on_time: 'Tempo di emissione del laser',
+      load_failed: 'Impossibile caricare l’anteprima 3D. Salva il lavoro e riapri Beam Studio.',
       loading: 'Creazione dell’anteprima 3D…',
       local_paths: 'Anteprima dei tracciati',
       local_paths_hint: 'I tempi sono stimati localmente. Prepara il file di lavoro per controllare le impostazioni della macchina e scegliere un punto di partenza.',

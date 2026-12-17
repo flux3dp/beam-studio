@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Vy ovanifrån',
       guidance: 'Dra för att rotera vyn · Rulla för att zooma',
       laser_on_time: 'Tid med aktiv laser',
+      load_failed: 'Det gick inte att läsa in 3D-förhandsvisningen. Spara ditt arbete och öppna Beam Studio igen.',
       loading: 'Skapar 3D-förhandsvisning…',
       local_paths: 'Förhandsvisning av banor',
       local_paths_hint: 'Tiderna uppskattas lokalt. Förbered jobbfilen för att kontrollera maskinens inställningar och välja en startpunkt.',

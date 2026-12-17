@@ -100,8 +100,10 @@ import { deleteLayerByName } from '@core/helpers/layer/deleteLayer';
 
 import {
   addCanvas,
+  addGeneratedCanvas,
   deleteCanvas,
   duplicateCanvas,
+  duplicateWithEdits,
   hasCanvasContent,
   moveCanvas,
   renameCanvas,
@@ -1002,5 +1004,37 @@ describe('canvasManager', () => {
     expect(layerNames()).toEqual(['Cut']);
     expect(layerManager.getDocumentLayerNames()).toEqual(['Cut', `Layer 1@@${BACK_ID}`]);
     expect(reopened.querySelector('g[data-canvas-id]')?.getAttribute('data-layer-verbal-name')).toBe('Layer 1');
+  });
+});
+
+describe('generated canvases', () => {
+  it('aborts a failed edit without adding a canvas or an undo step', () => {
+    const root = setUpDocument(['Source']);
+
+    expect(duplicateWithEdits('c0', () => false)).toBeNull();
+    expect(addGeneratedCanvas({ name: 'Layout', populate: () => false })).toBeNull();
+    expect(root.querySelectorAll('rect')).toHaveLength(1);
+    expect(layerManager.getActiveCanvasId()).toBe('c0');
+    expect(metadataText()).toBeNull();
+    expect(mockStack).toHaveLength(0);
+  });
+  it('keeps edited geometry only on the copy and redoes it in one step', () => {
+    const root = setUpDocument(['Source']);
+    const source = root.querySelector('rect')!;
+    const id = duplicateWithEdits('c0', (_, copies) => {
+      copies[0].querySelector('rect')!.setAttribute('width', '40');
+
+      return true;
+    });
+
+    expect(id).toBeTruthy();
+    expect(source.hasAttribute('width')).toBe(false);
+    expect(root.querySelectorAll('rect[width="40"]')).toHaveLength(1);
+    undo();
+    expect(layerManager.getActiveCanvasId()).toBe('c0');
+    expect(root.querySelectorAll('rect')).toHaveLength(1);
+    redo();
+    expect(layerManager.getActiveCanvasId()).toBe(id);
+    expect(root.querySelectorAll('rect[width="40"]')).toHaveLength(1);
   });
 });

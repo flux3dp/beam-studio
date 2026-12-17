@@ -1,0 +1,113 @@
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 33%);
+  gap: 20px;
+  height: 100%;
+  min-height: 0;
+}
+
+.scene {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  background: #f4f6f9;
+  border-radius: 10px;
+  min-height: 0;
+}
+
+.drawing {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+
+  > svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.rotate {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 6px 4px 0;
+
+  h3,
+  p {
+    margin: 0;
+  }
+  p {
+    color: #5a6979;
+    font-size: 13px;
+  }
+
+  :global(.ant-select) {
+    width: 64%;
+  }
+  :global(.ant-input-number) {
+    width: 114px;
+  }
+}
+
+.toolbar,
+.caption,
+.row,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.caption {
+  font-size: 13px;
+  color: #53657a;
+  flex-wrap: wrap;
+}
+
+.row {
+  min-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: 6px;
+  button:last-child {
+    flex: 1;
+  }
+}
+
+.empty {
+  max-width: 440px;
+  margin: auto;
+  padding: 40px 20px;
+  text-align: center;
+  color: #53657a;
+}
+
+@media (max-width: 730px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 310px auto;
+    overflow: auto;
+  }
+  .form {
+    overflow: visible;
+  }
+}

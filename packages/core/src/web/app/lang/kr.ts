@@ -971,6 +971,7 @@ const lang: ILang = {
       front: '위에서 보기',
       guidance: '드래그하여 회전 · 스크롤하여 확대 및 축소',
       laser_on_time: '레이저 조사 시간',
+      load_failed: '3D 미리보기를 불러올 수 없습니다. 작업을 저장한 후 Beam Studio를 다시 여세요.',
       loading: '3D 미리보기 생성 중…',
       local_paths: '경로 미리보기',
       local_paths_hint: '이 기기에서 시간을 추정합니다. 작업 파일을 준비하면 장비 설정을 확인하고 시작 지점을 선택할 수 있습니다.',

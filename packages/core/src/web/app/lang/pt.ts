@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Vista superior',
       guidance: 'Arraste para girar · Role para ajustar o zoom',
       laser_on_time: 'Tempo de emissão do laser',
+      load_failed: 'Não foi possível carregar a pré-visualização 3D. Salve seu trabalho e abra o Beam Studio novamente.',
       loading: 'Gerando prévia 3D…',
       local_paths: 'Prévia dos caminhos',
       local_paths_hint: 'Os tempos são estimados localmente. Prepare o arquivo de trabalho para conferir as configurações da máquina e escolher um ponto de início.',

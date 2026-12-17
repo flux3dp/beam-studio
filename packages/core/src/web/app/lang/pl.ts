@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Widok z góry',
       guidance: 'Przeciągnij, aby obrócić widok · Przewiń, aby zmienić powiększenie',
       laser_on_time: 'Czas pracy lasera',
+      load_failed: 'Nie udało się wczytać podglądu 3D. Zapisz pracę i ponownie otwórz Beam Studio.',
       loading: 'Tworzenie podglądu 3D…',
       local_paths: 'Podgląd ścieżek',
       local_paths_hint: 'Czasy są szacowane lokalnie. Przygotuj plik zadania, aby sprawdzić ustawienia maszyny i wybrać punkt początkowy.',

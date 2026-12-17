@@ -971,6 +971,7 @@ const lang: ILang = {
       front: '上面図',
       guidance: 'ドラッグで回転 · スクロールでズーム',
       laser_on_time: 'レーザー照射時間',
+      load_failed: '3D プレビューを読み込めませんでした。作業内容を保存してから、Beam Studio を開き直してください。',
       loading: '3D プレビューを作成中…',
       local_paths: 'パスのプレビュー',
       local_paths_hint: '加工時間はこの端末で推定しています。ジョブファイルを準備すると、マシンの設定を確認し、開始位置を選択できます。',

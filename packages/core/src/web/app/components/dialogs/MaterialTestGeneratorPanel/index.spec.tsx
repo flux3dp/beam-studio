@@ -27,7 +27,10 @@ jest.mock('./BlockSettingForm', () => ({ blockSetting, handleChange }: any) => (
 
 jest.mock('@core/app/actions/beambox/svg-editor', () => ({ updateContextPanel: jest.fn() }));
 jest.mock('@core/helpers/device/promark/promark-info', () => ({ getPromarkInfo: () => ({}) }));
-jest.mock('@core/helpers/layer/layer-config-helper', () => ({ writeDataLayer: jest.fn() }));
+jest.mock('@core/helpers/layer/layer-config-helper', () => ({
+  getPromarkLimit: () => ({ frequency: { max: 60, min: 27 } }),
+  writeDataLayer: jest.fn(),
+}));
 jest.mock('@core/helpers/layer/layer-helper', () => ({
   createLayer: (name: string) => ({ layer: document.createElementNS('http://www.w3.org/2000/svg', 'g'), name }),
 }));
@@ -91,6 +94,8 @@ jest.mock('@core/app/svgedit/workarea', () => ({
   zoomRatio: 0.5,
 }));
 
+import { useDocumentStore } from '@core/app/stores/documentStore';
+
 import MaterialTestGeneratorPanel from './index';
 
 describe('test MaterialTestGeneratorPanel', () => {
@@ -109,6 +114,15 @@ describe('test MaterialTestGeneratorPanel', () => {
     document.body.appendChild(selectedElem);
     mockSelected.splice(0, mockSelected.length, selectedElem);
   });
+
+  it.each(['fbm1', 'fbm2', 'fbb1b', 'fbb1p', 'fbb2', 'fhexa1', 'fhx2rf', 'ado1', 'fpm1', 'flv1'] as const)(
+    'offers actual-size artwork coupons on %s',
+    (model) => {
+      useDocumentStore.setState({ workarea: model });
+      render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);
+      expect(document.getElementById('craft-sample')).toBeVisible();
+    },
+  );
 
   it('opens at the top right and fits the view once, not on every change', () => {
     render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);

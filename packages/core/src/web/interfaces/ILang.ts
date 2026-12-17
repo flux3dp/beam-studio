@@ -965,6 +965,7 @@ export interface ILang {
       front: string;
       guidance: string;
       laser_on_time: string;
+      load_failed: string;
       loading: string;
       local_paths?: string;
       local_paths_hint?: string;

@@ -1,0 +1,82 @@
+// All three tools share the same preview, inspector and action baselines.
+$stack: 800px;
+
+@mixin layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(314px, 33%, 346px);
+  gap: 20px;
+  height: 100%;
+  min-height: 360px;
+
+  @media (max-width: $stack) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(360px, 52dvh, 480px) auto;
+    height: auto;
+  }
+}
+
+@mixin column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: 12px;
+}
+
+@mixin preview {
+  @include column;
+
+  padding: 16px;
+  border: 1px solid var(--craft-divider);
+  border-radius: 10px;
+  background-color: var(--bs-surface-panel, #f8f8f8);
+  svg[aria-label] {
+    background-image: radial-gradient(var(--craft-dot) 0.75px, transparent 0.9px);
+    background-size: 16px 16px;
+    background-position: center;
+  }
+
+  @media (max-width: $stack) {
+    padding: 12px;
+    gap: 8px;
+  }
+}
+
+@mixin scroll {
+  @include column;
+
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  // Leave room for keyboard focus rings and overlay scrollbars.
+  margin: -3px -3px 0;
+  padding: 3px;
+  scrollbar-width: thin;
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  @media (max-width: $stack) {
+    overflow: visible;
+    flex: none;
+    padding: 0;
+    margin: 0;
+  }
+}
+
+@mixin grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+@mixin field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--craft-muted);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}

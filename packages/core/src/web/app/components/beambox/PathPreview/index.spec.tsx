@@ -3,9 +3,17 @@ import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 
 const mockParts = jest.fn();
+const mockLoad = jest.fn();
 
+jest.mock('@core/app/components/CraftTools/entry', () => ({
+  CraftEntry: ({ tool }: { tool: string }) => <button type="button">{tool}</button>,
+}));
 jest.mock('./AssemblyLab/useParts', () => () => mockParts() ?? []);
-jest.mock('./AssemblyLab/LazyAssemblyLab', () => () => <div>Assembly workbench</div>);
+jest.mock('./AssemblyLab/LazyAssemblyLab', () => () => {
+  mockLoad('lab');
+
+  return <div>Assembly workbench</div>;
+});
 
 const mockWeb = jest.fn();
 const mockInner = jest.fn();
@@ -15,7 +23,11 @@ const mockCache = jest.fn();
 jest.mock('@core/app/stores/globalPreferenceStore', () => ({ useGlobalPreferenceStore: () => mockLocal() }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ useInnerEngravingActive: () => mockInner() }));
 jest.mock('@core/helpers/is-web', () => () => mockWeb());
-jest.mock('./LazyObjectPreview', () => () => <div>Local render</div>);
+jest.mock('./LazyObjectPreview', () => ({ action }: { action?: React.ReactNode }) => {
+  mockLoad('model');
+
+  return <div>Local render{action}</div>;
+});
 jest.mock(
   './PathPreview',
   () =>
@@ -113,10 +125,34 @@ test('shows an empty 3D state for guides without suppressing Paths', () => {
   }
 });
 
+test.each(['model', 'lab'])('keeps Paths available when the %s module fails to load', (mode) => {
+  mockParts.mockReturnValue([{ id: 'part' }]);
+  mockLoad.mockImplementation((name) => {
+    if (mode === name) throw new Error('Cannot find module');
+  });
+
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+  try {
+    const { getByRole, getByText } = render(<Preview />);
+
+    if (mode === 'lab') fireEvent.click(getByRole('button', { name: 'Assembly Lab' }));
+
+    expect(getByRole('alert')).toHaveTextContent(
+      'Couldn’t load the 3D preview. Save your work and reopen Beam Studio.',
+    );
+    fireEvent.click(getByRole('button', { name: 'Paths' }));
+    expect(getByText('Toolpath playback')).toBeVisible();
+  } finally {
+    log.mockRestore();
+  }
+});
+
 test('starts with the local model and releases the path view when switching back', async () => {
   const { findByText, getByRole, queryByText } = render(<Preview />);
 
   expect(await findByText('Local render')).toBeVisible();
+  expect(getByRole('button', { name: 'inspect' })).toBeVisible();
   expect(queryByText('Toolpath playback')).toBeNull();
   expect(queryByText('Vector estimate')).toBeNull();
   fireEvent.click(getByRole('button', { name: 'Paths' }));
@@ -124,6 +160,7 @@ test('starts with the local model and releases the path view when switching back
   expect(queryByText('Local render')).not.toBeVisible();
   fireEvent.click(getByRole('button', { name: '3D' }));
   expect(await findByText('Local render')).toBeVisible();
+  expect(getByRole('button', { name: 'inspect' })).toBeVisible();
   expect(queryByText('Toolpath playback')).toBeNull();
 });
 
@@ -220,6 +257,7 @@ test('only shows the lab for eligible documents and keeps the assembly independe
   rerender(<Preview />);
   fireEvent.click(getByRole('button', { name: 'Assembly Lab' }));
   expect(await findByText('Assembly workbench')).toBeVisible();
+  expect(queryByRole('button', { name: 'tray' })).toBeNull();
   expect(getByRole('button', { name: 'Paths' })).toHaveAttribute('aria-disabled', 'true');
   mockParts.mockReturnValue([]);
   rerender(<Preview />);

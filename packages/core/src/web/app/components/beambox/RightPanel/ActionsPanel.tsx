@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 
-import { ScissorOutlined } from '@ant-design/icons';
+import { AuditOutlined, PartitionOutlined, ScissorOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
@@ -13,6 +13,7 @@ import {
   addCanvasImageAsReference,
   USE_IN_AI_CREATE_ID,
 } from '@core/app/components/AiGenerate/utils/addCanvasImageAsReference';
+import { craftLabel, openCraft } from '@core/app/components/CraftTools/store';
 import { showArrayModal } from '@core/app/components/dialogs/ArrayModal';
 import {
   showCurvePanel,
@@ -1046,6 +1047,38 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
     .with('textpath', renderTextOnPathActions)
     .with(null, () => (stampAvailable ? ([] as Section[]) : null))
     .exhaustive();
+
+  if (
+    sections?.length &&
+    !is3d &&
+    !isMobile() &&
+    (panelType === 'shape' ||
+      panelType === 'path' ||
+      panelType === 'multi' ||
+      panelType === 'group' ||
+      (panelType === 'use' && elem.getAttribute('data-svg') === 'true' && !isBitmapUse(elem)))
+  ) {
+    sections[0].buttons.unshift(
+      renderButtons(
+        'check-cutouts',
+        craftLabel('inspect'),
+        () => openCraft('inspect'),
+        <AuditOutlined aria-hidden />,
+        <AuditOutlined />,
+        { isFullLine: true },
+      ),
+    );
+    sections[0].buttons.push(
+      renderButtons(
+        'resize-slots',
+        craftLabel('slots'),
+        () => openCraft('slots'),
+        <PartitionOutlined aria-hidden />,
+        <PartitionOutlined />,
+        { isFullLine: true },
+      ),
+    );
+  }
 
   if (sections && stampAvailable) {
     const stamp = renderButtons(

@@ -5,6 +5,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { sprintf } from 'sprintf-js';
 import { useShallow } from 'zustand/react/shallow';
 
+import { CraftEntry } from '@core/app/components/CraftTools/entry';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { leavePaths } from '@core/app/stores/canvas/previewNavigation';
@@ -115,6 +116,8 @@ function usePathSession(activeCanvasId: string, inner: boolean) {
   return { cache, machineRevision };
 }
 
+// Keep optional tools in the editor bundle. A tab opened before an update may load
+// the new preview chunks with an older editor that does not provide these actions.
 function Preview() {
   const labels = usePreviewLabels();
   const { topbar } = useI18n();
@@ -248,7 +251,7 @@ function Preview() {
         <ErrorBoundary
           fallback={
             <div className={styles.loading} role="alert">
-              {labels.failed}
+              {labels.load_failed}
             </div>
           }
         >
@@ -287,7 +290,7 @@ function Preview() {
             <ErrorBoundary
               fallback={
                 <div className={styles.loading} role="alert">
-                  {labels.failed}
+                  {labels.load_failed}
                 </div>
               }
             >
@@ -299,6 +302,7 @@ function Preview() {
                 }
               >
                 <ObjectPreview
+                  action={!rotary && <CraftEntry tool="inspect" />}
                   appearances={appearances}
                   canvasId={activeCanvasId}
                   key={String(rotary)}

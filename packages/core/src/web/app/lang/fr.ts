@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Vue de dessus',
       guidance: 'Faites glisser pour pivoter · Utilisez la molette pour zoomer',
       laser_on_time: 'Durée d’émission du laser',
+      load_failed: 'Impossible de charger l’aperçu 3D. Enregistrez votre travail et rouvrez Beam Studio.',
       loading: 'Création de l’aperçu 3D…',
       local_paths: 'Aperçu des tracés',
       local_paths_hint: 'Les durées sont estimées localement. Préparez le fichier de travail pour vérifier les réglages de la machine et choisir un point de départ.',

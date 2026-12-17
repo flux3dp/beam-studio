@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Näkymä ylhäältä',
       guidance: 'Kierrä näkymää vetämällä · Zoomaa vierittämällä',
       laser_on_time: 'Laserin päälläoloaika',
+      load_failed: '3D-esikatselun lataaminen epäonnistui. Tallenna työsi ja avaa Beam Studio uudelleen.',
       loading: 'Luodaan 3D-esikatselua…',
       local_paths: 'Polkujen esikatselu',
       local_paths_hint: 'Ajat arvioidaan paikallisesti. Valmistele työtiedosto, jotta voit tarkistaa koneen asetukset ja valita aloituskohdan.',

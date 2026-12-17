@@ -971,6 +971,7 @@ const lang: ILang = {
       front: '俯視',
       guidance: '拖曳旋轉 · 滾動縮放',
       laser_on_time: '出光時間',
+      load_failed: '無法載入 3D 預覽。請先儲存作品，再重新開啟 Beam Studio。',
       loading: '正在建立 3D 預覽…',
       local_paths: '路徑預覽',
       local_paths_hint: '時間為本機預估。準備加工檔後，可確認機器設定並選擇續切位置。',

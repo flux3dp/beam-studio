@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Top view',
       guidance: 'Drag to orbit · Scroll to zoom',
       laser_on_time: 'Laser On Time',
+      load_failed: 'Couldn’t load the 3D preview. Save your work and reopen Beam Studio.',
       loading: 'Building 3D preview…',
       local_paths: 'Path preview',
       local_paths_hint: 'Times are estimated locally. Prepare the job file to check machine settings and choose a starting point.',

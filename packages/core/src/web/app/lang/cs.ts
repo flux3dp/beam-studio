@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Pohled shora',
       guidance: 'Tažením otáčejte pohled · Kolečkem měňte přiblížení',
       laser_on_time: 'Doba zapnutí laseru',
+      load_failed: '3D náhled se nepodařilo načíst. Uložte práci a znovu otevřete Beam Studio.',
       loading: 'Vytváření 3D náhledu…',
       local_paths: 'Náhled cest',
       local_paths_hint: 'Časy se odhadují místně. Připravte soubor úlohy, abyste mohli zkontrolovat nastavení přístroje a vybrat počáteční bod.',

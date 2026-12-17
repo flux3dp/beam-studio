@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Vista superior',
       guidance: 'Arrastre para girar · Use la rueda para acercar o alejar',
       laser_on_time: 'Tiempo de emisión del láser',
+      load_failed: 'No se pudo cargar la vista previa 3D. Guarda tu trabajo y vuelve a abrir Beam Studio.',
       loading: 'Generando vista previa 3D…',
       local_paths: 'Vista previa de trazados',
       local_paths_hint: 'Los tiempos se estiman localmente. Prepare el archivo de trabajo para comprobar los ajustes de la máquina y elegir un punto de inicio.',

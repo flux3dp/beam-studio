@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Nhìn từ trên xuống',
       guidance: 'Kéo để xoay góc nhìn · Cuộn để thu phóng',
       laser_on_time: 'Thời gian phát tia laser',
+      load_failed: 'Không thể tải bản xem trước 3D. Hãy lưu công việc rồi mở lại Beam Studio.',
       loading: 'Đang tạo bản xem trước 3D…',
       local_paths: 'Xem trước đường dẫn',
       local_paths_hint: 'Thời gian được ước tính trên thiết bị này. Hãy chuẩn bị tệp công việc để kiểm tra cài đặt máy và chọn điểm bắt đầu.',

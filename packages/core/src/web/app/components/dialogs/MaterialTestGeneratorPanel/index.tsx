@@ -6,6 +6,8 @@ import classNames from 'classnames';
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
 import svgEditor from '@core/app/actions/beambox/svg-editor';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import { CraftEntry } from '@core/app/components/CraftTools/entry';
+import { hasLaserModule } from '@core/app/components/CraftTools/sampleLimits';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import { LaserType } from '@core/app/constants/promark-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
@@ -384,6 +386,7 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       <CanvasPreviewToggle collapsed={collapsed} hintId={hintId} onToggle={() => setCollapsed((value) => !value)} />
       {/* hidden, not unmounted, so the settings survive the toggle */}
       <div hidden={collapsed}>
+        {hasLaserModule(workarea) && <CraftEntry beforeOpen={handleCancel} tool="sample" />}
         {origin?.previous && <p>{t.test_grid_reuse.replace}</p>}
         <Flex className={styles.workareaRow}>
           <WorkAreaInfo isInch={isInch} />

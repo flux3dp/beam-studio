@@ -971,6 +971,7 @@ const lang: ILang = {
       front: 'Set ovenfra',
       guidance: 'Træk for at dreje visningen · Rul for at zoome',
       laser_on_time: 'Tid med aktiv laser',
+      load_failed: '3D-visningen kunne ikke indlæses. Gem dit arbejde, og åbn Beam Studio igen.',
       loading: 'Opretter 3D-visning…',
       local_paths: 'Forhåndsvisning af stier',
       local_paths_hint: 'Tiderne anslås lokalt. Klargør jobfilen for at kontrollere maskinens indstillinger og vælge et startpunkt.',
