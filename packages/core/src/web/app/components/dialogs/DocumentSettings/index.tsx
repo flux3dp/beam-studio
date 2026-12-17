@@ -559,7 +559,8 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
       newState['customized-dimension'] = { ...origVal, [workarea]: customDimension[workarea] };
     }
 
-    newState.rotary_mode = rotaryMode;
+    // the draft keeps the last toggle; a work area without a rotary (BeamGo) must not inherit it
+    newState.rotary_mode = Boolean(addOnInfo.rotary && rotaryMode);
     newState['inner-engraving'] = newInnerEngraving;
 
     if (addOnInfo.rotary?.chuck) newState['rotary-type'] = rotaryType;

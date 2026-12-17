@@ -9,6 +9,8 @@ export type FirmwareType = 'firmware' | 'headboard' | 'mainboard';
 export interface IDeviceInfo {
   addr: string;
   alive: boolean;
+  /** How Swiftray reaches the machine. Only Swiftray devices report it; missing means Wi-Fi. */
+  connectionType?: 'USB' | 'Wifi';
   error_label: never;
   hashed_serial?: string;
   ipaddr: string;
@@ -17,6 +19,8 @@ export interface IDeviceInfo {
   name: string;
   password: boolean;
   plaintext_password: string;
+  /** Swiftray's routing identity (separate from the device UUID). */
+  port?: string;
   serial: string;
   source: string;
   st_id: number;
@@ -40,6 +44,8 @@ export interface IReport {
   laser_pwr: number;
   prog: number;
   raw_laser: number;
+  /** BeamGo: false when the last run was not the uploaded job (framing, or started on the machine) */
+  rerunnable?: boolean;
   session?: number;
   st_id: number;
   st_label: string;

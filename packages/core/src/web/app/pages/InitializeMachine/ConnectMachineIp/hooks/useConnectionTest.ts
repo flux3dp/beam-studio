@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
-import { promarkModels } from '@core/app/actions/beambox/constant';
+import { galvoModels, promarkModels } from '@core/app/actions/beambox/constant';
 import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
 import { isTesting, TestState } from '@core/app/constants/connection-test';
 import { discoverManager } from '@core/helpers/api/discover';
@@ -285,7 +285,7 @@ export const useConnectionTest = (
     runId.current += 1;
 
     const run = runId.current;
-    const device = await testConnection(({ model }) => promarkModels.has(model));
+    const device = await testConnection((device) => device.model === model);
 
     if (run !== runId.current) return;
 
@@ -302,7 +302,11 @@ export const useConnectionTest = (
     // for correctly select promark device serial
     const res = await deviceMaster.select(device);
 
-    console.log('🚀 ~ useConnectionTest.ts ~ select promark ~ res:', res);
+    if (!res.success) {
+      updateTestState({ testState: TestState.CONNECTION_TEST_FAILED });
+
+      return;
+    }
 
     if (skipCameraTest) {
       updateTestState({ testState: TestState.TEST_COMPLETED });
@@ -314,7 +318,7 @@ export const useConnectionTest = (
   };
 
   const handleStartTest = async () => {
-    if (isPromark) {
+    if (galvoModels.has(model)) {
       handleStartTestForPromark();
 
       return;

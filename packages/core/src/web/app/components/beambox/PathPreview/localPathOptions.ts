@@ -1,4 +1,4 @@
-import { promarkModels } from '@core/app/actions/beambox/constant';
+import { galvoModels } from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { getWorkarea, type WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
@@ -18,7 +18,7 @@ export function localPathOptions(model: WorkAreaModel): LayerOptions {
   const addons = getAddOnInfo(model);
 
   if (
-    promarkModels.has(model) ||
+    galvoModels.has(model) ||
     (doc.rotary_mode && addons.rotary) ||
     (doc['auto-feeder'] && addons.autoFeeder) ||
     (doc['enable-job-origin'] && addons.jobOrigin) ||

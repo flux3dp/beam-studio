@@ -13,8 +13,13 @@ const IPV6 = /^[0-9a-f]*:[0-9a-f:.]*:[0-9a-f.]*(%[\w.-]+)?$/i;
 export type DeviceTransport = 'network' | 'usb' | undefined;
 
 /** USB for the known USB addresses and Promark (which connects over USB through Swiftray), network for a usable IP */
-export const getDeviceTransport = (device: Pick<IDeviceInfo, 'ipaddr' | 'model'>): DeviceTransport => {
+export const getDeviceTransport = (
+  device: Partial<Pick<IDeviceInfo, 'connectionType' | 'source'>> & Pick<IDeviceInfo, 'ipaddr' | 'model'>,
+): DeviceTransport => {
   const ipaddr = device.ipaddr?.trim() ?? '';
+
+  // Swiftray devices (BeamGo) have no ipaddr and report their own connection type
+  if (device.source === 'swiftray' && device.connectionType) return device.connectionType === 'USB' ? 'usb' : 'network';
 
   if (USB_ADDRESSES.includes(ipaddr) || (promarkModels as ReadonlySet<string>).has(device.model)) return 'usb';
 

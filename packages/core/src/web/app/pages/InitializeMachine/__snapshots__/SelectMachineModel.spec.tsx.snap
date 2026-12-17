@@ -112,6 +112,22 @@ exports[`test SelectMachineModel should list every machine on one level 1`] = `
                     alt=""
                     class="image"
                     draggable="false"
+                    src="core-img/init-panel/beamgo-real.png"
+                  />
+                  <span
+                    class="label"
+                  >
+                    BeamGo
+                  </span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                >
+                  <img
+                    alt=""
+                    class="image"
+                    draggable="false"
                     src="core-img/init-panel/beamo-real.webp"
                   />
                   <span

@@ -202,10 +202,13 @@ export class DiscoverManager {
 
       if (!res.devices) return;
 
-      if (!this.isWebClient && res.devices.length === 0) {
-        Object.keys(this.swiftrayDevices).forEach((uuid) => {
-          this.swiftrayDevices[uuid].alive = false;
-          communicator.send(MiscEvents.DeviceUpdated, this.swiftrayDevices[uuid]);
+      if (!this.isWebClient) {
+        // each device that left the list, not only when all of them did
+        Object.values(this.swiftrayDevices).forEach((device) => {
+          if (res.devices!.some(({ uuid }) => uuid === device.uuid)) return;
+
+          device.alive = false;
+          communicator.send(MiscEvents.DeviceUpdated, device);
         });
       }
 

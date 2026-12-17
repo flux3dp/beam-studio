@@ -55,7 +55,7 @@ export const getStarterExampleKey = (model: undefined | WorkAreaModel): ExampleF
         ? 'IMPORT_EXAMPLE_PROMARK'
         : null,
     )
-    .with('flv1', 'fuv1', () => null)
+    .with('flv1', 'fuv1', 'fbg1', () => null)
     .exhaustive();
 
   return key && getExamples(model)[key] ? key : null;

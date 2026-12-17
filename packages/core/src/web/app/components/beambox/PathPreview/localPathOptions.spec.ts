@@ -5,7 +5,7 @@ import { localPathOptions } from './localPathOptions';
 const mockDocument = jest.fn();
 const mockPrefs = jest.fn();
 
-jest.mock('@core/app/actions/beambox/constant', () => ({ promarkModels: new Set(['fpm1']) }));
+jest.mock('@core/app/actions/beambox/constant', () => ({ galvoModels: new Set(['fpm1', 'fbg1']) }));
 jest.mock('@core/app/constants/addOn', () => ({
   getAddOnInfo: () => ({ autoFeeder: true, jobOrigin: true, rotary: true }),
 }));
@@ -51,6 +51,7 @@ it.each(['rotary_mode', 'auto-feeder', 'enable-job-origin', 'borderless', 'enabl
 
 it('defers Promark to G-code', () => {
   expect(() => localPathOptions('fpm1')).toThrow('Requires machine coordinates');
+  expect(() => localPathOptions('fbg1')).toThrow('Requires machine coordinates');
 });
 
 it('defers measured curves until the surface has been cleared', () => {

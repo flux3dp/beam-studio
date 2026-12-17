@@ -16,7 +16,8 @@ export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: 
   const addOnInfo = getAddOnInfo(model);
   const documentState = useDocumentStore.getState();
   // the hard blocks (firmware, work area) already ran in checkExportBlockers
-  const res = await checkOldFirmware(device.version);
+  // BeamGo has its own firmware line: the Beambox old-firmware suggestion does not apply
+  const res = model === 'fbg1' || (await checkOldFirmware(device.version));
 
   if (!res) {
     return;

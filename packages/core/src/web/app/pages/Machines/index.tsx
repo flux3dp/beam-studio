@@ -36,12 +36,12 @@ import communicator from '@core/implementations/communicator';
 import type { Tab } from '@core/interfaces/Tab';
 
 import { openMachineSetup, openRoutedSetup } from '../InitializeMachine/EditorSetup/openMachineSetup';
-import { laserModelItems, promarkModelItems } from '../InitializeMachine/modelItems';
+import { beamGoModelItem, laserModelItems, promarkModelItems } from '../InitializeMachine/modelItems';
 
 import styles from './Machines.module.scss';
 import { buildRoster, type MachineEntry } from './roster';
 
-const models = [...laserModelItems, ...promarkModelItems];
+const models = [...laserModelItems, beamGoModelItem, ...promarkModelItems];
 
 const selectionForTab = (tabs: Tab[]) =>
   tabs.find(({ id }) => id === tabController.getCurrentId())?.machines?.selected ?? null;

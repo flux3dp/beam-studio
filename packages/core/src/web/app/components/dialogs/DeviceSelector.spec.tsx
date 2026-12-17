@@ -29,6 +29,11 @@ jest.mock('@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup', () =
   openMachineSetup: (...args) => mockOpenMachineSetup(...args),
 }));
 
+jest.mock('@core/app/icons/connection-type/ConnectionTypeIcons', () => ({
+  USB: () => <span>USB</span>,
+  Wifi: () => <span>Wifi</span>,
+}));
+
 const mockRegister = jest.fn();
 const mockUnregister = jest.fn();
 
@@ -355,8 +360,8 @@ describe('should render correctly', () => {
       jest.useRealTimers();
     });
 
-    test('a Promark document shows only Add Machine…', () => {
-      useDocumentStore.setState({ workarea: 'fpm1' });
+    test.each(['fpm1', 'fbg1'] as const)('a %s document shows only Add Machine…', (workarea) => {
+      useDocumentStore.setState({ workarea });
 
       const { getByRole, queryByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
 

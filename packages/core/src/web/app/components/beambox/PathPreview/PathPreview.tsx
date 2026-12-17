@@ -6,7 +6,7 @@ import { funnel } from 'remeda';
 import { shallow } from 'zustand/shallow';
 
 import alertCaller from '@core/app/actions/alert-caller';
-import constant, { promarkModels } from '@core/app/actions/beambox/constant';
+import constant, { galvoModels } from '@core/app/actions/beambox/constant';
 import { showFirmwareTooOldAlert } from '@core/app/actions/beambox/export/showFirmwareTooOldAlert';
 import { showUnavailableWorkareaAlert } from '@core/app/actions/beambox/export/showUnavailableWorkareaAlert';
 import exportFuncs from '@core/app/actions/beambox/export-funcs';
@@ -549,7 +549,7 @@ class PathPreview extends React.Component<Props, State> {
         this.resetView();
       }
 
-      const isPromark = promarkModels.has(model);
+      const isPromark = galvoModels.has(model);
       const source = isPromark ? await this.getGcodeSource(signal) : await exportFuncs.getFcode();
       const blob = 'blob' in source ? source.blob : source.fcodeBlob;
 
@@ -831,7 +831,7 @@ class PathPreview extends React.Component<Props, State> {
     this.machineHeight = height;
     this.resetView();
 
-    if (promarkModels.has(workarea)) {
+    if (galvoModels.has(workarea)) {
       this.setState(({ workspace }) => ({ workspace: { ...workspace, g0Rate: 240000 } }));
     } else {
       this.setState(({ workspace }) => ({
@@ -1286,7 +1286,8 @@ class PathPreview extends React.Component<Props, State> {
     if (workspace.simTime === 0) {
       const vc = VersionChecker(device.version);
 
-      if (!vc.meetRequirement('USABLE_VERSION')) {
+      // BeamGo firmware versions (V2.0.x) are not on the Beambox firmware line.
+      if (device.model !== 'fbg1' && !vc.meetRequirement('USABLE_VERSION')) {
         showFirmwareTooOldAlert('fatal-occurred');
 
         return;

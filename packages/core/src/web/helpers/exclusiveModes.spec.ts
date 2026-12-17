@@ -62,6 +62,7 @@ jest.mock('@core/helpers/checkFeature', () => ({
   checkBM2CurveEngraving: () => false,
   checkBM2UV: () => false,
   checkBM24C: () => false,
+  checkFbg1: () => true,
   checkFpm1: () => true,
   checkFpm1UV: () => true,
   checkFUV1: () => false,

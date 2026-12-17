@@ -150,12 +150,13 @@ export const getTagLabel = (tag: string): string => {
 
 export const getPresetDisplayName = (preset: MaterialPreset): string => {
   if (preset.nameKey) {
-    // Bundled presets are named by operation, the same strings the legacy dropdown composes its labels from
-    const translated = (i18n.lang.beambox.right_panel.laser_panel.dropdown.presets as Record<string, string>)[
-      preset.nameKey
-    ];
+    // Bundled presets are named by operation, the same strings the legacy dropdown composes its labels from;
+    // BeamGo's 'line' / 'fill' are in its own block
+    const translated =
+      (i18n.lang.beambox.right_panel.laser_panel.dropdown.presets as Record<string, string>)[preset.nameKey] ??
+      (i18n.lang.beamgo as Record<string, unknown>)[preset.nameKey];
 
-    if (translated) return translated;
+    if (typeof translated === 'string') return translated;
   }
 
   const direct = resolveLocalizedString(preset.name);

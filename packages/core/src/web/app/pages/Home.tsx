@@ -14,12 +14,12 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './Home.module.scss';
 import SetupPageLayout from './InitializeMachine/Components/SetupPageLayout';
-import { laserModelItems, promarkModelItems } from './InitializeMachine/modelItems';
+import { beamGoModelItem, laserModelItems, promarkModelItems } from './InitializeMachine/modelItems';
 import { exitSetup } from './InitializeMachine/utils/exitSetup';
 import { clearSetupProgress, getSetupProgress } from './InitializeMachine/utils/setupProgress';
 
 const languageOptions = Object.entries(supportedLangs).map(([value, label]) => ({ label, value }));
-const modelItems = [...laserModelItems, ...promarkModelItems];
+const modelItems = [...laserModelItems, beamGoModelItem, ...promarkModelItems];
 
 /** First screen of first run: says what is about to happen, and lets the detected language be changed. */
 const Home = (): React.JSX.Element => {

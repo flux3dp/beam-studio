@@ -17,7 +17,7 @@ import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import SetupPageLayout from './Components/SetupPageLayout';
 import DiscoveredMachines from './ConnectMachineIp/components/DiscoveredMachines';
 import { useEditorSetupFlow, useSetupNavigate } from './flow/SetupFlowContext';
-import { laserModelItems, promarkModelItems } from './modelItems';
+import { beamGoModelItem, laserModelItems, promarkModelItems } from './modelItems';
 import styles from './SelectMachineModel.module.scss';
 import { isFirstRun } from './utils/exitSetup';
 import { clearSetupProgress } from './utils/setupProgress';
@@ -29,10 +29,12 @@ import { clearSetupProgress } from './utils/setupProgress';
 const SelectMachineModel = (): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.initialize;
-  const modelList = useMemo(
-    () => (!isMobile() && checkFpm1() ? [...laserModelItems, ...promarkModelItems] : laserModelItems),
-    [],
-  );
+  const modelList = useMemo(() => {
+    const [ador, ...lasers] = laserModelItems;
+    const items = !isMobile() && !isWeb() ? [ador, beamGoModelItem, ...lasers] : laserModelItems;
+
+    return !isMobile() && checkFpm1() ? [...items, ...promarkModelItems] : items;
+  }, []);
 
   const editorFlow = useEditorSetupFlow();
   const navigate = useSetupNavigate();
@@ -67,10 +69,10 @@ const SelectMachineModel = (): React.JSX.Element => {
 
     useInitializeMachineStore.getState().set('modelAnnotation', annotation);
 
-    if (workarea === 'fpm1') {
-      const hash = `#/initialize/connect/connect-usb?model=fpm1`;
+    if (workarea === 'fbg1' || workarea === 'fpm1') {
+      const hash = workarea === 'fbg1' ? '#/initialize/connect/beamgo' : '#/initialize/connect/connect-usb?model=fpm1';
 
-      // Promark's laser source, lens and camera steps are not part of the editor's dialog yet
+      // BeamGo's page and Promark's laser source, lens and camera steps are not part of the editor's dialog yet
       if (editorFlow) editorFlow.continueInRoutedSetup(hash);
       else navigate(hash);
 

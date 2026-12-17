@@ -4,7 +4,7 @@ import { Button, Modal, Spin } from 'antd';
 import classNames from 'classnames';
 
 import alertCaller from '@core/app/actions/alert-caller';
-import { promarkModels } from '@core/app/actions/beambox/constant';
+import { galvoModels } from '@core/app/actions/beambox/constant';
 import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import MachineModelIcon, { GenericMachineIcon } from '@core/app/components/common/MachineModelIcon';
@@ -119,8 +119,8 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
   }, [deviceList.length]);
 
   const documentWorkarea = useDocumentStore((state) => state.workarea);
-  // a USB-only Promark document has no network machine to troubleshoot
-  const showConnectionHelp = !(promarkModels as ReadonlySet<string>).has(documentWorkarea);
+  // a Promark or BeamGo document has no network machine to troubleshoot
+  const showConnectionHelp = !galvoModels.has(documentWorkarea);
 
   // leaving through the footer ends the flow that opened the picker and keeps the current selection
   const exitPicker = () => {

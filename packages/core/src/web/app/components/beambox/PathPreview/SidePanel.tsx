@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
-import { promarkModels } from '@core/app/actions/beambox/constant';
+import { galvoModels } from '@core/app/actions/beambox/constant';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import workareaManager from '@core/app/svgedit/workarea';
 import { getOS } from '@core/helpers/getOS';
@@ -101,7 +101,7 @@ function SidePanel({
     [],
   );
 
-  const isStartHereHidden = promarkModels.has(workareaManager.model);
+  const isStartHereHidden = galvoModels.has(workareaManager.model);
   const isSendable = isSendEnabled(sendState);
   const wholeOrFromHint = (kind: 'from' | 'whole') =>
     kind === 'whole' ? LANG.send_whole_hint : sprintf(LANG.send_from_hint, sendElapsed);

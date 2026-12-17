@@ -10,16 +10,15 @@ type IconComponent = (typeof MachineModelIcons)[keyof typeof MachineModelIcons];
 
 /**
  * Model silhouettes by model id (see `workArea` in `@core/app/constants/workarea-constants`).
- * Models of one family share a drawing. `beamgo` has no Beam Studio model id yet; it is listed so
- * the icon is ready when the model is added. Lazervida (flv1) and Miro UV (fuv1) have no drawing
- * and fall back to the caller's `fallback`.
+ * Models of one family share a drawing. Lazervida (flv1) and Miro UV (fuv1) have no drawing and
+ * fall back to the caller's `fallback`.
  */
 const iconByModel: Record<string, IconComponent> = {
   ado1: MachineModelIcons.Ador,
-  beamgo: MachineModelIcons.Beamgo,
   fbb1b: MachineModelIcons.Beambox,
   fbb1p: MachineModelIcons.Beambox,
   fbb2: MachineModelIcons.Beambox,
+  fbg1: MachineModelIcons.Beamgo,
   fbm1: MachineModelIcons.Beamo,
   fbm2: MachineModelIcons.Beamo,
   fhexa1: MachineModelIcons.Hexa,

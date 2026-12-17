@@ -10,6 +10,7 @@ import type { SelectionResult } from '@core/app/constants/connection-constants';
 import { CONNECTION_CANCEL_AFTER_MS, ConnectionError } from '@core/app/constants/connection-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { defaultField, getPromarkLaserSource } from '@core/app/constants/promark-constants';
+import { setStorage } from '@core/app/stores/storageStore';
 import { tryMachineLinking } from '@core/helpers/api/machine-linking';
 import checkSoftwareForAdor from '@core/helpers/check-software';
 import {
@@ -73,6 +74,23 @@ const assertStarted = (result: unknown, lens: unknown): void => {
   const code = typeof error === 'string' ? error : 'START_FAILED';
 
   throw Object.assign(new Error(`Unable to start the job: ${code}`), { error: [code] });
+};
+
+/**
+ * The ConnectionError code of a failed select: `{ error }` objects and strings from FLUXGhost, or
+ * an Error whose message is the code, as getDeviceClient throws for Swiftray (e.g. DISCONNECTED when
+ * a BeamGo is unplugged while connecting). Unrecognized values give '' (the #821 unknown error).
+ */
+export const getConnectionErrorCode = (e: unknown): string => {
+  let error: unknown = e;
+
+  if (error && typeof error === 'object' && 'error' in error) {
+    error = (error as { error: unknown }).error;
+  } else if (error instanceof Error) {
+    error = error.message;
+  }
+
+  return typeof error === 'string' ? error.replace(/^.*:\s+(\w+)$/g, '$1').toUpperCase() : '';
 };
 
 export type TakePictureOptions = { timeout?: number; useLowResolution?: boolean };
@@ -219,7 +237,13 @@ class DeviceMaster {
   }
 
   private async createDeviceControlSocketSwiftray(uuid: string) {
-    const controlSocket = new SwiftrayControl(uuid);
+    const device = this.getDeviceByUUID(uuid);
+
+    if (device.info.model === 'fbg1' && !device.info.port?.startsWith('beamgo/')) {
+      throw new Error('INVALID_DEVICE');
+    }
+
+    const controlSocket = new SwiftrayControl(device.info.model === 'fbg1' ? device.info.port! : uuid);
 
     await controlSocket.connect();
 
@@ -486,20 +510,10 @@ class DeviceMaster {
         success: true,
       };
     } catch (e) {
-      let error = e as any;
-
       Progress.popById('select-device');
-      console.error(error);
+      console.error(e);
 
-      if ('error' in error) {
-        error = error.error;
-      }
-
-      let errorCode = '';
-
-      if (typeof error === 'string') {
-        errorCode = error.replace(/^.*:\s+(\w+)$/g, '$1').toUpperCase();
-      }
+      const errorCode = getConnectionErrorCode(e);
 
       // AUTH_FAILED seems to not be used by firmware and fluxghost anymore. Keep it just in case.
       if (!silent && [ConnectionError.AUTH_ERROR, ConnectionError.AUTH_FAILED].includes(errorCode as ConnectionError)) {
@@ -621,24 +635,16 @@ class DeviceMaster {
         }
       }
 
+      if (device.info.model === 'fbg1') setStorage('last-beamgo-serial', device.info.serial);
+
       Progress.popById('select-device');
 
       return { isDeviceChanged, success: true };
     } catch (e) {
-      let error = e as any;
-
       Progress.popById('select-device');
-      console.error(error);
+      console.error(e);
 
-      if ('error' in error) {
-        error = error.error;
-      }
-
-      let errorCode = '';
-
-      if (typeof error === 'string') {
-        errorCode = error.replace(/^.*:\s+(\w+)$/g, '$1').toUpperCase();
-      }
+      const errorCode = getConnectionErrorCode(e);
 
       // AUTH_FAILED seems to not be used by firmware and fluxghost anymore. Keep it just in case.
       if (!silent && [ConnectionError.AUTH_ERROR, ConnectionError.AUTH_FAILED].includes(errorCode as ConnectionError)) {

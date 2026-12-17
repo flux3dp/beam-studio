@@ -289,6 +289,11 @@ describe('test handleExportAlerts high power confirmation', () => {
     expect(mockShowConfirmPromptDialog).not.toHaveBeenCalled();
   });
 
+  test('BeamGo has no laser tube to protect', async () => {
+    expect(await handleExportAlerts({ ...beamo, model: 'fbg1', version: 'V2.0.79' }, i18n.lang)).toBe(true);
+    expect(mockShowConfirmPromptDialog).not.toHaveBeenCalled();
+  });
+
   test('high power models are not checked', async () => {
     expect(await handleExportAlerts({ ...beamo, model: 'ado1' }, i18n.lang)).toBe(true);
     expect(mockShowConfirmPromptDialog).not.toHaveBeenCalled();

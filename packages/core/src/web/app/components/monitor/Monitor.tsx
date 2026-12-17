@@ -3,7 +3,7 @@ import React, { useEffect, useMemo } from 'react';
 import { CameraOutlined, FolderOutlined, LoadingOutlined, PictureOutlined } from '@ant-design/icons';
 import { Tabs } from 'antd';
 
-import { promarkModels } from '@core/app/actions/beambox/constant';
+import { galvoModels } from '@core/app/actions/beambox/constant';
 import tabController from '@core/app/actions/tabController';
 import DashboardHistoryTab from '@core/app/components/JobHistory/DashboardHistoryTab';
 import DashboardJobActions from '@core/app/components/JobHistory/DashboardJobActions';
@@ -48,7 +48,7 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
     uploadProgress,
   } = React.use(MonitorContext);
   const machineKey = getMachineKey(device);
-  const isPromark = useMemo(() => promarkModels.has(device.model), [device.model]);
+  const isPromark = useMemo(() => galvoModels.has(device.model), [device.model]);
   // if Promark, taskMode is always working to prevent FramingTaskManager unmount
   // an opened machine file keeps its preview when the user comes back from Camera or File
   const idleTaskMode = filePreviewTarget ? Mode.FILE_PREVIEW : Mode.PREVIEW;

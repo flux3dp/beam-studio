@@ -278,6 +278,14 @@ describe('checkExportBlockers', () => {
     expect(mockShowFirmwareTooOldAlert).toHaveBeenCalledWith('fatal-occurred');
   });
 
+  test('BeamGo is not held to the Beambox firmware line, nor sent to an update for a PWM image', async () => {
+    mockWorkarea.model = 'fbg1';
+    document.body.innerHTML = '<svg id="svgcontent"><g class="layer"><image data-pwm="1"></image></g></svg>';
+    expect(await run({ model: 'fbg1', version: 'V2.0.79' })).toBe(true);
+    expect(mockShowFirmwareTooOldAlert).not.toHaveBeenCalled();
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
   test('stops with #804 when the work area is not allowed on the machine', async () => {
     mockWorkarea.model = 'fbm2';
     expect(await run({})).toBe(false);

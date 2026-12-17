@@ -1,4 +1,4 @@
-import { promarkModels } from '@core/app/actions/beambox/constant';
+import { galvoModels } from '@core/app/actions/beambox/constant';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import deviceMaster from '@core/helpers/device-master';
@@ -7,6 +7,6 @@ import deviceMaster from '@core/helpers/device-master';
 export const resolveConnectionIssueModel = (): WorkAreaModel =>
   deviceMaster.currentDevice?.info.model ?? useDocumentStore.getState().workarea;
 
-/** Promark connects over USB: the Wi-Fi / IP guide does not apply to it. */
+/** Promark and BeamGo connect through Swiftray: the Wi-Fi / IP guide does not apply to them. */
 export const isConnectionIssueGuideAvailable = (model: WorkAreaModel = resolveConnectionIssueModel()): boolean =>
-  !promarkModels.has(model);
+  !galvoModels.has(model);

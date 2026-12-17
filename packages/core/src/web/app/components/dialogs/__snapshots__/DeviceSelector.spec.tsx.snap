@@ -455,7 +455,9 @@ exports[`should render correctly second line: model, address, serial, firmware n
                               aria-hidden="true"
                               class="connection-type"
                             >
-                              <svgr-url />
+                              <span>
+                                Wifi
+                              </span>
                             </span>
                           </span>
                           <span

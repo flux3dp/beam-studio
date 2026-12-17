@@ -158,7 +158,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
 
   let warningText = '';
 
-  if (!isPromark && isLaser) {
+  if (!isPromark && workarea !== 'fbg1' && isLaser) {
     if (isVectorCapped) {
       warningText = vectorSpeedWarning;
     } else if (minSpeedWarning && value < minSpeedWarning) {
@@ -169,6 +169,8 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
   }
 
   const handleChange = (val: number) => {
+    if (workarea === 'fbg1') val = Math.max(minValue, Math.min(maxValue, Math.round(val)));
+
     change({ configName: CUSTOM_PRESET_CONSTANT, speed: val });
     timeEstimationButtonEventEmitter.emit('SET_ESTIMATED_TIME', null);
 
@@ -267,7 +269,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         <ConfigValueDisplay
           ariaDescribedBy={describedBy}
           ariaLabel={t.speed}
-          decimal={decimal}
+          decimal={workarea === 'fbg1' && !isInch ? 0 : decimal}
           hasMultiValue={preview === null && hasMultiValue}
           inputId="speed-input"
           max={maxValue}
@@ -282,7 +284,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       </ParameterRow>
       <ConfigSlider
         ariaDescribedBy={warningText ? warningId : undefined}
-        decimal={decimal}
+        decimal={workarea === 'fbg1' && !isInch ? 0 : decimal}
         hasMultiValue={hasMultiValue}
         id="speed"
         isGradient
@@ -291,7 +293,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         onChange={handleChange}
         onPreview={setPreview}
         options={sliderOptions}
-        step={0.1}
+        step={workarea === 'fbg1' ? 1 : 0.1}
         type={type}
         unit={displayUnit}
         value={value}

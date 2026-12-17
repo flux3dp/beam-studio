@@ -57,7 +57,8 @@ export const checkExportBlockers = async (device: IDeviceInfo, lang: ILang): Pro
   const vc = VersionChecker(device.version);
   const isAdor = adorModels.has(device.model);
 
-  if (!vc.meetRequirement(isAdor ? 'ADOR_PWM' : 'PWM')) {
+  // BeamGo has no PWM and no Beambox firmware to update to: Swiftray just leaves it out
+  if (device.model !== 'fbg1' && !vc.meetRequirement(isAdor ? 'ADOR_PWM' : 'PWM')) {
     if (layers.some((layer) => layer.querySelector(PWM_BITMAP))) {
       const res = await new Promise((resolve) => {
         alertCaller.popUp({
@@ -189,7 +190,8 @@ export const checkExportBlockers = async (device: IDeviceInfo, lang: ILang): Pro
     }
   }
 
-  if (!vc.meetRequirement('USABLE_VERSION')) {
+  // BeamGo reports its own firmware line (e.g. V2.0.79)
+  if (model !== 'fbg1' && !vc.meetRequirement('USABLE_VERSION')) {
     showFirmwareTooOldAlert('fatal-occurred');
 
     return false;

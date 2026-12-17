@@ -55,6 +55,12 @@ describe('exportTask', () => {
     expect(mockUploadFcode).toHaveBeenCalledWith(expect.objectContaining({ model: 'fbm1' }), true);
   });
 
+  test('sends a BeamGo job without the Beambox old firmware suggestion', async () => {
+    await run({ model: 'fbg1', version: 'V2.0.79' });
+    expect(mockCheckOldFirmware).not.toHaveBeenCalled();
+    expect(mockUploadFcode).toHaveBeenCalledTimes(1);
+  });
+
   test('stops when the old firmware suggestion is not dismissed', async () => {
     mockCheckOldFirmware.mockResolvedValue(false);
     await run({});

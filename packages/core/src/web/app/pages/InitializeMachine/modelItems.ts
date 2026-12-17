@@ -17,6 +17,13 @@ export const laserModelItems: ModelItem[] = [
   { imageSrc: 'core-img/init-panel/hexa-rf-real.webp', label: 'HEXA RF', model: 'fhx2rf' },
 ];
 
+/** Desktop only: BeamGo connects through Swiftray */
+export const beamGoModelItem: ModelItem = {
+  imageSrc: 'core-img/init-panel/beamgo-real.png',
+  label: 'BeamGo',
+  model: 'fbg1',
+};
+
 export const promarkModelItems: ModelItem[] = [
   { imageSrc: 'core-img/init-panel/promark-real.png', label: 'Promark', model: 'fpm1' },
   { imageSrc: 'core-img/init-panel/promark-safe-real.png', label: 'Promark (Safe+)', model: 'fpm1_safe' },

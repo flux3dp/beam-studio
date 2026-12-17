@@ -16,6 +16,15 @@ describe('test deviceIdentity', () => {
     expect(getDeviceTransport({ ipaddr: '10.55.0.1', model: 'fbm1' })).toBe('usb');
   });
 
+  test('a Swiftray machine reports its own connection type', () => {
+    const beamGo = { ipaddr: '', model: 'fbg1', source: 'swiftray' } as const;
+
+    expect(getDeviceTransport({ ...beamGo, connectionType: 'USB' })).toBe('usb');
+    expect(getDeviceTransport({ ...beamGo, connectionType: 'Wifi' })).toBe('network');
+    // an older Swiftray that does not report it
+    expect(getDeviceTransport({ ...beamGo, model: 'fpm1' })).toBe('usb');
+  });
+
   test('an unknown model is left out, never the beamo fallback', () => {
     expect(getDeviceIdentityParts({ ipaddr: '192.0.2.10', model: 'fxyz' as any })).toEqual({ address: '192.0.2.10' });
   });

@@ -7,6 +7,8 @@ import localeHelper from './locale-helper';
 const enableAllMachines = window?.localStorage?.getItem('enableAllMachines') === 'true';
 
 export const checkFpm1 = (): boolean => !isWeb();
+/** BeamGo connects over USB through Swiftray, which the web version does not have. */
+export const checkFbg1 = (): boolean => !isWeb();
 
 /** Promark UV opens in every region on this day, local time; Taiwan and Palestine have it before. */
 const FPM1_UV_RELEASE = new Date(2027, 0, 1);

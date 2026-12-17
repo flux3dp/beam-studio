@@ -497,6 +497,21 @@ describe('test MonitorContextProvider onPlay', () => {
     expect(mockGoFromFile).not.toHaveBeenCalled();
   });
 
+  it('rerun after another tab sent its job: this panel uploads its own again', async () => {
+    const rerun = (...args: boolean[]) =>
+      createPlayProvider({ mode: Mode.WORKING, report: { st_id: COMPLETED } }).onPlay(...args);
+
+    mockGo.mockResolvedValue(null);
+    mockRestart.mockRejectedValueOnce({ error: ['STALE_JOB'] });
+    await expect(rerun()).resolves.toBe(120);
+    expect(mockGo).toHaveBeenCalledTimes(1);
+
+    // not from Retry: the abort it answers may be the other tab's job
+    mockRestart.mockRejectedValueOnce({ error: ['STALE_JOB'] });
+    await expect(rerun(false, false)).resolves.toBeNull();
+    expect(mockGo).toHaveBeenCalledTimes(1);
+  });
+
   it('cancels a restart when the machine has a different completed session after staging', async () => {
     const provider = createPlayProvider({ mode: Mode.WORKING, report: { session: 1, st_id: COMPLETED } });
     const start = provider.onPlay();
