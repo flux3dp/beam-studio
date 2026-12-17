@@ -228,7 +228,16 @@ describe('picker models', () => {
     });
   });
 
-  test('every built-in has the material metadata the list groups it by', () => {
-    Object.keys(realPresets).forEach((key) => expect(presetNames[key]?.material).toBeDefined());
+  test('every built-in for a picker model has the material metadata the list groups it by', () => {
+    const missing = Object.entries(realPresets)
+      .filter(([, byModel]) =>
+        [...guidedModels].some((model) =>
+          Object.keys(byModel as object).some((key) => key.replace(/_\d+$/, '') === model),
+        ),
+      )
+      .map(([key]) => key)
+      .filter((key) => !presetNames[key]?.material);
+
+    expect(missing).toEqual([]);
   });
 });
