@@ -4890,6 +4890,7 @@ export interface ILang {
       engrave: string;
       mirrored: string;
     };
+    outside_cut: string;
     slots: {
       address: string;
       bar_text: string;

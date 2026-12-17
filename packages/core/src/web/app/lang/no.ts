@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Gravering',
       mirrored: 'Speilvendt ved import',
     },
+    outside_cut: 'Motivet går utenfor stempelets omriss. Gjør teksten eller ikonet mindre.',
     slots: {
       address: 'Adresse',
       bar_text: 'Linjetekst',

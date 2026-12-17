@@ -142,6 +142,22 @@ describe('test PolygonOptions', () => {
     expect(mockUpdatePolygonSides).toHaveBeenLastCalledWith(expect.anything(), -2, { parentCmd: mockBatchCmd });
   });
 
+  test('bounds point generation even when a number control bypasses its range', () => {
+    useScreenStore.setState({ isMobile: false });
+
+    const onChange = jest.fn();
+    const { container } = render(
+      <ObjectPanelContext value={{ polygonSides: 0 } as any}>
+        <PolygonOptions elem={document.createElement('polygon')} sideControl={{ onChange, value: 5 }} />
+      </ObjectPanelContext>,
+    );
+    const input = container.querySelector('input')!;
+
+    fireEvent.change(input, { target: { value: '4294967296' } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenLastCalledWith(4096);
+  });
+
   test('delegates side changes for an editable 3D source', () => {
     const onChange = jest.fn();
     const { container } = render(

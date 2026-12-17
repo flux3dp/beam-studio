@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Gravur',
       mirrored: 'Beim Import gespiegelt',
     },
+    outside_cut: 'Das Motiv ragt über die Stempelkontur hinaus. Verkleinern Sie den Text oder das Symbol.',
     slots: {
       address: 'Adresse',
       bar_text: 'Balkentext',

@@ -105,6 +105,23 @@ describe('symbol layer operations', () => {
     await expect(confirmDeleteSymbolLayers(['Cut'])).resolves.toBe(true);
   });
 
+  test('deleting one layer of a placed copy unlinks just its surviving part on that canvas', () => {
+    const batch = new history.BatchCommand('Delete Layer(s)');
+
+    document.querySelector('#svgcontent')!.insertAdjacentHTML(
+      'beforeend',
+      `
+      <g class="layer"><title>Cut@@other</title><g data-symbol-instance="5" data-symbol-ref="def-c"/></g>
+      <g class="layer"><title>Engrave@@other</title><g id="left" data-symbol-instance="5" data-symbol-ref="def-c"/></g>
+    `,
+    );
+    mockUnlinkInstanceGroup.mockReturnValueOnce(new history.BatchCommand('Unlink Symbol'));
+    removeSymbolsOnLayers(['Cut@@other'], batch);
+    expect(mockUnlinkInstanceGroup).toHaveBeenCalledTimes(1);
+    expect(mockUnlinkInstanceGroup).toHaveBeenCalledWith(document.getElementById('left'));
+    expect(document.querySelectorAll('[data-symbol-def="def-c"] > g')).toHaveLength(2);
+  });
+
   test('removeSymbolsOnLayers removes the definitions and their instances, undoably', () => {
     const batchCmd = new history.BatchCommand('Delete Layer(s)');
 

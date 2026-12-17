@@ -181,7 +181,11 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
 
   const [reveal, setReveal] = useState<null | RevealRequest>(null);
   const expectedSignature = useRef<null | string>(null);
-  const signature = useMemo(() => signatureOf(selectedKeys), [selectedKeys]);
+  // A move from the Objects panel can keep the same selection in a newly collapsed layer.
+  const signature = useMemo(
+    () => signatureOf([...selectedKeys].map((key) => `${projection.byKey.get(key)?.layerKey}/${key}`)),
+    [projection, selectedKeys],
+  );
 
   const revealSelection = useCallback(() => {
     if (selectedKeys.size === 0) return;
@@ -247,7 +251,7 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
   );
 
   const noteListSelection = useCallback((entries: ObjectEntry[]) => {
-    expectedSignature.current = signatureOf(entries.map(({ key }) => key));
+    expectedSignature.current = signatureOf(entries.map(({ key, layerKey }) => `${layerKey}/${key}`));
   }, []);
 
   return {

@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: '彫刻',
       mirrored: '取り込み時に左右反転',
     },
+    outside_cut: 'デザインがスタンプの輪郭を超えています。文字またはアイコンを小さくしてください。',
     slots: {
       address: '住所',
       bar_text: 'バー文字',

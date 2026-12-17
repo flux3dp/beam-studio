@@ -15,7 +15,9 @@ jest.mock('@core/app/actions/alert-caller', () => ({
   popUp: (...args: unknown[]) => mockPopUp(...args),
   popUpError: jest.fn(),
 }));
-jest.mock('./components/CategorySelector', () => () => null);
+jest.mock('./components/CategorySelector', () => ({ onCategoryChange }: { onCategoryChange: (id: string) => void }) => (
+  <button onClick={() => onCategoryChange('next')}>Next</button>
+));
 jest.mock('./components/OptionsPanel', () => () => null);
 jest.mock('./components/Preview', () => () => null);
 
@@ -31,7 +33,7 @@ jest.mock('./categories', () => ({
 
 const mockSetCategoryState = jest.fn();
 const mockStore = {
-  isModified: false,
+  baseline: null as null | { categoryId: string; ratio: number },
   setCategoryState: (...args: unknown[]) => mockSetCategoryState(...args),
   shape: { bounds: { height: 40, width: 50 } },
   state: { categoryId: 'capsule', ratio: 100 },
@@ -53,6 +55,7 @@ describe('test KeyChainGenerator', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     forgetAllSettings();
+    mockStore.baseline = null;
     mockStore.shape = { bounds: { height: 40, width: 50 } };
     mockStore.state = { categoryId: 'capsule', ratio: 100 };
     mockExportToCanvas.mockResolvedValue(undefined);
@@ -99,5 +102,20 @@ describe('test KeyChainGenerator', () => {
     buttons[1].onClick();
     expect(mockSetCategoryState).toHaveBeenCalledWith({ id: 'capsule' });
     expect(mockExportToCanvas).not.toHaveBeenCalled();
+  });
+
+  it('only warns about settings that differ from the last imported design', () => {
+    mockStore.baseline = { categoryId: 'capsule', ratio: 120 };
+
+    const { rerender } = render(<KeyChainGenerator onClose={jest.fn()} />);
+
+    fireEvent.click(screen.getByText('Next'));
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockSetCategoryState).not.toHaveBeenCalled();
+    mockStore.state = { ...mockStore.baseline };
+    rerender(<KeyChainGenerator onClose={jest.fn()} />);
+    fireEvent.click(screen.getByText('Next'));
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockSetCategoryState).toHaveBeenCalledWith({ id: 'next' });
   });
 });

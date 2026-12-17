@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Gravering',
       mirrored: 'Spejlvendt ved import',
     },
+    outside_cut: 'Designet går uden for stemplets omrids. Gør teksten eller ikonet mindre.',
     slots: {
       address: 'Adresse',
       bar_text: 'Bjælketekst',

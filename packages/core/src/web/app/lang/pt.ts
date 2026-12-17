@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Gravação',
       mirrored: 'Espelhado ao importar',
     },
+    outside_cut: 'O desenho ultrapassa o contorno do carimbo. Reduza o tamanho do texto ou do ícone.',
     slots: {
       address: 'Endereço',
       bar_text: 'Texto da faixa',

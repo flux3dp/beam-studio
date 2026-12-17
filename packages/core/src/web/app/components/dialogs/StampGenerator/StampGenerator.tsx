@@ -37,6 +37,7 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
   const isModified = useStampStore((s) => s.isModified);
   // User edits are debounced. The old shape may still be on screen during the next build.
   const canImport = useStampStore((s) => !s.pendingTemplateId && s.shape !== null && s.builtState === s.state);
+  const outsideCut = useStampStore((s) => s.shape?.outsideCut);
   const selectTemplate = useStampStore((s) => s.selectTemplate);
   const canReset = useStampStore((s) => Boolean(s.template && s.state));
   const resetState = useStampStore((s) => s.resetState);
@@ -104,7 +105,8 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}
           </Button>
-          <Button disabled={!canImport} loading={isExporting} onClick={handleImport} type="primary">
+          {canImport && outsideCut && <span role="alert">{t.outside_cut}</span>}
+          <Button disabled={!canImport || outsideCut} loading={isExporting} onClick={handleImport} type="primary">
             {tGenerators.general.import_to_canvas}
           </Button>
         </GeneratorFooter>

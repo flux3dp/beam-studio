@@ -91,11 +91,12 @@ export default function TextSettingForm({ className, handleChange, isInch, setti
           addonAfter={lengthUnit}
           className={styles.input}
           data-testid="text-speed"
+          isInch={isInch}
           key="text-speed"
           max={maxSpeed}
           min={1}
           onChange={(value) => handleValueChange('speed', value!)}
-          precision={isInch ? 4 : 0}
+          precision={4}
           step={isInch ? 25.4 : 1}
           value={setting.speed}
         />

@@ -53,7 +53,11 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGEditor: () => ({ clickSelect: mockClickSelect }),
 }));
 
-jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({}));
+const mockRenameSymbolLayers = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({
+  renameSymbolLayers: (...args: unknown[]) => mockRenameSymbolLayers(...args),
+}));
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: () => mockClearSelection() }));
 jest.mock('@core/app/svgedit/autoAlign', () => ({ collectAlignPoints: jest.fn() }));
 jest.mock('@core/app/svgedit/text/textactions', () => ({ isEditing: false, toSelectMode: jest.fn() }));
@@ -936,6 +940,8 @@ describe('canvasManager', () => {
     layerManager.setSelectedLayers(['A', 'B']);
 
     expect(moveLayersToCanvas(['A', 'B'], back)).toBe(true);
+    expect(mockRenameSymbolLayers).toHaveBeenCalledWith(['A'], `A 1@@${back}`);
+    expect(mockRenameSymbolLayers).toHaveBeenCalledWith(['B'], `B 1@@${back}`);
     expect(displayNames()).toEqual(['Layer 1', 'A', 'B', 'A 1', 'B 1']);
     expect(member.getAttribute('data-original-layer')).toBe(`A 1@@${back}`);
     expect(layerManager.getSelectedLayers()).toEqual([`A 1@@${back}`, `B 1@@${back}`]);

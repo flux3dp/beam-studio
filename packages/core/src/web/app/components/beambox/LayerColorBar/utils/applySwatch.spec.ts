@@ -1,4 +1,10 @@
 const mockPopUp = jest.fn();
+const mockGetSymbolDefsOnLayers = jest.fn((): Element[] => []);
+
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({
+  getSymbolDefsOnLayers: () => mockGetSymbolDefsOnLayers(),
+}));
+
 const mockIsSymbolEditing = jest.fn(() => false);
 
 jest.mock('@core/app/svgedit/symbolDef/editMode/store', () => ({ isSymbolEditing: () => mockIsSymbolEditing() }));
@@ -241,6 +247,18 @@ describe('applySwatch', () => {
   });
 
   describe('with objects selected', () => {
+    test('a symbol definition keeps its source layer even without any placed instances', () => {
+      const cut = mockMakeLayer('Cut', '#B53031');
+      const rect = addShape(layer1);
+
+      mockGetSymbolDefsOnLayers.mockReturnValueOnce([document.createElementNS(NS, 'symbol')]);
+      mockSelection = [rect];
+      applySwatch('#B53031', { name: 'Cut', type: 'layer' });
+      expect(rect.parentNode).toBe(cut);
+      expect(mockDeleteLayerByName).not.toHaveBeenCalled();
+      expect(layerNames()).toEqual(['Layer 1', 'Cut']);
+    });
+
     test('during a symbol edit, a layer emptied by the move still belongs to the document', () => {
       const cut = mockMakeLayer('Cut', '#B53031');
       const rect = addShape(layer1);

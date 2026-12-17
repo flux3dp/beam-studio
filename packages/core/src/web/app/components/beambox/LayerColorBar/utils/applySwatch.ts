@@ -16,6 +16,7 @@ import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
 import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
 import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
+import { getSymbolDefsOnLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import i18n from '@core/helpers/i18n';
 import { deleteLayerByName } from '@core/helpers/layer/deleteLayer';
 import { getData } from '@core/helpers/layer/layer-config-helper';
@@ -117,7 +118,10 @@ const moveSelection = async (
     // Edit mode has temporarily stashed the other objects on this layer.
     if (isSymbolEditing() || layer === destination || hasObjects(layer) || layerManager.getNumLayers() <= 1) return;
 
-    deleteLayerByName(getLayerName(layer), { parentCmd: batchCmd });
+    // A symbol without placed instances still needs its process settings on the next insertion.
+    const name = getLayerName(layer);
+
+    if (!getSymbolDefsOnLayers([name]).length) deleteLayerByName(name, { parentCmd: batchCmd });
   });
 
   if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);

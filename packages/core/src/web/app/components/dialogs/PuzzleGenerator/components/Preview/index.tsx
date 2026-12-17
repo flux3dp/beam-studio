@@ -198,7 +198,7 @@ const Preview = ({
       state.border.enabled && { color: COLORS.exploded.raisedEdges, label: t.raised_edges },
       { color: COLORS.exploded.pieces, label: t.puzzle_pieces },
       state.border.enabled && { color: COLORS.exploded.boardBase, label: t.board_base },
-      state.border.guideLines && { color: COLORS.exploded.guideLines, label: t.guide_lines },
+      state.border.enabled && state.border.guideLines && { color: COLORS.exploded.guideLines, label: t.guide_lines },
     ].filter(Boolean) as Array<{ color: string; label: string }>;
   }, [viewMode, state.border.enabled, state.border.guideLines, t]);
 

@@ -38,10 +38,14 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
     setRx(roundedCorner ? roundedCorner.valueMm * Constant.dpmm : dimensionValuesRx || 0);
   }, [dimensionValuesRx, roundedCorner]);
 
+  // A single radius must fit both axes. SVG otherwise clips rx and ry independently.
+  const shortSide = Math.min(Number(elem?.getAttribute('width')), Number(elem?.getAttribute('height')));
+  const maxRadius = !roundedCorner && shortSide > 0 ? shortSide / (2 * Constant.dpmm) : undefined;
+
   const handleRoundedCornerChange = (val: null | number) => {
     if (val === null) return;
 
-    val *= Constant.dpmm;
+    val = Math.min(val, maxRadius ?? val) * Constant.dpmm;
     setRx(val);
 
     if (roundedCorner) {
@@ -59,6 +63,7 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
       <ObjectPanelItem.Number
         id="rounded-corner"
         label={lang.rounded_corner}
+        max={maxRadius}
         min={0}
         updateValue={(val) => {
           handleRoundedCornerChange(val);
@@ -74,6 +79,7 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
         <OptionsInput
           id="rounded-corner"
           isInch={isInch}
+          max={maxRadius}
           min={0}
           onChange={handleRoundedCornerChange}
           precision={2}

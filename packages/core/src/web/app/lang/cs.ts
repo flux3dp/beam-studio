@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Gravírování',
       mirrored: 'Zrcadlově při importu',
     },
+    outside_cut: 'Návrh přesahuje obrys razítka. Zmenšete text nebo ikonu.',
     slots: {
       address: 'Adresa',
       bar_text: 'Text pruhu',

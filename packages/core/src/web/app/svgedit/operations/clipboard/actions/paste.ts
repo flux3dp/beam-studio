@@ -180,6 +180,10 @@ const pasteIntoBatch = async (
       copy.id = elem.id;
     }
 
+    // Return a temporary selection to its layers before recording the first insertion.
+    // Otherwise deselecting puts the originals above the copies, but redo appends the copies.
+    if (selectElement && !pasted.length) selectionManager.getSelectedElements(true);
+
     pasted.push(copy);
 
     if (stlSource && !to2d) pastedStl.push({ copy: copy as unknown as SVGElement, source: stlSource });

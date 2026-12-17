@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Incisione',
       mirrored: 'Specchiato all’importazione',
     },
+    outside_cut: 'Il disegno supera il contorno del timbro. Riduci le dimensioni del testo o dell’icona.',
     slots: {
       address: 'Indirizzo',
       bar_text: 'Testo della banda',

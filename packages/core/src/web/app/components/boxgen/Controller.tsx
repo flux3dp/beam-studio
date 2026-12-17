@@ -314,7 +314,7 @@ const Controller = (): React.JSX.Element => {
                     defaultValue={customThickness}
                     min={0}
                     onChange={(v) => {
-                      if (v !== null) setCustomThickness(v);
+                      setCustomThickness(v ?? 0);
                     }}
                     onPressEnter={addThicknessOptions}
                     type="number"

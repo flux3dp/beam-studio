@@ -30,7 +30,6 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
   const shape = useKeychainShapeStore((s) => s.shape);
   const invalidPunch = shape?.invalidPunch;
   const empty = shape && !(shape.bounds.width > 0 && shape.bounds.height > 0);
-  const isModified = useKeychainShapeStore((s) => s.isModified);
   const setCategoryState = useKeychainShapeStore((s) => s.setCategoryState);
   const keychainState = useKeychainShapeStore((s) => s.state);
   const isDefault = useMemo(
@@ -59,7 +58,9 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
         setCategoryState(newCategory);
       };
 
-      if (isModified) {
+      const { baseline, state } = useKeychainShapeStore.getState();
+
+      if (!isSameSettings(state, baseline ?? getStateForCategory(getCategoryById(categoryId)))) {
         alertCaller.popUp({
           buttonType: alertConstants.YES_NO,
           message: t.switch_type_warning,
@@ -70,7 +71,7 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
         applyCategoryChange();
       }
     },
-    [categoryId, isModified, t.switch_type_warning, defaultCategory, setCategoryState],
+    [categoryId, t.switch_type_warning, defaultCategory, setCategoryState],
   );
 
   const handleImport = useCallback(async () => {

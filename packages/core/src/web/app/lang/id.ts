@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Ukir',
       mirrored: 'Dicerminkan saat diimpor',
     },
+    outside_cut: 'Desain melewati batas stempel. Perkecil teks atau ikon.',
     slots: {
       address: 'Alamat',
       bar_text: 'Teks bilah',

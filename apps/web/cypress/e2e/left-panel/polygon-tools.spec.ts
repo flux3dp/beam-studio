@@ -10,6 +10,12 @@ describe('polygen tools', () => {
     cy.showPanel('objects');
   });
 
+  it('steps from the typed side count before blur', () => {
+    cy.get('input#polygon-sides').clear().type('8{uparrow}').blur();
+    cy.get('#svg_1').should('have.attr', 'sides', '9');
+    cy.get('input#polygon-sides').should('have.value', '9');
+  });
+
   it('change sides by keyboard', () => {
     cy.get('#svg_1').trigger('keydown', { code: 189, key: '-', force: true });
     cy.get('#svg_1').trigger('keyup', { code: 189, key: '-', force: true });

@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Khắc',
       mirrored: 'Lật gương khi nhập',
     },
+    outside_cut: 'Thiết kế vượt ra ngoài đường viền con dấu. Hãy thu nhỏ chữ hoặc biểu tượng.',
     slots: {
       address: 'Địa chỉ',
       bar_text: 'Chữ trên thanh',

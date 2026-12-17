@@ -5224,6 +5224,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       engrave: 'Gravat',
       mirrored: 'Reflectit en importar',
     },
+    outside_cut: 'El disseny surt del contorn del segell. Reduïu la mida del text o de la icona.',
     slots: {
       address: 'Adreça',
       bar_text: 'Text de la franja',

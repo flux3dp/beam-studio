@@ -72,6 +72,9 @@ const MockGenerator = (props: any) => {
       {onArtworkSizeChange && (
         <button onClick={() => onArtworkSizeChange({ height: 50, width: 120 })}>render-barcode</button>
       )}
+      {onArtworkSizeChange && (
+        <button onClick={() => onArtworkSizeChange({ height: 255, width: 378 })}>large-barcode</button>
+      )}
       {onArtworkSizeChange && <button onClick={() => onArtworkSizeChange(null)}>invalid-barcode</button>}
     </>
   );
@@ -268,6 +271,18 @@ describe('CodeGenerator', () => {
     fireEvent.click(getByText('set-too-long'));
     expect(getByText('Import to Canvas').closest('button')).toBeDisabled();
     expect(mockGeneratorProps).toHaveBeenLastCalledWith(expect.objectContaining({ isSideLengthValid: false }));
+  });
+
+  it('warns about oversized artwork while allowing an intentional import', () => {
+    const { getByText, queryByText } = render(<CodeGenerator onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Barcode'));
+    fireEvent.click(getByText('set-text'));
+    fireEvent.click(getByText('large-barcode'));
+    expect(getByText(/outside the work area/)).toBeInTheDocument();
+    expect(getByText('Import to Canvas').closest('button')).toBeEnabled();
+    fireEvent.click(getByText('render-barcode'));
+    expect(queryByText(/outside the work area/)).not.toBeInTheDocument();
   });
 
   it('imports a barcode unscaled and only while it renders', async () => {

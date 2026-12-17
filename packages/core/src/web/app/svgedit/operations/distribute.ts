@@ -16,7 +16,10 @@ export const distributeSelectedElements = (axis: 'x' | 'y', isSubCmd = false): I
   const selectedElements = selectionManager.getSelectedElements(true);
   const units = splitIntoUnits(selectedElements).map((elems) => {
     // with rotation, as align does: the center of a group is that of the frame the user sees
-    const bbox = getBBoxFromElements(elems as unknown as SVGGraphicsElement[], { ignoreRotation: false });
+    const bbox = getBBoxFromElements(elems as unknown as SVGGraphicsElement[], {
+      ignoreRotation: false,
+      useShapeBounds: true,
+    });
 
     return { center: axis === 'x' ? bbox.x + bbox.width / 2 : bbox.y + bbox.height / 2, elems };
   });

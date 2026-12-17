@@ -29,6 +29,7 @@ exports[`test PolygonOptions should render correctly 1`] = `
           </p>
           <input
             id="polygon-sides"
+            max="4096"
             min="3"
             value="5"
           />
@@ -68,6 +69,7 @@ exports[`test PolygonOptions should render correctly 2`] = `
           </p>
           <input
             id="polygon-sides"
+            max="4096"
             min="3"
             value="5"
           />
@@ -107,6 +109,7 @@ exports[`test PolygonOptions should render correctly 3`] = `
           </p>
           <input
             id="polygon-sides"
+            max="4096"
             min="3"
             value="8"
           />
@@ -146,6 +149,7 @@ exports[`test PolygonOptions should render correctly 4`] = `
           </p>
           <input
             id="polygon-sides"
+            max="4096"
             min="3"
             value="5"
           />
@@ -168,7 +172,7 @@ exports[`test PolygonOptions should render correctly in mobile 1`] = `
     min:
     3
     max:
-    9007199254740991
+    4096
     decimal:
     0
     value:
@@ -193,7 +197,7 @@ exports[`test PolygonOptions should render correctly in mobile 2`] = `
     min:
     3
     max:
-    9007199254740991
+    4096
     decimal:
     0
     value:

@@ -121,7 +121,26 @@ const removeElement = (elem: Element, batchCmd: IBatchCommand): void => {
  * its instances; the instance parts on the layers go with the layers.
  */
 export const removeSymbolsOnLayers = (layerNames: string[], batchCmd: IBatchCommand): void => {
-  getSymbolsOnLayers(layerNames).forEach(({ def, emptied }) => {
+  const affected = getSymbolsOnLayers(layerNames);
+  const changedDefs = new Set(affected.map(({ def }) => def.getAttribute(SymbolAttr.def)));
+  const parts = getInstanceGroups();
+  const splitIds = new Set<string>();
+
+  // On another canvas the definition keeps all its layers. Leaving a partial instance linked
+  // would recreate the deleted layer the next time someone applied a symbol edit.
+  for (const part of parts) {
+    if (!changedDefs.has(part.getAttribute(SymbolAttr.ref)) && layerNames.includes(getPartLayerName(part) ?? '')) {
+      splitIds.add(part.getAttribute(SymbolAttr.instance)!);
+    }
+  }
+
+  for (const part of parts) {
+    if (splitIds.has(part.getAttribute(SymbolAttr.instance)!) && !layerNames.includes(getPartLayerName(part) ?? '')) {
+      batchCmd.addSubCommand(unlinkInstanceGroup(part));
+    }
+  }
+
+  affected.forEach(({ def, emptied }) => {
     if (emptied) {
       getInstanceGroups(def.getAttribute(SymbolAttr.def)!).forEach((group) => removeElement(group, batchCmd));
       removeElement(def, batchCmd);

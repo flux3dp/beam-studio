@@ -5224,6 +5224,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
       engrave: 'Engrave',
       mirrored: 'Mirrored on import',
     },
+    outside_cut: 'The design extends beyond the stamp outline. Reduce the text or icon size.',
     slots: {
       address: 'Address',
       bar_text: 'Bar text',

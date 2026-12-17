@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Ukir',
       mirrored: 'Dicerminkan semasa import',
     },
+    outside_cut: 'Reka bentuk melebihi garis luar cop. Kecilkan teks atau ikon.',
     slots: {
       address: 'Alamat',
       bar_text: 'Teks bar',

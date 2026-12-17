@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: '각인',
       mirrored: '가져올 때 좌우 반전',
     },
+    outside_cut: '디자인이 스탬프 윤곽선을 벗어납니다. 텍스트나 아이콘 크기를 줄이세요.',
     slots: {
       address: '주소',
       bar_text: '바 텍스트',

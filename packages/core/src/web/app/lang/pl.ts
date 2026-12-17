@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Grawer',
       mirrored: 'Odbicie lustrzane przy imporcie',
     },
+    outside_cut: 'Wzór wystaje poza obrys pieczątki. Zmniejsz tekst lub ikonę.',
     slots: {
       address: 'Adres',
       bar_text: 'Tekst paska',

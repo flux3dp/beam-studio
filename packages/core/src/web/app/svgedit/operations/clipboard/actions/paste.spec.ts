@@ -122,6 +122,14 @@ describe('paste destination', () => {
     jest.mocked(moveElements).mockReturnValue(new BatchCommand());
   });
 
+  test('restores the originals to their layers before recording the copy positions', async () => {
+    await pasteElements({ type: 'inPlace' });
+    expect(selectionManager.getSelectedElements).toHaveBeenCalledWith(true);
+    expect(jest.mocked(selectionManager.getSelectedElements).mock.invocationCallOrder[0]).toBeLessThan(
+      mockAppend.mock.invocationCallOrder[0],
+    );
+  });
+
   describe('copy and cut with the native backend', () => {
     let selected: SVGElement[];
 

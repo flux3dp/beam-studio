@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Graveren',
       mirrored: 'Gespiegeld bij importeren',
     },
+    outside_cut: 'Het ontwerp valt buiten de stempelrand. Verklein de tekst of het pictogram.',
     slots: {
       address: 'Adres',
       bar_text: 'Balktekst',

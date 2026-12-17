@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Kaiverrus',
       mirrored: 'Peilattu tuotaessa',
     },
+    outside_cut: 'Kuvio ylittää leimasimen ääriviivat. Pienennä tekstiä tai kuvaketta.',
     slots: {
       address: 'Osoite',
       bar_text: 'Palkin teksti',

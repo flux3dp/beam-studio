@@ -186,6 +186,24 @@ export const ellipseBounds = (
   return { height: h * 2, width: w * 2, x: a * cx + c * cy + e - w, y: b * cx + d * cy + f - h };
 };
 
+export const lineBounds = (line: SVGLineElement, { a, b, c, d, e, f }: SVGMatrix, offset: number) => {
+  const x1 = line.x1.baseVal.value;
+  const x2 = line.x2.baseVal.value;
+  const y1 = line.y1.baseVal.value;
+  const y2 = line.y2.baseVal.value;
+  const startX = a * x1 + c * y1 + e;
+  const startY = b * x1 + d * y1 + f;
+  const endX = a * x2 + c * y2 + e;
+  const endY = b * x2 + d * y2 + f;
+
+  return {
+    height: Math.abs(endY - startY) + 2 * offset,
+    width: Math.abs(endX - startX) + 2 * offset,
+    x: Math.min(startX, endX) - offset,
+    y: Math.min(startY, endY) - offset,
+  };
+};
+
 export const polygonBounds = (points: SVGPointList, matrix: SVGMatrix, offset: number) => {
   let minX = Infinity;
   let minY = Infinity;
@@ -287,6 +305,10 @@ export const getBBox = (
 
       if (useShapeBounds && (tagName === 'ellipse' || tagName === 'circle') && !ignoreRotation && tlist.numberOfItems) {
         return ellipseBounds(bbox, matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
+      }
+
+      if (useShapeBounds && tagName === 'line' && !ignoreRotation && tlist.numberOfItems) {
+        return lineBounds(elem as SVGLineElement, matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
       }
 
       // Alignment uses the actual vertices rather than empty corners of a

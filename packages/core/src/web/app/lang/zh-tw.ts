@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: '雕刻',
       mirrored: '匯入時鏡像翻轉',
     },
+    outside_cut: '圖案超出印章輪廓，請縮小文字或圖示。',
     slots: {
       address: '地址',
       bar_text: '色條文字',

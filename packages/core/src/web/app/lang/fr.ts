@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Gravure',
       mirrored: 'Inversé à l’importation',
     },
+    outside_cut: 'Le motif dépasse le contour du tampon. Réduisez la taille du texte ou de l’icône.',
     slots: {
       address: 'Adresse',
       bar_text: 'Texte du bandeau',

@@ -5223,6 +5223,7 @@ const lang: ILang = {
       engrave: 'Grabado',
       mirrored: 'Reflejado al importar',
     },
+    outside_cut: 'El diseño sobresale del contorno del sello. Reduce el tamaño del texto o del icono.',
     slots: {
       address: 'Dirección',
       bar_text: 'Texto de la franja',

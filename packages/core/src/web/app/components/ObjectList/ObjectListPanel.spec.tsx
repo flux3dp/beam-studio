@@ -157,6 +157,14 @@ describe('ObjectListPanel', () => {
     });
   });
 
+  test('reveals a selected row moved to another layer from outside the list', async () => {
+    renderPanel();
+    reportSelection([element('photo')]);
+    expect(row('Cut, 2 objects')).toHaveAttribute('aria-expanded', 'false');
+    element('rect').parentElement!.appendChild(element('photo'));
+    expect(await screen.findByRole('treeitem', { name: 'Image, Cut' })).toHaveAttribute('aria-selected', 'true');
+  });
+
   test('refreshes the row type after converting a text label to a text box in place', async () => {
     renderPanel();
     expect(row('Front plate, Text, Mark')).toBeInTheDocument();

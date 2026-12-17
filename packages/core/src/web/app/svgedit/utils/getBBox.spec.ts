@@ -2,7 +2,7 @@ jest.mock('../text/curve/bounds', () => ({}));
 jest.mock('../text/textedit', () => ({ isFitText: () => false }));
 jest.mock('../transform/transformlist', () => ({}));
 
-import { ellipseBounds, getBBox, polygonBounds } from './getBBox';
+import { ellipseBounds, getBBox, lineBounds, polygonBounds } from './getBBox';
 
 it('uses transformed vertices when aligning a polygon rotated 45 degrees', () => {
   const vertices = [
@@ -51,4 +51,16 @@ it('projects an ellipse onto the alignment axes without including the corners of
   expect(bounds.y).toBeCloseTo(12 - radius);
   expect(bounds.width).toBeCloseTo(2 * radius);
   expect(bounds.height).toBeCloseTo(2 * radius);
+});
+
+it('uses both endpoints instead of empty corners for a diagonal rotated onto the vertical axis', () => {
+  const length = (value: number) => ({ baseVal: { value } });
+  const line = { x1: length(10), x2: length(0), y1: length(10), y2: length(0) } as SVGLineElement;
+
+  expect(lineBounds(line, { a: 1, b: 1, c: -1, d: 1, e: 4, f: 7 } as SVGMatrix, 1)).toEqual({
+    height: 22,
+    width: 2,
+    x: 3,
+    y: 6,
+  });
 });

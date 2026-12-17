@@ -102,6 +102,7 @@ import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
 import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, toDisplayLayerName } from './layer/layerNames';
 import { placeSubpath, subpathAttributes } from './operations/decomposePath';
+import { copyPathMetadata, groupLeaves } from './operations/elementUtils';
 import setSvgContent from './operations/import/setSvgContent';
 import { prepareDividedPaths } from './operations/import/vectorImport/preparePaths';
 import { makeSameSize } from './operations/makeSameSize';
@@ -2346,13 +2347,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.setElemsFill = function (elems: Element[]) {
     const batchCmd = new history.BatchCommand('set elems fill');
 
-    for (let i = 0; i < elems.length; ++i) {
-      const elem = elems[i];
-
-      if (elem == null) {
-        break;
-      }
-
+    for (const elem of groupLeaves(elems)) {
       if (CanvasElements.fillableElems.includes(elem.tagName)) {
         if (this.calcElemFilledInfo(elem).isAllFilled) {
           continue;
@@ -2362,8 +2357,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         const cmd = this.setElementFill(elem, color);
 
         if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
-      } else if (elem.tagName === 'g') {
-        this.setElemsFill(elem.childNodes);
       } else {
         console.log(`Not support type: ${elem.tagName}`);
       }
@@ -2400,13 +2393,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.setElemsUnfill = function (elems: Element[]) {
     const batchCmd = new history.BatchCommand('set elems unfill');
 
-    for (let i = 0; i < elems.length; ++i) {
-      const elem = elems[i];
-
-      if (elem == null) {
-        break;
-      }
-
+    for (const elem of groupLeaves(elems)) {
       if (CanvasElements.fillableElems.includes(elem.tagName)) {
         if (!this.calcElemFilledInfo(elem).isAnyFilled) {
           continue;
@@ -2416,8 +2403,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         const cmd = this.setElementUnfill(elem, color);
 
         if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
-      } else if (elem.tagName === 'g') {
-        this.setElemsUnfill(elem.childNodes);
       } else {
         console.log(`Not support type: ${elem.tagName}`);
       }
@@ -2488,9 +2473,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     );
 
     if (path) {
-      const name = elem.getAttribute('data-object-name');
-
-      if (name) path.setAttribute('data-object-name', name);
+      copyPathMetadata(elem, path);
 
       copyGroupIds(elem, path);
 

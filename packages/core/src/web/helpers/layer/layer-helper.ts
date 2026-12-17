@@ -302,7 +302,7 @@ export const setLayersLock = (layerNames: string[], isLocked: boolean): IBatchCo
   return batchCmd;
 };
 
-const showUnavailableLayer = (name: string) => {
+export const showUnavailableLayer = (name: string) => {
   alertCaller.popUp({
     message: sprintf(getLayerColorBarLabels(i18n.lang).layer_unavailable, escapeHtml(toDisplayLayerName(name))),
   });

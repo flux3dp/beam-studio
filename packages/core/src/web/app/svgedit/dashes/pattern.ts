@@ -49,3 +49,18 @@ export function hasComplexPath(element: Element): boolean {
 
   return false;
 }
+
+export function commonDashes(elements: Element[]): Record<string, string> {
+  if (!elements.length) return {};
+
+  const pattern = readPattern(elements[0]).join(' ');
+  const phase = Number(elements[0].getAttribute(dashOffset));
+
+  if (!pattern || !Number.isFinite(phase)) return {};
+
+  for (const element of elements.slice(1)) {
+    if (readPattern(element).join(' ') !== pattern || Number(element.getAttribute(dashOffset)) !== phase) return {};
+  }
+
+  return phase ? { [dashArray]: pattern, [dashOffset]: String(phase) } : { [dashArray]: pattern };
+}

@@ -9,6 +9,7 @@ import type { BooleanMode } from '@core/helpers/swiftray-boolean/engine';
 import type { HistoryActionOptions } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { commonDashes } from '../dashes/pattern';
 import { handleHistoryActionOptions } from '../history/utils/handleHistoryActionOptions';
 import selectionManager from '../selection';
 
@@ -94,6 +95,7 @@ export const doBooleanOperation = (
   const base = elements[0];
   const element = svgCanvas.addSvgElementFromJson({
     attr: {
+      ...commonDashes(elements),
       d,
       fill: base.getAttribute('fill'),
       'fill-opacity': base.getAttribute('fill-opacity'),

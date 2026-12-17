@@ -75,6 +75,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
     },
     code_generator: tCodeGenerator,
     generators: tGenerators,
+    topbar,
   } = useI18n();
   const workarea = useWorkarea();
   const showVariableBlock = useMemo(isVariableTextSupported, [workarea]);
@@ -105,6 +106,8 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
   const [failed, setFailed] = useState(false);
   const [artworkSize, setArtworkSize] = useState<ArtworkSize | null>(null);
   const canImport = Boolean(text) && (tabKey === 'qrcode' ? isSideLengthValid : artworkSize !== null);
+  const outside =
+    tabKey === 'barcode' && artworkSize && (artworkSize.width > canvasWidth || artworkSize.height > canvasHeight);
   const settings: CodeSettings = {
     barcodeOptions,
     errorLevel,
@@ -359,6 +362,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
       open
       title={tGenerators.code_generator}
     >
+      {outside && <Alert message={topbar.alerts.outside_work_area_message} showIcon type="warning" />}
       {failed && <Alert message={popup.failed_to_load_svg} showIcon type="error" />}
       <div inert={importing} style={{ display: 'contents' }}>
         {renderContent()}

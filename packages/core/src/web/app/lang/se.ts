@@ -5224,6 +5224,7 @@ const lang: ILang = {
       engrave: 'Gravyr',
       mirrored: 'Speglad vid import',
     },
+    outside_cut: 'Motivet går utanför stämpelns kontur. Minska textens eller ikonens storlek.',
     slots: {
       address: 'Adress',
       bar_text: 'Fälttext',

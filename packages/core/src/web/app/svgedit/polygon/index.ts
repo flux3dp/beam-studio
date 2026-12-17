@@ -9,6 +9,7 @@ import { handleHistoryActionOptions } from '../history/utils/handleHistoryAction
 import selectionManager from '../selection';
 import { resizeSelector } from '../selector';
 
+import { MAX_POLYGON_SIDES } from './limits';
 import { resamplePolygon } from './resamplePolygon';
 
 let svgCanvas: ISVGCanvas;
@@ -117,7 +118,9 @@ export const updatePolygonSides = (polygon: Element, sideChange: number, opts: H
   const currentSides = Number(polygon.getAttribute('sides'));
   const newSides = Math.max(currentSides + sideChange, 3);
 
-  if (newSides === currentSides) return currentSides;
+  if (!Number.isSafeInteger(newSides) || newSides > MAX_POLYGON_SIDES || newSides === currentSides) {
+    return currentSides;
+  }
 
   const vertices = (polygon as SVGPolygonElement).points;
   const points =
@@ -143,7 +146,7 @@ export const updatePolygonSides = (polygon: Element, sideChange: number, opts: H
 
 export const addPolygonSides = (val = 1): number => {
   if (started) {
-    polygonSides += val;
+    polygonSides = Math.min(MAX_POLYGON_SIDES, polygonSides + val);
     renderPolygon();
 
     return polygonSides;

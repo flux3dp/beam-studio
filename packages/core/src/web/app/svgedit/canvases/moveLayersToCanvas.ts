@@ -15,6 +15,7 @@ import {
   writeLayerGroupNames,
 } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
+import { renameSymbolLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import i18n from '@core/helpers/i18n';
 import { createLayer } from '@core/helpers/layer/layer-helper';
 
@@ -80,6 +81,14 @@ export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string)
       }),
     );
     batchCmd.addSubCommand(new history.ChangeElementCommand(title, { '#text': previousTitle }));
+  });
+
+  // Definitions refer to the layer by its logical key. A name collision can also change its
+  // display name, so rebuilding an instance must not target the pre-existing layer.
+  newKeys.forEach((newKey, oldKey) => {
+    const rename = renameSymbolLayers([oldKey], newKey);
+
+    if (rename) batchCmd.addSubCommand(rename);
   });
 
   // grouped artwork remembers the layers its members came from, by their old names
