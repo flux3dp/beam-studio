@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: 'Voorbeeld niet beschikbaar',
     project_templates: 'Projectsjablonen',
+    rf_choose_watt: 'Kies het laservermogen in watt om de juiste materiaalinstellingen toe te passen.',
+    rf_missing_presets: 'Er is geen voorinstelling voor %s. De betreffende lagen openen met 0%% vermogen. Stel het materiaal in voordat u de taak start.',
     seasons: {
       christmas: 'Kerst',
       halloween: 'Halloween',

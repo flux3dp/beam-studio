@@ -4593,6 +4593,8 @@ Machines > ‘Promark Name’ > Promark Settings`,
     },
     preview_unavailable: 'Preview unavailable',
     project_templates: 'Project templates',
+    rf_choose_watt: 'Select your laser wattage to apply the matching material settings.',
+    rf_missing_presets: 'No matching preset for %s. Affected layers will open at 0%% power. Set their material settings before running the job.',
     seasons: {
       christmas: 'Christmas',
       halloween: 'Halloween',

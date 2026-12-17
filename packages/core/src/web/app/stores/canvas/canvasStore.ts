@@ -51,6 +51,8 @@ interface CanvasStore {
   drawerMode: CanvasDrawerMode;
   mode: CanvasMode;
   mouseMode: CanvasMouseMode;
+  /** Keep a template's chosen wattage if discovery restores the remembered machine after import. */
+  rfTemplateDevice?: { generation: number; uuid: string };
   setDrawerMode: (mode: CanvasDrawerMode) => void;
   setMode: (mode: CanvasMode) => void;
   setSpaceKey: (spaceKey: boolean) => void;

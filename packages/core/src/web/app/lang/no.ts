@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: 'Forhåndsvisning ikke tilgjengelig',
     project_templates: 'Prosjektmaler',
+    rf_choose_watt: 'Velg lasereffekten i watt for å bruke de riktige materialinnstillingene.',
+    rf_missing_presets: 'Ingen forhåndsinnstilling for %s. De berørte lagene åpnes med 0 %% effekt. Angi materialinnstillingene før du starter jobben.',
     seasons: {
       christmas: 'Jul',
       halloween: 'Halloween',

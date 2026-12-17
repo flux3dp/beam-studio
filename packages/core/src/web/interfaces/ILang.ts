@@ -4261,6 +4261,8 @@ export interface ILang {
     pitches?: Record<string, string>;
     preview_unavailable: string;
     project_templates: string;
+    rf_choose_watt: string;
+    rf_missing_presets: string;
     seasons: {
       christmas: string;
       halloween: string;

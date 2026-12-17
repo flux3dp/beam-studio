@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: 'Esikatselu ei ole käytettävissä',
     project_templates: 'Projektipohjat',
+    rf_choose_watt: 'Valitse laserin teho watteina, jotta oikeat materiaaliasetukset otetaan käyttöön.',
+    rf_missing_presets: 'Esiasetusta ei löydy toiminnolle %s. Kyseiset tasot avautuvat teholla 0 %%. Määritä materiaaliasetukset ennen työn aloitusta.',
     seasons: {
       christmas: 'Joulu',
       halloween: 'Halloween',

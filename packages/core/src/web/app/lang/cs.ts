@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: 'Náhled není k dispozici',
     project_templates: 'Šablony projektů',
+    rf_choose_watt: 'Vyberte výkon laseru ve wattech pro použití odpovídajícího nastavení materiálu.',
+    rf_missing_presets: 'Pro %s chybí předvolba. Dotčené vrstvy se otevřou s výkonem 0 %%. Před spuštěním úlohy nastavte materiál.',
     seasons: {
       christmas: 'Vánoce',
       halloween: 'Halloween',

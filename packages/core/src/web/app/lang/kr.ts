@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: '미리보기를 사용할 수 없음',
     project_templates: '프로젝트 템플릿',
+    rf_choose_watt: '재료 설정을 적용하려면 레이저 출력(W)을 선택하세요.',
+    rf_missing_presets: '%s에 맞는 프리셋이 없습니다. 해당 레이어는 출력 0%%로 열립니다. 작업을 시작하기 전에 재료 설정을 지정하세요.',
     seasons: {
       christmas: '크리스마스',
       halloween: '할로윈',

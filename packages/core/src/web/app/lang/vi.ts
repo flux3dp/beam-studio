@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: 'Không có bản xem trước',
     project_templates: 'Mẫu dự án',
+    rf_choose_watt: 'Chọn công suất laser theo watt để áp dụng thông số vật liệu phù hợp.',
+    rf_missing_presets: 'Không có thiết lập sẵn cho %s. Các lớp liên quan sẽ mở ở mức công suất 0%%. Hãy cài đặt thông số vật liệu trước khi chạy.',
     seasons: {
       christmas: 'Giáng sinh',
       halloween: 'Halloween',

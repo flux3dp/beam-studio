@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: 'Podgląd niedostępny',
     project_templates: 'Szablony projektów',
+    rf_choose_watt: 'Wybierz moc lasera w watach, aby zastosować odpowiednie ustawienia materiału.',
+    rf_missing_presets: 'Brak ustawień wstępnych dla %s. Te warstwy otworzą się z mocą 0%%. Przed rozpoczęciem pracy ustaw parametry materiału.',
     seasons: {
       christmas: 'Boże Narodzenie',
       halloween: 'Halloween',

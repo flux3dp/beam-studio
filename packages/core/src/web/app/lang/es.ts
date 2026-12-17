@@ -4538,6 +4538,8 @@ const lang: ILang = {
     },
     preview_unavailable: 'Vista previa no disponible',
     project_templates: 'Plantillas de proyecto',
+    rf_choose_watt: 'Selecciona la potencia del láser en vatios para aplicar los ajustes de material correspondientes.',
+    rf_missing_presets: 'No hay un preajuste para %s. Las capas afectadas se abrirán con una potencia del 0%%. Configura el material antes de iniciar el trabajo.',
     seasons: {
       christmas: 'Navidad',
       halloween: 'Halloween',

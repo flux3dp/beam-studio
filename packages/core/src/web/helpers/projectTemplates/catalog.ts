@@ -17,6 +17,16 @@ import { templateGroups } from './types';
  */
 export const projectTemplates: AuthoredTemplate[] = [...fluxPicks];
 
+// Reuse the smaller Beambox II layout and its checksum. Only the receiver adapts the
+// verified scene to HEXA RF. Never inherit a QA approval for another machine.
+const catalogVariants = ({ variants }: AuthoredTemplate): TemplateVariant[] => {
+  const source = variants.find((v) => v.workarea === 'fbb2' && v.id === 'beambox-ii' && v.status === 'unverified');
+
+  if (!source || variants.some((v) => v.workarea === 'fhx2rf')) return variants;
+
+  return [...variants, { ...source, id: 'hexa-rf', workarea: 'fhx2rf' }];
+};
+
 /**
  * Whether variants without a QA sign-off record are listed. The FLUX picks are FLUX's own projects with
  * their tested settings and are listed without any warning (PRD decision 7); set false to list approved
@@ -84,7 +94,7 @@ export const getCatalogView = (
   const exampleKey = getStarterExampleKey(model);
   const seasons = getActiveSeasons(date);
   const entries = templates.flatMap((item) =>
-    item.variants
+    catalogVariants(item)
       .filter((variant) => isListed(variant) && variant.workarea === model)
       // a seasonal project is listed only around its date
       .filter(() => item.group !== 'seasonal' || (item.season !== undefined && seasons.includes(item.season)))
@@ -131,7 +141,7 @@ export const resolveLaunchRequest = (
 
   if (req.kind === 'template') {
     const item = templates.find(({ id }) => id === req.id);
-    const variant = item?.variants.find((v) => v.id === req.variantId && isListed(v));
+    const variant = item && catalogVariants(item).find((v) => v.id === req.variantId && isListed(v));
 
     if (!item || !variant || item.revision !== req.revision) return null;
 

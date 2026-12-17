@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: 'プレビューを表示できません',
     project_templates: 'プロジェクトテンプレート',
+    rf_choose_watt: 'レーザーのワット数を選択すると、対応する素材設定が適用されます。',
+    rf_missing_presets: '%sに対応するプリセットがありません。対象レイヤーは出力 0%% で開きます。加工前に素材の設定を行ってください。',
     seasons: {
       christmas: 'クリスマス',
       halloween: 'ハロウィン',

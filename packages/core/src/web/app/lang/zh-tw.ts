@@ -4593,6 +4593,8 @@ const lang: ILang = {
     },
     preview_unavailable: '無法顯示預覽',
     project_templates: '專案範本',
+    rf_choose_watt: '請選擇雷射瓦數，以套用對應的材質參數。',
+    rf_missing_presets: '%s沒有對應的預設參數。這些圖層會以 0%% 功率開啟，請在加工前設定材質參數。',
     seasons: {
       christmas: '聖誕節',
       halloween: '萬聖節',

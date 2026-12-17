@@ -4539,6 +4539,8 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     },
     preview_unavailable: 'Vista prèvia no disponible',
     project_templates: 'Plantilles de projecte',
+    rf_choose_watt: 'Tria la potència del làser en watts per aplicar els paràmetres del material.',
+    rf_missing_presets: 'No hi ha cap preajust per a %s. Les capes afectades s’obriran amb una potència del 0%%. Configura el material abans de començar.',
     seasons: {
       christmas: 'Nadal',
       halloween: 'Halloween',

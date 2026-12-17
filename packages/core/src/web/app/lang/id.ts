@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: 'Pratinjau tidak tersedia',
     project_templates: 'Templat proyek',
+    rf_choose_watt: 'Pilih daya laser dalam watt untuk menerapkan pengaturan bahan yang sesuai.',
+    rf_missing_presets: 'Tidak ada prasetel yang sesuai untuk %s. Lapisan terkait akan dibuka dengan daya 0%%. Atur bahan sebelum memulai pekerjaan.',
     seasons: {
       christmas: 'Natal',
       halloween: 'Halloween',

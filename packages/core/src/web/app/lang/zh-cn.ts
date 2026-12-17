@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: '无法显示预览',
     project_templates: '项目模板',
+    rf_choose_watt: '请选择激光瓦数以应用对应的材料参数。',
+    rf_missing_presets: '%s没有对应的预设参数。这些图层会以 0%% 功率打开，请在加工前设置材料参数。',
     seasons: {
       christmas: '圣诞节',
       halloween: '万圣节',

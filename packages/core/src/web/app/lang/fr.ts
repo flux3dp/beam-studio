@@ -4539,6 +4539,8 @@ const lang: ILang = {
     },
     preview_unavailable: 'Aperçu indisponible',
     project_templates: 'Modèles de projet',
+    rf_choose_watt: 'Sélectionnez la puissance du laser en watts pour appliquer les réglages du matériau.',
+    rf_missing_presets: 'Aucun préréglage pour %s. Les calques concernés s’ouvriront à 0 %% de puissance. Réglez le matériau avant de lancer le travail.',
     seasons: {
       christmas: 'Noël',
       halloween: 'Halloween',
