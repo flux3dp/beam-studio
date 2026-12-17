@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import i18n from '@core/helpers/i18n';
+import shortcuts from '@core/helpers/shortcuts';
 import { queryRequired } from '@mocks/queryRequired';
 
 import SidePanel from './SidePanel';
@@ -323,7 +324,7 @@ describe('side panel test', () => {
   describe('send to machine', () => {
     const renderSend = (props: Partial<React.ComponentProps<typeof SidePanel>>) => {
       const handleStartHere = jest.fn();
-      const utils = render(
+      const panel = (overrides: Partial<React.ComponentProps<typeof SidePanel>> = {}) => (
         <SidePanel
           {...displayProps}
           currentPosition="50, 50 mm"
@@ -337,11 +338,15 @@ describe('side panel test', () => {
           sendState="whole"
           size="100 x 100 mm"
           {...props}
-        />,
+          {...overrides}
+        />
       );
+      const utils = render(panel());
+      const rerenderSend = (overrides: Partial<React.ComponentProps<typeof SidePanel>>) =>
+        utils.rerender(panel(overrides));
       const button = screen.getByRole('button', { name: /Start (?:entire job|from)/ });
 
-      return { ...utils, button, handleStartHere };
+      return { ...utils, button, handleStartHere, rerenderSend };
     };
 
     it.each([
@@ -390,6 +395,42 @@ describe('side panel test', () => {
       fireEvent.click(screen.getByRole('button', { name: /Export FLUX task .*From 1:27/ }));
       fireEvent.click(await screen.findByRole('menuitem', { name: 'From 1:27' }));
       expect(onOutput).toHaveBeenLastCalledWith('export', 'from');
+      expect(shortcuts.isInBaseScope()).toBe(true);
+    });
+
+    it.each(['sending', 'playing'] as const)('releases the output menu shortcuts when %s', async (sendState) => {
+      const onOutput = jest.fn();
+      const { rerenderSend } = renderSend({ onOutput, sendPercent: 47, sendState: 'from' });
+
+      fireEvent.click(screen.getByRole('button', { name: /Upload to machine .*From 1:27/ }));
+      expect(await screen.findByRole('menuitem')).toBeInTheDocument();
+      expect(shortcuts.isInBaseScope()).toBe(false);
+      rerenderSend({ sendState });
+      expect(shortcuts.isInBaseScope()).toBe(true);
+      expect(onOutput).not.toHaveBeenCalled();
+    });
+
+    it('uses Escape to dismiss the output menu before exiting Preview', async () => {
+      const exit = jest.fn();
+      const unsubscribe = shortcuts.on(['Escape'], exit);
+      const onOutput = jest.fn();
+      const escape = () => {
+        fireEvent.keyDown(window, { key: 'Escape', keyCode: 27 });
+        fireEvent.keyUp(window, { key: 'Escape', keyCode: 27 });
+      };
+
+      try {
+        renderSend({ onOutput, sendPercent: 47, sendState: 'from' });
+        fireEvent.click(screen.getByRole('button', { name: /Export FLUX task .*From 1:27/ }));
+        expect(await screen.findByRole('menuitem')).toBeInTheDocument();
+        escape();
+        expect(exit).not.toHaveBeenCalled();
+        expect(onOutput).not.toHaveBeenCalled();
+        escape();
+        expect(exit).toHaveBeenCalledTimes(1);
+      } finally {
+        unsubscribe();
+      }
     });
 
     it('shows loading and keeps the text of what is being sent while sending', () => {

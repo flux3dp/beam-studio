@@ -12,6 +12,12 @@ jest.mock('./runTask', () => ({
   runTask: (...args: unknown[]) => mockRunTask(...args),
 }));
 
+const mockSelected = { uuid: 'first' };
+
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  getSelectedDevice: () => mockSelected,
+}));
+
 const mockGetDevice = jest.fn();
 const mockUploadFcode = jest.fn();
 const mockStart = jest.fn();
@@ -48,10 +54,10 @@ jest.mock('@core/helpers/path-preview/draw-commands/GcodePreview', () => ({
     arrayVersion = 0;
     draw = mockDraw;
     g0Time = 0.5;
-    g1Time = 0.5;
+    g1Time = 10;
     getSimTimeInfo = (time: number) => ({
       a: 0,
-      index: 0,
+      index: time < this.g0Time + this.g1Time ? 0 : -1,
       next: [0, 0],
       position: time < this.g0Time + this.g1Time ? [12, 20] : [0, 0],
     });
@@ -151,6 +157,7 @@ interface Internals {
   handleOutput: (target: 'export' | 'upload', scope: 'from' | 'whole') => Promise<void>;
   handleStartHere: () => Promise<void>;
   isTaskLoaded: boolean;
+  prepared: { deviceUuid: string; localOnly: false };
   simTimeMax: number;
   state: { playState: PlayState; sending: null; workspace: { simTime: number } };
 }
@@ -159,6 +166,7 @@ const createPreview = (simTime: number, playState = PlayState.STOP): Internals =
   const preview = new PathPreview({}) as unknown as Internals;
 
   preview.isTaskLoaded = true;
+  preview.prepared = { deviceUuid: mockSelected.uuid, localOnly: false };
   preview.simTimeMax = 10.5;
   preview.state = { ...preview.state, playState, workspace: { ...preview.state.workspace, simTime } };
 
@@ -240,6 +248,38 @@ describe('PathPreview send to machine', () => {
     expect(mockUploadFcode).not.toHaveBeenCalled();
     expect(mockStart).not.toHaveBeenCalled();
   });
+
+  it.each(['whole', 'from'] as const)(
+    'refreshes before using a %s task after reconnecting to a different machine',
+    async (scope) => {
+      const preview = createPreview(4);
+      const refresh = jest.fn();
+      const events = eventEmitterFactory.createEventEmitter('canvas');
+      const remainder = jest.fn();
+      const device = { model: 'fbb2', serial: 'B', uuid: 'second', version: '9.9.9' };
+
+      Object.assign(preview, { fcodeTask: { buffer: new ArrayBuffer(37) }, sendRemainder: remainder });
+      events.on('preview-machine-changed', refresh);
+      mockGetDevice.mockImplementationOnce(async () => {
+        mockSelected.uuid = device.uuid;
+        mockConnection.info = device;
+
+        return { device };
+      });
+
+      try {
+        await preview.handleOutput('upload', scope);
+        expect(mockStore).not.toHaveBeenCalled();
+        expect(remainder).not.toHaveBeenCalled();
+        expect(refresh).toHaveBeenCalledTimes(1);
+        expect(isCanvasSwitchLocked()).toBe(false);
+      } finally {
+        events.off('preview-machine-changed', refresh);
+        mockSelected.uuid = 'first';
+        mockConnection.info = { uuid: 'first' };
+      }
+    },
+  );
 
   it('aborts a pending whole-job upload when preview closes', async () => {
     const preview = createPreview(0);
@@ -498,7 +538,7 @@ describe('PathPreview send to machine', () => {
   });
 
   it('stops with #804 when the work area is not allowed, ending the preview only for Document Settings', async () => {
-    mockGetDevice.mockResolvedValue({ device: { model: 'fbm1', serial: 'S', version: '9.9.9' } });
+    mockGetDevice.mockResolvedValue({ device: { model: 'fbm1', serial: 'S', uuid: 'first', version: '9.9.9' } });
 
     const preview = createPreview(0);
 
@@ -971,6 +1011,8 @@ describe('PathPreview renderer lifetime', () => {
     const first = render(<PathPreview cache={cache} localOnly={localOnly} />);
     const timeline = await first.findByRole('slider', { name: labels.timeline });
 
+    if (!localOnly) expect(cache.playback?.prepared).toMatchObject({ deviceUuid: 'first', localOnly: false });
+
     fireEvent.change(first.getByRole('slider', { name: labels.play_speed }), { target: { value: '3' } });
     fireEvent.click(first.getByRole('switch', { name: labels.travel_path }));
     fireEvent.click(first.getByRole('switch', { name: labels.invert }));
@@ -1017,6 +1059,18 @@ describe('PathPreview renderer lifetime', () => {
     await act(async () => pending.resolve(result));
     expect(cache.playback).toBeUndefined();
     expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
+  it('distinguishes a small remaining-job offset from starting the whole job at zero', async () => {
+    mockRunTask.mockResolvedValueOnce({ ...result, preview: { ...result.preview, g1Time: 1 } });
+
+    const { findByRole, getByRole } = render(<PathPreview />);
+    const timeline = await findByRole('slider', { name: labels.timeline });
+
+    fireEvent.change(timeline, { target: { value: '0' } });
+    expect(getByRole('button', { name: labels.start_from.replace('%s', '0%') })).toBeEnabled();
+    fireEvent.change(timeline, { target: { value: '100' } });
+    expect(getByRole('button', { name: labels.start_from.replace('%s', '<1%') })).toBeEnabled();
   });
 
   it('stops exactly at the end even when a high-speed tick would overshoot', async () => {

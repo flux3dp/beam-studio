@@ -24,7 +24,7 @@ export function isFlatVectorJob(vertices?: Float32Array | null): vertices is Flo
 
 interface Frame {
   bed: { height: number; width: number };
-  head: number[];
+  head: null | number[];
   invert: boolean;
   origin?: { x: number; y: number };
   scale: number;
@@ -89,7 +89,7 @@ export function paintFlatVectors(
 
   if (last !== undefined) ctx.stroke();
 
-  if (head[0] !== 0 && head[1] !== 0) {
+  if (head) {
     const cx = x(head[0]);
     const cy = y(-head[1]);
     const r = (10 * sx) / scale;

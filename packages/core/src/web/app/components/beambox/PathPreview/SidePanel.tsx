@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useMemo } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 
 import { CaretDownOutlined } from '@ant-design/icons';
 import { Button, Dropdown, Space, Switch } from 'antd';
@@ -11,6 +11,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import workareaManager from '@core/app/svgedit/workarea';
 import { getOS } from '@core/helpers/getOS';
 import isWeb from '@core/helpers/is-web';
+import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 
 import type { Destination, Scope } from './jobOutput';
@@ -114,10 +115,17 @@ function SidePanel({
   const isStartHereHidden = promarkModels.has(workareaManager.model);
   const isSendable = isLoaded && isSendEnabled(sendState);
   const showPosition = isLoaded && sendState !== 'empty' && (sendPercent ?? 100) < 100;
+  const percentLabel = sendPercent && sendPercent < 1 ? '<1%' : sendPercent + '%';
+  const canSlice = isSendable && sendState === 'from' && !localOnly && !isStartHereHidden && Boolean(onOutput);
+  const [openMenu, setOpenMenu] = useState<Destination | null>(null);
+
+  if (openMenu && !canSlice) setOpenMenu(null);
+
+  // Escape dismisses a remainder menu before the canvas shortcut can exit Preview.
+  useEffect(() => (openMenu ? shortcuts.enterScope() : undefined), [openMenu]);
+
   const from = sprintf(LANG.from_time, sendElapsed);
   const outputButton = (destination: 'export' | 'upload', label: string) => {
-    const canSlice = isSendable && sendState === 'from';
-
     return (
       <Space.Compact block className={styles.split}>
         <Button
@@ -131,6 +139,8 @@ function SidePanel({
         <Dropdown
           disabled={!canSlice}
           menu={{ items: [{ key: 'from', label: from }], onClick: () => onOutput?.(destination, 'from') }}
+          onOpenChange={(open) => setOpenMenu(open ? destination : null)}
+          open={openMenu === destination}
           placement="bottomRight"
           trigger={['click']}
         >
@@ -229,7 +239,7 @@ function SidePanel({
               onClick={isSendable ? handleStartHere : undefined}
               type="primary"
             >
-              {showPosition ? sprintf(LANG.start_from, sendPercent + '%') : LANG.start_here}
+              {showPosition ? sprintf(LANG.start_from, percentLabel) : LANG.start_here}
             </Button>
             <div className={styles.hint} id="path-preview-send-hint">
               {sendHint}

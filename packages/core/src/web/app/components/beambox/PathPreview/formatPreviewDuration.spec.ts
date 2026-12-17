@@ -88,3 +88,11 @@ describe('formatPreviewClock', () => {
     expect(formatPreviewClock(4271)).toBe('1:11:11');
   });
 });
+
+test('long jobs keep the seconds that distinguish the part durations from the total', () => {
+  expect(splitPreviewDuration(3661, 0.5)).toEqual({ cut: '30 m 31 s', total: '1 h 1 m 1 s', travel: '30 m 30 s' });
+});
+
+test('an unavailable time estimate does not display a NaN hour count', () => {
+  expect(splitPreviewDuration(Infinity, 0.5)).toEqual({ cut: '0 s', total: '0 s', travel: '0 s' });
+});

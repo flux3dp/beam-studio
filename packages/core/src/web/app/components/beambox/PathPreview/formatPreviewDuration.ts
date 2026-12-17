@@ -2,11 +2,17 @@ import formatDuration from '@core/helpers/duration-formatter';
 import i18n from '@core/helpers/i18n';
 
 const formatPreviewSeconds = (seconds: number): string => {
-  if (!seconds || Math.round(seconds) <= 0) {
+  if (!Number.isFinite(seconds) || Math.round(seconds) <= 0) {
     return `0 ${i18n.lang.monitor.second}`;
   }
 
-  return formatDuration(seconds);
+  // The shared formatter drops seconds from hour-long estimates. Keep them
+  // here so the displayed cut and travel portions still add up to the total.
+  const remainder = Math.floor(seconds) % 60;
+
+  return seconds >= 3600 && remainder
+    ? formatDuration(seconds) + ' ' + formatDuration(remainder)
+    : formatDuration(seconds);
 };
 
 /**

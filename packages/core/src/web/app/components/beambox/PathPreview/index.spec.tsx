@@ -163,6 +163,26 @@ test('web discovery gates Paths only and keeps the existing player on disconnect
   expect(await findByText('Toolpath playback')).toBe(player);
 });
 
+test.each([true, false])('keeps completed web jobs accessible on returning offline (local %s)', (local) => {
+  mockWeb.mockReturnValue(true);
+  mockLocal.mockReturnValue(local);
+  usePreviewMachine.setState(true);
+
+  const { getByRole, getByText } = render(<Preview />);
+  const paths = getByRole('button', { name: 'Paths' });
+
+  fireEvent.click(paths);
+
+  const cache = mockCache.mock.lastCall[0];
+
+  cache.playback = { prepared: { localOnly: false } };
+  fireEvent.click(getByRole('button', { name: '3D' }));
+  act(() => usePreviewMachine.setState(false));
+  fireEvent.click(paths);
+  expect(getByText('Toolpath playback')).toBeVisible();
+  expect(mockCache.mock.lastCall[0]).toBe(cache);
+});
+
 test('preserves the path-only inner engraving experience', () => {
   mockInner.mockReturnValue(true);
 

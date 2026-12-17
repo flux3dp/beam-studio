@@ -129,7 +129,7 @@ function Preview() {
   const lab = mode === 'assembly';
   const paths = mode === 'paths';
   const connected = usePreviewMachine();
-  const available = !isWeb() || connected;
+  const available = !isWeb() || connected || cache.playback?.prepared.localOnly === false;
   const [appearances] = useState(() => new Map<string, Appearance>());
   const multiple = canvases.length > 1 && !inner;
   const empty = useMemo(() => {

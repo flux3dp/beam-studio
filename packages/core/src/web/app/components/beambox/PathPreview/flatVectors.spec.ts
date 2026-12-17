@@ -8,7 +8,7 @@ function segment(g = 1, offset = 0, tag = 0) {
 
 const frame = {
   bed: { height: 10, width: 20 },
-  head: [0, 0],
+  head: null,
   invert: false,
   scale: 5,
   showTraversal: false,
@@ -53,6 +53,21 @@ it('projects machine coordinates using the framebuffer and clips the line at ela
   expect(x).toBeCloseTo(50);
   expect(y).toBeCloseTo(25);
   expect(ctx.strokeStyle).toBe('#000000');
+});
+
+it.each([
+  [0, 5],
+  [5, 0],
+  [0, 0],
+])('draws the head on an axis at (%d, %d)', (x, y) => {
+  const ctx = createContext();
+
+  paintFlatVectors(ctx, segment(0), { ...frame, head: [x, y] });
+
+  const [horizontal, vertical] = jest.mocked(ctx.lineTo).mock.calls;
+
+  expect(horizontal?.[1]).toBeCloseTo(y * 10);
+  expect(vertical?.[0]).toBeCloseTo(x * 10);
 });
 
 it('retains the bed offset, display inversion, tool position and travel toggle', () => {

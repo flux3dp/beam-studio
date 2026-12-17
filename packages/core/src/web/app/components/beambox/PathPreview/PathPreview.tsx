@@ -12,6 +12,7 @@ import { waitForPreviewPaint } from '@core/app/actions/beambox/export/preparatio
 import exportFuncs from '@core/app/actions/beambox/export-funcs';
 import { dpiTextMap } from '@core/app/actions/beambox/export-funcs-swiftray';
 import progressCaller from '@core/app/actions/progress-caller';
+import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import ZoomBlock from '@core/app/components/common/ZoomBlock';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import layoutConstants from '@core/app/constants/layout-constants';
@@ -31,6 +32,7 @@ import checkDeviceStatus from '@core/helpers/check-device-status';
 import { checkBlockedSerial } from '@core/helpers/device/checkBlockedSerial';
 import getDevice from '@core/helpers/device/get-device';
 import getRotaryRatio from '@core/helpers/device/get-rotary-ratio';
+import { notifyPreviewMachineChange } from '@core/helpers/device/previewSelection';
 import deviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
@@ -277,6 +279,7 @@ interface State {
 
 type PreparedPreview = { result: PreparedTask } & (
   | {
+      deviceUuid?: string;
       engine?: PathEngine;
       fileTimeCost: number;
       jobOrigin?: { x: number; y: number };
@@ -315,7 +318,7 @@ class PathPreview extends React.Component<Props, State> {
   private grid: Grid;
   private fingers: any;
   private pointers: any;
-  private position: any;
+  private position: null | number[] = null;
 
   private positionA: number = 0;
   private moveStarted: boolean;
@@ -346,7 +349,6 @@ class PathPreview extends React.Component<Props, State> {
 
   constructor(props: Props) {
     super(props);
-    this.position = [0, 0];
     this.grid = new Grid();
 
     const { machineHeight, machineWidth } = this;
@@ -454,6 +456,10 @@ class PathPreview extends React.Component<Props, State> {
 
   componentDidUpdate() {
     this.queueDraw();
+
+    // The shell decides whether Paths is available before unmounting this player.
+    // Keep a finished machine job available even if discovery has gone offline.
+    if (this.cache && !this.cache.playback && this.prepared?.localOnly === false) this.savePlayback();
   }
 
   private queueDraw() {
@@ -493,7 +499,7 @@ class PathPreview extends React.Component<Props, State> {
     this.frame = requestAnimationFrame(draw);
   }
 
-  componentWillUnmount() {
+  private savePlayback() {
     if (this.cache && this.prepared && !this.taskController.signal.aborted) {
       const { camera, isInverting, speedLevel, workspace } = this.state;
       const playState = this.state.playState === PlayState.PLAY ? PlayState.PAUSE : this.state.playState;
@@ -503,7 +509,10 @@ class PathPreview extends React.Component<Props, State> {
         view: { camera, isInverting, playState, speedLevel, workspace },
       };
     }
+  }
 
+  componentWillUnmount() {
+    this.savePlayback();
     this.unmounted = true;
     this.taskController.abort();
     clearInterval(this.simInterval);
@@ -636,7 +645,7 @@ class PathPreview extends React.Component<Props, State> {
       this.gcodeSource = null;
       this.isTaskLoaded = false;
       this.legendContent = { hasLaser: false, hasPrint: false };
-      this.position = [0, 0];
+      this.position = null;
       this.positionA = 0;
       clearInterval(this.simInterval);
       this.setState(({ workspace }) => ({ playState: PlayState.STOP, workspace: { ...workspace, simTime: 0 } }));
@@ -686,6 +695,7 @@ class PathPreview extends React.Component<Props, State> {
       }
 
       const isPromark = promarkModels.has(model);
+      const deviceUuid = TopBarController.getSelectedDevice()?.uuid;
       const restore = holdPreviewScene(() => {
         this.setState(({ preparation }) => ({ preparation: { cancelling: true, stage: preparation.stage } }));
         this.taskController.abort();
@@ -744,7 +754,14 @@ class PathPreview extends React.Component<Props, State> {
       // Remaining-path indices belong to this engine's ordering. Never splice two engines' output.
       const engine = 'useSwiftray' in source ? (source.useSwiftray ? 'swiftray' : 'fluxghost') : source.engine;
 
-      this.installPreview({ engine, fileTimeCost: source.fileTimeCost, jobOrigin: origin, localOnly: false, result });
+      this.installPreview({
+        deviceUuid,
+        engine,
+        fileTimeCost: source.fileTimeCost,
+        jobOrigin: origin,
+        localOnly: false,
+        result,
+      });
       this.handleSimTimeChange(this.simTimeMax);
     } catch (error) {
       if (signal.aborted) return;
@@ -874,7 +891,7 @@ class PathPreview extends React.Component<Props, State> {
       showTraversal: workspace.showTraversal,
     });
 
-    if (this.position[0] !== 0 && this.position[1] !== 0) {
+    if (this.position) {
       const crossPoints: number[] = [];
       const crossValue = 10 / this.camera.scale;
       // rotary tasks draw content at y + a * rotaryScale (see the gcode shader);
@@ -1271,7 +1288,8 @@ class PathPreview extends React.Component<Props, State> {
   private updatePosition(value: number) {
     const simTimeInfo = this.gcodePreview.getSimTimeInfo(value);
 
-    this.position = simTimeInfo.position;
+    // A real segment can cross either axis, including the job origin.
+    this.position = simTimeInfo.index < 0 ? null : simTimeInfo.position;
     this.positionA = simTimeInfo.a ?? 0;
   }
 
@@ -1294,7 +1312,7 @@ class PathPreview extends React.Component<Props, State> {
   };
 
   private renderPosition = () => {
-    if (this.position === -1) {
+    if (!this.position) {
       return '0, 0 mm';
     }
 
@@ -1402,7 +1420,13 @@ class PathPreview extends React.Component<Props, State> {
   private currentPercent = () => {
     const { simTime } = this.state.workspace;
 
-    return simTime >= this.simTimeMax ? 100 : Math.min(99, Math.floor((100 * simTime) / this.simTimeMax));
+    if (simTime >= this.simTimeMax) return 100;
+
+    const percent = (100 * simTime) / this.simTimeMax;
+
+    // At exactly zero Start dispatches the whole job. Preserve sub-percent
+    // offsets so that an interior restart never carries that same label.
+    return percent < 1 ? percent : Math.min(99, Math.floor(percent));
   };
 
   private handleStartHere = () => this.handleOutput('start', this.currentSendState() === 'from' ? 'from' : 'whole');
@@ -1518,7 +1542,17 @@ class PathPreview extends React.Component<Props, State> {
   private selectOutputDevice = async (signal: AbortSignal): Promise<IDeviceInfo | undefined> => {
     const { device } = await getDevice();
 
-    if (signal.aborted || !device || !(await checkBlockedSerial(device.serial)) || signal.aborted) return;
+    if (signal.aborted || !device) return;
+
+    // A failed reconnect can select a different machine, including automatically.
+    // Its settings may differ even for the same model. Rebuild before another output attempt.
+    if (this.prepared?.localOnly !== false || this.prepared.deviceUuid !== device.uuid) {
+      notifyPreviewMachineChange();
+
+      return;
+    }
+
+    if (!(await checkBlockedSerial(device.serial)) || signal.aborted) return;
 
     const { checkExportBlockers } = await import('@core/app/actions/beambox/export/GoButton/checkExportBlockers');
 
