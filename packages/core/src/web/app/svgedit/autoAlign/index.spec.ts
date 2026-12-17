@@ -1,7 +1,7 @@
 import textEdit from '../text/textedit';
 
 import imageContourDetection, { type ImageContour } from './imageContourDetection';
-import { AutoAlignManager } from './index';
+import autoAlign, { AutoAlignManager } from './index';
 
 const mockGetSelectedElements = jest.fn();
 const mockGetBBox = jest.fn();
@@ -88,6 +88,69 @@ describe('snap targets during object list selection', () => {
       y: 10,
     }));
     mockGetSelectedElements.mockReturnValue([]);
+  });
+
+  test('hidden objects and layers cannot pull the pointer off the visible artwork', () => {
+    document.getElementById('a')!.setAttribute('visibility', 'hidden');
+    document.querySelector<SVGElement>('#b')!.style.display = 'none';
+    manager.collectAlignPoints();
+    expect(manager.findMatchedAlignPoints(20, 10).nearest.x).toBeNull();
+    expect(manager.findMatchedAlignPoints(200, 10).nearest.x).toBeNull();
+
+    document.getElementById('a')!.removeAttribute('visibility');
+    document.querySelector<SVGElement>('g.layer')!.style.display = 'none';
+    manager.collectAlignPoints();
+    expect(manager.findMatchedAlignPoints(20, 10).nearest.x).toBeNull();
+  });
+
+  test.each([
+    [
+      { x: 50, y: 10 },
+      { x: 51, y: 10 },
+    ],
+    [
+      { x: 20, y: 50 },
+      { x: 20, y: 51 },
+    ],
+  ])('Shift preserves the locked drag axis when aligning to %j', (anchor, expected) => {
+    document.getElementById('b')!.remove();
+    mockGetSelectedElements.mockReturnValue([document.getElementById('a')]);
+
+    const enabled = jest.spyOn(autoAlign, 'isEnabled').mockReturnValue(true);
+
+    try {
+      autoAlign.captureSelection();
+      autoAlign.collectAlignPoints();
+      autoAlign.addAlignPoint(anchor.x + 1, anchor.y + 1);
+
+      const start = { x: 20, y: 10 };
+      const delta = autoAlign.getDragDelta(anchor, start, true);
+
+      expect({ x: start.x + delta.x, y: start.y + delta.y }).toEqual(expected);
+    } finally {
+      enabled.mockRestore();
+      autoAlign.clearAlignLines();
+    }
+  });
+
+  test('snaps a dragged edge to x=0 and draws its guide', () => {
+    document.getElementById('b')!.remove();
+    mockGetSelectedElements.mockReturnValue([document.getElementById('a')]);
+
+    const enabled = jest.spyOn(autoAlign, 'isEnabled').mockReturnValue(true);
+
+    try {
+      autoAlign.captureSelection();
+      autoAlign.collectAlignPoints();
+      autoAlign.addAlignPoint(0, 100);
+      imageContourDetection.contours = [];
+
+      expect(autoAlign.getDragDelta({ x: 2, y: 10 }, { x: 20, y: 10 }).x).toBe(-20);
+      expect(document.querySelector('[id^="align_line_x_"]')).not.toBeNull();
+    } finally {
+      enabled.mockRestore();
+      autoAlign.clearAlignLines();
+    }
   });
 
   test('a nested replacement measures only final unselected artwork once before returning', () => {

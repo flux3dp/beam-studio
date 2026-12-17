@@ -307,6 +307,63 @@ describe('ImageContourDetector', () => {
     expect(detector.contours).toHaveLength(1);
   });
 
+  it('does not keep snapping to the previous photo when the new detection fails', async () => {
+    canvasEventEmitter.emit('preview-background-updated');
+    await flush();
+    expect(detector.contours).toHaveLength(1);
+
+    mockDetectContours.mockRejectedValueOnce(new Error('decoding failed'));
+    canvasEventEmitter.emit('preview-background-updated');
+    await flush();
+    expect(detector.contours).toEqual([]);
+  });
+
+  it('closes the loading indicator after an unavailable crop or a second failed attempt', async () => {
+    mockGetCanvasCrop.mockResolvedValueOnce(null);
+    canvasEventEmitter.emit('preview-background-updated');
+    await flush();
+    expect(mockCloseMessage).toHaveBeenCalledWith('snap-to-object-center');
+
+    mockDetectContours.mockRejectedValueOnce(new Error('first')).mockRejectedValueOnce(new Error('second'));
+    canvasEventEmitter.emit('preview-background-updated');
+    await flush();
+    mockCloseMessage.mockClear();
+    canvasEventEmitter.emit('preview-background-updated');
+    await flush();
+    expect(mockCloseMessage).toHaveBeenCalledWith('snap-to-object-center');
+  });
+
+  it.each(['isDrawing', 'isLiveMode'] as const)('waits if %s starts during detection', async (mode) => {
+    const pending = Promise.withResolvers<unknown[]>();
+
+    mockDetectContours.mockReturnValueOnce(pending.promise);
+    canvasEventEmitter.emit('preview-background-updated');
+    await flush();
+    useCameraPreviewStore.setState({ [mode]: true });
+    canvasEventEmitter.emit('preview-background-updated');
+    pending.resolve([part]);
+    await flush();
+    expect(mockDetectContours).toHaveBeenCalledTimes(1);
+    expect(detector.contours).toEqual([]);
+    useCameraPreviewStore.setState({ [mode]: false });
+    await flush();
+    expect(mockDetectContours).toHaveBeenCalledTimes(2);
+    expect(detector.contours).toHaveLength(1);
+  });
+
+  it('still processes a completed second capture if the older request rejects', async () => {
+    const pending = Promise.withResolvers<unknown[]>();
+
+    mockDetectContours.mockReturnValueOnce(pending.promise);
+    canvasEventEmitter.emit('preview-background-updated');
+    await flush();
+    canvasEventEmitter.emit('preview-background-updated');
+    pending.reject(new Error('old frame failed'));
+    await flush();
+    expect(mockDetectContours).toHaveBeenCalledTimes(2);
+    expect(detector.contours).toHaveLength(1);
+  });
+
   it('warns once on failure and recovers on the next batch', async () => {
     mockDetectContours.mockRejectedValueOnce(new Error('boom')).mockRejectedValueOnce(new Error('boom'));
     canvasEventEmitter.emit('preview-background-updated');

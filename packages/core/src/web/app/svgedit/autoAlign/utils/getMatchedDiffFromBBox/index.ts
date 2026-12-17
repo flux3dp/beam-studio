@@ -10,12 +10,26 @@ import { isValidMatch } from './isValidMatch';
 type Matched = Record<'farthest' | 'nearest', Record<'x' | 'y', IPoint | null>>;
 type PointSet = Record<'x' | 'y', IPoint | null>;
 
-export function getMatchedDiffFromBBox(currentBoundingBox: IPoint[], current: IPoint, start: IPoint): IPoint {
+export function getMatchedDiffFromBBox(
+  currentBoundingBox: IPoint[],
+  current: IPoint,
+  start: IPoint,
+  locked?: 'x' | 'y',
+): IPoint {
   const [dx, dy] = [current.x - start.x, current.y - start.y];
 
   if (!currentBoundingBox.length) return { x: dx, y: dy };
 
-  const matchPoints = currentBoundingBox.map(({ x, y }) => autoAlign.findMatchedAlignPoints(x + dx, y + dy));
+  const matchPoints = currentBoundingBox.map(({ x, y }) => {
+    const matches = autoAlign.findMatchedAlignPoints(x + dx, y + dy);
+
+    if (locked) {
+      matches.nearest[locked] = null;
+      matches.farthest[locked] = null;
+    }
+
+    return matches;
+  });
   const center = { x: currentBoundingBox[1].x + dx, y: currentBoundingBox[3].y + dy };
   const target: IPoint = { x: current.x, y: current.y };
   // map string is the matched point and matched by(dimension)
@@ -39,20 +53,20 @@ export function getMatchedDiffFromBBox(currentBoundingBox: IPoint[], current: IP
     if (matchPoints[index].nearest.y) setToTargetMap('y');
   }
 
-  target.x = Number.parseFloat([...targetMap.x.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]) || current.x;
-  target.y = Number.parseFloat([...targetMap.y.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]) || current.y;
+  target.x = Number([...targetMap.x.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? current.x);
+  target.y = Number([...targetMap.y.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? current.y);
 
   for (const [index, point] of currentBoundingBox.entries()) {
     const { farthest, nearest } = matchPoints[index];
     let matchedPoint: Record<'x' | 'y', null | number> = { x: null, y: null };
 
-    if ((!nearest.x?.x && !nearest.y?.y) || !isSameTarget(target, nearest, start, point)) continue;
+    if ((!nearest.x && !nearest.y) || !isSameTarget(target, nearest, start, point)) continue;
 
     if (isValidMatch(nearest.x, center, index, 'x')) matchedPoint.x = nearest.x!.x;
 
     if (isValidMatch(nearest.y, center, index, 'y')) matchedPoint.y = nearest.y!.y;
 
-    if (!matchedPoint.x && !matchedPoint.y) continue;
+    if (matchedPoint.x === null && matchedPoint.y === null) continue;
 
     const [key, value] = match(matchedPoint)
       .with({ x: P.number, y: P.number }, () => [[matchedPoint.x, matchedPoint.y].join(','), matchPoints[index]])

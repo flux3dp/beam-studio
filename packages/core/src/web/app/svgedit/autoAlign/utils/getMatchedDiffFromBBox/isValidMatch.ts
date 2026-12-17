@@ -10,7 +10,7 @@ import type { IPoint } from '@core/interfaces/ISVGCanvas';
 export function isValidMatch(matchPoint: IPoint | null, center: IPoint, index: number, by: 'x' | 'y') {
   return match(by)
     .with('x', () => {
-      if (!matchPoint?.x) return false;
+      if (!matchPoint) return false;
 
       if ([3, 4].includes(index)) return false;
 
@@ -21,7 +21,7 @@ export function isValidMatch(matchPoint: IPoint | null, center: IPoint, index: n
       return true;
     })
     .with('y', () => {
-      if (!matchPoint?.y) return false;
+      if (!matchPoint) return false;
 
       if ([1, 6].includes(index)) return false;
 
