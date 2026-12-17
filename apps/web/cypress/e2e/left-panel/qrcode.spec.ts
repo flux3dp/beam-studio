@@ -21,8 +21,7 @@ const typeValue = (selector: string, value: string) => {
 };
 
 // Switch the dialog between QR / Barcode mode via the <Segmented> at the top of the form.
-const selectMode = (label: 'Barcode' | 'QR Code') =>
-  cy.contains('.ant-segmented-item', label).click();
+const selectMode = (label: 'Barcode' | 'QR Code') => cy.contains('.ant-segmented-item', label).click();
 
 // The "Invert background color" control is a <Switch> next to its label span; click the
 // switch scoped to that label so we don't hit the variable-text or barcode "Text" switches.
@@ -78,18 +77,23 @@ describe('qrcode', () => {
   it('changes output when switching error-tolerance level', () => {
     openCodeGenerator();
 
-    // For this value qrcodegen picks version 1 (25x25) at level L but a larger version
+    // For this value qrcodegen picks version 2 (25x25) at level L but a larger version
     // (29x29) at level H, so L -> H is guaranteed to change and grow the generated path.
     typeValue('.ant-modal-content textarea', 'https://flux3dp.com');
 
     // Baseline at level L (7%); the dialog starts at M (15%).
     cy.contains('.ant-segmented-item', '7%').click();
+    cy.get('.ant-modal-content output')
+      .should('be.visible')
+      .and('contain.text', 'Module size ≈ 1.20 mm · 25 × 25')
+      .and('contain.text', 'Test scan at the final size.');
 
     getQrPathData().then((low) => {
       expect(low.length).to.be.greaterThan(10);
 
       // Switch to the highest error-tolerance level H (30%).
       cy.contains('.ant-segmented-item', '30%').click();
+      cy.get('.ant-modal-content output').should('contain.text', '1.03 mm · 29 × 29');
       getQrPathData().should((high) => {
         expect(high).to.not.equal(low);
         expect(high.length).to.be.greaterThan(low.length);
@@ -98,7 +102,33 @@ describe('qrcode', () => {
       // Switching back to L restores the original output (setting is applied both ways).
       cy.contains('.ant-segmented-item', '7%').click();
       getQrPathData().should('equal', low);
+      cy.get('.ant-modal-content output').should('contain.text', '1.20 mm · 25 × 25');
     });
+  });
+
+  it('measures the import side independently of preview zoom and clears obsolete estimates', () => {
+    openCodeGenerator();
+    cy.get('.ant-modal-content output').should('not.exist');
+    typeValue('.ant-modal-content textarea', '123456');
+    cy.get('.ant-modal-content output').should('contain.text', '1.43 mm · 21 × 21');
+
+    const side = '.ant-modal-content input[role="spinbutton"]';
+
+    cy.get(side).clear();
+    cy.get('.ant-modal-content output').should('not.exist');
+    cy.get(side).type('42');
+    cy.get('.ant-modal-content output').should('contain.text', '2.00 mm · 21 × 21');
+    cy.get('#qrcode-container .anticon-plus').click();
+    cy.contains('#qrcode-container', '125%').should('exist');
+    toggleInvert();
+    cy.get('.ant-modal-content output').should('contain.text', '2.00 mm · 21 × 21');
+
+    selectMode('Barcode');
+    cy.get('.ant-modal-content output').should('not.exist');
+    selectMode('QR Code');
+    cy.get('.ant-modal-content output').should('contain.text', '2.00 mm · 21 × 21');
+    cy.get('.ant-modal-content textarea').clear();
+    cy.get('.ant-modal-content output').should('not.exist');
   });
 
   it('changes output when inverting background color', () => {

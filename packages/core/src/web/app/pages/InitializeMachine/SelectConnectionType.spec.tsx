@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import i18n from '@core/helpers/i18n';
 import storage from '@core/implementations/storage';
 
 import type { EditorSetupFlow } from './flow/SetupFlowContext';
@@ -48,6 +49,29 @@ describe('test SelectConnectionType', () => {
 
     fireEvent.click(getByText('Back'));
     expect(window.location.hash).toBe('#/initialize/connect/select-machine-model');
+  });
+
+  test.each(['ado1', 'fbb2', 'fbm2', 'fhx2rf'])(
+    'shows the machine-side adapter only on Ethernet choices for %s',
+    (model) => {
+      mockUseSearchParams.mockReturnValueOnce([new URLSearchParams(`model=${model}`), jest.fn()]);
+
+      const { container } = render(<SelectConnectionType />);
+      const hint = i18n.lang.support.connection.wired_adapter;
+
+      expect(container.querySelector('#connect-wired')).toHaveTextContent(hint);
+      expect(container.querySelector('#connect-ether2ether')).toHaveTextContent(hint);
+      expect(container.querySelector('#connect-usb')).not.toHaveTextContent(hint);
+      expect(container.querySelector('#connect-wifi')).not.toHaveTextContent(hint);
+    },
+  );
+
+  test.each(['fhexa1', 'fbm1', 'fbb1b', 'fpm1'])('does not infer an adapter from the model family for %s', (model) => {
+    mockUseSearchParams.mockReturnValueOnce([new URLSearchParams(`model=${model}`), jest.fn()]);
+
+    const { queryByText } = render(<SelectConnectionType />);
+
+    expect(queryByText(i18n.lang.support.connection.wired_adapter)).not.toBeInTheDocument();
   });
 
   test('should list USB first and mark it as the easiest when the machine supports it', () => {

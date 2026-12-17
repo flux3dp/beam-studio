@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Modal, Switch, Tooltip } from 'antd';
+import { Modal, Switch } from 'antd';
 
 import { DEFAULT_LAYER_SPACING, LAYER_SPACING_LIMIT } from '@core/app/constants/innerEngraving';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
@@ -19,6 +18,8 @@ import type { ConfigKey, ConfigKeyTypeMap } from '@core/interfaces/ILayerConfig'
 
 import styles from './AdvancedSettingModal.module.scss';
 import getInnerEngravingBlocks from './getInnerEngravingBlocks';
+import GuideLabel from './guide/GuideLabel';
+import GuideSection from './guide/GuideSection';
 import initState from './initState';
 import Input from './Input';
 import { useIsPromarkUV } from './usePromarkLimit';
@@ -171,6 +172,8 @@ const AdvancedSettingModal = ({ onClose }: Props): React.JSX.Element => {
     });
   };
 
+  const groups = t.guide.groups;
+
   return (
     <Modal
       cancelText={tGlobal.cancel}
@@ -181,117 +184,101 @@ const AdvancedSettingModal = ({ onClose }: Props): React.JSX.Element => {
       onOk={handleSave}
       open
       title={t.advanced}
-      width={350}
+      width={440}
     >
       <div className={styles.container}>
-        {isPromarkUV && frequencyLimit && (
-          <div>
-            <span>
-              <label htmlFor="frequency">{t.frequency}</label>
-              <Tooltip title={t.frequency_hint_uv}>
-                <QuestionCircleOutlined className={styles.hint} />
-              </Tooltip>
-            </span>
-            <Input
-              hasMultiValue={draftValue.frequency.hasMultiValue}
-              id="frequency"
-              isInch={false}
-              max={frequencyLimit.max}
-              min={frequencyLimit.min}
-              onChange={(value) => handleValueChange('frequency', value)}
-              precision={0}
-              unit="kHz"
-              value={draftValue.frequency.value}
-            />
-          </div>
-        )}
-        <div>
-          <span>
-            <label htmlFor="lower-focus">{t.lower_focus}</label>
-            <Tooltip title={t.lower_focus_desc}>
-              <QuestionCircleOutlined className={styles.hint} />
-            </Tooltip>
-          </span>
-          <Switch checked={focusOn} id="lower-focus" onChange={setLowerFocus} />
-        </div>
-        {isDevMode && focusOn && (
-          <div>
-            <label htmlFor="lower-focus-rev">{t.reverse}</label>
-            <Switch
-              checked={draftValue.focusReverse.value}
-              className={styles.switch}
-              id="lower-focus-rev"
-              onChange={() => handleValueChange('focusReverse', !draftValue.focusReverse.value)}
-              size="small"
-            />
-          </div>
-        )}
-        {focusOn && (
-          <div>
-            <span>{t.by}</span>
-            <Input
-              hasMultiValue={draftValue.focus.hasMultiValue}
-              id="focus-adjustment"
-              isInch={false}
-              max={isDevMode ? 40 : 10}
-              min={0.01}
-              onChange={(value) => handleValueChange('focus', value)}
-              precision={2}
-              unit="mm"
-              value={draftValue.focus.value}
-            />
-          </div>
-        )}
-        {repeat > 1 && (
-          <>
-            <div>
-              <span>
-                <label htmlFor="focus-step-toggle">{t.stepwise_focusing}</label>
-                <Tooltip title={t.stepwise_focusing_desc}>
-                  <QuestionCircleOutlined className={styles.hint} />
-                </Tooltip>
-              </span>
-              <Switch checked={focusStepOn} id="focus-step-toggle" onChange={setFocusStep} />
+        <GuideSection title={groups.optics}>
+          {isPromarkUV && frequencyLimit && (
+            <div className={styles.row}>
+              <GuideLabel htmlFor="frequency" title={t.frequency} topic="uvFrequency" />
+              <Input
+                hasMultiValue={draftValue.frequency.hasMultiValue}
+                id="frequency"
+                isInch={false}
+                max={frequencyLimit.max}
+                min={frequencyLimit.min}
+                onChange={(value) => handleValueChange('frequency', value)}
+                precision={0}
+                unit="kHz"
+                value={draftValue.frequency.value}
+              />
             </div>
-            {isDevMode && focusStepOn && (
-              <div>
-                <label htmlFor="focus-step-rev">{t.reverse}</label>
-                <Switch
-                  checked={draftValue.focusStepReverse.value}
-                  className={styles.switch}
-                  id="focus-step-rev"
-                  onChange={() => handleValueChange('focusStepReverse', !draftValue.focusStepReverse.value)}
-                  size="small"
-                />
+          )}
+          <div className={styles.row}>
+            <GuideLabel htmlFor="lower-focus" title={t.lower_focus} topic="lowerFocus" />
+            <Switch checked={focusOn} id="lower-focus" onChange={setLowerFocus} />
+          </div>
+          {isDevMode && focusOn && (
+            <div className={styles.detail}>
+              <GuideLabel htmlFor="lower-focus-rev" title={t.reverse} topic="reverse" />
+              <Switch
+                checked={draftValue.focusReverse.value}
+                id="lower-focus-rev"
+                onChange={() => handleValueChange('focusReverse', !draftValue.focusReverse.value)}
+                size="small"
+              />
+            </div>
+          )}
+          {focusOn && (
+            <div className={styles.detail}>
+              <GuideLabel htmlFor="focus-adjustment" title={t.guide.offset} topic="lowerFocus" />
+              <Input
+                hasMultiValue={draftValue.focus.hasMultiValue}
+                id="focus-adjustment"
+                isInch={false}
+                max={isDevMode ? 40 : 10}
+                min={0.01}
+                onChange={(value) => handleValueChange('focus', value)}
+                precision={2}
+                unit="mm"
+                value={draftValue.focus.value}
+              />
+            </div>
+          )}
+          {repeat > 1 && (
+            <>
+              <div className={styles.row}>
+                <GuideLabel htmlFor="focus-step-toggle" title={t.stepwise_focusing} topic="focusStep" />
+                <Switch checked={focusStepOn} id="focus-step-toggle" onChange={setFocusStep} />
               </div>
-            )}
-            {focusStepOn && (
-              <div>
-                <span>{t.z_step}</span>
-                <Input
-                  hasMultiValue={draftValue.focusStep.hasMultiValue}
-                  id="focus-step"
-                  isInch={false}
-                  max={isDevMode ? 40 : 10 / (repeat - 1)}
-                  min={0.01}
-                  onChange={(value) => handleValueChange('focusStep', value)}
-                  precision={2}
-                  unit="mm"
-                  value={draftValue.focusStep.value}
-                />
-              </div>
-            )}
-          </>
-        )}
+              {isDevMode && focusStepOn && (
+                <div className={styles.detail}>
+                  <GuideLabel htmlFor="focus-step-rev" title={t.reverse} topic="reverse" />
+                  <Switch
+                    checked={draftValue.focusStepReverse.value}
+                    id="focus-step-rev"
+                    onChange={() => handleValueChange('focusStepReverse', !draftValue.focusStepReverse.value)}
+                    size="small"
+                  />
+                </div>
+              )}
+              {focusStepOn && (
+                <div className={styles.detail}>
+                  <GuideLabel htmlFor="focus-step" title={t.z_step} topic="focusStep" />
+                  <Input
+                    hasMultiValue={draftValue.focusStep.hasMultiValue}
+                    id="focus-step"
+                    isInch={false}
+                    max={isDevMode ? 40 : 10 / (repeat - 1)}
+                    min={0.01}
+                    onChange={(value) => handleValueChange('focusStep', value)}
+                    precision={2}
+                    unit="mm"
+                    value={draftValue.focusStep.value}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </GuideSection>
         {showAdaptiveSpacing && (
-          <>
-            <div>
-              <span>
-                <label htmlFor="stlAdaptiveSpacing">{tInnerEngraving.adaptive_layer_height}</label>
-                <Tooltip title={tInnerEngraving.adaptive_layer_height_hint}>
-                  <QuestionCircleOutlined className={styles.hint} />
-                </Tooltip>
-              </span>
+          <GuideSection title={groups.slicing}>
+            <div className={styles.row}>
+              <GuideLabel
+                htmlFor="stlAdaptiveSpacing"
+                title={tInnerEngraving.adaptive_layer_height}
+                topic="adaptiveSpacing"
+              />
               <Switch
                 checked={adaptiveSpacingOn}
                 disabled={layerSpacing <= LAYER_SPACING_LIMIT.min}
@@ -300,8 +287,8 @@ const AdvancedSettingModal = ({ onClose }: Props): React.JSX.Element => {
               />
             </div>
             {adaptiveSpacingOn && (
-              <div>
-                <span>{tInnerEngraving.min_layer_height}</span>
+              <div className={styles.detail}>
+                <GuideLabel htmlFor="stlMinLayerSpacing" title={tInnerEngraving.min_layer_height} topic="minSpacing" />
                 <Input
                   hasMultiValue={draftValue.stlMinLayerSpacing?.hasMultiValue}
                   id="stlMinLayerSpacing"
@@ -315,141 +302,124 @@ const AdvancedSettingModal = ({ onClose }: Props): React.JSX.Element => {
                 />
               </div>
             )}
-          </>
+          </GuideSection>
         )}
         {!isInnerEngraving && (
           <>
-            <div>
-              <span>
-                <label htmlFor="wobble">{t.wobble}</label>
-                <Tooltip title={t.wobble_desc}>
-                  <QuestionCircleOutlined className={styles.hint} />
-                </Tooltip>
-              </span>
-              <Switch checked={wobbleOn} id="wobble" onChange={setWobble} />
-            </div>
-            {wobbleOn && (
-              <>
-                <div>
-                  <span>{t.wobble_step}</span>
-                  <Input
-                    hasMultiValue={draftValue.wobbleStep.hasMultiValue}
-                    id="wobbleStep"
-                    isInch={false}
-                    max={1}
-                    min={0.01}
-                    onChange={(value) => handleValueChange('wobbleStep', value)}
-                    precision={2}
-                    step={0.01}
-                    unit="mm"
-                    value={draftValue.wobbleStep.value}
-                  />
-                </div>
-                <div>
-                  <span>{t.wobble_diameter}</span>
-                  <Input
-                    hasMultiValue={draftValue.wobbleDiameter.hasMultiValue}
-                    id="wobbleDiameter"
-                    isInch={false}
-                    max={1}
-                    min={0.1}
-                    onChange={(value) => handleValueChange('wobbleDiameter', value)}
-                    precision={1}
-                    step={0.1}
-                    unit="mm"
-                    value={draftValue.wobbleDiameter.value}
-                  />
-                </div>
-              </>
-            )}
-            <div className={styles.subtitle}>{t.fill_setting}</div>
-            <div className={styles.hint}>{t.filled_path_only}</div>
-            <div>
-              <span>{t.fill_angle}</span>
-              <Input
-                hasMultiValue={draftValue.fillAngle.hasMultiValue}
-                id="fillAngle"
-                isInch={false}
-                max={360}
-                min={-360}
-                onChange={(value) => handleValueChange('fillAngle', value)}
-                precision={1}
-                unit="deg"
-                value={draftValue.fillAngle.value}
-              />
-            </div>
-            <div>
-              <label htmlFor="biDirectional">{t.bi_directional}</label>
-              <Switch
-                checked={draftValue.biDirectional.value}
-                id="biDirectional"
-                onChange={(value) => handleValueChange('biDirectional', value)}
-              />
-            </div>
-            <div>
-              <label htmlFor="crossHatch">{t.cross_hatch}</label>
-              <Switch
-                checked={draftValue.crossHatch.value}
-                id="crossHatch"
-                onChange={(value) => handleValueChange('crossHatch', value)}
-              />
-            </div>
-            <div>
-              <span>
-                <label htmlFor="fillInterleave">{t.fill_interleave}</label>
-                <Tooltip title={t.fill_interleave_hint}>
-                  <QuestionCircleOutlined className={styles.hint} />
-                </Tooltip>
-              </span>
-              <Switch
-                checked={draftValue.fillInterleave.value}
-                id="fillInterleave"
-                onChange={(value) => handleValueChange('fillInterleave', value)}
-              />
-            </div>
-            <div>
-              <span>
-                <label htmlFor="fillDwell">{t.fill_dwell}</label>
-                <Tooltip title={t.fill_dwell_hint}>
-                  <QuestionCircleOutlined className={styles.hint} />
-                </Tooltip>
-              </span>
-              <Switch checked={fillDwellOn} id="fillDwell" onChange={setFillDwell} />
-            </div>
-            {fillDwellOn && (
-              <>
-                <div>
-                  <span>{t.fill_dwell_time}</span>
-                  <Input
-                    hasMultiValue={draftValue.fillDwellTime.hasMultiValue}
-                    id="fillDwellTime"
-                    isInch={false}
-                    max={1000000}
-                    min={1}
-                    onChange={(value) => handleValueChange('fillDwellTime', value)}
-                    precision={0}
-                    step={1000}
-                    unit="us"
-                    value={draftValue.fillDwellTime.value}
-                  />
-                </div>
-                <div>
-                  <span>
-                    <label htmlFor="fillDwellAdaptive">{t.fill_dwell_adaptive}</label>
-                    <Tooltip title={t.fill_dwell_adaptive_hint}>
-                      <QuestionCircleOutlined className={styles.hint} />
-                    </Tooltip>
-                  </span>
-                  <Switch
-                    checked={draftValue.fillDwellAdaptive.value}
-                    className={styles.switch}
-                    id="fillDwellAdaptive"
-                    onChange={(value) => handleValueChange('fillDwellAdaptive', value)}
-                    size="small"
-                  />
-                </div>
-              </>
-            )}
+            <GuideSection title={groups.path}>
+              <div className={styles.row}>
+                <GuideLabel htmlFor="wobble" title={t.wobble} topic="wobble" />
+                <Switch checked={wobbleOn} id="wobble" onChange={setWobble} />
+              </div>
+              {wobbleOn && (
+                <>
+                  <div className={styles.detail}>
+                    <GuideLabel htmlFor="wobbleStep" title={t.wobble_step} topic="wobbleStep" />
+                    <Input
+                      hasMultiValue={draftValue.wobbleStep.hasMultiValue}
+                      id="wobbleStep"
+                      isInch={false}
+                      max={1}
+                      min={0.01}
+                      onChange={(value) => handleValueChange('wobbleStep', value)}
+                      precision={2}
+                      step={0.01}
+                      unit="mm"
+                      value={draftValue.wobbleStep.value}
+                    />
+                  </div>
+                  <div className={styles.detail}>
+                    <GuideLabel htmlFor="wobbleDiameter" title={t.wobble_diameter} topic="wobbleDiameter" />
+                    <Input
+                      hasMultiValue={draftValue.wobbleDiameter.hasMultiValue}
+                      id="wobbleDiameter"
+                      isInch={false}
+                      max={1}
+                      min={0.1}
+                      onChange={(value) => handleValueChange('wobbleDiameter', value)}
+                      precision={1}
+                      step={0.1}
+                      unit="mm"
+                      value={draftValue.wobbleDiameter.value}
+                    />
+                  </div>
+                </>
+              )}
+            </GuideSection>
+            <GuideSection hint={t.filled_path_only} title={t.fill_setting}>
+              <div className={styles.row}>
+                <GuideLabel htmlFor="fillAngle" title={t.fill_angle} topic="fillAngle" />
+                <Input
+                  hasMultiValue={draftValue.fillAngle.hasMultiValue}
+                  id="fillAngle"
+                  isInch={false}
+                  max={360}
+                  min={-360}
+                  onChange={(value) => handleValueChange('fillAngle', value)}
+                  precision={1}
+                  unit="deg"
+                  value={draftValue.fillAngle.value}
+                />
+              </div>
+              <div className={styles.row}>
+                <GuideLabel htmlFor="biDirectional" title={t.bi_directional} topic="bidirectional" />
+                <Switch
+                  checked={draftValue.biDirectional.value}
+                  id="biDirectional"
+                  onChange={(value) => handleValueChange('biDirectional', value)}
+                />
+              </div>
+              <div className={styles.row}>
+                <GuideLabel htmlFor="crossHatch" title={t.cross_hatch} topic="crossHatch" />
+                <Switch
+                  checked={draftValue.crossHatch.value}
+                  id="crossHatch"
+                  onChange={(value) => handleValueChange('crossHatch', value)}
+                />
+              </div>
+            </GuideSection>
+            <GuideSection hint={t.filled_path_only} title={groups.cooling}>
+              <div className={styles.row}>
+                <GuideLabel htmlFor="fillInterleave" title={t.fill_interleave} topic="interleave" />
+                <Switch
+                  checked={draftValue.fillInterleave.value}
+                  id="fillInterleave"
+                  onChange={(value) => handleValueChange('fillInterleave', value)}
+                />
+              </div>
+              <div className={styles.row}>
+                <GuideLabel htmlFor="fillDwell" title={t.fill_dwell} topic="dwell" />
+                <Switch checked={fillDwellOn} id="fillDwell" onChange={setFillDwell} />
+              </div>
+              {fillDwellOn && (
+                <>
+                  <div className={styles.detail}>
+                    <GuideLabel htmlFor="fillDwellTime" title={t.fill_dwell_time} topic="dwellTime" />
+                    <Input
+                      hasMultiValue={draftValue.fillDwellTime.hasMultiValue}
+                      id="fillDwellTime"
+                      isInch={false}
+                      max={1000000}
+                      min={1}
+                      onChange={(value) => handleValueChange('fillDwellTime', value)}
+                      precision={0}
+                      step={1000}
+                      unit="us"
+                      value={draftValue.fillDwellTime.value}
+                    />
+                  </div>
+                  <div className={styles.detail}>
+                    <GuideLabel htmlFor="fillDwellAdaptive" title={t.fill_dwell_adaptive} topic="adaptiveDwell" />
+                    <Switch
+                      checked={draftValue.fillDwellAdaptive.value}
+                      id="fillDwellAdaptive"
+                      onChange={(value) => handleValueChange('fillDwellAdaptive', value)}
+                      size="small"
+                    />
+                  </div>
+                </>
+              )}
+            </GuideSection>
           </>
         )}
       </div>

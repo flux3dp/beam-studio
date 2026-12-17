@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import type { RefSelectProps } from 'antd';
-import { Input, Modal, Select } from 'antd';
+import { Checkbox, Input, Modal, Select } from 'antd';
 import { sprintf } from 'sprintf-js';
 
 import { toBcp47 } from '@core/helpers/locale-codes';
@@ -21,17 +21,36 @@ import {
 
 export type { DxfDrawingSize } from './utils';
 
+export interface DxfUnitSelection {
+  /** Millimetres per drawing unit */
+  factor: number;
+  includeText?: boolean;
+  omitCenterlines: boolean;
+}
+
 export interface DxfUnitDialogProps {
   /** Extent of the drawing in drawing units, or null when it could not be measured */
   bbox: DxfDrawingSize | null;
+  /** Extent if the outlying construction lines are excluded */
+  centerlines?: { bbox: DxfDrawingSize; count: number };
+  excluded?: string;
   /** The file's $INSUNITS header value, if any */
   insunits?: number;
   onCancel: () => void;
-  /** Called with the millimetres per drawing unit */
-  onOk: (factor: number) => void;
+  onOk: (selection: DxfUnitSelection) => void;
+  /** Extents including visible text. A null geometry bbox means the drawing only contains labels. */
+  text?: { bbox: DxfDrawingSize; count: number; reduced?: DxfDrawingSize };
 }
 
-const DxfUnitDialog = ({ bbox, insunits, onCancel, onOk }: DxfUnitDialogProps): React.JSX.Element => {
+const DxfUnitDialog = ({
+  bbox,
+  centerlines,
+  excluded,
+  insunits,
+  onCancel,
+  onOk,
+  text,
+}: DxfUnitDialogProps): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.beambox.popup.import_dxf;
   const locale = toBcp47();
@@ -47,6 +66,8 @@ const DxfUnitDialog = ({ bbox, insunits, onCancel, onOk }: DxfUnitDialogProps): 
   const headerScale = insunits === undefined ? undefined : INSUNITS_CUSTOM_MM[insunits];
   const [unit, setUnit] = useState<DxfUnitChoice>(headerUnit ?? (headerScale ? 'custom' : 'mm'));
   const [hasPickedUnit, setHasPickedUnit] = useState(false);
+  const [includeText, setIncludeText] = useState(!!text && !bbox);
+  const [omitCenterlines, setOmitCenterlines] = useState(false);
   const [customText, setCustomText] = useState<null | string>(headerScale?.replace('.', decimalSeparator) ?? null);
   const isSettledRef = useRef(false);
   const selectRef = useRef<RefSelectProps>(null);
@@ -57,8 +78,11 @@ const DxfUnitDialog = ({ bbox, insunits, onCancel, onOk }: DxfUnitDialogProps): 
   const errorId = `${idPrefix}-error`;
 
   const factor = unit === 'custom' ? parseScale(customText ?? '', decimalSeparator) : DXF_UNIT_FACTORS[unit];
-  const isMeasured = isMeasurable(bbox);
-  const size = factor !== null && isMeasured ? { height: bbox.height * factor, width: bbox.width * factor } : null;
+  const fullSize = includeText && text ? text.bbox : bbox;
+  const reducedSize = includeText && text ? text.reduced : centerlines?.bbox;
+  const extent = omitCenterlines && reducedSize ? reducedSize : fullSize;
+  const size =
+    factor !== null && isMeasurable(extent) ? { height: extent.height * factor, width: extent.width * factor } : null;
   const isValid = factor !== null && (!size || (Number.isFinite(size.width) && Number.isFinite(size.height)));
   const showHint = !headerUnit && !headerScale && !hasPickedUnit;
 
@@ -84,7 +108,7 @@ const DxfUnitDialog = ({ bbox, insunits, onCancel, onOk }: DxfUnitDialogProps): 
     if (isSettledRef.current || !isValid || factor === null) return;
 
     isSettledRef.current = true;
-    onOk(factor);
+    onOk({ factor, ...(text && { includeText }), omitCenterlines });
   };
 
   const handleCancel = () => {
@@ -146,6 +170,21 @@ const DxfUnitDialog = ({ bbox, insunits, onCancel, onOk }: DxfUnitDialogProps): 
               </div>
             )}
           </div>
+        )}
+        {text && (
+          <Checkbox checked={includeText} disabled={!bbox} onChange={(event) => setIncludeText(event.target.checked)}>
+            {sprintf(t.include_text, text.count)}
+          </Checkbox>
+        )}
+        {excluded && (
+          <div className={styles.hint}>
+            {t.excluded} {excluded}
+          </div>
+        )}
+        {centerlines && (
+          <Checkbox checked={omitCenterlines} onChange={(event) => setOmitCenterlines(event.target.checked)}>
+            {sprintf(t.omit_centerlines, centerlines.count)}
+          </Checkbox>
         )}
         <div aria-live="polite" className={styles.size}>
           {isValid && size ? sprintf(t.size, numberFormat.format(size.width), numberFormat.format(size.height)) : null}

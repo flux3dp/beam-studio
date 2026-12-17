@@ -24,6 +24,15 @@
     min-width: 0;
   }
 
+  @media (max-width: 600px) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+
+    .main {
+      flex-basis: 100%;
+    }
+  }
+
   .name {
     font-weight: 600;
     margin-bottom: 6px;

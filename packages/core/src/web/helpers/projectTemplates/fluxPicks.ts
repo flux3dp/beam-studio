@@ -1641,7 +1641,7 @@ export const fluxPicks: AuthoredTemplate[] = [
     titleKey: 'cardboard_deer_head',
     variants: [
       {
-        checksum: '64e0ee52dccf6192d967216787a63de752c94fbc6050e4f9faddc25e4910241c',
+        checksum: '0940474158890637d2384f618397722cb68f201e1c9d5e74724553a04cfa4561',
         id: 'beamo',
         layers: [
           { name: 'Cut', operation: 'cut' },
@@ -1655,7 +1655,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'fbm1',
       },
       {
-        checksum: '734c2e447200fa3783a7877833da0d5276a06653cbbaf1dfa7aaac6550bc9700',
+        checksum: 'ee883c2838560d09569cd340d3997d8b6150b6612ed8d5d7debdc594a867fd71',
         id: 'beamo-ii',
         layers: [
           { name: 'Cut', operation: 'cut' },
@@ -1668,7 +1668,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'fbm2',
       },
       {
-        checksum: '07b7fdf16784d603dd7e96c634a061cd6a5eeb3db5e235f2bc174e1ba6a5674e',
+        checksum: '0098dc904703fc1364104abdead396f6a65176628694669442332b4a406d1d46',
         id: 'ador',
         layers: [
           { name: 'Cut', operation: 'cut' },
@@ -1681,7 +1681,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'ado1',
       },
       {
-        checksum: '73d9d6951018420b8370faecf30e76a33dc496ee12c7dc36a952aa71ec2d8449',
+        checksum: '09c7d635667cc317d4468140589630dc45ef0c3412c98b1c86987b8e7afc9a96',
         id: 'beambox',
         layers: [
           { name: 'Cut', operation: 'cut' },
@@ -3051,7 +3051,7 @@ export const fluxPicks: AuthoredTemplate[] = [
     titleKey: 'dinosaur_fossil_display',
     variants: [
       {
-        checksum: '95ed2995c4cd2f6926f760aea3fd2d1769e65935a8c8597bd637662fa1dd29cd',
+        checksum: '30bee7f475b6f27de10ce35828d25a29f3aef23ed3b78f507af4beb89c1f9bbd',
         id: 'beamo',
         layers: [
           { name: 'Engrave', operation: 'engrave' },
@@ -3076,7 +3076,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'fbm1',
       },
       {
-        checksum: '88af590e7583d9b55cb66e9d98c00dd5c20608173b08d9f0fff67ab330b833aa',
+        checksum: 'df73ab91ee5f3793b5c4a03967d78a55faa7593e58bd4f980660b3665bb7749f',
         id: 'beamo-ii',
         layers: [
           { name: 'Cut', operation: 'cut' },
@@ -3098,7 +3098,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'fbm2',
       },
       {
-        checksum: '0bccb24fe11237dfc28bb4c390b6368e2606c2a38016d859adfd7655b7f0bb2d',
+        checksum: '082a5d1d044706d8bd60c8f13148a4b95d6bc413f0c570832cb751bc7901dbe6',
         id: 'ador',
         layers: [
           { name: 'Engrave', operation: 'engrave' },
@@ -3117,7 +3117,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'ado1',
       },
       {
-        checksum: '34c7244aa21f3cef1c4902b05154960880bc4358528a21f4ab1d65bb0e7b7c82',
+        checksum: '9c2bcafdf43212c0fbc1601c83f5097ed71bf2e411d065903c18348b8e1285e5',
         id: 'beambox',
         layers: [
           { name: 'Cut', operation: 'cut' },
@@ -3135,7 +3135,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'fbb1b',
       },
       {
-        checksum: '07ddb3d0fdafc90d476e72a0bec140e968df73834967ae6e1f8c850bccf7e630',
+        checksum: '012052c07789eb9abce1d2e701ed266bbdbdffdf06ffc8eb862922012f41ed29',
         id: 'beambox-pro',
         layers: [
           { name: 'Engrave', operation: 'engrave' },
@@ -3150,7 +3150,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'fbb1p',
       },
       {
-        checksum: 'b697c318321d585d181be8b621de47fb6f3231f084bf98065b0c7b8801cd9072',
+        checksum: '0184b82f25346b6140cd0deb3450c36fa817f5df596145be327f3a4a926c048d',
         id: 'beambox-ii',
         layers: [
           { name: 'Engrave', operation: 'engrave' },
@@ -3165,7 +3165,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'fbb2',
       },
       {
-        checksum: '34e0a64cd4e81cb76905d3301d670679f137451e316c90d6009094fbb36c2662',
+        checksum: '2a8a7388df8e5c27f325f382bf44fb5b9145db2f796ec96fb0ca3888f1236819',
         id: 'hexa',
         layers: [
           { name: 'Engrave', operation: 'engrave' },
@@ -11834,7 +11834,7 @@ export const fluxPicks: AuthoredTemplate[] = [
     titleKey: 'zigzag_3d_cactus',
     variants: [
       {
-        checksum: '4ff079126fc4c893e3365821cbd04cdbd23fb91ea2486f7f6c0e31c3a0d1de0b',
+        checksum: 'fffccd4d1054def14430f670309d7410c7bedf906e24157662cbfaa903c74e2c',
         id: 'beambox-pro',
         layers: [
           { name: 'Cut', operation: 'cut' },
@@ -11850,7 +11850,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'fbb1p',
       },
       {
-        checksum: '11c49adff65335a900705b09fd9d793ebe5ce759bca5ad6eaaffc89990dbf2f4',
+        checksum: '1b7515712aad3a146652b47adab46be5e9af8ccf284f00c0e2b5eeeaf5dab87f',
         id: 'beambox-ii',
         layers: [
           { name: 'Cut', operation: 'cut' },
@@ -11866,7 +11866,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'fbb2',
       },
       {
-        checksum: 'd3c0c5d8604bbde6260b3caa336669caa47500f52ba25e05c1b42f05c783da9a',
+        checksum: 'b46fb5753bd8a4ef4d7055b3d482c33fc78013d67409c7561ecf2c53f58178a2',
         id: 'hexa',
         layers: [
           { name: 'Cut', operation: 'cut' },

@@ -124,8 +124,49 @@ const machineId = (): string => {
   return cachedMachineId;
 };
 
+// Manual diagnostics only. Query the registered product names, without elevation or scanning processes.
+const readAntivirusNames = async (): Promise<string[] | undefined> => {
+  if (process.platform !== 'win32' || !process.env.SystemRoot) return undefined;
+
+  try {
+    const { stdout } = await util.promisify(childProcess.execFile)(
+      process.env.SystemRoot + '\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop | Select-Object -ExpandProperty displayName',
+      ],
+      { maxBuffer: 16384, timeout: 2500, windowsHide: true },
+    );
+
+    return [
+      ...new Set(
+        stdout
+          .split(/\r?\n/)
+          .map((name) => name.trim())
+          .filter(Boolean),
+      ),
+    ];
+  } catch {
+    return undefined;
+  }
+};
+
 export default {
   arch: os.arch,
+  diagnostics: async () => {
+    const cpus = os.cpus();
+
+    return {
+      antivirus: await readAntivirusNames(),
+      cpu: cpus[0]?.model,
+      freeMemoryBytes: os.freemem(),
+      logicalCores: cpus.length,
+      osVersion: process.getSystemVersion?.() || os.version(),
+      totalMemoryBytes: os.totalmem(),
+    };
+  },
   isMacOS15OrLater,
   machineId,
   networkInterfaces: os.networkInterfaces,

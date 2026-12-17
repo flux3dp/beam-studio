@@ -6,12 +6,28 @@ import path from 'path';
 
 import { app, ipcMain } from 'electron';
 
+import type { ServiceFailure } from '@core/app/constants/ipcEvents';
 import { BackendEvents } from '@core/app/constants/ipcEvents';
 
 import { getSwiftrayPaths, isExternalSwiftray, killStaleSwiftray, killSwiftrayPid } from './helpers/swiftrayProcess';
 
 /** Consecutive failed starts before we tell the renderer the backend is broken, not just slow. */
 const MAX_FAILED_STARTS = 3;
+
+export interface GhostStop {
+  failedToStart: boolean;
+  reason?: ServiceFailure;
+}
+
+const spawnFailure = (error: unknown): ServiceFailure => {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+
+  if (code === 'ENOENT') return 'missing';
+
+  if (code === 'EACCES' || code === 'EPERM') return 'permission';
+
+  return 'unknown';
+};
 
 function uglyJsonParser(data: string): any {
   try {
@@ -49,6 +65,10 @@ class BackendManager extends EventEmitter {
   /** Consecutive backend exits since it last reported ready. */
   private failedStarts = 0;
 
+  private swiftrayExits = 0;
+
+  private swiftrayFailure?: ServiceFailure;
+
   private port?: number;
 
   private recoverTimer?: NodeJS.Timeout;
@@ -70,7 +90,7 @@ class BackendManager extends EventEmitter {
     location?: string;
     on_ready?: (sender: any) => void;
     on_stderr?: (sender: any, data: any) => void;
-    on_stopped?: (info: { failedToStart: boolean }) => void;
+    on_stopped?: (info: GhostStop) => void;
     server?: boolean;
     trace_pid?: number;
   }) {
@@ -118,6 +138,12 @@ class BackendManager extends EventEmitter {
     this.ws = undefined;
     this.wsConn = undefined;
     ipcMain.handle(BackendEvents.CheckSwiftray, () => this.checkSwiftrayExists());
+    ipcMain.handle(BackendEvents.GetSwiftrayFailure, () => this.swiftrayFailure);
+    // Swiftray has no FLUXGhost-style ready message. Its local client confirms the socket opened.
+    ipcMain.on(BackendEvents.SwiftrayReady, () => {
+      this.swiftrayExits = 0;
+      this.swiftrayFailure = undefined;
+    });
   }
 
   setRecover(): void {
@@ -168,21 +194,17 @@ class BackendManager extends EventEmitter {
 
   /** The backend never came up: say so now, and keep retrying so a later fix heals without a restart. */
   private failStart = (reason: unknown): void => {
-    console.error('Backend failed to start:', reason);
+    const failure = spawnFailure(reason);
+
+    console.error('Backend failed to start:', failure);
     this.proc = undefined;
-    this.emit('stopped', { failedToStart: true });
+    this.emit('stopped', { failedToStart: true, reason: failure });
 
     if (this.isRunning) this.setRecover();
   };
 
   spawn(): void {
-    // Nothing to run: anti-virus removed the binary, or the install is broken.
-    if (!fs.existsSync(this.ghostLocation)) {
-      this.failStart(`not found at ${this.ghostLocation}`);
-
-      return;
-    }
-
+    // Let spawn distinguish missing files from denied access. existsSync returns false for both.
     // No shell: a locked-down account (school lab policy, AppLocker) can be denied cmd.exe while the
     // backend itself is allowed, and a direct child is also what proc.kill() actually kills.
     try {
@@ -216,12 +238,16 @@ class BackendManager extends EventEmitter {
 
     this.proc.on('exit', () => {
       // A deliberate stop() is not a failure.
-      if (this.isRunning) this.failedStarts += 1;
+      if (!this.isRunning) return;
+
+      this.failedStarts += 1;
 
       try {
-        // Repeated exits mean the backend cannot stay up: blocked by the OS, or crashing on start.
+        // Repeated exits before readiness mean the backend cannot stay up.
         // One exit can be a hiccup, and a slow launch does not exit at all, so both keep waiting.
-        this.emit('stopped', { failedToStart: this.failedStarts >= MAX_FAILED_STARTS });
+        const failedToStart = this.failedStarts >= MAX_FAILED_STARTS;
+
+        this.emit('stopped', { failedToStart, reason: failedToStart ? 'repeated' : undefined });
       } finally {
         this.proc = undefined;
 
@@ -247,6 +273,12 @@ class BackendManager extends EventEmitter {
     return fs.existsSync(path.join(paths.dir, paths.exec));
   };
 
+  private failSwiftrayStart = (error: unknown): void => {
+    this.swiftrayFailure = spawnFailure(error);
+    console.error('Swiftray failed to start:', this.swiftrayFailure);
+    this.swiftrayProc = undefined;
+  };
+
   spawnSwiftray(): void {
     if (isExternalSwiftray()) {
       console.log('BEAM_STUDIO_EXTERNAL_SWIFTRAY=1: using the externally run Swiftray, not spawning or killing one');
@@ -270,17 +302,14 @@ class BackendManager extends EventEmitter {
       this.swiftrayProc = spawn(path.resolve(paths.dir, paths.exec), ['--daemon'], { cwd: paths.dir });
     } catch (error) {
       // ponytail: no retry on a spawn-level failure; the 'exit' path below still recovers crashes.
-      console.error('Swiftray failed to start:', error);
+      this.failSwiftrayStart(error);
 
       return;
     }
 
     this.hasSpawnedSwiftray = true;
 
-    this.swiftrayProc.on('error', (error) => {
-      console.error('Swiftray failed to start:', error);
-      this.swiftrayProc = undefined;
-    });
+    this.swiftrayProc.on('error', this.failSwiftrayStart);
     this.swiftrayProc.stdout?.on('data', (data) => {
       console.log(`Swiftray: ${data}`);
     });
@@ -292,6 +321,10 @@ class BackendManager extends EventEmitter {
       this.swiftrayProc = undefined;
 
       if (this.isRunning) {
+        this.swiftrayExits += 1;
+
+        if (this.swiftrayExits >= MAX_FAILED_STARTS) this.swiftrayFailure = 'repeated';
+
         this.setRecoverSwiftray();
       }
     });

@@ -517,55 +517,62 @@ export const getExportOpt = async (
     if (value && value > 0) config.engraving_erode = value;
   }
 
-  if (args) {
-    (Object.keys(config) as Array<keyof IFcodeConfig>).forEach((key) => {
-      if (['curve_engraving', 'loop_compensation', 'z_offset'].includes(key)) {
-        // Skip special keys
-      } else if (key === 'hardware_name') {
-        // hardware_name is deprecated, replaced with model, keep now for web version ghost
-        // may be removed in the future
-        args.push(`-${config[key]}`);
-      } else if (key === 'af' && config.z_offset) {
-        // Handle optional -af value
-        args.push('-af', config.z_offset.toString());
-      } else {
-        const keyArg = `-${key.replaceAll('_', '-')}`;
-
-        if (config[key] === true) {
-          args.push(keyArg);
-        } else if (config[key] === false) {
-          args.push(keyArg, 'false');
-        } else if (typeof config[key] === 'number') {
-          args.push(keyArg, config[key].toString());
-        } else if (Array.isArray(config[key])) {
-          args.push(keyArg, config[key].join());
-        } else if (typeof config[key] === 'object') {
-          args.push(keyArg, JSON.stringify(config[key]));
-        } else if (typeof config[key] === 'string') {
-          args.push(keyArg, config[key]);
-        }
-      }
-    });
-
-    let curveEngravingData: string | undefined;
-
-    if (config.curve_engraving) {
-      curveEngravingData = JSON.stringify(config.curve_engraving, (key, val) => {
-        if (typeof val === 'number') {
-          return Math.round(val * 1e3) / 1e3;
-        }
-
-        return val;
-      });
-    }
-
-    return { curveEngravingData, loopCompensation: config.loop_compensation };
-  }
+  if (args) return appendExportArgs(config, args);
 
   return { config };
 };
 
-export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
+const appendExportArgs = (config: IFcodeConfig, args: string[]) => {
+  (Object.keys(config) as Array<keyof IFcodeConfig>).forEach((key) => {
+    if (['curve_engraving', 'loop_compensation', 'z_offset'].includes(key)) {
+      // Skip special keys
+    } else if (key === 'hardware_name') {
+      // hardware_name is deprecated, replaced with model, keep now for web version ghost
+      // may be removed in the future
+      args.push(`-${config[key]}`);
+    } else if (key === 'af' && config.z_offset) {
+      // Handle optional -af value
+      args.push('-af', config.z_offset.toString());
+    } else {
+      const keyArg = `-${key.replaceAll('_', '-')}`;
+
+      if (config[key] === true) {
+        args.push(keyArg);
+      } else if (config[key] === false) {
+        args.push(keyArg, 'false');
+      } else if (typeof config[key] === 'number') {
+        args.push(keyArg, config[key].toString());
+      } else if (Array.isArray(config[key])) {
+        args.push(keyArg, config[key].join());
+      } else if (typeof config[key] === 'object') {
+        args.push(keyArg, JSON.stringify(config[key]));
+      } else if (typeof config[key] === 'string') {
+        args.push(keyArg, config[key]);
+      }
+    }
+  });
+
+  let curveEngravingData: string | undefined;
+
+  if (config.curve_engraving) {
+    curveEngravingData = JSON.stringify(config.curve_engraving, (key, val) => {
+      if (typeof val === 'number') {
+        return Math.round(val * 1e3) / 1e3;
+      }
+
+      return val;
+    });
+  }
+
+  return { curveEngravingData, loopCompensation: config.loop_compensation };
+};
+
+export default (parserOpts: {
+  onClose?: () => void;
+  onFatal?: (data: unknown) => void;
+  onOpen?: () => void;
+  type?: string;
+}) => {
   parserOpts = parserOpts || {};
 
   const apiMethod = {
@@ -575,10 +582,13 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
     onError: () => {},
     onMessage: () => {},
   };
-  let onImportClose: (() => void) | undefined;
+  let onCommandClose: (() => void) | undefined;
   const ws = Websocket({
     method: apiMethod,
-    onClose: () => onImportClose?.(),
+    onClose: () => {
+      onCommandClose?.();
+      parserOpts.onClose?.();
+    },
     onError: (data) => events.onError(data),
 
     onFatal: (data) => {
@@ -589,8 +599,10 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
       }
     },
     onMessage: (data) => events.onMessage(data),
+    onOpen: parserOpts.onOpen,
   });
   const resetWebsocket = () => {
+    onCommandClose = undefined;
     ws.close(true);
     events.onMessage = () => {};
     events.onError = () => {};
@@ -598,46 +610,59 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
 
   // One command owns the parser at a time. A 1006 close also emits fatal, so detach
   // both handlers before settling. Reconnecting cannot resume an in-flight command.
-  const watchImport = (fail: (timedOut: boolean) => void, timeout = 120_000) => {
+  const watchCommand = (fail: typeof events.onError) => {
     const finish = () => {
-      clearTimeout(timer);
+      if (onCommandClose === onClose) onCommandClose = undefined;
 
-      if (onImportClose === onClose) onImportClose = undefined;
-
-      if (events.onError === onClose) {
+      if (events.onError === onError) {
         events.onError = () => {};
         events.onMessage = () => {};
       }
     };
-    const onClose = () => {
+    const onError: typeof events.onError = (data) => {
       finish();
-      fail(false);
+      fail(data);
     };
-    const timer = setTimeout(() => {
-      finish();
-      fail(true);
-    }, timeout);
+    const onClose = () => onError({ message: 'FLUXGhost disconnected' });
 
-    onImportClose = onClose;
-    events.onError = onClose;
+    onCommandClose = onClose;
+    events.onError = onError;
 
     return finish;
   };
 
+  // Import has a deadline. A job can legitimately take much longer to calculate.
+  const watchImport = (fail: (timedOut: boolean) => void, timeout = 120_000) => {
+    const detach = watchCommand(() => {
+      clearTimeout(timer);
+      fail(false);
+    });
+    const timer = setTimeout(() => {
+      detach();
+      fail(true);
+    }, timeout);
+
+    return () => {
+      clearTimeout(timer);
+      detach();
+    };
+  };
+
   const setParameter = (key: string, value: number | string) =>
     new Promise<null>((resolve, reject) => {
+      const finish = watchCommand(reject);
+
       events.onMessage = (data) => {
         console.log(data);
 
         if (data.status === 'ok') {
+          finish();
           resolve(null);
         } else if (data.status === 'error') {
+          finish();
           console.error('Failed to set parameter', key, value, data);
           resolve(null);
         }
-      };
-      events.onError = (data) => {
-        reject(data);
       };
       ws.send(['set_params', key, value].join(' '));
     });
@@ -753,21 +778,24 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
         fileMode?: string;
         forceArgString?: string;
         onError?: (message: string) => void;
-        onFinished: (blob: Blob, duration: number, metadata: TaskMetaData) => void;
+        onFinished: (blob: Blob, duration: number, metadata: TaskMetaData, rawSeconds: number) => void;
         onProgressing?: (data: BackendProgressData) => void;
+        /** Reuse the settings already read for this exact job on a parser retry. */
+        preparedConfig?: IFcodeConfig;
       },
     ) {
-      opts = opts || {};
-
       const args = ['go', names.join(' '), opts.fileMode || '-f'];
       const blobs: Blob[] = [];
       let duration: number;
       let totalLength = 0;
-      let blob;
+      let received = 0;
       let metadata: TaskMetaData;
+      let rawSeconds: number;
 
       if (!opts.forceArgString) {
-        const { curveEngravingData, loopCompensation } = await getExportOpt(opts, args);
+        const { curveEngravingData, loopCompensation } = opts.preparedConfig
+          ? appendExportArgs(opts.preparedConfig, args)
+          : await getExportOpt(opts, args);
 
         if (loopCompensation !== undefined && loopCompensation >= 0) {
           await setParameter('loop_compensation', loopCompensation);
@@ -778,22 +806,49 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
         }
       }
 
+      const finish = watchCommand((data) =>
+        opts.onError?.(data?.message ?? data?.error?.toString() ?? 'FLUXGhost error'),
+      );
+
       events.onMessage = (data) => {
         if (data.status === 'computing') {
           opts.onProgressing?.(data);
         } else if (data.status === 'complete') {
+          if (totalLength || !Number.isSafeInteger(data.length) || data.length <= 0) {
+            events.onError({ message: 'Invalid task length' });
+
+            return;
+          }
+
+          // Check before rounding. Math.floor(null) and small negative estimates
+          // would otherwise produce plausible durations for invalid tasks.
+          if (!Number.isFinite(data.time) || data.time < 0) {
+            events.onError({ message: 'Invalid task time' });
+
+            return;
+          }
+
           totalLength = data.length;
+          rawSeconds = data.time;
           duration = Math.floor(data.time) + 1;
           metadata = data.metadata;
-        } else if (data instanceof Blob === true) {
-          blobs.push(data);
-          blob = new Blob(blobs);
+        } else if (data instanceof Blob) {
+          received += data.size;
 
-          if (totalLength === blob.size) {
-            opts.onFinished(blob, duration, metadata);
+          if (!totalLength || received > totalLength) {
+            events.onError({ message: 'Invalid task length' });
+
+            return;
+          }
+
+          blobs.push(data);
+
+          if (received === totalLength) {
+            finish();
+            opts.onFinished(new Blob(blobs), duration, metadata, rawSeconds);
           }
         } else if (data.status === 'Error') {
-          opts.onError?.(data.message);
+          events.onError(data);
         }
       };
       ws.send(opts.forceArgString ?? args.join(' '));
@@ -998,6 +1053,12 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
           const CHUNK_SIZE = 128 * 1024; // 128KB
           const chunkCounts = Math.ceil(file.size / CHUNK_SIZE);
 
+          const finish = watchCommand((data) => {
+            const errorMessage = data?.message || data?.symbol?.join('_') || String(data) || 'Unknown Error';
+
+            resolve({ message: withWarnings(errorMessage, warningCollection), res: false });
+          });
+
           events.onMessage = (data) => {
             switch (data.status) {
               case 'computing':
@@ -1013,23 +1074,18 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
                 }
                 break;
               case 'ok':
+                finish();
                 resolve({ res: true });
                 break;
               case 'warning':
                 warningCollection.push(data.message);
                 break;
               case 'Error':
-                resolve({ message: withWarnings(data.message, warningCollection), res: false });
+                events.onError(data);
                 break;
               default:
                 console.warn('Unknown Status:', data.status);
             }
-          };
-
-          events.onError = (data) => {
-            const errorMessage = data.message || data.symbol?.join('_') || String(data) || 'Unknown Error';
-
-            resolve({ message: withWarnings(errorMessage, warningCollection), res: false });
           };
 
           if (forceArgString) {

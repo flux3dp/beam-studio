@@ -23,6 +23,7 @@ import { recordLocalOpen } from '@core/helpers/browserCopies/localFiles';
 import { cancelDiscardIntent } from '@core/helpers/browserCopies/signals';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { updateRecentFiles } from '@core/helpers/file/recentFiles';
+import { showBeamOpenFailure } from '@core/helpers/file/showBeamOpenFailure';
 import i18n from '@core/helpers/i18n';
 import { isMaterialBrowserActive } from '@core/helpers/materials/isMaterialBrowserActive';
 import { initMaterialBrowser } from '@core/helpers/materials/material-apply';
@@ -177,6 +178,13 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
     return;
   }
 
+  // An empty project can never replace the document. Don't ask the user to discard work for it.
+  if (fileType === 'beam' && file.size === 0) {
+    showBeamOpenFailure('empty');
+
+    return;
+  }
+
   // A scene file replaces the document: ask about unsaved work before anything changes
   if (isSceneFile(fileType) && !(await toggleUnsavedChangedDialog())) {
     return;
@@ -184,6 +192,7 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
 
   // An accepted mode change starts a new document. Capture its destination after that change.
   const { isCurrent } = captureImportDestination();
+  const revision = currentFileManager.getRevision();
 
   await Progress.openNonstopProgress({
     caption: lang.popup.loading_image,
@@ -210,6 +219,9 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
     case 'bvg':
     case 'beam':
       try {
+        // readBeam guards changes during the read. Also cover the wait for the progress dialog.
+        if (fileType === 'beam' && currentFileManager.getRevision() !== revision) break;
+
         isSceneLoaded = fileType === 'beam' ? await BeamFileHelper.readBeam(file) : await importBvg(file);
       } catch (error) {
         console.error('Failed to read the project', error);
@@ -261,13 +273,7 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
       if (!isSceneLoaded) {
         cancelDiscardIntent();
 
-        if (fileType === 'beam') {
-          Alert.popUp({
-            id: 'open_project_failed',
-            message: i18n.lang.project_templates.open_failed,
-            type: AlertConstants.SHOW_POPUP_WARNING,
-          });
-        }
+        if (fileType === 'beam' && currentFileManager.getRevision() === revision) showBeamOpenFailure('unreadable');
 
         return;
       }

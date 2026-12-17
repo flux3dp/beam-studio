@@ -11,6 +11,7 @@ import { writeData } from '@core/helpers/layer/layer-config-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import NumberBlock from './NumberBlock';
 
@@ -37,9 +38,9 @@ const AutoFocus = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-i
   return (
     <>
       <div className={classNames(styles.panel, styles.switch)}>
-        <label className={styles.title} htmlFor="auto-focus">
-          {t.focus_adjustment}
-        </label>
+        <span className={styles.title}>
+          <GuideLabel htmlFor="auto-focus" title={t.focus_adjustment} topic="autoFocus" />
+        </span>
         <Switch
           checked={height.value > 0}
           className={styles.switch}
@@ -51,6 +52,7 @@ const AutoFocus = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-i
       {height.value > 0 ? (
         <NumberBlock
           configKey="height"
+          guide="height"
           id="height"
           max={20}
           min={0.01}
@@ -64,6 +66,7 @@ const AutoFocus = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-i
       {repeat.value > 1 && height.value > 0 ? (
         <NumberBlock
           configKey="zStep"
+          guide="focusStep"
           id="zStep"
           max={20}
           min={0}

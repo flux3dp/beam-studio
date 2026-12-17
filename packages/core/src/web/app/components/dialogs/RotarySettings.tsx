@@ -14,6 +14,7 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import { askModeSwitch } from '@core/app/svgedit/operations/import/innerEngravingGate';
+import { chuckDiameter } from '@core/app/svgedit/rotary/geometry';
 import Select from '@core/app/widgets/AntdSelect';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
@@ -26,13 +27,15 @@ import type { DocumentState } from '@core/interfaces/Preference';
 import styles from './RotarySettings.module.scss';
 
 interface OverwrittrnData {
+  diameter?: number;
+  ring?: boolean;
   rotaryMode: boolean;
   rotaryType: RotaryType;
   workarea: WorkAreaModel;
 }
 
 interface Props {
-  afterSave?: () => void;
+  afterSave?: (diameter: number) => void;
   initData?: OverwrittrnData;
   onClose: () => void;
 }
@@ -54,7 +57,11 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
   const [rotaryType, setRotaryType] = useState<number>(
     initData?.rotaryType ?? useDocumentStore.getState()['rotary-type'],
   );
-  const [diameter, setDiaMeter] = useState(useDocumentStore.getState()['rotary-chuck-obj-d']);
+  const state = useDocumentStore.getState();
+  const ring = initData?.ring ?? state['rotary-object']?.shape === 'ring';
+  const [diameter, setDiaMeter] = useState(
+    initData?.diameter ?? chuckDiameter(state['rotary-chuck-obj-d'], state['rotary-object']),
+  );
   const [scale, setScale] = useState<number>(useDocumentStore.getState()['rotary-scale']);
   const [split, setSplit] = useState(useDocumentStore.getState()['rotary-split']);
   const [overlap, setOverlap] = useState(useDocumentStore.getState()['rotary-overlap']);
@@ -83,7 +90,7 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
       workarea,
     });
 
-    if (rotaryType === RotaryType.Chuck) {
+    if (rotaryType === RotaryType.Chuck && !ring && initData?.diameter === undefined) {
       newState['rotary-chuck-obj-d'] = diameter;
     }
 
@@ -112,7 +119,7 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
   };
   const saveAndClose = () => {
     handleSave();
-    afterSave?.();
+    afterSave?.(diameter);
     onClose();
   };
 
@@ -233,7 +240,7 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
                   addonAfter={isInch ? 'in' : 'mm'}
                   aria-describedby={typeHintId}
                   className={styles.input}
-                  disabled={chuckOptionDisabled}
+                  disabled={chuckOptionDisabled || ring}
                   id="object_diameter"
                   isInch={isInch}
                   min={0}
@@ -254,7 +261,7 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
                   addonAfter={isInch ? 'in' : 'mm'}
                   aria-describedby={typeHintId}
                   className={styles.input}
-                  disabled={chuckOptionDisabled}
+                  disabled={chuckOptionDisabled || ring}
                   id="circumference"
                   isInch={isInch}
                   min={0}
@@ -364,7 +371,7 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
 
 export default RotarySettings;
 
-export const showRotarySettings = (initData?: OverwrittrnData, afterSave?: () => void): void => {
+export const showRotarySettings = (initData?: OverwrittrnData, afterSave?: (diameter: number) => void): void => {
   if (!isIdExist('rotary-settings')) {
     addDialogComponent(
       'rotary-settings',

@@ -1,8 +1,16 @@
+import fontFuncs, { getFontObj } from '@core/app/actions/beambox/font-funcs';
+import { getWebFontBuffer } from '@core/app/actions/beambox/font-funcs.util';
 import { previewGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
 
 import { closedContours, makeShapes } from './geometry';
 import { snapshot } from './snapshot';
 
+jest.mock('@core/app/actions/beambox/font-funcs', () => ({
+  __esModule: true,
+  default: { getFontOfPostscriptName: jest.fn() },
+  getFontObj: jest.fn(),
+}));
+jest.mock('@core/app/actions/beambox/font-funcs.util', () => ({ getWebFontBuffer: jest.fn() }));
 jest.mock('@core/app/svgedit/text/outlineGlyphs', () => ({ previewGlyphs: jest.fn() }));
 
 const read = () => snapshot(new AbortController().signal);
@@ -19,6 +27,9 @@ const fromMatrix = DOMMatrix.fromMatrix;
 
 beforeEach(() => {
   jest.mocked(previewGlyphs).mockReset();
+  jest.mocked(fontFuncs.getFontOfPostscriptName).mockReset();
+  jest.mocked(getFontObj).mockReset();
+  jest.mocked(getWebFontBuffer).mockReset();
   DOMMatrix.fromMatrix = () => {
     const matrix = new DOMMatrix();
 
@@ -102,6 +113,8 @@ const makeStroke = () => {
 it.each(['tspan', 'textPath'])('cuts a stroked %s with a counter without engraving a second copy', async (tag) => {
   const label = makeStroke();
 
+  label.setAttribute('font-postscript', 'Cut-Regular');
+
   if (tag === 'tspan') label.innerHTML = '<tspan x="0" y="20">O</tspan>';
 
   const before = document.body.innerHTML;
@@ -115,6 +128,7 @@ it.each(['tspan', 'textPath'])('cuts a stroked %s with a counter without engravi
   expect(makeShapes(closedContours(result.outlines))[0].holes).toHaveLength(1);
   expect(result.engraving).toBeUndefined();
   expect(await markup(result.texture)).not.toContain('<text');
+  expect(fontFuncs.getFontOfPostscriptName).not.toHaveBeenCalled();
   expect(document.body.innerHTML).toBe(before);
 });
 
@@ -174,4 +188,179 @@ it('propagates cancellation during font resolution', async () => {
     throw controller.signal.reason;
   });
   await expect(snapshot(controller.signal)).rejects.toHaveProperty('name', 'AbortError');
+});
+
+const webFace = {
+  family: 'Script & Ink',
+  italic: true,
+  postscriptName: 'Script-BoldItalic',
+  style: 'Bold Italic',
+  weight: 700,
+};
+
+function webLabel() {
+  const label = document.querySelector('text')!;
+
+  label.style.cssText = 'font-family: "Script & Ink"; font-weight: 700; font-style: italic';
+  label.setAttribute('font-postscript', webFace.postscriptName);
+  jest.mocked(fontFuncs.getFontOfPostscriptName).mockReturnValue(webFace);
+  jest.mocked(getWebFontBuffer).mockImplementation((name) => Buffer.from(name));
+
+  return label;
+}
+
+it('embeds a delayed web face once for both the material and the engraving mask', async () => {
+  const label = webLabel();
+  const other = label.cloneNode(true) as SVGTextElement;
+
+  Object.assign(other, { getBBox: label.getBBox, getCTM: label.getCTM });
+  label.after(other);
+  document.querySelector('.layer')!.innerHTML += '<text font-postscript="Hidden-Regular">hidden</text>';
+
+  const before = document.body.innerHTML;
+  let loaded = false;
+
+  jest.mocked(getFontObj).mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    loaded = true;
+
+    return undefined;
+  });
+  jest.mocked(getWebFontBuffer).mockImplementation((name) => (loaded ? Buffer.from(name) : undefined));
+
+  const result = await read();
+
+  expect(getFontObj).toHaveBeenCalledTimes(1);
+  expect(getFontObj).toHaveBeenCalledWith(webFace);
+  expect(getWebFontBuffer).toHaveBeenCalledTimes(1);
+
+  for (const blob of [result.texture, result.engraving!]) {
+    const svg = new DOMParser().parseFromString(await markup(blob), 'image/svg+xml');
+    const css = svg.querySelector('style')?.textContent;
+
+    expect(css).toContain('font-family: "Script & Ink"');
+    expect(css).toContain('font-weight: 700');
+    expect(css).toContain('font-style: italic');
+    expect(css).toContain('data:font/ttf;base64,' + Buffer.from(webFace.postscriptName).toString('base64'));
+    expect(svg.querySelector('text')?.style.fontStyle).toBe('italic');
+    expect(svg.querySelectorAll('textPath')).toHaveLength(2);
+  }
+  expect(document.body.innerHTML).toBe(before);
+});
+
+it('refreshes the selected face when reopening a print-only preview', async () => {
+  const label = webLabel();
+
+  label.parentElement!.setAttribute('data-module', '5');
+
+  const first = await read();
+
+  expect(await markup(first.texture)).toContain('Script &amp; Ink');
+  expect(first.engraving).toBeUndefined();
+
+  const next = { ...webFace, family: 'New Face', postscriptName: 'NewFace-BoldItalic' };
+
+  label.style.fontFamily = next.family;
+  label.setAttribute('font-postscript', next.postscriptName);
+  jest.mocked(fontFuncs.getFontOfPostscriptName).mockReturnValue(next);
+
+  const second = await markup((await read()).texture);
+
+  expect(second).toContain('font-family: "New Face"');
+  expect(second).not.toContain('Script');
+});
+
+it('keeps available web faces in referenced art beside installed, missing and unavailable faces', async () => {
+  const label = webLabel();
+
+  label.setAttribute('font-postscript', 'Unknown');
+
+  const root = document.querySelector('svg')!;
+
+  root.insertAdjacentHTML(
+    'afterbegin',
+    `<defs><g id="badge">
+    <text font-postscript="Script-BoldItalic">A</text>
+    <text font-postscript="Local">B</text>
+    <text font-postscript="Offline">C</text>
+  </g></defs>`,
+  );
+  label.insertAdjacentHTML('afterend', '<use href="#badge"/>');
+  Object.assign(document.querySelector('use')!, { getBBox: label.getBBox, getCTM: label.getCTM });
+  jest.mocked(fontFuncs.getFontOfPostscriptName).mockImplementation((name) => {
+    if (name === 'Local') return { ...webFace, monospace: false, path: 'local', postscriptName: name, width: 5 };
+
+    if (name === 'Unknown') return { ...webFace, postscriptName: 'StandIn' };
+
+    return { ...webFace, postscriptName: name };
+  });
+  jest.mocked(getWebFontBuffer).mockImplementation((name) => (name === 'Offline' ? undefined : Buffer.from(name)));
+
+  const result = await read();
+  const xml = await markup(result.texture);
+
+  expect(xml.match(/@font-face/g)).toHaveLength(1);
+  expect(xml).toContain(Buffer.from(webFace.postscriptName).toString('base64'));
+  expect(xml).toContain('<textPath');
+  expect(result.outlines).toHaveLength(0);
+  expect(getFontObj).toHaveBeenCalledTimes(2);
+});
+
+it('discards a snapshot cancelled during a shared font download', async () => {
+  webLabel();
+
+  const controller = new AbortController();
+
+  jest.mocked(getFontObj).mockImplementation(async () => {
+    controller.abort();
+
+    return undefined;
+  });
+  await expect(snapshot(controller.signal)).rejects.toHaveProperty('name', 'AbortError');
+  expect(getWebFontBuffer).not.toHaveBeenCalled();
+});
+
+it('keeps rotary outlines on the texture and in the relief mask without cutting a solid', async () => {
+  makeStroke();
+
+  const result = await snapshot(new AbortController().signal, 'rotary');
+
+  expect(result.outlines).toEqual([]);
+  expect(previewGlyphs).not.toHaveBeenCalled();
+  expect(await markup(result.engraving!)).toContain('<text');
+  expect(result.textureBox.width).toBeGreaterThan(result.artwork.width);
+});
+
+it.each([
+  [42, 496],
+  [24, 152],
+  [1000, 1000],
+  [8, 99000],
+])('uses a bounded shared raster grid for %d × %d ring artwork without resizing the design', async (width, height) => {
+  const label = makeStroke();
+
+  Object.assign(label, { getBBox: () => ({ height, width, x: 0, y: 0 }) });
+
+  const signal = new AbortController().signal;
+  const ring = await snapshot(signal, 'ring');
+  const ordinary = await snapshot(signal, 'rotary');
+  const size = async (blob: Blob) => {
+    const svg = new DOMParser().parseFromString(await markup(blob), 'image/svg+xml').documentElement;
+
+    return [Number(svg.getAttribute('width')), Number(svg.getAttribute('height'))];
+  };
+  const [w, h] = await size(ring.texture);
+
+  expect(ring.textureBox).toEqual(ordinary.textureBox);
+  expect(ring.artwork).toEqual(ordinary.artwork);
+  expect(await size(ring.engraving!)).toEqual([w, h]);
+  expect(Math.max(w, h)).toBeLessThanOrEqual(4096);
+  expect(Math.min(w, h)).toBeGreaterThan(0);
+  expect(w * h).toBeLessThanOrEqual(2400000);
+
+  if (width === 42) {
+    expect([w, h]).toEqual([377, 4096]);
+    expect(await size(ordinary.texture)).toEqual([184, 2000]);
+    expect(await size(ordinary.engraving!)).toEqual([37, 400]);
+  }
 });

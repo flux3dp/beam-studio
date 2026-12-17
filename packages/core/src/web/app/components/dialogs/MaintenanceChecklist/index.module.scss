@@ -5,11 +5,12 @@
 .title {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+  font-size: 18px;
 }
 
 .divider {
-  margin: 2px 0 0;
+  margin: 0;
   flex: 0 0 auto;
 }
 
@@ -33,5 +34,12 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
+  }
+}
+
+// Keep a usable scroll region even with long translations or a landscape phone.
+@media (max-height: 640px), (max-width: 640px) {
+  .content :global(.ant-modal-body) {
+    overflow-y: auto;
   }
 }

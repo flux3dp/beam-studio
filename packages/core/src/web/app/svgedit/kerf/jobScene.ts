@@ -302,10 +302,16 @@ export function kerfObjectsOutside(
 }
 
 /** No job-only data or curve approximations are ever written to the editable SVG. */
-export function kerfJobScene(source: Element, canvasId?: string, workarea?: string, minY = 0): Element {
+export function kerfJobScene(
+  source: Element,
+  canvasId?: string,
+  workarea?: string,
+  minY = 0,
+  reuseDetached = false,
+): Element {
   if (!hasKerfLayers(source, workarea)) return source;
 
-  const root = source.cloneNode(true) as Element;
+  const root = reuseDetached && !source.isConnected ? source : (source.cloneNode(true) as Element);
 
   if (canvasId !== undefined) pruneToCanvas(root, canvasId);
 

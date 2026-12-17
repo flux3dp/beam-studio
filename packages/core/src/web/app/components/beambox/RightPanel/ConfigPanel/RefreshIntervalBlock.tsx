@@ -11,6 +11,7 @@ import { writeData } from '@core/helpers/layer/layer-config-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import NumberBlock from './NumberBlock';
 
@@ -27,6 +28,8 @@ const RefreshIntervalBlock = ({
 
     change({ refreshInterval: value });
 
+    if (type === 'modal') return;
+
     const batchCmd = new history.BatchCommand('Change Printer Refresh Toggle');
 
     useLayerStore
@@ -39,9 +42,9 @@ const RefreshIntervalBlock = ({
   return (
     <>
       <div className={classNames(styles.panel, styles.switch)}>
-        <label className={styles.title} htmlFor="refresh-printer">
-          {t.refresh_printer}
-        </label>
+        <span className={styles.title}>
+          <GuideLabel htmlFor="refresh-printer" title={t.refresh_printer} topic="refresh" />
+        </span>
         <Switch
           checked={refreshInterval.value > 0}
           className={styles.switch}
@@ -53,6 +56,7 @@ const RefreshIntervalBlock = ({
       {refreshInterval.value > 0 && (
         <NumberBlock
           configKey="refreshInterval"
+          guide="refreshInterval"
           id="refreshInterval"
           max={60}
           min={20}

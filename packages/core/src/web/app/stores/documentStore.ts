@@ -98,7 +98,7 @@ export const useDocumentStore = create(
 
       set: <K extends keyof DocumentState>(key: K, value: DocumentState[K]) => {
         set(() => {
-          beamboxPreference.write(key, value as any, false);
+          if (key !== 'rotary-object') beamboxPreference.write(key, value as any, false);
 
           return { [key]: value };
         });
@@ -107,7 +107,7 @@ export const useDocumentStore = create(
       update: (payload: Partial<DocumentState>) => {
         set(() => {
           for (const [key, value] of Object.entries(payload)) {
-            beamboxPreference.write(key as DocumentStateKey, value as any, false);
+            if (key !== 'rotary-object') beamboxPreference.write(key as DocumentStateKey, value as any, false);
           }
 
           return payload;
@@ -176,7 +176,7 @@ export function changeDocumentStoreValue<Key extends DocumentStateKey>(
 
   let cmd: ICommand = new SingleDocumentStoreCommand(key, oldValue, value);
 
-  if (changeBeamboxPreference) {
+  if (changeBeamboxPreference && key !== 'rotary-object') {
     const batchCmd = new history.BatchCommand();
 
     batchCmd.addSubCommand(cmd);
@@ -205,6 +205,8 @@ export function changeMultipleDocumentStoreValues(
 
     batchCmd.addSubCommand(cmd);
     for (const [key, value] of Object.entries(payload)) {
+      if (key === 'rotary-object') continue;
+
       changeBeamboxPreferenceValue(key as DocumentStateKey, value as any, {
         parentCmd: batchCmd,
         shouldNotifyChanges: false,

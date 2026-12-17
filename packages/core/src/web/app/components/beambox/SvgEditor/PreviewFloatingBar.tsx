@@ -16,6 +16,8 @@ import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
 import beamboxStore from '@core/app/stores/beambox-store';
 import { setCameraPreviewState, useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import { useIsTabletOrMobile } from '@core/app/stores/screenStore';
 import selectionManager from '@core/app/svgedit/selection';
 import { endPreviewMode, handlePreviewClick } from '@core/helpers/device/camera/previewMode';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
@@ -139,8 +141,10 @@ export const PreviewFloatingBar = memo((): ReactNode => {
   const {
     auto_fit: { preview_first: langPreviewFirst },
     beambox: { left_panel: lang },
+    support: { multipoint },
   } = useI18n();
   const workarea = useWorkarea();
+  const isTouchLayout = useIsTabletOrMobile();
   const isAdorSeries = useMemo(() => adorModels.has(workarea), [workarea]);
   // full-area-only machines: the laser-head camera button captures the whole work area
   const isFullAreaOnly = useMemo(() => adorModels.has(workarea) || promarkModels.has(workarea), [workarea]);
@@ -153,10 +157,12 @@ export const PreviewFloatingBar = memo((): ReactNode => {
     isPreviewMode,
     isStarting,
     pendingPreviewMode,
+    pointPreview,
     previewMode,
     supportedPreviewModes,
   } = useCameraPreviewStore();
   const activePreviewMode = pendingPreviewMode ?? previewMode;
+  const isBusy = isDrawing || isStarting || pointPreview?.ready === false;
   const isCanvasEmpty = isDrawing || isClean;
   const isMouseInPreviewMode = useMemo(() => ['pre_preview', 'preview'].includes(mouseMode), [mouseMode]);
 
@@ -181,6 +187,8 @@ export const PreviewFloatingBar = memo((): ReactNode => {
     if (!isPreviewMode) {
       setCameraPreviewState({ pendingPreviewMode: mode });
     } else if (previewMode !== mode) {
+      if (pointPreview) setMouseMode('select');
+
       try {
         await previewModeController.switchPreviewMode(mode);
       } catch (error) {
@@ -196,10 +204,15 @@ export const PreviewFloatingBar = memo((): ReactNode => {
 
   return (
     <div className={styles.wrap}>
+      {pointPreview?.ready && mouseMode === 'preview' && isPreviewMode && !isBusy && (
+        <div className={styles.hint} role="status">
+          {isTouchLayout ? multipoint.touch : multipoint.next}
+        </div>
+      )}
       <div className={styles.container}>
         {supportedPreviewModes.length > 1 && supportedPreviewModes.includes(PreviewMode.FULL_AREA) && (
           <Button
-            disabled={!isPreviewMode || isDrawing || isStarting}
+            disabled={!isPreviewMode || isBusy}
             id="wide-angle-camera"
             onClick={() => selectPreviewMode(PreviewMode.FULL_AREA)}
             title={lang.label.capture_work_area}
@@ -209,7 +222,7 @@ export const PreviewFloatingBar = memo((): ReactNode => {
         )}
         <Button
           blue={isMouseInPreviewMode && activePreviewMode === PreviewMode.REGION}
-          disabled={isDrawing || isStarting}
+          disabled={isBusy}
           id="laser-head-camera"
           onClick={() => selectPreviewMode(PreviewMode.REGION)}
           pressed={isFullAreaOnly ? undefined : isMouseInPreviewMode && activePreviewMode === PreviewMode.REGION}
@@ -220,7 +233,7 @@ export const PreviewFloatingBar = memo((): ReactNode => {
         {supportedPreviewModes.includes(PreviewMode.PRECISE_REGION) && (
           <Button
             blue={isMouseInPreviewMode && activePreviewMode === PreviewMode.PRECISE_REGION}
-            disabled={isDrawing || isStarting}
+            disabled={isBusy}
             id="laser-head-camera-precise"
             onClick={() => selectPreviewMode(PreviewMode.PRECISE_REGION)}
             pressed={isMouseInPreviewMode && activePreviewMode === PreviewMode.PRECISE_REGION}

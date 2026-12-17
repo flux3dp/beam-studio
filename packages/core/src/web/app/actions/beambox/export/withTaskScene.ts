@@ -1,4 +1,6 @@
+import Alert from '@core/app/actions/alert-caller';
 import Progress from '@core/app/actions/progress-caller';
+import { prepareRotaryJob, RotaryJobError } from '@core/app/svgedit/rotary/prepare';
 import type { RegisterRevert } from '@core/helpers/file/export/utils/withExportChanges';
 import { withExportChanges } from '@core/helpers/file/export/utils/withExportChanges';
 import i18n from '@core/helpers/i18n';
@@ -7,14 +9,21 @@ import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import { convertVariableText } from '@core/helpers/variableText';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { isCancellation } from './parserOperation';
+
 /** Keep all live canvas changes inside preparation, including partial outlines on font cancellation. */
 export const withTaskScene = <T>(
   svgCanvas: ISVGCanvas,
-  prepare: (register: RegisterRevert) => Promise<T>,
+  prepare: (register: RegisterRevert, rotary: ReturnType<typeof prepareRotaryJob>) => Promise<T>,
   framing?: { hull: boolean },
+  signal?: AbortSignal,
 ): Promise<null | T> =>
   withExportChanges(async (register) => {
+    if (signal?.aborted) return null;
+
     if (framing) register(await convertVariableText());
+
+    const rotary = prepareRotaryJob(signal);
 
     svgCanvas.removeUnusedDefs();
     register(() => SymbolMaker.switchImageSymbolForAll(true));
@@ -33,5 +42,17 @@ export const withTaskScene = <T>(
 
     register(revert);
 
-    return success ? prepare(register) : null;
+    if (!success || signal?.aborted) return null;
+
+    try {
+      return await prepare(register, rotary);
+    } catch (error) {
+      if (signal?.aborted || isCancellation(error)) return null;
+
+      if (!(error instanceof RotaryJobError)) throw error;
+
+      Alert.popUpError({ message: error.message });
+
+      return null;
+    }
   });

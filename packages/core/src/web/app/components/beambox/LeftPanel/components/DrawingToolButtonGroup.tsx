@@ -71,6 +71,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         .with('ellipse', () => 'Ellipse')
         .with('polygon', () => 'Polygon')
         .with('line', () => 'Line')
+        .with('measure', () => null)
         .with('path', 'pathedit', () => 'Pen')
         .otherwise(() => 'Cursor'),
     [mouseMode],

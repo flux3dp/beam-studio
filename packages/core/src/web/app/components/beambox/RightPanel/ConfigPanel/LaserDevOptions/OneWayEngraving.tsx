@@ -1,7 +1,6 @@
 import React, { memo, useCallback } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Switch, Tooltip } from 'antd';
+import { Switch } from 'antd';
 import classNames from 'classnames';
 
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
@@ -13,6 +12,7 @@ import { writeData } from '@core/helpers/layer/layer-config-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from '../Block.module.scss';
+import GuideLabel from '../guide/GuideLabel';
 import { initState } from '../initState';
 
 interface Props {
@@ -46,12 +46,9 @@ const OneWayEngraving = ({ showReverse = true, type = 'default' }: Props) => {
   return (
     <>
       <div className={classNames(styles.panel, styles.switch)}>
-        <label className={styles.title} htmlFor="one-way-engraving">
-          {t.one_way_engraving}
-        </label>
-        <Tooltip title={t.one_way_engraving_desc}>
-          <QuestionCircleOutlined className={styles.hint} />
-        </Tooltip>
+        <span className={styles.title}>
+          <GuideLabel htmlFor="one-way-engraving" title={t.one_way_engraving} topic="oneWay" />
+        </span>
         <Switch
           checked={oneWayEngraving.value}
           className={styles.switch}
@@ -62,9 +59,9 @@ const OneWayEngraving = ({ showReverse = true, type = 'default' }: Props) => {
       </div>
       {showReverse && oneWayEngraving.value && (
         <div className={classNames(styles.panel, styles.switch)}>
-          <label className={styles.title} htmlFor="one-way-engraving-reverse">
-            Reverse Direction
-          </label>
+          <span className={styles.title}>
+            <GuideLabel htmlFor="one-way-engraving-reverse" title={t.reverse} topic="reverse" />
+          </span>
           <Switch
             checked={oneWayEngravingReverse.value}
             className={styles.switch}

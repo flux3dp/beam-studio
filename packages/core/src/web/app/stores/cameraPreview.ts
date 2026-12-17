@@ -19,6 +19,8 @@ type CameraPreviewState = {
   isPreviewMode: boolean;
   isStarting: boolean;
   pendingPreviewMode?: PreviewMode;
+  /** Only the 2D region tool owns this request, from setup until the user leaves the tool. */
+  pointPreview?: { deviceUuid: string; ready: boolean };
   /** physical camera used by the current preview mode; undefined for single-camera managers */
   previewCameraIndex?: number;
   previewMode: PreviewMode;

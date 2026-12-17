@@ -1,7 +1,6 @@
 import React, { memo } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Switch, Tooltip } from 'antd';
+import { Switch } from 'antd';
 import classNames from 'classnames';
 
 import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
@@ -15,6 +14,7 @@ import { getLayerByName } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import { applyHighQuality, getHighQualityChanges } from './sideEffects';
 
@@ -54,12 +54,9 @@ const HighQualityBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | '
     />
   ) : (
     <div className={classNames(styles.panel, styles.switch)}>
-      <label className={styles.title} htmlFor="high_quality">
-        {t.high_quality}
-      </label>
-      <Tooltip title={t.high_quality_desc}>
-        <QuestionCircleOutlined className={styles.hint} />
-      </Tooltip>
+      <span className={styles.title}>
+        <GuideLabel htmlFor="high_quality" title={t.high_quality} topic="highQuality" />
+      </span>
       <Switch
         checked={highQuality.value}
         className={classNames(styles.switch, { [styles.partial]: highQuality.hasMultiValue })}

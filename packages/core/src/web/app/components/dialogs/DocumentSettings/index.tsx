@@ -40,6 +40,7 @@ import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { getFileNotes, MAX_MARKDOWN, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
+import { dimensions } from '@core/app/svgedit/rotary/document';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import type { WorkareaBoundary, WorkareaDocumentState } from '@core/app/svgedit/workarea';
 import workareaManager, { getWorkareaBoundary } from '@core/app/svgedit/workarea';
@@ -192,6 +193,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
     [customDimension, pmInfo, workarea],
   );
   const [rotaryMode, setRotaryMode] = useState(useDocumentStore.getState().rotary_mode);
+  const [rotaryDimensions, setRotaryDimensions] = useState(() => dimensions(useDocumentStore.getState()));
   const [rotaryType, setRotaryType] = useState(useDocumentStore.getState()['rotary-type']);
   const [enableStartButton, setEnableStartButton] = useState(useDocumentStore.getState()['promark-start-button']);
   const [shouldFrame, setShouldFrame] = useState(useDocumentStore.getState()['frame-before-start']);
@@ -565,6 +567,18 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
 
     if (addOnInfo.rotary?.chuck) newState['rotary-type'] = rotaryType;
 
+    const current = dimensions(origState);
+    const objectChanged =
+      rotaryMode &&
+      !!addOnInfo.rotary &&
+      (rotaryDimensions.object !== current.object || rotaryDimensions.diameter !== current.diameter);
+
+    if (objectChanged) {
+      newState['rotary-object'] = rotaryDimensions.object;
+
+      if (rotaryDimensions.diameter !== current.diameter) newState['rotary-chuck-obj-d'] = rotaryDimensions.diameter;
+    }
+
     const newPassThrough = Boolean(showPassThrough && passThrough);
     const passThroughChanged = newPassThrough !== origPassThrough;
     const newAutoFeeder = Boolean(showAutoFeeder && autoFeeder);
@@ -601,6 +615,10 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
     }
 
     update(newState);
+
+    if (objectChanged || rotaryChanged || (rotaryMode && rotaryType !== origState['rotary-type'])) {
+      currentFileManager.setHasUnsavedChanges(true);
+    }
 
     if (dpiValue !== 'mixed') {
       layerManager.getDocumentLayers().forEach((layer) => {
@@ -1026,6 +1044,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
               <JobOriginBlock
                 enableJobOrigin={enableJobOrigin}
                 jobOrigin={jobOrigin}
+                rotaryMode={Boolean(rotaryMode && addOnInfo.rotary)}
                 setEnableJobOrigin={setEnableJobOrigin}
                 setJobOrigin={setJobOrigin}
               />
@@ -1157,9 +1176,11 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
               isCurveEngraving={isCurveEngraving}
               lengthDisplay={lengthDisplay}
               renderWarningIcon={renderWarningIcon}
+              rotaryDimensions={rotaryDimensions}
               rotaryMode={rotaryMode}
               rotaryType={rotaryType}
               setBorderless={setBorderless}
+              setRotaryDimensions={setRotaryDimensions}
               setRotaryMode={setRotaryMode}
               setRotaryType={setRotaryType}
               workarea={workarea}

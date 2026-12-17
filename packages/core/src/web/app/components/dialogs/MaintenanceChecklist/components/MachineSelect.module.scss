@@ -5,6 +5,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
 
   .label {
     color: variables.$secondary-gray;
@@ -13,7 +14,8 @@
   }
 
   .select {
-    width: 260px;
+    width: 300px;
+    min-width: 0;
 
     @include mixins.is-mobile {
       width: 200px;

@@ -57,6 +57,7 @@ const hiddenKeys = [
   'color',
   'printingSpeed',
   'ref',
+  'commonLine',
   'scoreOnly',
   'fullcolor',
 ] as const satisfies ReadonlyArray<ConfigKey>;

@@ -6,16 +6,18 @@ import React, { use, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, InfoCircleFilled } from '@ant-design/icons';
 import type { GlobalToken } from 'antd';
-import { Button, Checkbox, Modal, theme, Typography } from 'antd';
+import { Button, Checkbox, Modal, theme } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
+import SupportCode from '@core/app/components/SupportCode';
 import AlertConstants, { CONNECTION_ISSUE_ERROR_CODES } from '@core/app/constants/alert-constants';
 import { AlertProgressContext } from '@core/app/contexts/AlertProgressContext';
 import AlertIcons from '@core/app/icons/alerts/AlertIcons';
+import { extractSupportCode } from '@core/helpers/error/formatSupportMessage';
 import { getHelpCenterURL } from '@core/helpers/help-center';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
@@ -50,62 +52,45 @@ const getAutoIcon = (type?: string): null | SeverityIcon =>
     .with(AlertConstants.SHOW_POPUP_INFO, () => 'info' as const)
     .otherwise(() => null);
 
-/**
- * A message that starts with one error code ("#805 Connection timed out") is shown without it; the
- * code goes to the row under the message. Code-only messages, messages listing several codes and
- * ReactNode messages are shown unchanged.
- */
-const extractErrorCode = (message: ReactNode): null | { body: string; code: string } => {
-  if (typeof message !== 'string') return null;
+const renderSeverityIcon = (kind: MessageIcon | undefined, token: GlobalToken): ReactNode => {
+  if (!kind) return null;
 
-  const matched = message.match(/^#(\d{3})\s+(\S[\s\S]*)$/);
+  const [Icon, color] = messageIconMap[kind];
 
-  if (!matched || (message.match(/#\d{3}/g) ?? []).length > 1) return null;
-
-  return { body: matched[2], code: matched[1] };
+  return <Icon aria-hidden className={styles.icon} style={{ color: token[color] }} />;
 };
 
 const renderMessage = (
-  message: ReactNode | string,
-  token: GlobalToken,
-  messageIcon?: MessageIcon,
+  message: ReactNode,
+  glyph: ReactNode,
   describedById?: string,
   severityLabel?: string,
+  help?: ReactNode,
 ): ReactNode => {
-  if (!message) {
-    return null;
-  }
+  if (!message && !help) return null;
 
   // antd's Modal has no prop for aria-describedby on its dialog element, so set it from here
   const describeDialog = describedById
     ? (el: HTMLDivElement | null) => el?.closest('[role="dialog"]')?.setAttribute('aria-describedby', describedById)
     : undefined;
 
-  let content = null;
-  let glyph: ReactNode = null;
-
-  if (messageIcon) {
-    const [Icon, color] = messageIconMap[messageIcon];
-
-    glyph = <Icon aria-hidden className={styles.icon} style={{ color: token[color] }} />;
-  }
-
-  if (typeof message === 'string') {
-    content = (
-      <div
-        className={classNames(styles.message, { [styles['with-icon']]: !!messageIcon })}
-        dangerouslySetInnerHTML={{ __html: message }}
-      />
-    );
-  } else {
-    content = <div className={classNames(styles.message, { [styles['with-icon']]: !!messageIcon })}>{message}</div>;
-  }
+  const messageClass = classNames(styles.message, { [styles['with-icon']]: !!glyph });
 
   return (
-    <div className={styles['message-container']} id={describedById} ref={describeDialog}>
+    <div
+      className={classNames(styles['message-container'], { [styles['with-help']]: !!help })}
+      id={describedById}
+      ref={describeDialog}
+    >
       {severityLabel && <span className={styles['visually-hidden']}>{severityLabel}</span>}
       {glyph}
-      {content}
+      {message &&
+        (typeof message === 'string' ? (
+          <div className={messageClass} dangerouslySetInnerHTML={{ __html: message }} />
+        ) : (
+          <div className={messageClass}>{message}</div>
+        ))}
+      {help}
     </div>
   );
 };
@@ -122,6 +107,7 @@ const Alert = ({
     caption,
     checkbox,
     children,
+    compact = false,
     device,
     footerLayout,
     iconUrl,
@@ -132,6 +118,7 @@ const Alert = ({
     messageIcon,
     onClose,
     reverse = false,
+    technicalDetail,
     type,
     width = undefined,
   },
@@ -151,7 +138,25 @@ const Alert = ({
   const effectiveIcon = messageIcon ?? autoIcon ?? undefined;
   // Announce the severity once: a default caption ("Error") already says it
   const severityLabel = autoIcon && caption !== lang[autoIcon] ? lang[autoIcon] : undefined;
-  const describedById = isStackBelow600 || severityLabel ? messageId : undefined;
+  const fromMessage = extractSupportCode(message);
+  const fromCaption = extractSupportCode(caption);
+  const code = fromMessage?.code ?? fromCaption?.code;
+  const heading = fromCaption && fromCaption.code === code ? fromCaption.body : caption;
+  const body = fromMessage?.body ?? message;
+  const glyph = renderSeverityIcon(effectiveIcon, token);
+  const hasHeading = !!code || (compact && !!heading);
+  const describedById = isStackBelow600 || severityLabel || hasHeading ? messageId : undefined;
+  const title = hasHeading ? (
+    <h2 className={styles.heading}>
+      <span className={styles.number}>
+        {glyph}
+        {code && <SupportCode code={code} title={sprintf(lang.error_code, code)} />}
+      </span>
+      {heading && <span className={styles.caption}>{heading}</span>}
+    </h2>
+  ) : (
+    caption
+  );
 
   // After the Modal has opened (and moved focus into itself), put focus on the autoFocus button;
   // the plain autoFocus attribute fires before the portal is attached
@@ -174,15 +179,14 @@ const Alert = ({
     const { text } = checkbox;
 
     return (
-      <div className={classNames(styles.checkbox, bodyRowClass)}>
+      <div className={classNames(styles.checkbox, !checkbox.afterChildren && bodyRowClass)}>
         <Checkbox onClick={() => setCheckboxChecked(!checkboxChecked)}>{text}</Checkbox>
       </div>
     );
   };
 
-  const extracted = extractErrorCode(message);
   // Indent the body rows so they line up with the message text, not with its icon
-  const bodyRowClass = classNames({ [styles['with-icon-indent']]: !!message && !!effectiveIcon });
+  const bodyRowClass = classNames({ [styles['with-icon-indent']]: !!message && !!effectiveIcon && !hasHeading });
 
   const renderCustomLinks = (): ReactNode => {
     if (!links) {
@@ -201,19 +205,9 @@ const Alert = ({
     );
   };
 
-  // Article and guide lookup still read the original message, code prefix included
   const getHelp = (): { link?: string; showConnectionGuide: boolean } => {
-    if (links || typeof message !== 'string') {
-      return { showConnectionGuide: false };
-    }
+    if (links || !code) return { showConnectionGuide: false };
 
-    const errorCode = message.match('^#[0-9]*');
-
-    if (!errorCode) {
-      return { showConnectionGuide: false };
-    }
-
-    const code = Number(errorCode[0].replace('#', ''));
     const link = getHelpCenterURL(code, { keyRef: ['current_device'] });
     // Promark (fpm1) connects over USB, so the Wi-Fi/IP connection guide is irrelevant.
     const isPromark = !!device && promarkModels.has(device.model);
@@ -243,26 +237,23 @@ const Alert = ({
     );
   };
 
-  const renderCodeRow = (): ReactNode => {
-    if (!extracted && !helpLink) {
-      return null;
-    }
+  const help = helpLink && (
+    <Button className={styles.help} onClick={() => browser.open(helpLink)} size="small" type="link">
+      {lang.learn_more}
+      <AlertIcons.ExtLink className={styles.external} />
+    </Button>
+  );
 
-    return (
-      <div className={classNames(styles['code-row'], bodyRowClass)}>
-        {extracted && (
-          <Typography.Text className={styles['error-code']} type="secondary">
-            {sprintf(lang.error_code, extracted.code)}
-          </Typography.Text>
-        )}
-        {helpLink && (
-          <Button className={styles.link} onClick={() => browser.open(helpLink)} type="link">
-            {lang.learn_more}
-          </Button>
-        )}
-      </div>
-    );
-  };
+  const support = technicalDetail ? (
+    <div className={styles.support}>
+      <code className={styles.detail} style={{ background: token.colorFillTertiary, color: token.colorTextSecondary }}>
+        {technicalDetail}
+      </code>
+      {help}
+    </div>
+  ) : (
+    help
+  );
 
   const animation = useMemo<ReactNode>(() => {
     if (!animationSrcs) return null;
@@ -347,7 +338,10 @@ const Alert = ({
     <Modal
       afterOpenChange={handleAfterOpenChange}
       centered
-      className={classNames(styles.container, { [styles['stack-below-600']]: isStackBelow600 })}
+      className={classNames(styles.container, {
+        [styles.compact]: compact,
+        [styles['stack-below-600']]: isStackBelow600,
+      })}
       closable={false}
       footer={
         <div className={classNames(styles.footer, { [styles['footer-stack-below-600']]: isStackBelow600 })}>
@@ -359,17 +353,17 @@ const Alert = ({
       maskClosable={false}
       onCancel={handleEscape}
       open
-      title={caption}
+      title={title}
       width={width}
     >
       {renderIcon(iconUrl)}
-      {renderMessage(extracted ? extracted.body : message, token, effectiveIcon, describedById, severityLabel)}
+      {renderMessage(body, hasHeading ? null : glyph, describedById, severityLabel, support)}
       {animation}
       {renderConnectionGuide()}
-      {renderCodeRow()}
       {renderCustomLinks()}
-      {renderCheckbox()}
+      {!checkbox?.afterChildren && renderCheckbox()}
       {children}
+      {checkbox?.afterChildren && renderCheckbox()}
     </Modal>
   );
 };

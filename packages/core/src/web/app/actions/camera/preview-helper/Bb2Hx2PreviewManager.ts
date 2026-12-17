@@ -12,6 +12,7 @@ import {
   hx2FullAreaPerspectiveGrid,
 } from '@core/app/constants/fisheyeCameraConstants';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import type Camera from '@core/helpers/api/camera';
 import { checkCameraOblique, getSupportedPreviewModes } from '@core/helpers/device/camera/previewMode';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
@@ -64,8 +65,8 @@ class Bb2Hx2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
       .otherwise(() => 30000);
   };
 
-  private handleSetupError = async (error: unknown): Promise<void> => {
-    await this.end();
+  private handleSetupError = async (error: unknown, startedPreview = true): Promise<void> => {
+    if (startedPreview) await this.end();
 
     if (this.silent) console.log('Error when setting up Bb2Hx2 Preview Manager', error);
     else handlePreviewSetupError(this.device, error);
@@ -232,6 +233,8 @@ class Bb2Hx2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
     this.messagePrefix = messagePrefix;
 
     const { lang } = i18n;
+    let camera: Camera | undefined;
+    let ready = false;
 
     try {
       this.showMessage({ content: sprintf(lang.message.connectingMachine, this.device.name) });
@@ -239,7 +242,7 @@ class Bb2Hx2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
       const isCameraOblique = await callWithRetry(() => checkCameraOblique(this.device));
 
       this.isCameraOblique = isCameraOblique;
-      await callWithRetry(() => deviceMaster.connectCamera());
+      camera = await this.connectPreviewCamera();
 
       const { canPreview, hasWideAngleCamera, parameters } = await callWithRetry(() =>
         getWideAngleCameraData(this.device),
@@ -255,16 +258,19 @@ class Bb2Hx2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
         this.setRegionPreviewGrid(bb2PerspectiveGridWide);
       }
 
-      const res = await match(this._previewMode)
+      ready = await match(this._previewMode)
         .with(PreviewMode.FULL_AREA, () => this.setupWideAngleCamera())
         .otherwise(() => this.setupLaserHeadCamera());
 
-      return res;
+      return ready;
     } catch (error) {
-      await this.handleSetupError(error);
+      // A failed connection owns no raw task. Region teardown would enter raw mode and kick the machine.
+      await this.handleSetupError(error, false);
 
       return false;
     } finally {
+      if (!ready && camera && deviceMaster.currentDevice?.camera === camera) deviceMaster.disconnectCamera();
+
       this.closeMessage();
     }
   };

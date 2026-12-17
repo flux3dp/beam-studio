@@ -209,6 +209,11 @@ export function createView(canvas: HTMLCanvasElement): LabView {
     const fitted = card || kitId?.startsWith('template/') || kitId?.includes('/recipe/');
     const flat = fitted && size.z < Math.min(size.x, size.y) * 0.2;
     const angle = flat ? new Vector3(card ? 0.09 : 0.28, -0.68, 1.45) : new Vector3(0.78, -1.38, 1.04);
+    const first = state.assembly.instances[0];
+    const kit = first && state.library.get(first.partId)?.kit;
+
+    if (kit?.viewDirection && kit.id === kitId) angle.set(...kit.viewDirection);
+
     const offset = top ? new Vector3(0, -0.00001, 1) : angle;
 
     span = box.isEmpty() ? 200 : Math.max(8, size.length());

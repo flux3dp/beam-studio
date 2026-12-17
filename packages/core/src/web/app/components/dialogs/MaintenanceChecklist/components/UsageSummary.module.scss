@@ -1,7 +1,7 @@
 @use '@core/styles/variables' as variables;
 
 .summary {
-  margin-top: 12px;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -12,10 +12,11 @@
 .source,
 .note {
   font-size: 12px;
-  color: variables.$secondary-gray;
+  color: variables.$tertiary-gray;
 }
 
 .totals {
+  font-weight: 500;
   color: variables.$primary-gray;
 }
 

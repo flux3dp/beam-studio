@@ -5,6 +5,7 @@ import type { LayerModuleType } from '@core/app/constants/layer-module/layer-mod
 import type { ModuleOffsets } from '@core/app/constants/layer-module/moduleOffsets';
 import type { EngraveDpiOption } from '@core/app/constants/resolutions';
 import type { ModelAnnotation, WorkAreaModel } from '@core/app/constants/workarea-constants';
+import type { RotaryObject } from '@core/app/svgedit/rotary/geometry';
 import type { MaterialRegion } from '@core/interfaces/IMaterial';
 
 import type { Prettify } from './utils';
@@ -54,6 +55,7 @@ export type DocumentState = {
   'promark-start-button': boolean;
   'rotary-chuck-obj-d': number;
   'rotary-mirror': boolean;
+  'rotary-object'?: RotaryObject;
   'rotary-overlap': number;
   'rotary-scale': number; // extra rotary scale when exporting
   'rotary-split': number;

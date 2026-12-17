@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .wrapper {
@@ -29,6 +30,12 @@
 
 .icon {
   font-size: 16px;
+
+  // Ant Design applies its own font size to icons inside icon-only buttons.
+  svg {
+    width: var(--setting-help-icon-size, 1em);
+    height: var(--setting-help-icon-size, 1em);
+  }
 }
 
 .content {
@@ -66,4 +73,78 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.guided {
+  --setting-help-icon-size: 12px;
+
+  display: inline-flex;
+  vertical-align: middle;
+  max-width: 100%;
+  min-width: 0;
+  padding-inline-end: 4px;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+
+  > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-inline-end: 8px;
+    color: tokens.role(text-secondary);
+  }
+
+  // Leave a generous target around the small question mark, independent of the switch.
+  > button:global(.ant-btn.ant-btn-icon-only) {
+    flex: none;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: tokens.role(text-secondary);
+    cursor: help;
+
+    :global(.ant-btn-icon) {
+      display: flex;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &[aria-expanded='true'] {
+      background: tokens.role(surface-hover);
+      color: tokens.role(text);
+    }
+
+    @media (pointer: coarse) {
+      width: 32px;
+      height: 32px;
+    }
+  }
+}
+
+.content:has(.illustration) {
+  width: min(260px, calc(100vw - 64px));
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  line-height: 20px;
+}
+
+.heading {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.illustration {
+  width: 100%;
+  background: tokens.$secondary-button-hover-bg;
+  border-radius: 8px;
+
+  svg {
+    display: block;
+  }
 }

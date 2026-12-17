@@ -97,6 +97,9 @@ describe('test ConnectWired', () => {
       const img = container.querySelector('img');
 
       expect(img?.src).toContain('beambox-2-panel.png');
+      expect(container.querySelector('.tutorial')?.previousElementSibling).toHaveTextContent(
+        i18n.lang.support.connection.wired_adapter,
+      );
     });
 
     test('should render standard image for other models', () => {
@@ -106,6 +109,7 @@ describe('test ConnectWired', () => {
       const img = container.querySelector('img');
 
       expect(img?.src).toContain('touch-panel-en.jpg');
+      expect(container).not.toHaveTextContent(i18n.lang.support.connection.wired_adapter);
     });
   });
 

@@ -1,8 +1,21 @@
 # SVG preprocessing comparison
 
-## Verify the bundled 2.6.0 engine
+## Verify the bundled 2.7.1 engine
 
-The current pair was built from the Swiftray 2.6.0 sources using Qt 6.12.1 singlethread and Emscripten 5.0.5. The module SHA-256 is `7982a85398c1c153d087d8e821cd02d9cf99efc5ddc56aacb6977740daf994ee`. See [Refresh the local engine](#refresh-the-local-engine) to reproduce it and [the import measurements](../../docs/prd/svg-preprocessing-v2.md#260-verification-on-2026-12-14) for test conditions.
+The vector planner keeps boundary strokes within 0.001 device pixel of the workspace. The [boundary preview PRD](../../docs/prd/wasm-vector-preview-boundaries.md) covers the rounding case and the required clipping controls.
+
+Use Qt 6.12.1 WebAssembly singlethread and Emscripten 5.0.5. Start with a clean Swiftray checkout at [dce360fd822179f686dcfb831b95842d08d4f43e](https://github.com/flux3dp/swiftray/commit/dce360fd822179f686dcfb831b95842d08d4f43e). Its unmodified 2.7.0 build matches the original module SHA-256 `c7d15112d3bf1f6d332a44ac4a4f425a86020544214fac52a728b5c5f2408b0c`. The [source patch](patches/2.7.1-boundary-strokes.patch) ports Swiftray desktop commit `c52001f8` to the standalone planner. Apply it once in that clean source checkout. From the Beam Studio root, with the SDK activated and `QT_WASM` set to the Qt singlethread directory, run
+
+```sh
+git -C ../swiftray apply --check "$PWD/tools/svg-preprocessing/patches/2.7.1-boundary-strokes.patch"
+git -C ../swiftray apply "$PWD/tools/svg-preprocessing/patches/2.7.1-boundary-strokes.patch"
+sh ../swiftray/src/svg_preprocessor/build.sh "$QT_WASM" "$PWD/../swiftray/build/svg"
+node ../swiftray/src/svg_preprocessor/test.mjs ../swiftray/build/svg
+node tools/svg-preprocessing/verify-vector-boundaries.mjs ../swiftray/build/svg
+shasum -a 256 ../swiftray/build/svg/swiftray-svg.wasm
+```
+
+The patched module SHA-256 is `6baa57bfed035dbfef44cb246379eebe8e130ca6659312b69841315cabef38d3`. Follow [Refresh the local engine](#refresh-the-local-engine) for installation. Run `node tools/svg-preprocessing/verify-vector-boundaries.mjs` without a path to verify the bundled copy. When refreshing from a newer upstream, check whether it already includes this change.
 
 Generate the synthetic corpus outside the checkout with `node tools/svg-preprocessing/generate-stress.mjs "$(mktemp -d)"` or supply an empty directory. Files 12 and 13 differ by one command. Only 12 should divide locally. File 06 covers an 8190 × 5460 JPEG in a smaller document.
 

@@ -377,6 +377,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
       {innerEngravingBlocks.dot && (
         <NumberBlock
           configKey="stlPointSpacing"
+          guide="pointSpacing"
           id="stlPointSpacing"
           max={POINT_SPACING_LIMIT.max}
           min={POINT_SPACING_LIMIT.min}
@@ -390,16 +391,12 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
       {innerEngravingBlocks.layerSpacing && (
         <NumberBlock
           configKey="stlLayerSpacing"
+          guide={innerEngravingBlocks.line ? 'layerSpacing' : 'shellSpacing'}
           id="stlLayerSpacing"
           max={LAYER_SPACING_LIMIT.max}
           min={LAYER_SPACING_LIMIT.min}
           precision={3}
           title={tInnerEngraving.layer_height}
-          tooltip={
-            innerEngravingBlocks.line
-              ? tInnerEngraving.layer_height_hint_line
-              : tInnerEngraving.layer_height_hint_dot_fill
-          }
           type={UIType}
           unit="mm"
         />
@@ -409,6 +406,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
         <NumberBlock
           configKey="stlCapInterval"
           forceUsePropsUnit
+          guide="capInterval"
           id="stlCapInterval"
           max={CAP_INTERVAL_LIMIT.max}
           min={CAP_INTERVAL_LIMIT.min}

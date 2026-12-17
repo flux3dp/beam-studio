@@ -34,7 +34,7 @@ const MaintenanceChecklist = ({ onClose }: Props): React.JSX.Element => {
             {t.title}
           </span>
         }
-        width={680}
+        width={800}
       >
         <Header />
         <Divider className={styles.divider} />

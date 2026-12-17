@@ -92,7 +92,7 @@ describe('test HalftoneBlock', () => {
   });
 
   it('should change halftone value', () => {
-    const { container } = render(<HalftoneBlock />);
+    const { container, getByRole } = render(<HalftoneBlock />);
     const select = container.querySelector('select');
 
     fireEvent.change(select, { target: { value: '2' } });
@@ -108,7 +108,7 @@ describe('test HalftoneBlock', () => {
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenLastCalledWith(batchCmd);
 
-    const img = container.querySelector('[aria-label="question-circle"]');
+    const img = getByRole('button', { name: i18n.lang.welcome_page.help_center.visit_help_center });
 
     expect(mockOpen).not.toHaveBeenCalled();
     fireEvent.click(img);

@@ -1,0 +1,104 @@
+@use '@core/styles/tokens' as tokens;
+
+.start {
+  padding: 20px 24px 0;
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  color: tokens.role(text);
+}
+.drop {
+  background: tokens.role(surface-panel);
+  border: 1px dashed color-mix(in srgb, tokens.role(text-secondary) 40%, transparent);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 32px 20px 40px;
+  border-radius: 12px;
+  text-align: center;
+  transition: background 0.15s;
+  &[data-over='true'] {
+    border-color: tokens.role(action);
+    background: tokens.role(surface-selected);
+  }
+  h2 {
+    font-size: 23px;
+    font-weight: 600;
+    line-height: 32px;
+    letter-spacing: -0.5px;
+    color: tokens.role(text);
+    margin: 12px 0 8px;
+  }
+  p {
+    font-size: 14px;
+    line-height: 20px;
+    max-width: 360px;
+    text-wrap: balance;
+    color: tokens.role(text-secondary);
+    margin: 0 0 24px;
+  }
+}
+.stack {
+  width: 240px;
+  max-width: 80%;
+  height: clamp(100px, 20vh, 160px);
+}
+.choices {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  :global(.ant-btn) {
+    font-size: 14px;
+    height: 40px;
+    padding: 0 20px;
+  }
+}
+.start footer {
+  padding: 16px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  button,
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    color: tokens.role(text-secondary);
+    font-size: 12px;
+  }
+  button {
+    border: 0;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px;
+    color: tokens.role(link);
+    border-radius: 4px;
+    &:hover {
+      color: tokens.role(link-hover);
+    }
+    &:focus-visible {
+      outline: 2px solid tokens.role(focus);
+    }
+  }
+}
+@media (max-height: 640px) {
+  .drop {
+    padding: 16px;
+  }
+  .stack {
+    height: 100px;
+  }
+  .start {
+    padding: 12px 16px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop {
+    transition: none;
+  }
+}

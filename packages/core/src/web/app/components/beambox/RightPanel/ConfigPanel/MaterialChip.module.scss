@@ -1,83 +1,109 @@
-@use '@core/styles/tokens' as tokens;
-@use '@core/styles/variables' as variables;
+@use '@core/styles/tokens';
+@use '../mixins' as panel;
 
 .chip {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+
+  @include panel.focus-ring;
+}
+
+.field {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
+  padding: 8px 12px 8px 8px;
+  color: tokens.role(text);
   border: 1px solid tokens.role(divider);
   border-radius: 8px;
-  padding: 8px 10px;
-  cursor: pointer;
   background: tokens.role(surface-raised);
-  text-align: left;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
   transition:
     border-color 0.15s,
-    box-shadow 0.15s;
+    background-color 0.15s;
 
-  &:hover {
-    border-color: variables.$primary-blue-hover;
-    box-shadow: 0 0 0 2px rgba(64, 150, 255, 0.1);
-  }
+  .chip:is(:hover, :focus-visible) & {
+    border-color: tokens.role(focus);
+    background: tokens.role(surface-selected);
 
-  .swatch {
-    width: 30px;
-    height: 30px;
-    border-radius: 6px;
-    flex: 0 0 auto;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
-    background-size: cover;
-    background-position: center;
-
-    &.manual {
-      background: repeating-linear-gradient(
-        45deg,
-        tokens.role(control-border-raised) 0 6px,
-        tokens.role(divider) 6px 12px
-      );
+    .chevron {
+      color: tokens.role(action);
     }
-  }
-
-  .label {
-    flex: 1;
-    min-width: 0;
-
-    .name {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 600;
-      font-size: 13px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .sub {
-      font-size: 11px;
-      line-height: 15px;
-      color: tokens.role(text-secondary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-
-  .more {
-    color: tokens.role(text-secondary);
-    font-size: 18px;
   }
 }
 
+.swatch {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 8%);
+  background-size: cover;
+  background-position: center;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.name,
+.detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  display: block;
+  color: tokens.role(text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .modified-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
+  flex: none;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: tokens.role(warning);
 }
 
-.container {
-  width: 100%;
+.chevron {
+  flex: none;
+  color: tokens.role(text-secondary);
+  font-size: 12px;
+}
+
+.compact {
+  width: max-content;
+  max-width: min(200px, 64vw);
+  min-height: 28px;
+  padding: 4px 8px;
+  gap: 8px;
+
+  .swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+  }
 }

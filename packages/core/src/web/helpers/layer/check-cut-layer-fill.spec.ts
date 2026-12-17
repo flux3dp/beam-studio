@@ -8,7 +8,13 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
 }));
 
 import doLayersContainsVector from './check-vector';
-import { doesLayerContainFill, hasCutLayerWithFill, isCutPreset, showCutLayerFillAlert } from './check-cut-layer-fill';
+import {
+  doesLayerContainFill,
+  getCutLayerWarnings,
+  hasCutLayerWithFill,
+  isCutPreset,
+  showCutLayerFillAlert,
+} from './check-cut-layer-fill';
 
 const setup = (defs: string, layer: string, configName = 'wood_3mm_cutting') => {
   document.body.innerHTML = `<svg xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -101,6 +107,117 @@ describe('check-cut-layer-fill', () => {
     expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'beamgo-10-12-cut')])).toBe(true);
     expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'beamgo-10-0-line')])).toBe(false);
     expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'beamgo-10-0-fill')])).toBe(false);
+  });
+
+  describe('Start preflight', () => {
+    const image = '<image href="test"/>';
+    const vector = '<path d="M0 0h10" stroke="red" fill="none" stroke-width=".1"/>';
+    const solid = '<path d="M0 0h5v5Z" fill="black" stroke="red"/>';
+
+    test.each([image, solid, '<g><rect/></g>', '<text>Filled text</text>'])('no cut line in %s', (markup) => {
+      const layer = setup('', markup);
+
+      expect(getCutLayerWarnings([layer])).toEqual({ missingVectors: [layer], mixed: false });
+    });
+
+    test.each([
+      vector,
+      '<line x2="4" stroke="red"/>',
+      '<rect fill-opacity="0" stroke="red"/>',
+      '<g><text style="fill:none;stroke:black">A</text></g>',
+    ])('a usable stroke in %s preserves the optional mixed warning', (markup) => {
+      const layer = setup('', image + markup, 'sticker_kiss_cut');
+
+      expect(getCutLayerWarnings([layer])).toEqual({ missingVectors: [], mixed: true });
+    });
+
+    test.each([
+      '<defs>' + vector + '</defs>',
+      '<clipPath>' + vector + '</clipPath>',
+      '<mask>' + vector + '</mask>',
+      '<g style="display:none">' + vector + '</g>',
+      '<g visibility="hidden">' + vector + '</g>',
+      '<g visibility="collapse">' + vector + '</g>',
+      '<g opacity="0">' + vector + '</g>',
+      '<path d="M0 0h5" fill="none" stroke="none"/>',
+      '<path d="M0 0h5" fill="none" stroke="red" stroke-width="0"/>',
+      '<path d="M0 0h5" fill="none" stroke="red" stroke-opacity="0"/>',
+      '<path fill="none" stroke="red"/>',
+    ])('ignores non-cutting content in %s', (markup) => {
+      const layer = setup('', image + markup);
+
+      expect(getCutLayerWarnings([layer]).missingVectors).toEqual([layer]);
+    });
+
+    test.each(['<path d="M1 1Z"/>', '<line x1="1" x2="1"/>', '<rect width="0"/>', '<polyline points="1,1"/>'])(
+      'a zero-length stroke cannot cover up a missing cut in %s',
+      (markup) => {
+        const layer = setup('', image + markup);
+        const item = layer.lastElementChild!;
+
+        item.setAttribute('fill', 'none');
+        item.setAttribute('stroke', 'black');
+        Object.assign(item, { getTotalLength: () => 0 });
+        expect(getCutLayerWarnings([layer]).missingVectors).toEqual([layer]);
+        Object.assign(item, { getTotalLength: () => 1 });
+        expect(getCutLayerWarnings([layer]).mixed).toBe(true);
+      },
+    );
+
+    test('resolves cycles, cached symbols and independent wireframe instances', () => {
+      const defs =
+        '<symbol id="a"><use href="#b"/>' +
+        solid +
+        '</symbol><symbol id="b"><use href="#a"/></symbol>' +
+        '<symbol id="cache" data-origin-symbol="a">' +
+        image +
+        '</symbol>';
+      const layer = setup(defs, '<use xlink:href="#cache"/>');
+
+      expect(getCutLayerWarnings([layer]).missingVectors).toEqual([layer]);
+      layer.insertAdjacentHTML('beforeend', '<use href="#a" data-wireframe="true"/>');
+      expect(getCutLayerWarnings([layer])).toEqual({ missingVectors: [], mixed: true });
+      layer.firstElementChild!.remove();
+      expect(getCutLayerWarnings([layer])).toEqual({ missingVectors: [], mixed: false });
+    });
+
+    test.each([
+      ['data-module', '5'],
+      ['data-ref', '1'],
+      ['data-ref', 'true'],
+      ['data-repeat', '-1'],
+      ['data-fullcolor', '1'],
+      ['display', 'none'],
+      ['data-repeat', '0'],
+    ])('skips non-output layers with %s = %s', (name, value) => {
+      const layer = setup('', image);
+
+      layer.setAttribute(name, value);
+      expect(getCutLayerWarnings([layer])).toEqual({ missingVectors: [], mixed: false });
+    });
+
+    test('requires declared cut intent and artwork', () => {
+      for (const config of ['', 'wood_engraving', 'my_cutting']) {
+        const layer = setup('', image, config);
+
+        expect(getCutLayerWarnings([layer]).missingVectors).toHaveLength(0);
+        layer.setAttribute('data-common-line', '1');
+        expect(getCutLayerWarnings([layer]).missingVectors).toEqual([layer]);
+        layer.setAttribute('data-kerf', '0.1');
+        expect(getCutLayerWarnings([layer]).missingVectors).toHaveLength(0);
+      }
+
+      expect(getCutLayerWarnings([setup('', '<title>L</title>')]).missingVectors).toHaveLength(0);
+      expect(getCutLayerWarnings([setup('', vector)]).missingVectors).toHaveLength(0);
+    });
+
+    test('checks layers using cut presets exclusive to the Material Browser', () => {
+      const cut = setup('', image, 'hinoki_5mm_cutting');
+
+      expect(getCutLayerWarnings([cut])).toEqual({ missingVectors: [cut], mixed: false });
+      cut.setAttribute('data-configName', 'jpp_ipi_laser_tuff_1_16in_engraving');
+      expect(getCutLayerWarnings([cut])).toEqual({ missingVectors: [], mixed: false });
+    });
   });
 
   test('keys only the Material Browser has count too', () => {

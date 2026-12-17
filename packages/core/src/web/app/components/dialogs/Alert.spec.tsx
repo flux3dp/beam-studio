@@ -72,6 +72,22 @@ describe('test Alert', () => {
     mockGetHelpCenterURL.mockReturnValue('https://support.flux3dp.com/hc/en-us/articles/360001809676');
   });
 
+  it('can place consent after interactive diagnostics in the reading and keyboard order', () => {
+    const { getByRole, getByText } = render(
+      <Alert
+        data={{
+          ...mockData,
+          checkbox: { ...mockData.checkbox!, afterChildren: true },
+          children: <button>Check camera</button>,
+        }}
+      />,
+    );
+
+    expect(
+      getByText('Check camera').compareDocumentPosition(getByRole('checkbox')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('should render correctly', () => {
     const { baseElement } = render(<Alert data={mockData} />);
 
@@ -353,8 +369,8 @@ describe('test Alert', () => {
       const { baseElement, getByRole, getByText } = render(<Alert data={{ ...plain, message: '#805 Timed out' }} />);
 
       expect(baseElement.querySelector('.message')).toHaveTextContent(/^Timed out$/);
-      expect(getByText('Error code 805')).toBeInTheDocument();
-      expect(getByText('Error code 805').closest('button')).toBeNull();
+      expect(getByText('#805')).toBeInTheDocument();
+      expect(getByText('#805').closest('button')).toBeNull();
       expect(mockGetHelpCenterURL).toHaveBeenCalledWith(805, { keyRef: ['current_device'] });
 
       fireEvent.click(getByRole('button', { name: guideName }));
@@ -362,14 +378,15 @@ describe('test Alert', () => {
       expect(mockPopFromStack).toHaveBeenCalledTimes(1);
     });
 
-    it('orders the body: message, guide, code row', () => {
+    it('places the code in the heading and help beside the message', () => {
       mockGetHelpCenterURL.mockReturnValue('https://help/805');
 
       const { baseElement, getByRole } = render(<Alert data={{ ...plain, message: '#805 Timed out' }} />);
       const body = baseElement.querySelector('.ant-modal-body')!;
       const texts = Array.from(body.children).map((el) => el.textContent);
 
-      expect(texts).toEqual(['Timed out', guideName, 'Error code 805Learn More']);
+      expect(getByRole('heading')).toHaveTextContent('#805');
+      expect(texts).toEqual(['Timed outLearn More', guideName]);
       fireEvent.click(getByRole('button', { name: 'Learn More' }));
       expect(mockOpen).toHaveBeenCalledWith('https://help/805');
       expect(mockPopFromStack).not.toHaveBeenCalled();
@@ -381,31 +398,101 @@ describe('test Alert', () => {
       );
 
       expect(queryByRole('button', { name: guideName })).not.toBeInTheDocument();
-      expect(getByText('Error code 805')).toBeInTheDocument();
+      expect(getByText('#805')).toBeInTheDocument();
     });
 
     it('shows the code even without an article', () => {
-      const { baseElement, getByText, queryByText } = render(<Alert data={{ ...plain, message: '#999 x' }} />);
+      const { baseElement, getByText, queryByText } = render(<Alert data={{ ...plain, message: '#848 x' }} />);
 
       expect(baseElement.querySelector('.message')).toHaveTextContent(/^x$/);
-      expect(getByText('Error code 999')).toBeInTheDocument();
+      expect(getByText('#848')).toBeInTheDocument();
       expect(queryByText('Learn More')).not.toBeInTheDocument();
     });
 
     it.each([
-      ['a code alone', '#805'],
-      ['two codes', '#805 first, then #812 second'],
-      ['no space after the code', '#8050 not a code'],
-    ])('leaves a message with %s unchanged', (_, message) => {
-      const { baseElement, queryByText } = render(<Alert data={{ ...plain, message }} />);
+      ['a color', '#666 dark gray'],
+      ['a hex color starting like an error', '#805abc'],
+      ['a color with an alpha channel', '#8050'],
+      ['an anchor', 'https://support.flux3dp.com/#805'],
+      ['markup', '<span style="color:#805">Timeout</span>'],
+      ['a filename', '#805.png'],
+      ['a longer number', '#8050 not a code'],
+      ['an embedded number', 'Try #805 instead'],
+    ])('never advertises %s as a support code', (_, message) => {
+      const { baseElement, queryByRole } = render(<Alert data={{ ...plain, message }} />);
 
-      expect(baseElement.querySelector('.message')).toHaveTextContent(message);
-      expect(queryByText(/Error code/)).not.toBeInTheDocument();
+      expect(baseElement.querySelector('.message')!.innerHTML).toBe(message);
+      expect(queryByRole('heading')).toBeNull();
+      expect(mockGetHelpCenterURL).not.toHaveBeenCalled();
+    });
+
+    it('uses the code in a caption and preserves its description', () => {
+      const { getByRole, getByText } = render(
+        <Alert data={{ ...plain, caption: '#846 Font parsing', message: 'Try again.' }} />,
+      );
+
+      expect(getByRole('heading')).toHaveTextContent('#846');
+      expect(getByRole('heading')).toHaveTextContent('Font parsing');
+      expect(getByText('Try again.')).toBeInTheDocument();
+      expect(mockGetHelpCenterURL).toHaveBeenCalledWith(846, { keyRef: ['current_device'] });
+    });
+
+    it('keeps the context and severity alongside the number and describes the failure', () => {
+      const { getAllByText, getByRole } = render(
+        <Alert
+          data={{ ...plain, caption: 'Camera Preview', message: '#844 Disconnected.', type: 'SHOW_POPUP_ERROR' }}
+        />,
+      );
+
+      expect(getAllByText('#844')).toHaveLength(1);
+      expect(getByRole('heading')).toHaveTextContent('Camera Preview');
+      expect(getByRole('heading').querySelector('.anticon-close-circle')).toHaveAttribute('aria-hidden', 'true');
+      expect(getByRole('dialog')).toHaveAccessibleName(/#844.*Camera Preview/);
+      expect(getByRole('dialog')).toHaveAccessibleDescription(/Disconnected/);
+    });
+
+    it('keeps technical detail literal and separate from the primary support number', () => {
+      const { baseElement, getAllByRole } = render(
+        <Alert
+          data={{ ...plain, caption: '#830 Error', message: '#830 Failed.', technicalDetail: '#805 <svg> & text' }}
+        />,
+      );
+
+      expect(getAllByRole('heading')).toHaveLength(1);
+      expect(getAllByRole('heading')[0]).toHaveTextContent(/^#830\s*Error$/);
+      expect(baseElement.querySelector('.message')).toHaveTextContent(/^Failed\.$/);
+      expect(baseElement.querySelector('code')).toHaveTextContent('#805 <svg> & text');
+      expect(baseElement.querySelector('code svg')).toBeNull();
+      expect(mockGetHelpCenterURL).toHaveBeenCalledWith(830, { keyRef: ['current_device'] });
+    });
+
+    it('aligns an unnumbered camera timeout with the caption without inventing a code', () => {
+      const { getByRole } = render(
+        <Alert
+          data={{ ...plain, caption: 'Camera Preview', compact: true, message: 'Timed out.', type: 'SHOW_POPUP_ERROR' }}
+        />,
+      );
+
+      const heading = getByRole('heading');
+
+      expect(heading).toHaveTextContent(/^Camera Preview$/);
+      expect(heading.querySelector('.anticon-close-circle')).toBeInTheDocument();
+      expect(mockGetHelpCenterURL).not.toHaveBeenCalled();
+    });
+
+    it('keeps additional machine causes with their own explanation', () => {
+      const { baseElement, getByRole } = render(
+        <Alert data={{ ...plain, message: '#901 Door open\n\n#911 Drawer open' }} />,
+      );
+
+      expect(getByRole('heading')).toHaveTextContent('#901');
+      expect(baseElement.querySelector('.message')).toHaveTextContent('Door open #911 Drawer open');
     });
 
     it('still offers the guide for a code-only message', () => {
       const { getByRole } = render(<Alert data={{ ...plain, message: '#805' }} />);
 
+      expect(getByRole('heading')).toHaveTextContent('#805');
       expect(getByRole('button', { name: guideName })).toBeInTheDocument();
     });
 
@@ -433,7 +520,7 @@ describe('test Alert', () => {
 
       expect(messageEl).toHaveTextContent(/^bad <svg> path_1 & more$/);
       expect(messageEl.querySelector('svg')).toBeNull();
-      expect(getByText('Error code 806')).toBeInTheDocument();
+      expect(getByText('#806')).toBeInTheDocument();
     });
 
     it('keeps custom links instead of automatic help but still shows the code', () => {
@@ -443,7 +530,7 @@ describe('test Alert', () => {
         <Alert data={{ ...plain, links: [{ text: 'Custom', url: 'https://custom' }], message: '#805 Timed out' }} />,
       );
 
-      expect(getByText('Error code 805')).toBeInTheDocument();
+      expect(getByText('#805')).toBeInTheDocument();
       expect(getByText('Custom')).toBeInTheDocument();
       expect(queryByRole('button', { name: guideName })).not.toBeInTheDocument();
       expect(queryByRole('button', { name: 'Learn More' })).not.toBeInTheDocument();

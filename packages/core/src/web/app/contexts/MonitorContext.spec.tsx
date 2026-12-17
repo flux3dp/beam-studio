@@ -3,13 +3,17 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import Monitor from '@core/app/components/monitor/Monitor';
-import type { IReport } from '@core/interfaces/IDevice';
 import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { ItemType, Mode } from '@core/app/constants/monitor-constants';
+import Control from '@core/helpers/api/control';
 import { clearJobRunInfo, getJobRunInfo, setJobRunInfo } from '@core/helpers/device/jobRunInfo';
+import type DeviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import i18n from '@core/helpers/i18n';
 import { tryLaunch } from '@core/helpers/job-history/locks';
+import Websocket from '@core/helpers/websocket';
+import type { IDeviceConnection, IReport } from '@core/interfaces/IDevice';
 
 import { MonitorContextProvider } from './MonitorContext';
 
@@ -25,6 +29,11 @@ jest.mock('@core/app/stores/variableText', () => ({
   setVariableTextState: jest.fn(),
   useVariableTextState: { getState: () => ({ autoAdvance: false }) },
 }));
+jest.mock('@core/app/actions/dialog-caller', () => ({}));
+jest.mock('@core/helpers/api/camera', () => ({}));
+jest.mock('@core/helpers/device/bb2FirmwareWarning', () => ({}));
+jest.mock('@core/helpers/api/discover', () => ({ discoverManager: { register: jest.fn() } }));
+jest.mock('@core/helpers/websocket', () => jest.fn());
 jest.mock('@core/helpers/api/swiftray-client', () => ({ swiftrayClient: { off: jest.fn() } }));
 
 const mockApplyLensProfile = jest.fn();
@@ -35,7 +44,12 @@ jest.mock('@core/helpers/device/promark/apply-lens-profile', () => ({
 }));
 jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({ setStatus: jest.fn() }));
 jest.mock('@core/helpers/device-error-handler', () => ({ escapeHtml: (s: string) => s }));
-jest.mock('@core/helpers/error-report/consent', () => ({ withErrorReportConsent: (args: any) => args }));
+
+const mockConsent = jest.fn((alert: unknown, _options: unknown) => alert);
+
+jest.mock('@core/helpers/error-report/consent', () => ({
+  withErrorReportConsent: (alert: unknown, options: unknown) => mockConsent(alert, options),
+}));
 jest.mock('@core/helpers/output-error', () => ({}));
 jest.mock('@core/helpers/version-checker', () => () => ({ meetRequirement: () => false }));
 
@@ -346,9 +360,79 @@ describe('test MonitorContextProvider onPlay', () => {
     await expect(provider.onPlay()).resolves.toBe(120);
 
     expect(mockGo).toHaveBeenCalledTimes(1);
-    expect(mockGo).toHaveBeenCalledWith(taskBlob, expect.any(Function), 120, undefined, expect.any(Function));
+    expect(mockGo).toHaveBeenCalledWith(
+      taskBlob,
+      expect.any(Function),
+      120,
+      undefined,
+      expect.any(Function),
+      expect.any(Function),
+    );
     expect(mockGoFromFile).not.toHaveBeenCalled();
     expect(onMonitorPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['upload_unconfirmed', { error: 'DISCONNECTED', status: 'fatal' }, 'DISCONNECTED'],
+    ['start_rejected', { error: ['ALARM', 'A1'], status: 'error' }, 'ALARM_A1'],
+    ['start_unknown', { error: 'TIMEOUT', status: 'error', text: 'TIMEOUT' }, 'TIMEOUT'],
+    ['start_unknown', { error: ['DISCONNECTED'], status: 'fatal' }, 'DISCONNECTED'],
+    ['start_unknown', { error: ['TASK_ERROR', 'TIMEOUT'], status: 'error' }, 'TASK_ERROR_TIMEOUT'],
+    ['start_unknown', { error: ['ALARM', null], status: 'error' }, 'ALARM'],
+    ['start_unknown', { error: ['L_UNKNOWN_ERROR'], status: 'error' }, 'L_UNKNOWN_ERROR'],
+  ] as const)('shows #830 %s for %j without retrying', async (reason, error, detail) => {
+    // Exercise the real Dashboard → guarded DeviceMaster.go → Control queue with a simulated socket.
+    const { default: master } = jest.requireActual<{ default: typeof DeviceMaster }>('@core/helpers/device-master');
+    const control = new Control('uuid');
+    const uploadFailed = reason === 'upload_unconfirmed';
+    const send = jest.fn((command: string) => {
+      if (command.startsWith('file upload')) {
+        control.emit('command-message', { sent: taskBlob.size, status: 'uploading' });
+
+        if (!uploadFailed) return control.emit('command-message', { status: 'ok' });
+      }
+
+      return control.emit(error.status === 'fatal' ? 'command-fatal' : 'command-error', error);
+    });
+
+    jest.mocked(Websocket).mockImplementationOnce((options) => {
+      queueMicrotask(() => options.onMessage!({ status: 'connected' }));
+
+      return { send } as unknown as ReturnType<typeof Websocket>;
+    });
+    await control.connect();
+    mockConnection.control = control;
+
+    const original = master.currentDevice;
+
+    master.currentDevice = mockConnection as IDeviceConnection;
+    mockGo.mockImplementationOnce(master.go.bind(master));
+
+    try {
+      const provider = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+
+      await expect(provider.onPlay()).resolves.toBeNull();
+      expect(send.mock.calls).toEqual([
+        [`file upload application/fcode ${taskBlob.size}`],
+        ...(uploadFailed ? [] : [['play start']]),
+      ]);
+      expect(provider.setState).toHaveBeenCalledWith({ uploadProgress: 100 });
+      expect(provider.state.uploadProgress).toBeNull();
+      expect(mockFail.mock.calls[0][0]).toBe(error);
+      expect(mockAccept).not.toHaveBeenCalled();
+      expect(onMonitorPlay).not.toHaveBeenCalled();
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockPopUp.mock.calls[0][0]).toMatchObject({
+        message: i18n.lang.support.receipt[reason],
+        technicalDetail: detail,
+      });
+      expect(mockConsent).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/^#830 /) }), {
+        device: provider.props.device,
+        errorCode: `#830_${detail}`,
+      });
+    } finally {
+      master.currentDevice = original;
+    }
   });
 
   it.each(['cancelled', 'failed', 'empty'])('never sends the static half when variable text is %s', async (outcome) => {
@@ -482,6 +566,7 @@ describe('test MonitorContextProvider onPlay', () => {
 
     await expect(provider.onPlay()).resolves.toBeNull();
     expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockPopUp.mock.calls[0][0].message).toBe(i18n.lang.message.unable_to_start);
     expect(onMonitorPlay).not.toHaveBeenCalled();
   });
 

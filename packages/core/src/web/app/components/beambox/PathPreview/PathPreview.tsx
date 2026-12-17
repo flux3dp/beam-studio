@@ -7,6 +7,7 @@ import { shallow } from 'zustand/shallow';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import constant, { galvoModels } from '@core/app/actions/beambox/constant';
+import type { PathEngine } from '@core/app/actions/beambox/export/parserOperation';
 import { showFirmwareTooOldAlert } from '@core/app/actions/beambox/export/showFirmwareTooOldAlert';
 import { showUnavailableWorkareaAlert } from '@core/app/actions/beambox/export/showUnavailableWorkareaAlert';
 import exportFuncs from '@core/app/actions/beambox/export-funcs';
@@ -290,6 +291,7 @@ class PathPreview extends React.Component<Props, State> {
   private timeDisplayRatio: number;
   private simInterval?: NodeJS.Timeout;
   private drawGcodeState: CachedDrawing = {};
+  private previewEngine?: PathEngine;
   private gcodeString: string = '';
   private gcodeSource: Blob | null = null;
   private taskController = new AbortController();
@@ -479,12 +481,14 @@ class PathPreview extends React.Component<Props, State> {
     if (hasVariableText({ visibleOnly: true })) {
       const handler = extractVariableText(false);
       const vtTask = handler
-        ? await withVariableTextOnly(handler, () => exportFuncs.getGcode())
+        ? await withVariableTextOnly(handler, () => exportFuncs.getGcode(undefined, signal))
         : { fileTimeCost: 0, gcodeBlob: undefined, useSwiftray: false };
 
-      if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+      if (signal.aborted || (handler && !vtTask.gcodeBlob)) throw new DOMException('Cancelled', 'AbortError');
 
-      const normalTask = await withVariableTextRemoved(() => exportFuncs.getGcode());
+      const normalTask = await withVariableTextRemoved(() => exportFuncs.getGcode(undefined, signal));
+
+      if (!normalTask.gcodeBlob) throw new DOMException('Cancelled', 'AbortError');
 
       fileTimeCost = vtTask.fileTimeCost + normalTask.fileTimeCost;
       gcodeBlob =
@@ -493,7 +497,7 @@ class PathPreview extends React.Component<Props, State> {
           : vtTask.gcodeBlob || normalTask.gcodeBlob;
       useSwiftray = vtTask.useSwiftray || normalTask.useSwiftray;
     } else {
-      ({ fileTimeCost, gcodeBlob, useSwiftray } = await exportFuncs.getGcode());
+      ({ fileTimeCost, gcodeBlob, useSwiftray } = await exportFuncs.getGcode(undefined, signal));
     }
 
     return { blob: gcodeBlob, fileTimeCost, useSwiftray };
@@ -550,7 +554,7 @@ class PathPreview extends React.Component<Props, State> {
       }
 
       const isPromark = galvoModels.has(model);
-      const source = isPromark ? await this.getGcodeSource(signal) : await exportFuncs.getFcode();
+      const source = isPromark ? await this.getGcodeSource(signal) : await exportFuncs.getFcode(signal);
       const blob = 'blob' in source ? source.blob : source.fcodeBlob;
 
       if (signal.aborted) return;
@@ -594,6 +598,8 @@ class PathPreview extends React.Component<Props, State> {
       if (signal.aborted) return;
 
       this.fcodeTask = task ? unpackTask(task) : null;
+      // Remaining-path indices belong to this engine's ordering. Never splice two engines' output.
+      this.previewEngine = 'useSwiftray' in source ? (source.useSwiftray ? 'swiftray' : 'fluxghost') : source.engine;
       this.gcodeSource = gcode;
       this.gcodeString = '';
       this.fastGradientGcodeString = undefined;
@@ -1293,7 +1299,7 @@ class PathPreview extends React.Component<Props, State> {
         return;
       }
 
-      await exportFuncs.uploadFcode(device);
+      await exportFuncs.uploadFcode(device, undefined, signal);
 
       return;
     }
@@ -1451,23 +1457,23 @@ class PathPreview extends React.Component<Props, State> {
 
         if (!this.gcodeString) {
           // FCode slicing failed: request the GCode fallback only now.
-          const { gcodeBlob, useSwiftray } = await exportFuncs.getGcode();
+          const { gcodeBlob, useSwiftray } = await exportFuncs.getGcode(this.previewEngine, signal);
 
           if (signal.aborted) return;
 
-          if (gcodeBlob) {
-            const text = await gcodeBlob.text();
+          if (!gcodeBlob) return;
 
-            if (signal.aborted) return;
+          const text = await gcodeBlob.text();
 
-            if (useSwiftray) {
-              this.gcodeString = text;
-            } else {
-              const result = text.split('\n');
+          if (signal.aborted) return;
 
-              result.splice(5, 0, 'G1 X0 Y0');
-              this.gcodeString = result.join('\n');
-            }
+          if (useSwiftray) {
+            this.gcodeString = text;
+          } else {
+            const result = text.split('\n');
+
+            result.splice(5, 0, 'G1 X0 Y0');
+            this.gcodeString = result.join('\n');
           }
         }
 
@@ -1504,11 +1510,11 @@ class PathPreview extends React.Component<Props, State> {
 
         if (useGlobalPreferenceStore.getState()['fast_gradient']) {
           if (!this.fastGradientGcodeString) {
-            const fastGradientGcodeBlob = await exportFuncs.getFastGradientGcode();
+            const fastGradientGcodeBlob = await exportFuncs.getFastGradientGcode(this.previewEngine, signal);
 
             if (signal.aborted) return;
 
-            if (!fastGradientGcodeBlob) throw new Error('Missing fast gradient GCode');
+            if (!fastGradientGcodeBlob) return;
 
             const text = await fastGradientGcodeBlob.text();
 

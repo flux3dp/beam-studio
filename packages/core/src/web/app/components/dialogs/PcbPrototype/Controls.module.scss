@@ -1,0 +1,119 @@
+@use '@core/styles/tokens' as tokens;
+
+.header,
+.readout > .header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+
+.header > button,
+.templates > button {
+  padding-inline: 0;
+  font-size: 12px;
+}
+
+.templates {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  > button:first-of-type {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+}
+
+.item {
+  text-wrap: pretty;
+}
+.stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  color: tokens.role(text-secondary);
+
+  > div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  dd {
+    margin: 0;
+    color: tokens.role(text);
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.setting {
+  display: grid;
+  grid-template-columns: minmax(80px, 36%) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: tokens.role(text);
+
+  > * {
+    min-width: 0;
+  }
+}
+
+.setting.numeric {
+  grid-template-columns: minmax(0, 1fr) 100px;
+}
+
+.readout {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.more {
+  font-size: 12px;
+  color: tokens.role(text-secondary);
+
+  > summary {
+    cursor: pointer;
+    line-height: 20px;
+    width: fit-content;
+
+    &:hover {
+      color: tokens.role(action);
+    }
+  }
+
+  &[open] > summary {
+    margin-bottom: 8px;
+  }
+
+  code {
+    display: block;
+    background: tokens.role(surface-app);
+    padding: 8px;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+.coordinates {
+  display: grid;
+  grid-template-columns: 24px repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}

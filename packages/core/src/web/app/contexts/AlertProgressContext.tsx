@@ -4,6 +4,7 @@ import type { MessageInstance } from 'antd/es/message/interface';
 
 import { MessageLevel } from '@core/app/actions/message-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
+import { formatSupportMessage } from '@core/helpers/error/formatSupportMessage';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
 import type { AlertButton, IAlert } from '@core/interfaces/IAlert';
@@ -245,10 +246,10 @@ export const AlertProgressContextProvider = ({
           messageApi.loading(args);
           break;
         case MessageLevel.WARNING:
-          messageApi.warning(args);
+          messageApi.warning({ ...args, content: formatSupportMessage(args.content) });
           break;
         case MessageLevel.ERROR:
-          messageApi.error(args);
+          messageApi.error({ ...args, content: formatSupportMessage(args.content) });
           break;
         case MessageLevel.INFO:
           messageApi.info(args);

@@ -206,16 +206,11 @@
 
 // The editor: one compact status near the top of the canvas, with the inline regions under it
 .editor {
-  position: absolute;
-  z-index: 2;
-  top: max(24px, calc(var(--floating-guidance-height, 0px) + 8px));
-  left: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   width: min(640px, calc(100% - 120px));
-  transform: translateX(-50%);
   pointer-events: none;
 
   > * {

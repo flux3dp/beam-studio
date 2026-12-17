@@ -4,7 +4,10 @@ let mockSocket: {
   onClose: (event: { code: number }) => void;
   onError: (error: unknown) => void;
   onFatal: (error: unknown) => void;
-  onMessage: (msg: { message?: string; status: string }) => void;
+  onMessage: (
+    msg: Blob | { length?: number; message?: string; metadata?: object; status: string; time?: null | number | string },
+  ) => void;
+  onOpen?: () => void;
 };
 
 jest.mock('@core/helpers/websocket', () => (socket: typeof mockSocket) => {
@@ -139,4 +142,123 @@ it('bounds both stages while retaining the font conversion timeout and scale', a
   mockSocket.onMessage({ status: 'ok' });
   await expect(next).resolves.toMatchObject({ res: true });
   expect(jest.getTimerCount()).toBe(0);
+});
+
+it('serializes resolved settings without reading the live document again and rejects missing task bytes', async () => {
+  const parser = svgLaserParser({});
+  const onError = jest.fn();
+  const onFinished = jest.fn();
+
+  await parser.getTaskCode([], {
+    model: 'fbm1',
+    onError,
+    onFinished,
+    preparedConfig: { gc: true, hardware_name: 'beamo', job_origin: [12, 34], model: 'fbm1' },
+  });
+
+  expect(mockSend).toHaveBeenCalledWith('go  -f -gc -beamo -job-origin 12,34 -model fbm1');
+  mockSocket.onMessage({ status: 'complete' });
+  expect(onError).toHaveBeenCalledWith('Invalid task length');
+  expect(onFinished).not.toHaveBeenCalled();
+});
+
+it('routes open, close and transport failures to the current retry session', async () => {
+  const onClose = jest.fn();
+  const onError = jest.fn();
+  const onOpen = jest.fn();
+  const parser = svgLaserParser({ onClose, onOpen });
+
+  mockSocket.onOpen?.();
+  expect(onOpen).toHaveBeenCalledTimes(1);
+  await parser.getTaskCode([], { forceArgString: 'go', model: 'fbm1', onError, onFinished: jest.fn() });
+  mockSocket.onError({ message: 'offline' });
+  expect(onError).toHaveBeenCalledWith('offline');
+  mockSocket.onClose({ code: 1000 });
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('retains the raw estimate alongside the existing rounded duration', async () => {
+  const parser = svgLaserParser({});
+  const onFinished = jest.fn();
+  const metadata = { '3D_CURVE_TASK': '0' };
+
+  await parser.getTaskCode([], { forceArgString: 'go', model: 'fbm1', onFinished });
+  mockSocket.onMessage({ length: 3, metadata, status: 'complete', time: 2 });
+  mockSocket.onMessage(new Blob(['abc']));
+  expect(onFinished).toHaveBeenCalledWith(expect.any(Blob), 3, metadata, 2);
+});
+
+it.each([undefined, null, -0.25, -1, Number.NaN, Infinity, '2'])(
+  'rejects invalid task time %p before rounding',
+  async (time) => {
+    const parser = svgLaserParser({});
+    const onError = jest.fn();
+    const onFinished = jest.fn();
+
+    await parser.getTaskCode([], { forceArgString: 'go', model: 'fbm1', onError, onFinished });
+    mockSocket.onMessage({ length: 3, status: 'complete', time });
+    mockSocket.onMessage(new Blob(['abc']));
+    expect(onError).toHaveBeenCalledWith('Invalid task time');
+    expect(onFinished).not.toHaveBeenCalled();
+  },
+);
+
+it.each([1000, 1006])('drops partial task bytes on close %i and accepts a new zero-second result', async (code) => {
+  const parser = svgLaserParser({});
+  const onError = jest.fn();
+  const onFinished = jest.fn();
+  const opts = { forceArgString: 'go', model: 'fbm1' as const, onError, onFinished };
+
+  await parser.getTaskCode([], opts);
+  mockSocket.onMessage({ length: 3, status: 'complete', time: 5 });
+  mockSocket.onMessage(new Blob(['ab']));
+  mockSocket.onClose({ code });
+
+  if (code === 1006) mockSocket.onFatal({ code });
+
+  mockSocket.onMessage(new Blob(['c']));
+  expect(onError).toHaveBeenCalledTimes(1);
+  expect(onFinished).not.toHaveBeenCalled();
+  await parser.getTaskCode([], opts);
+  mockSocket.onMessage({ length: 1, metadata: {}, status: 'complete', time: 0 });
+  mockSocket.onMessage(new Blob(['z']));
+  mockSocket.onClose({ code });
+  expect(onFinished).toHaveBeenCalledWith(expect.objectContaining({ size: 1 }), 1, {}, 0);
+  expect(onError).toHaveBeenCalledTimes(1);
+});
+
+it('fails an interrupted job upload without sending more chunks after a normal close', async () => {
+  const parser = svgLaserParser({});
+  const file = {
+    data: 'abc',
+    extension: 'svg',
+    index: 0,
+    name: 'a.svg',
+    size: 3,
+    thumbnailSize: 0,
+    totalFiles: 1,
+    type: 'image/svg+xml',
+    uploadName: 'test',
+  };
+  const upload = parser.uploadToSvgeditorAPI(file, { forceArgString: 'upload', model: 'fbm1' });
+
+  mockSocket.onClose({ code: 1000 });
+  mockSocket.onMessage({ status: 'continue' });
+  mockSocket.onMessage({ status: 'ok' });
+  await expect(upload).resolves.toMatchObject({ res: false });
+  expect(mockSend).toHaveBeenCalledTimes(1);
+});
+
+it('does not issue go after losing the connection while setting a parameter', async () => {
+  const parser = svgLaserParser({});
+  const task = parser.getTaskCode([], {
+    model: 'fbm1',
+    onFinished: jest.fn(),
+    preparedConfig: { hardware_name: 'beamo', loop_compensation: 1, model: 'fbm1' },
+  });
+
+  expect(mockSend).toHaveBeenCalledWith('set_params loop_compensation 1');
+  mockSocket.onClose({ code: 1000 });
+  await expect(task).rejects.toMatchObject({ message: 'FLUXGhost disconnected' });
+  expect(mockSend).toHaveBeenCalledTimes(1);
 });

@@ -7,6 +7,7 @@ import constant, { galvoModels } from '@core/app/actions/beambox/constant';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import alertConstants from '@core/app/constants/alert-constants';
+import type { ServiceFailure } from '@core/app/constants/ipcEvents';
 import { BackendEvents } from '@core/app/constants/ipcEvents';
 import { SWIFTRAY_PORT } from '@core/app/constants/swiftray-constants';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
@@ -20,6 +21,7 @@ import isDev from '@core/helpers/is-dev';
 import isWeb from '@core/helpers/is-web';
 import { booleanConfig, getDefaultConfig } from '@core/helpers/layer/layer-config-helper';
 import Logger from '@core/helpers/logger';
+import { galvoReconnectNotice, serviceNotice } from '@core/helpers/serviceNotice';
 import type { RequirementKey } from '@core/helpers/version-checker';
 import versionChecker from '@core/helpers/version-checker';
 import communicator from '@core/implementations/communicator';
@@ -120,6 +122,8 @@ class SwiftrayClient extends EventEmitter {
 
   private status: TStatus = 'init';
 
+  private failure?: ServiceFailure;
+
   private lastPromark: IDeviceInfo | null = null;
 
   /** rejecters of the action() calls still waiting for a 'callback', so a close can fail them */
@@ -171,24 +175,59 @@ class SwiftrayClient extends EventEmitter {
     this.socket.onmessage = this.handleMessage.bind(this);
   }
 
+  private get isManagedLocal(): boolean {
+    return !isWeb() && getOS() !== 'Linux' && this.url === `ws://localhost:${SWIFTRAY_PORT}`;
+  }
+
+  private showUnavailable() {
+    const waiting = this.status === 'init' && !this.failure;
+    const phase = this.status === 'init' ? (waiting ? 'starting' : 'startup') : 'interrupted';
+
+    MessageCaller.openMessage({
+      content: serviceNotice('Swiftray', phase, this.failure),
+      duration: waiting ? 3 : 0,
+      key: 'swiftray-error-hint',
+      level: waiting ? MessageLevel.INFO : MessageLevel.ERROR,
+      onClick: () => MessageCaller.closeMessage('swiftray-error-hint'),
+    });
+  }
+
+  private async checkStartupFailure() {
+    // Give the UI time to mount. An early socket refusal is normal during the daemon's first launch.
+    if (!this.isManagedLocal || this.retryCount === 0) return;
+
+    const socket = this.socket;
+
+    try {
+      const failure: ServiceFailure | undefined = await communicator.invoke(BackendEvents.GetSwiftrayFailure);
+
+      if (this.socket !== socket || this.readyState === WebSocket.OPEN || !failure || this.failure === failure) return;
+
+      this.failure = failure;
+      this.showUnavailable();
+    } catch {
+      // IPC unavailable. The socket alone cannot diagnose a startup failure.
+    }
+  }
+
   private async updateStatus(newStatus: TStatus): Promise<void> {
     if (newStatus === 'disconnected') {
       if (this.status !== 'connected') {
+        // The socket opened but dropped again while Promark selection was still pending.
+        if (this.status === 'disconnected' && this.retryCount === 0) this.showUnavailable();
+
         return;
       }
 
-      MessageCaller.openMessage({
-        content: i18n.lang.message.swiftray_disconnected,
-        key: 'swiftray-error-hint',
-        level: MessageLevel.ERROR,
-      });
+      this.showUnavailable();
       this.emit('disconnected');
 
       const device = TopBarController.getSelectedDevice();
 
       this.lastPromark = device && galvoModels.has(device.model) ? device : null;
     } else if (newStatus === 'connected' && this.status === 'disconnected') {
-      // Reconnect to Promark
+      // Reconnect to Promark. A later disconnect invalidates this attempt.
+      const socket = this.socket;
       let device = TopBarController.getSelectedDevice();
       let retry = 8;
       let reconnect = false;
@@ -199,17 +238,23 @@ class SwiftrayClient extends EventEmitter {
         retry -= 1;
       }
 
+      if (this.socket !== socket || this.readyState !== WebSocket.OPEN) return;
+
       if (device && galvoModels.has(device.model)) {
-        const resp = await deviceMaster.select(device);
+        const resp = await deviceMaster.select(device).catch(() => ({ success: false }));
+
+        if (this.socket !== socket || this.readyState !== WebSocket.OPEN) return;
 
         reconnect = resp.success;
         console.log('Reconnect to Promark', reconnect);
       }
 
+      const unconfirmed = !reconnect && (device && galvoModels.has(device.model) ? device : this.lastPromark);
+
       MessageCaller.openMessage({
-        content: i18n.lang.message.swiftray_reconnected,
+        content: unconfirmed ? galvoReconnectNotice(unconfirmed.model) : serviceNotice('Swiftray', 'restored'),
         key: 'swiftray-error-hint',
-        level: MessageLevel.SUCCESS,
+        level: unconfirmed ? MessageLevel.WARNING : MessageLevel.SUCCESS,
       });
       this.emit('reconnected', reconnect);
     }
@@ -219,6 +264,11 @@ class SwiftrayClient extends EventEmitter {
 
   private async handleOpen() {
     console.log('Connected to Swiftray server 🎉');
+    this.failure = undefined;
+    MessageCaller.closeMessage('swiftray-error-hint');
+
+    if (this.isManagedLocal) communicator.send(BackendEvents.SwiftrayReady);
+
     this.updateStatus('connected');
     this.retryCount = 0;
 
@@ -235,6 +285,7 @@ class SwiftrayClient extends EventEmitter {
     this.pending.forEach((reject) => reject(new Error('Swiftray disconnected')));
     this.pending.clear();
     this.updateStatus('disconnected');
+    void this.checkStartupFailure();
     this.retry();
   }
 
@@ -293,11 +344,7 @@ class SwiftrayClient extends EventEmitter {
         if (timeout) timer = setTimeout(() => reject(new Error(`Swiftray ${action} timeout`)), timeout);
 
         if (this.readyState !== WebSocket.OPEN && action !== 'list') {
-          MessageCaller.openMessage({
-            content: i18n.lang.message.swiftray_disconnected,
-            key: 'swiftray-error-hint',
-            level: MessageLevel.ERROR,
-          });
+          this.showUnavailable();
         }
 
         const dataString = JSON.stringify({ data: payload, path, type: 'action' });
@@ -546,16 +593,39 @@ class SwiftrayClient extends EventEmitter {
     }
 
     if (convertResult.success) {
+      // Plain GCode gets its time from a separate preview. A missing estimate there is a failure.
+      const { timeCost } = convertResult;
+
+      if (
+        (type === 'preview' || type === 'fcode') &&
+        (timeCost == null || !Number.isFinite(timeCost) || timeCost < 0)
+      ) {
+        const error = { code: 0, message: 'Invalid task time' };
+
+        eventListeners.onError(error.message);
+
+        return { error, success: false };
+      }
+
+      // Preview only returns timing. Blob([undefined]) would otherwise look like a real GCode job.
+      if (type !== 'preview' && !(type === 'fcode' ? fullCode || convertResult.fcode : convertResult.gcode)) {
+        const error = { code: 0, message: 'Missing task data' };
+
+        eventListeners.onError(error.message);
+
+        return { error, success: false };
+      }
+
       const taskBlob = new Blob(
         [
           type === 'fcode'
             ? Buffer.from(fullCode.length ? fullCode : convertResult.fcode!, 'base64')
-            : convertResult.gcode!,
+            : (convertResult.gcode ?? ''),
         ],
         { type: 'text/plain' },
       );
 
-      eventListeners.onFinished(taskBlob, convertResult.timeCost ?? 0, convertResult.metadata ?? {});
+      eventListeners.onFinished(taskBlob, timeCost ?? 0, convertResult.metadata ?? {});
     } else {
       eventListeners.onError(convertResult.error?.message ?? 'Unknown error');
     }
@@ -708,8 +778,8 @@ class SwiftrayClient extends EventEmitter {
     return this.deviceCommand('quit');
   }
 
-  public async downloadLog(logName: string): Promise<Blob> {
-    return this.action(`/devices/${this.port}`, 'downloadLog', logName);
+  public async downloadLog(logName: string, port = this.port, timeout?: number): Promise<Blob> {
+    return this.action('/devices/' + port, 'downloadLog', logName, undefined, timeout);
   }
 
   public async downloadFile(fileNameWithPath: string): Promise<Blob> {

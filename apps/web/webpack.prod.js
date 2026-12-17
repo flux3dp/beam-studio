@@ -13,11 +13,21 @@ module.exports = merge(config, {
       clientsClaim: true,
       // Workbox's defaults, plus the project template scenes (about 18 MB): those are fetched when a
       // template is opened, not with the app. Their thumbnails stay precached so the catalog browses offline.
-      exclude: [/^assets\/svg-preprocessing\//, /\.map$/, /^manifest.*\.js$/, /^assets\/project-templates\/.+\.bvg\.gz$/],
+      exclude: [
+        /^assets\/(svg-preprocessing|swiftray-trace)\//,
+        /\.map$/,
+        /^manifest.*\.js$/,
+        /^assets\/project-templates\/.+\.bvg\.gz$/,
+      ],
       maximumFileSizeToCacheInBytes: 1024 * 1024 * 100, // 100MB
       // A revision in the query binds the worker, loader and binary. Never fetch them
       // just because a user with the engine disabled opened the homepage.
       runtimeCaching: [
+        {
+          handler: 'CacheFirst',
+          options: { cacheName: 'swiftray-trace', expiration: { maxEntries: 4 } },
+          urlPattern: /\/assets\/swiftray-trace\/(worker\.mjs|swiftray-trace\.wasm)\?v=[a-f0-9]+$/,
+        },
         {
           handler: 'CacheFirst',
           options: { cacheName: 'svg-preprocessing', expiration: { maxEntries: 6 } },

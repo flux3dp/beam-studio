@@ -1,4 +1,5 @@
 @use '@core/styles/mixins' as mixins;
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .modal {
@@ -109,6 +110,11 @@
     display: grid;
     gap: 4px;
     margin-top: 12px;
+
+    .overlap-note {
+      color: tokens.role(warning);
+      font-variant-numeric: tabular-nums;
+    }
 
     .total-size {
       color: #333;

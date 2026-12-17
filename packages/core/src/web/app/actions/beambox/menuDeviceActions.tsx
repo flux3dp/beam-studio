@@ -5,6 +5,7 @@ import { sprintf } from 'sprintf-js';
 import Alert from '@core/app/actions/alert-caller';
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
 import exportFuncs from '@core/app/actions/beambox/export-funcs';
+import funcs from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import Dialog from '@core/app/actions/dialog-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import MonitorController from '@core/app/actions/monitor-controller';
@@ -36,7 +37,7 @@ import firmwareUpdater from '@core/helpers/device/updateFirmware/firmwareUpdater
 import { refuseIfFirmwareUploadPending } from '@core/helpers/device/updateFirmware/upload';
 import DeviceMaster from '@core/helpers/device-master';
 import { getOS } from '@core/helpers/getOS';
-import { checkIsAtEditor } from '@core/helpers/hashHelper';
+import { checkIsAtEditor, isAtPage } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import { getDetectedModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
 import { machineKeyOf } from '@core/helpers/maintenance/records';
@@ -47,8 +48,34 @@ import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import styles from './menuDeviceActions.module.scss';
 
+// Also checked before device discovery, so a missing project never looks like a connection failure.
+export const checkCalibrationProject = (): boolean => {
+  if (!isAtPage('welcome')) return checkIsAtEditor();
+
+  const { lang } = i18n;
+  // The same actions in the editor would clear or replace a document if the page changed under the alert.
+  const fromWelcome = (action: () => Promise<void>) => () => {
+    if (isAtPage('welcome')) void action();
+  };
+
+  Alert.popUp({
+    buttons: [
+      { isDismiss: true, isLeft: true, label: lang.alert.cancel },
+      { label: lang.topbar.menu.open, onClick: fromWelcome(funcs.importImage) },
+      { label: lang.welcome_page.new_project, onClick: fromWelcome(funcs.clearScene), type: 'primary' },
+    ],
+    caption: lang.topbar.menu.calibration,
+    footerLayout: 'stack-below-600',
+    id: 'calibration-project',
+    message: lang.support.panels.calibration_project,
+    type: AlertConstants.SHOW_POPUP_INFO,
+  });
+
+  return false;
+};
+
 const calibrateModule = async (device: IDeviceInfo, module?: LayerModuleType) => {
-  if (!checkIsAtEditor()) return;
+  if (!checkCalibrationProject()) return;
 
   try {
     const deviceStatus = await checkDeviceStatus(device);
@@ -195,12 +222,12 @@ export default {
   BEAMGO_CALIBRATION: (device: IDeviceInfo) => showBeamGoSettings(device, true),
   BEAMGO_SETTINGS: (device: IDeviceInfo) => showBeamGoSettings(device),
   CALIBRATE_BEAMBOX_CAMERA: async (device: IDeviceInfo): Promise<void> => {
-    if (!checkIsAtEditor()) return;
+    if (!checkCalibrationProject()) return;
 
     calibrateCamera(device);
   },
   CALIBRATE_BEAMBOX_CAMERA_BORDERLESS: async (device: IDeviceInfo): Promise<void> => {
-    if (!checkIsAtEditor()) return;
+    if (!checkCalibrationProject()) return;
 
     const vc = VersionChecker(device.version);
     const isAvailableVersion = vc.meetRequirement('BORDERLESS_MODE');
@@ -218,22 +245,22 @@ export default {
     }
   },
   CALIBRATE_CAMERA_ADVANCED: async (device: IDeviceInfo): Promise<void> => {
-    if (!checkIsAtEditor()) return;
+    if (!checkCalibrationProject()) return;
 
     calibrateCamera(device, { isAdvanced: true });
   },
   CALIBRATE_CAMERA_V2_FACTORY: async (device: IDeviceInfo): Promise<void> => {
-    if (!checkIsAtEditor()) return;
+    if (!checkCalibrationProject()) return;
 
     calibrateCamera(device, { factoryMode: true });
   },
   CALIBRATE_CAMERA_WIDE_ANGLE: async (device: IDeviceInfo): Promise<void> => {
-    if (!checkIsAtEditor()) return;
+    if (!checkCalibrationProject()) return;
 
     calibrateCamera(device, { isWideAngle: true });
   },
   CALIBRATE_DIODE_MODULE: async (device: IDeviceInfo): Promise<void> => {
-    if (!checkIsAtEditor()) return;
+    if (!checkCalibrationProject()) return;
 
     const vc = VersionChecker(device.version);
     const diodeAvailable = vc.meetRequirement('DIODE_AND_AUTOFOCUS');
@@ -262,7 +289,7 @@ export default {
     calibrateModule(device, LayerModule.LASER_1064);
   },
   CALIBRATE_PRINT_AND_CUT: async (device: IDeviceInfo): Promise<void> => {
-    if (!checkIsAtEditor()) return;
+    if (!checkCalibrationProject()) return;
 
     showPrintAndCutCalibration(device);
   },

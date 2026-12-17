@@ -92,3 +92,29 @@ test('choosing a style hands the keyboard back to the canvas', async () => {
   expect(document.activeElement).toBe(workarea);
   workarea.remove();
 });
+
+test('shows the effective radius without rewriting the requested value and clears the hint on undo', async () => {
+  const elem = path();
+  const source = 'M0 0H200V60H0Z';
+
+  writeCorners(elem, {
+    corners: Object.fromEntries([0, 1, 2, 3].map((index) => [index, { size: 40, style: 'round' }])),
+    source,
+    version: 1,
+  });
+
+  const original = elem.outerHTML;
+  const { rerender } = render(<VertexCornerOptions elem={elem} />);
+
+  expect(screen.getByRole('status')).toHaveTextContent('Actual radius 3 mm · Corners limited 4');
+  expect(screen.getByRole('spinbutton')).toHaveValue('4');
+  rerender(<VertexCornerOptions elem={elem} selected={[0]} />);
+  expect(screen.getByRole('status')).toHaveTextContent('Corners limited 1');
+  useStorageStore.getState().set('default-units', 'inches');
+  rerender(<VertexCornerOptions elem={elem} selected={[0]} />);
+  expect(screen.getByRole('status')).toHaveTextContent('0.11811 in');
+  expect(elem.outerHTML).toBe(original);
+  expect(mockApply).not.toHaveBeenCalled();
+  await act(async () => writeCorners(elem, { corners: {}, source, version: 1 }));
+  expect(screen.queryByRole('status')).toBeNull();
+});

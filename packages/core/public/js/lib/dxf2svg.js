@@ -105,18 +105,35 @@
   var cloneDeep = require('lodash.clonedeep');
 
   // Both the size preview and final paths must expand the same block instances.
-  module.exports = function (parseResult, skipped = new Set()) {
+  module.exports = function (parseResult, skip = () => {}, exclude = () => {}) {
+    const hiddenLayers = new Set(Object.values(parseResult.tables?.layers ?? {})
+      .filter(layer => layer.colorNumber < 0 || (layer.flags & 1))
+      .map(layer => layer.name.toUpperCase()));
     const blocks = new Map(parseResult.blocks.map(block => [block.name?.toUpperCase(), block]));
     const active = new Set();
     const result = [];
     let instances = 0;
+    let expanded = 0;
 
-    function gather(entities, transforms, parentLayer) {
-      for (const type of entities.skipped || []) skipped.add(type);
+    function gather(entities, transforms, parentLayer, overrides) {
       for (const entity of entities) {
-        const layer = parentLayer ?? entity.layer ?? '0';
+        // Charge skipped records to the expansion limit too, including invisible block data.
+        if (transforms.length && ++expanded > 100000) throw new Error('DXF block expansion too large');
+        const namedLabel = entity.string !== undefined && entity.layer && entity.layer !== '0';
+        const layer = namedLabel ? entity.layer : parentLayer ?? entity.layer ?? '0';
+        // ATTDEF describes a field. Only constants without an instance value are artwork.
+        const definition = entity.type === 'ATTDEF' &&
+          (!(entity.flags & 2) || overrides?.has(entity.tag));
+        if (definition || entity.hidden || hiddenLayers.has((entity.layer ?? layer).toUpperCase())) {
+          exclude(entity.type);
+          for (const attribute of entity.attributes || []) exclude(attribute.type);
+          continue;
+        }
+        if (entity.unsupported) {
+          skip(entity.type);
+          continue;
+        }
         if (entity.type !== 'INSERT') {
-          if (transforms.length && result.length >= 100000) throw new Error('DXF block expansion too large');
           const copy = cloneDeep(entity);
           copy.layer = layer;
           copy.transforms = transforms;
@@ -126,7 +143,8 @@
 
         const block = blocks.get(entity.block?.toUpperCase());
         if (!block?.entities) {
-          skipped.add('INSERT');
+          skip('INSERT');
+          for (const attribute of entity.attributes || []) skip(attribute.type);
           continue;
         }
         if (active.has(block) || active.size >= 64) throw new Error('Invalid nested DXF block');
@@ -145,6 +163,7 @@
         const sin = Math.sin(angle);
         // OCS with a reversed normal reflects the X axis after rotation and translation.
         const sign = entity.zExtrusion === -1 ? -1 : 1;
+        const tags = new Set(entity.attributes?.map(attribute => attribute.tag));
         active.add(block);
         for (let row = 0; row < rows; row++) {
           for (let col = 0; col < columns; col++) {
@@ -156,7 +175,18 @@
               y: (entity.y ?? 0) + dx * sin + dy * cos,
               xScale: sign * xScale, yScale, rotation: sign * rotation
             };
-            gather(block.entities, [transform, ...transforms], layer);
+            gather(block.entities, [transform, ...transforms], layer, tags);
+            // Attached ATTRIB coordinates already include their INSERT. Only array spacing
+            // and any enclosing block transforms still apply.
+            if (entity.attributes) {
+              const offsetX = col * (entity.columnSpacing ?? 0);
+              const offsetY = row * (entity.rowSpacing ?? 0);
+              const offset = {
+                x: sign * (offsetX * cos - offsetY * sin),
+                y: offsetX * sin + offsetY * cos
+              };
+              gather(entity.attributes, [offset, ...transforms], layer);
+            }
           }
         }
         active.delete(block);
@@ -525,36 +555,37 @@
       currentEntityTuples.push(tuple);
     });
 
-    var currentPolyline = void 0;
+    let currentPolyline;
+    let currentInsert;
     entityGroups.forEach(function (tuples) {
-      var entityType = tuples[0][1];
-      var contentTuples = tuples.slice(1);
+      const entityType = tuples[0][1];
+      const content = tuples.slice(1);
+      if (entityType !== 'ATTRIB') currentInsert = undefined;
+      if (entityType !== 'VERTEX') currentPolyline = undefined;
+      if (entityType === 'SEQEND') return;
 
-      if (entityType === 'SEQEND') {
-        currentPolyline = undefined;
-      } else if (['POINT', 'MTEXT', 'SOLID'].includes(entityType) || !handlers.hasOwnProperty(entityType)) {
-        // Report skipped types only for entities in model space or a referenced block.
-        if (!entities.skipped) entities.skipped = new Set();
-        entities.skipped.add(entityType);
+      let entity;
+      if (['TEXT', 'ATTRIB', 'ATTDEF'].includes(entityType)) {
+        entity = _mtext2.default.process(content, entityType);
+      } else if (['POINT', 'SOLID', 'VIEWPORT'].includes(entityType) || !Object.hasOwn(handlers, entityType)) {
+        // Keep the record until block expansion so unused blocks contribute no warnings.
+        entity = { type: entityType, unsupported: true, layer: content.find(([code]) => code === 8)?.[1] };
       } else {
-        var e = handlers[entityType].process(contentTuples);
-        // "POLYLINE" cannot be parsed in isolation, it is followed by
-        // N "VERTEX" entities and ended with a "SEQEND" entity.
-        // Essentially we convert POLYLINE to LWPOLYLINE - the extra
-        // vertex flags are not supported
-        if (entityType === 'POLYLINE') {
-          currentPolyline = e;
-          entities.push(e);
-        } else if (entityType === 'VERTEX') {
-          if (currentPolyline) {
-            currentPolyline.vertices.push(e);
-          } else {
-            _logger2.default.error('ignoring invalid VERTEX entity');
-          }
-        } else {
-          // All other entities
-          entities.push(e);
-        }
+        entity = handlers[entityType].process(content);
+      }
+      entity.hidden = content.some(([code, value]) =>
+        (code === 67 && value === 1) || (code === 410 && value.trim().toUpperCase() !== 'MODEL') ||
+        (code === 60 && value === 1) || (code === 62 && value < 0)
+      ) || (['ATTRIB', 'ATTDEF'].includes(entityType) && !!(entity.flags & 1)) || entityType === 'VIEWPORT';
+      if (entityType === 'POLYLINE') currentPolyline = entity;
+      if (entityType === 'INSERT') currentInsert = entity;
+      if (entityType === 'VERTEX' && currentPolyline) {
+        currentPolyline.vertices.push(entity);
+      } else if (entityType === 'ATTRIB' && currentInsert) {
+        (currentInsert.attributes ??= []).push(entity);
+      } else {
+        if (entityType === 'VERTEX') entity.unsupported = true;
+        entities.push(entity);
       }
     });
 
@@ -974,77 +1005,36 @@
 
   var TYPE = exports.TYPE = 'MTEXT';
 
-  var simpleCodes = {
-    10: 'x',
-    20: 'y',
-    30: 'z',
-    40: 'nominalTextHeight',
-    41: 'refRectangleWidth',
-    71: 'attachmentPoint',
-    72: 'drawingDirection',
-    7: 'styleName',
-    11: 'xAxisX',
-    21: 'xAxisY',
-    31: 'xAxisZ',
-    42: 'horizontalWidth',
-    43: 'verticalHeight',
-    73: 'lineSpacingStyle',
-    44: 'lineSpacingFactor',
-    90: 'backgroundFill',
-    420: 'bgColorRGB0',
-    421: 'bgColorRGB1',
-    422: 'bgColorRGB2',
-    423: 'bgColorRGB3',
-    424: 'bgColorRGB4',
-    425: 'bgColorRGB5',
-    426: 'bgColorRGB6',
-    427: 'bgColorRGB7',
-    428: 'bgColorRGB8',
-    429: 'bgColorRGB9',
-    430: 'bgColorName0',
-    431: 'bgColorName1',
-    432: 'bgColorName2',
-    433: 'bgColorName3',
-    434: 'bgColorName4',
-    435: 'bgColorName5',
-    436: 'bgColorName6',
-    437: 'bgColorName7',
-    438: 'bgColorName8',
-    439: 'bgColorName9',
-    45: 'fillBoxStyle',
-    63: 'bgFillColor',
-    441: 'bgFillTransparency',
-    75: 'columnType',
-    76: 'columnCount',
-    78: 'columnFlowReversed',
-    79: 'columnAutoheight',
-    48: 'columnWidth',
-    49: 'columnGutter',
-    50: 'columnHeights'
+  const commonCodes = { 10: 'x', 20: 'y', 40: 'height' };
+  const singleLine = {
+    ...commonCodes, 11: 'alignX', 21: 'alignY', 41: 'widthFactor',
+    50: 'rotation', 71: 'generation', 72: 'horizontal'
   };
-
-  var process = exports.process = function process(tuples) {
-    return tuples.reduce(function (entity, tuple) {
-      var type = tuple[0];
-      var value = tuple[1];
-
-      if (simpleCodes.hasOwnProperty(type)) {
-        entity[simpleCodes[type]] = value;
-      } else if (type === 1 || type === 3) {
-        entity.string += value;
-      } else if (type === 50) {
-        // Rotation angle in radians
-        entity.xAxisX = Math.cos(value);
-        entity.xAxisY = Math.sin(value);
-      } else {
-        Object.assign(entity, (0, _common2.default)(type, value));
+  const multiline = {
+    ...commonCodes, 11: 'axisX', 21: 'axisY', 44: 'spacing',
+    71: 'attachment', 72: 'direction', 75: 'columns'
+  };
+  var process = exports.process = function process(tuples, type = TYPE) {
+    const codes = type === TYPE ? multiline : singleLine;
+    const attribute = type === 'ATTRIB' || type === 'ATTDEF';
+    const entity = { type, string: '' };
+    for (const [code, value] of tuples) {
+      // Embedded multiline attributes have a second coordinate and formatting record.
+      if (code === 101 && attribute) {
+        entity.unsupported = true;
+        break;
       }
-
-      return entity;
-    }, {
-      type: TYPE,
-      string: ''
-    });
+      if (code === 1 || (type === TYPE && code === 3)) entity.string += value;
+      else if (attribute && code === 2) entity.tag = value.toUpperCase();
+      else if (attribute && code === 70) entity.flags = value;
+      else if (code === (attribute ? 74 : 73) && type !== TYPE) entity.vertical = value;
+      else if (type === TYPE && code === 50) {
+        entity.axisX = Math.cos(value);
+        entity.axisY = Math.sin(value);
+      } else if (codes[code]) entity[codes[code]] = value;
+      else Object.assign(entity, (0, _common2.default)(code, value));
+    }
+    return entity;
   };
 
   exports.default = { TYPE: TYPE, process: process };
@@ -2024,16 +2014,103 @@
     return `<path fill="none" stroke="#000000" stroke-width="1px" vector-effect="non-scaling-stroke" d="${d}"/>`;
   };
 
-  /**
-   * Convert the interpolate polylines to SVG
-   */
+  const escapeXml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-  exports.default = function (parsed, scale) {
-    if (scale == null) {
-      scale = 1;
+  function plainText({ type, string }) {
+    // Consume escapes once so a literal backslash cannot start another formatting command.
+    const decoded = string.replace(/\\U\+([\da-fA-F]{4})|%%([dDcCpPuUoO])|\\([\\{}~P])|\\[LlOoKk]|\\[ACcFfHQTWpa][^;\\]*;|[{}]/g,
+      (token, unicode, symbol, escaped) => {
+        if (unicode) return String.fromCharCode(parseInt(unicode, 16));
+        if (symbol) return { d: '°', c: 'Ø', p: '±' }[symbol.toLowerCase()] ?? '';
+        if (type !== 'MTEXT') return token;
+        if (escaped === 'P') return '\n';
+        if (escaped === '~') return '\u00a0';
+        return escaped ?? '';
+      });
+    return decoded.replace(/[\x00-\x09\x0b-\x1f\ufffe\uffff]/g, '');
+  }
+
+  // Measure at a fixed size so a change of drawing unit scales both bounds and glyphs equally.
+  let context;
+  function textWidth(line, height) {
+    if (typeof CanvasRenderingContext2D !== 'undefined') {
+      context ??= document.createElement('canvas').getContext('2d');
+      if (context) {
+        context.font = '100px sans-serif';
+        return context.measureText(line).width * height / 100;
+      }
     }
-    const skipped = new Set();
-    var entities = (0, _denormalise2.default)(parsed, skipped);
+    return Array.from(line).reduce((sum, c) => sum + (c.charCodeAt(0) < 256 ? 0.6 : 1), 0) * height;
+  }
+
+  function layoutText(entity, scale) {
+    const { type, height, attachment = 1, horizontal = 0, vertical = 0, spacing = 1, widthFactor = 1 } = entity;
+    const multi = type === 'MTEXT';
+    const aligned = horizontal || vertical;
+    const x = aligned ? entity.alignX : entity.x;
+    const y = aligned ? entity.alignY : entity.y;
+    // Report unsupported writing modes so users can check the drawing.
+    if (![x, y, height, spacing, widthFactor, attachment, horizontal, vertical].every(Number.isFinite) ||
+        height <= 0 || spacing <= 0 || widthFactor <= 0 || entity.extrusionX || entity.extrusionY ||
+        entity.columns || entity.direction === 3 || entity.string.includes('%<') ||
+        horizontal < 0 || horizontal > 2 || vertical < 0 || vertical > 3 ||
+        attachment < 1 || attachment > 9) return null;
+    const text = plainText(entity);
+    if (!text.trim()) return null;
+
+    const rows = text.split('\n');
+    const gap = height * 5 / 3 * spacing;
+    const blockHeight = height + gap * (rows.length - 1);
+    const align = multi ? ((attachment - 1) % 3) / 2 : horizontal / 2;
+    const top = multi ? -Math.floor((attachment - 1) / 3) * blockHeight / 2 : [ -height, -height, -height / 2, 0 ][vertical];
+    const angle = multi ? Math.atan2(entity.axisY ?? 0, entity.axisX ?? 1) : (entity.rotation ?? 0) * Math.PI / 180;
+    const sign = entity.extrusionZ === -1 ? -1 : 1;
+    const sx = widthFactor * (entity.generation & 2 ? -1 : 1);
+    const sy = entity.generation & 4 ? -1 : 1;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    // Map SVG's right/down axes to the drawing, including the complete block transform chain.
+    const [origin, right, down] = applyTransforms([
+      [sign * x, y], [sign * (x + cos * sx), y + sin * sx], [sign * (x + sin * sy), y - cos * sy]
+    ], entity.transforms);
+    const a = right[0] - origin[0], b = origin[1] - right[1];
+    const c = down[0] - origin[0], d = origin[1] - down[1];
+    const bounds = new _BoundingBox2.default();
+    const spans = rows.map((line, i) => {
+      const width = textWidth(line, height);
+      const left = -align * width;
+      const baseline = top + i * gap + height;
+      for (const u of [left, left + width]) {
+        for (const v of [baseline - height, baseline]) {
+          bounds.expandByPoint((origin[0] + a * u + c * v) * scale, (origin[1] - b * u - d * v) * scale);
+        }
+      }
+      return '<tspan x="' + left * scale + '" y="' + baseline * scale + '">' + escapeXml(line) + '</tspan>';
+    });
+    if (![bounds.width, bounds.height, height * scale].every(Number.isFinite)) return null;
+    return {
+      entity, bounds,
+      render(bbox) {
+        const matrix = [a, b, c, d, origin[0] * scale - bbox.minX, bbox.maxY - origin[1] * scale];
+        return '<text fill="#000000" stroke="none" xml:space="preserve" font-family="sans-serif" font-size="' +
+          height * scale + '" transform="matrix(' + matrix.join(' ') + ')">' + spans.join('') + '</text>';
+      }
+    };
+  }
+
+  exports.default = function (parsed, scale = 1, includeText = true) {
+    const skippedCounts = Object.create(null);
+    const excludedCounts = Object.create(null);
+    const skip = type => { skippedCounts[type] = (skippedCounts[type] ?? 0) + 1; };
+    const exclude = type => { excludedCounts[type] = (excludedCounts[type] ?? 0) + 1; };
+    const labels = [];
+    var entities = (0, _denormalise2.default)(parsed, skip, exclude).filter(entity => {
+      if (entity.string === undefined) return true;
+      const label = layoutText(entity, scale);
+      if (!label) skip(entity.type);
+      else labels.push(label);
+      return false;
+    });
     var polylines = entities.map(function (e) {
       return (0, _entityToPolyline2.default)(e);
     });
@@ -2044,16 +2121,15 @@
         bbox.expandByPoint(point[0] * scale, point[1] * scale);
       });
     });
+    const geometry = { width: bbox.width, height: bbox.height };
+    if (includeText) {
+      for (const label of labels) bbox.expandByBox(label.bounds);
+    }
     let pathSegs = entitiesToPathSegs(entities, polylines);
     pathSegs = pathSegs.map(pathSeg => reducePathSeg(pathSeg));
     var outputLayers = Object.create(null);
     function getLayerColor(entity) {
-      try {
-          var layerTable = parsed.tables.layers[entity.layer];
-      } catch (e) {
-          console.log('no layer table for layer:', e);
-      }
-
+      const layerTable = parsed.tables?.layers?.[entity.layer];
       // TODO: not sure if this prioritization is good (entity color first, layer color as fallback)
       var colorNumber = 'colorNumber' in entity ? entity.colorNumber : (layerTable ? layerTable.colorNumber : 0);
       var rgb = _colors2.default[colorNumber];
@@ -2064,7 +2140,11 @@
       return rgb;
     }
 
-    entities = entities.filter((_, i) => (pathSegs[i] && pathSegs[i].length > 0));
+    entities = entities.filter((entity, i) => {
+      if (pathSegs[i]?.length) return true;
+      skip(entity.type);
+      return false;
+    });
     pathSegs = pathSegs.filter((ps) => (ps && ps.length > 0));
     pathSegs = connectPathSegs(pathSegs, entities);
     entities = entities.filter((_, i) => pathSegs[i].length > 0);
@@ -2075,15 +2155,15 @@
       pathSeg.forEach((seg) => {
         seg.points = seg.points.map((p) => [p[0] * scale - bbox.minX, bbox.maxY - p[1] * scale]);
       });
-      const pathContent = pathSegToPath(pathSeg);
-      if (!outputLayers[entity.layer]) {
-        outputLayers[entity.layer] = {
-          entity: entity,
-          paths: []
-        };
-      }
-      outputLayers[entity.layer].paths.push(pathContent);
+      append(entity, pathSegToPath(pathSeg));
     });
+    function append(entity, fragment) {
+      const layer = outputLayers[entity.layer] ??= { entity, paths: [] };
+      layer.paths.push(fragment);
+    }
+    if (includeText) {
+      for (const label of labels) append(label.entity, label.render(bbox));
+    }
 
     let groupContents = [];
     for (var i in outputLayers) {
@@ -2092,7 +2172,7 @@
       if (rgbCode == '#FFFFFF') {
         rgbCode = '#000000';
       }
-      let layerContent = `<g data-wireframe="1" data-repeat="1" data-strength="20" data-speed="20" data-color="${rgbCode}" class="layer"><title>${i}</title><g>${layer.paths.join('')}</g></g>`;
+      let layerContent = `<g data-wireframe="1" data-repeat="1" data-strength="20" data-speed="20" data-color="${rgbCode}" class="layer"><title>${escapeXml(i)}</title><g>${layer.paths.join('')}</g></g>`;
       groupContents.push(layerContent);
       layer.rgbCode = rgbCode;
     }
@@ -2102,7 +2182,10 @@
     svgString += ' preserveAspectRatio="xMinYMin meet"';
     svgString += ' viewBox="' + -1 + ' ' + -1 + ' ' + (bbox.width + 1) + ' ' + (bbox.height + 1) + '"';
     svgString += ' width="' + (bbox.width + 2) + '" height="' + (bbox.height + 2) + '">' + groupContents.join('') + '</svg>';
-    return {svg: _prettyData.pd.xml(svgString), outputLayers, bbox, skipped: Array.from(skipped)};
+    return {
+      svg: _prettyData.pd.xml(svgString), outputLayers, bbox, geometry, textCount: labels.length,
+      skipped: Object.keys(skippedCounts), skippedCounts, excludedCounts
+    };
   };
   },{"./BoundingBox":1,"./denormalise":3,"./entityToPolyline":4,"./util/colors":25,"./util/logger":27,"pretty-data":41}],25:[function(require,module,exports){
   "use strict";

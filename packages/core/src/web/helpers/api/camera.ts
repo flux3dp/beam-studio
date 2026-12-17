@@ -3,7 +3,7 @@
  * Ref: https://github.com/flux3dp/fluxghost/wiki/websocket-camera(monitoring)
  */
 import PQueue from 'p-queue';
-import { EmptyError, from, lastValueFrom, Observable, partition, Subject } from 'rxjs';
+import { from, lastValueFrom, Observable, partition, Subject } from 'rxjs';
 import { concatMap, filter, map, take, timeout } from 'rxjs/operators';
 
 import constant, { fisheyeModels, legacyBeamSeriesModels } from '@core/app/actions/beambox/constant';
@@ -21,6 +21,8 @@ import type {
   RotationParameters3DGhostApi,
 } from '@core/interfaces/FisheyePreview';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
+
+import { CameraFrameError } from './CameraFrameError';
 
 /**
  * fluxghost's per-frame camera pose verdict (`set_pose_check`, docs/api/camera.md): rim angles in degrees from vertical
@@ -155,7 +157,7 @@ class Camera {
             }
 
             Progress.popById('connect-camera');
-            throw new Error(t.camera.fail_to_transmit_image);
+            throw new CameraFrameError('invalid', undefined, this.requireFrameRetry);
           }
 
           Progress.popById('connect-camera');
@@ -447,16 +449,9 @@ class Camera {
 
       return data;
     } catch (error) {
-      console.error('Fail to oneshot', error);
+      if (this.requireFrameRetry && !(error instanceof CameraFrameError)) Progress.popById('connect-camera');
 
-      const t = i18n.lang.message;
-
-      if (error instanceof EmptyError) {
-        error.message = `${t.camera.fail_to_transmit_image} ${error.message}`;
-        throw error;
-      } else {
-        throw new TypeError(`${t.camera.ws_closed_unexpectedly}\n${(error as any).message}`);
-      }
+      throw CameraFrameError.fromShot(error, this.requireFrameRetry);
     }
   }
 
@@ -510,7 +505,7 @@ class Camera {
   }
 
   closeWs(): void {
-    this.ws.close(false);
+    this.ws?.close(false);
   }
 
   async preprocessImage(blob: Blob) {

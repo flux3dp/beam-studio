@@ -1,4 +1,5 @@
 import tabController from '@core/app/actions/tabController';
+import { isPcbCandidate, openPcbSet, pcbExtensions } from '@core/app/components/dialogs/PcbPrototype/entry';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
@@ -102,8 +103,15 @@ const funcs = {
     if (!isAtPage('editor')) return;
 
     const file = await dialog.getFileFromDialog({
-      filters: [{ extensions: getImportableArtworkExtensions(), name: i18n.lang.topmenu.file.importable_artwork }],
+      filters: [
+        {
+          extensions: [...getImportableArtworkExtensions(), ...pcbExtensions, 'zip'],
+          name: i18n.lang.topmenu.file.importable_artwork,
+        },
+      ],
     });
+
+    if (file && isPcbCandidate(file) && (await openPcbSet([file]))) return;
 
     if (file) await svgEditor.handleFile(file, { additiveOnly: true });
 
@@ -113,7 +121,9 @@ const funcs = {
   },
   // main panel
   importImage: async (): Promise<void> => {
-    if (isAtPage('welcome')) {
+    const fromWelcome = isAtPage('welcome');
+
+    if (fromWelcome) {
       if (!checkTabCount()) return;
     } else if (!checkIsAtEditor()) {
       return;
@@ -143,6 +153,9 @@ const funcs = {
             'bvg',
             'beam',
             'webp',
+            'txt',
+            'zip',
+            ...pcbExtensions,
             // offered whenever the machine is available, not only while the mode is on: picking one
             // outside inner engraving mode is what triggers the offer to switch into it
             ...(checkFpm1UV() ? ['stl'] : []),
@@ -152,17 +165,28 @@ const funcs = {
       ],
     });
 
-    if (file) {
-      if (isAtPage('welcome')) {
-        setFileInAnotherTab({ data: file, type: 'normal' });
+    // Preserve selection on cancel. A late Welcome result must not replace a newly opened project.
+    if (!file || (fromWelcome && !isAtPage('welcome'))) return;
 
-        return;
-      } else {
-        svgEditor.handleFile(file);
-      }
+    if (isPcbCandidate(file) && (await openPcbSet([file]))) return;
+
+    if (/\.(txt|zip)$/i.test(file.name)) {
+      const { openReview } = await import('@core/app/components/dialogs/BugReportReview/openReview');
+
+      openReview(file);
+
+      return;
     }
 
-    svgEditor.clickSelect();
+    if (isAtPage('welcome')) {
+      setFileInAnotherTab({ data: file, type: 'normal' });
+
+      return;
+    }
+
+    svgEditor.handleFile(file);
+    // A BEAM load clears selection when it installs the validated project.
+    svgEditor.clickSelect(!/\.beam$/i.test(file.name));
   },
   insertImage(
     insertedImageSrc: string,

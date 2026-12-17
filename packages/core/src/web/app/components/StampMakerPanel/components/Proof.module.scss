@@ -1,0 +1,67 @@
+@use '@core/styles/tokens';
+@use '@core/styles/variables' as variables;
+
+.switch {
+  display: flex;
+  align-self: center;
+  flex: none;
+  margin: 12px 8px 0;
+  padding: 2px;
+  max-width: calc(100% - 16px);
+  background: tokens.role(surface-panel);
+  border: 1px solid tokens.role(divider);
+  border-radius: 8px;
+
+  button {
+    min-width: 0;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 16px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: tokens.role(text-secondary);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      color: tokens.role(text);
+    }
+
+    &[aria-pressed='true'] {
+      background: tokens.role(surface-raised);
+      color: tokens.role(text);
+      box-shadow: 0 1px 4px rgba(variables.$primary-gray, 0.12);
+    }
+
+    &:focus-visible {
+      outline: 2px solid tokens.role(focus);
+    }
+  }
+}
+
+.paper {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 12px;
+  background: white;
+  box-shadow: 0 4px 12px rgba(variables.$primary-gray, 0.12);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid tokens.role(focus);
+  }
+
+  canvas {
+    position: absolute;
+    pointer-events: none;
+  }
+}

@@ -6,6 +6,7 @@ import { sprintf } from 'sprintf-js';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import { discoverManager } from '@core/helpers/api/discover';
 import DeviceMaster from '@core/helpers/device-master';
+import { formatSupportMessage } from '@core/helpers/error/formatSupportMessage';
 import {
   formatClock,
   formatDateTime,
@@ -228,7 +229,7 @@ const ResendPreview = ({
             )}
             {!isLaunching && description && (
               <>
-                <span className={styles.reason}>{description.message}</span>
+                <span className={styles.reason}>{formatSupportMessage(description.message)}</span>
                 {description.hint && <span className={styles.hint}>{description.hint}</span>}
               </>
             )}

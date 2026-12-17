@@ -139,8 +139,8 @@ const MaterialDetail = ({ machineLabel, material, model, module, region }: Mater
             className={styles.cover}
             style={getCoverStyle(selectedVariant?.image ? { ...material, image: selectedVariant.image } : material)}
           />
-          {material.tags && material.tags.length > 0 && (
-            <div className={styles.tags}>
+          <div className={styles.meta}>
+            {material.tags && material.tags.length > 0 && (
               <Space size={[6, 6]} wrap>
                 {material.tags.map((tag) => (
                   <Tag bordered={false} key={tag}>
@@ -148,35 +148,28 @@ const MaterialDetail = ({ machineLabel, material, model, module, region }: Mater
                   </Tag>
                 ))}
               </Space>
-            </div>
-          )}
-          {shopLink && (
-            <Button
-              block
-              className={styles.shop}
-              ghost
-              icon={<ShoppingOutlined />}
-              onClick={() => browser.open(shopLink)}
-              type="primary"
-            >
-              {t.buy_on_shop}
-            </Button>
-          )}
-          <Space className={styles.actions}>
-            {isUserMaterial && (
-              <Button icon={<EditOutlined />} onClick={() => showMaterialEditorModal({ materialId: material.id })}>
-                {t.edit}
+            )}
+            {shopLink && (
+              <Button block ghost icon={<ShoppingOutlined />} onClick={() => browser.open(shopLink)} type="primary">
+                {t.buy_on_shop}
               </Button>
             )}
-            <Button icon={<CopyOutlined />} onClick={handleDuplicate}>
-              {t.duplicate}
-            </Button>
-            {isUserMaterial && (
-              <Button danger icon={<DeleteOutlined />} onClick={handleDeleteMaterial}>
-                {t.delete}
+            <Space wrap>
+              {isUserMaterial && (
+                <Button icon={<EditOutlined />} onClick={() => showMaterialEditorModal({ materialId: material.id })}>
+                  {t.edit}
+                </Button>
+              )}
+              <Button icon={<CopyOutlined />} onClick={handleDuplicate}>
+                {t.duplicate}
               </Button>
-            )}
-          </Space>
+              {isUserMaterial && (
+                <Button danger icon={<DeleteOutlined />} onClick={handleDeleteMaterial}>
+                  {t.delete}
+                </Button>
+              )}
+            </Space>
+          </div>
         </div>
 
         <div className={styles.content}>

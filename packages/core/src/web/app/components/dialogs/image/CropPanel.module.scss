@@ -1,4 +1,5 @@
 @use '@core/styles/mixins' as core;
+@use '@core/styles/tokens' as tokens;
 
 .dialog:global(.ant-modal) {
   padding-bottom: 0;
@@ -9,6 +10,12 @@
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 12px;
     padding: 20px 24px;
+  }
+
+  // The embedded editor's visual viewport can be taller than its layout viewport.
+  // Let the preview row give up space first, keeping custom inputs and footer visible.
+  &:has(.dimensions) :global(.ant-modal-content) {
+    max-height: calc(100dvh - 32px);
   }
 
   :global(.ant-modal-header) {
@@ -87,7 +94,7 @@
   }
 
   :global(.cropper-view-box) {
-    outline: 1px solid #1677ff;
+    outline: 1px solid tokens.$field-focus;
   }
   :global(.cropper-line) {
     background: transparent;
@@ -110,7 +117,7 @@
       height: 8px;
       box-sizing: border-box;
       background: white;
-      border: 1px solid #1677ff;
+      border: 1px solid tokens.$field-focus;
       pointer-events: none;
     }
   }
@@ -146,6 +153,61 @@
     width: 8px;
     margin-left: -4px;
   }
+}
+
+.mask {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+}
+
+.frame {
+  position: absolute;
+  box-shadow:
+    0 0 0 100vmax rgb(0 0 0 / 50%),
+    inset 0 0 0 1px tokens.$field-focus;
+  cursor: move;
+  touch-action: none;
+
+  &[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px dashed white;
+    outline-offset: -3px;
+  }
+}
+
+.dimensions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+
+    > :global(.ant-input-affix-wrapper) {
+      flex: 1 1 112px;
+      min-width: 0;
+      font-weight: normal;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .properties {
@@ -204,6 +266,9 @@
     max-width: calc(100vw - 16px) !important;
   }
   .dialog:global(.ant-modal) {
+    &:has(.dimensions) :global(.ant-modal-content) {
+      max-height: calc(100dvh - 16px);
+    }
     :global(.ant-modal-content) {
       padding: 16px;
     }

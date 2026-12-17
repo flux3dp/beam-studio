@@ -5,6 +5,7 @@
  */
 import type { AxiosError } from 'axios';
 
+import type { CameraReport } from '@core/helpers/api/CameraFrameError';
 import { axiosFluxId } from '@core/helpers/api/flux-id';
 import type { ResponseWithError } from '@core/helpers/api/flux-id/base';
 import deviceMaster from '@core/helpers/device-master';
@@ -35,6 +36,8 @@ const DEVICE_LOG_TIMEOUT_MS = 10 * 1000;
 export type UploadResult = 'duplicate' | 'failed' | 'sent' | BlockReason;
 
 export interface UploadErrorReportOptions {
+  /** Local comparison choices and counts only. No image, address, device state or raw socket errors. */
+  camera?: CameraReport;
   /**
    * Machine the error belongs to when it is not `deviceMaster.currentDevice`, e.g. a failed
    * `select` (§6 S6). Omit to use the current device; null explicitly means no device.
@@ -179,7 +182,18 @@ export const uploadErrorReport = async (options: UploadErrorReportOptions): Prom
         .getOutput({ includeImages: false, maxLength: MAX_BUG_REPORT_LENGTH, scrub: true })
         .join('');
       // getOutput caps characters; this caps bytes (CJK text is 3 bytes a character in UTF-8)
-      const bugReport = tail(new Blob([text], { type: 'text/plain' }), MAX_FILE_BYTES);
+      const parts = [text];
+
+      if (options.camera) {
+        const { captured, frameRetries, panel, reason, reconnects, stage, test, total } = options.camera;
+
+        parts.push(
+          '\nCamera preview ' +
+            JSON.stringify({ captured, frameRetries, panel, reason, reconnects, stage, test, total }),
+        );
+      }
+
+      const bugReport = tail(new Blob(parts, { type: 'text/plain' }), MAX_FILE_BYTES);
 
       form.append('bug_report', bugReport, 'bug_report.txt');
 

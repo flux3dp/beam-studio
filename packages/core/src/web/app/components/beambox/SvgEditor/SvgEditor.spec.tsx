@@ -78,6 +78,7 @@ jest.mock('@core/app/components/beambox/TopBar/TopBarHints', () => ({
   DRAWING_HINT_ID: 'canvas-drawing-hint',
 }));
 jest.mock('./Ruler', () => () => <div>MockRuler</div>);
+jest.mock('./SelectionActions', () => () => <div>MockSelectionActions</div>);
 jest.mock('./SelectionStatus', () => () => <div>MockSelectionStatus</div>);
 jest.mock('./Workarea', () => () => <div>MockWorkarea</div>);
 
@@ -117,6 +118,24 @@ describe('test svg-editor', () => {
     render(<SvgEditor />);
     expect(mockImportFileInCurrentTab).toHaveBeenCalledWith(mockFile);
     expect(window.importingFile).toBe(undefined);
+  });
+
+  test('selection actions share the top stack with recovery and leave drawers, previews and mobile alone', () => {
+    const { rerender } = render(<SvgEditor />);
+    const stack = screen.getByText('MockEditorBrowserCopies').parentElement!;
+
+    expect(stack.lastElementChild).toHaveTextContent('MockSelectionActions');
+    expect(stack).toContainElement(screen.getByText('MockEditorBackupRecovery'));
+
+    act(() => useCanvasStore.getState().setMode(CanvasMode.PathPreview));
+    expect(screen.queryByText('MockSelectionActions')).toBeNull();
+    act(() => useCanvasStore.setState({ drawerMode: 'ai-chat', mode: CanvasMode.Draw }));
+    expect(screen.queryByText('MockSelectionActions')).toBeNull();
+    act(() => useCanvasStore.getState().setDrawerMode('none'));
+    mockIsMobile.mockReturnValue(true);
+    rerender(<SvgEditor key="mobile" />);
+    mockIsMobile.mockReturnValue(false);
+    expect(screen.queryByText('MockSelectionActions')).toBeNull();
   });
 
   describe('layer colour bar', () => {

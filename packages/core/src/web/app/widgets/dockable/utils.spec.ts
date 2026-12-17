@@ -20,7 +20,15 @@ jest.mock('./constants', () => ({
 
 import storage from '@core/implementations/storage';
 
-import { addFloatingGroup, disableDockview, loadLayout, onReady, saveLayout, setMovedPanel } from './utils';
+import {
+  addFloatingGroup,
+  disableDockview,
+  getPanelVisibility,
+  loadLayout,
+  onReady,
+  saveLayout,
+  setMovedPanel,
+} from './utils';
 
 const { topBarHeight } = layoutConstants;
 const dockAreaHeight = 860;
@@ -76,6 +84,17 @@ beforeEach(() => {
 
 afterEach(() => {
   disableDockview();
+});
+
+test('visibility reflects the active tab within its own group, including an unfocused floating group', () => {
+  mockApi.getPanel.mockReturnValueOnce({ api: { isActive: false, isVisible: true } });
+  expect(getPanelVisibility('panelObjectProperties')).toBe('visible');
+  mockApi.getPanel.mockReturnValueOnce({ api: { isActive: false, isVisible: false } });
+  expect(getPanelVisibility('panelObjectProperties')).toBe('hidden');
+  mockApi.getPanel.mockReturnValueOnce(undefined);
+  expect(getPanelVisibility('panelObjectProperties')).toBe('missing');
+  disableDockview();
+  expect(getPanelVisibility('panelObjectProperties')).toBeUndefined();
 });
 
 describe('dockable utils addFloatingGroup', () => {

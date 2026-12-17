@@ -26,9 +26,10 @@ import objectPanelItemStyles from '../ObjectPanelItem.module.scss';
 import ColorRationModal from './ColorRatioModal';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import styles from './InkBlock.module.scss';
-import { ParameterLabel, ParameterRow } from './ParameterHelp';
+import { ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 
 let svgCanvas: ISVGCanvas;
@@ -91,7 +92,7 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
     <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
       <ParameterRow type={type}>
         <span className={styles.title}>
-          <ParameterLabel title={t.ink_saturation}>
+          <GuideLabel title={t.ink_saturation} topic="ink">
             {!fullcolor.hasMultiValue && type !== 'panel-item' && (
               <button
                 aria-label={t.color_adjustment}
@@ -103,7 +104,7 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
                 <ConfigPanelIcons.ColorAdjustment aria-hidden />
               </button>
             )}
-          </ParameterLabel>
+          </GuideLabel>
         </span>
         <ConfigValueDisplay
           ariaDescribedBy={rangeNotice.describedBy}

@@ -1,11 +1,9 @@
 import React, { memo } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Switch, Tooltip } from 'antd';
+import { Switch } from 'antd';
 import classNames from 'classnames';
 
 import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
-import en from '@core/app/lang/en';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -15,12 +13,12 @@ import { getLayerByName } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 
 const ScoreOnlyBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.JSX.Element => {
   const t = useI18n().beambox.right_panel.laser_panel;
-  const fallback = en.beambox.right_panel.laser_panel;
-  const label = t.score_only ?? fallback.score_only!;
+  const label = t.score_only;
   const { change, scoreOnly } = useConfigPanelStore();
 
   const handleToggle = () => {
@@ -50,12 +48,9 @@ const ScoreOnlyBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pa
     />
   ) : (
     <div className={classNames(styles.panel, styles.switch)}>
-      <label className={styles.title} htmlFor="score_only">
-        {label}
-      </label>
-      <Tooltip title={t.score_only_desc ?? fallback.score_only_desc}>
-        <QuestionCircleOutlined className={styles.hint} />
-      </Tooltip>
+      <span className={styles.title}>
+        <GuideLabel htmlFor="score_only" title={label} topic="scoreOnly" />
+      </span>
       <Switch
         checked={scoreOnly.value}
         className={classNames(styles.switch, { [styles.partial]: scoreOnly.hasMultiValue })}

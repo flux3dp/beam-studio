@@ -19,7 +19,7 @@ exports[`test AdvancedSettingModal should render correctly 1`] = `
           aria-modal="true"
           class="ant-modal css-dev-only-do-not-override-hash ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
           role="dialog"
-          style="width: 350px;"
+          style="width: 440px;"
         >
           <div
             style="outline: none;"
@@ -75,378 +75,859 @@ exports[`test AdvancedSettingModal should render correctly 1`] = `
                 <div
                   class="container"
                 >
-                  <div>
-                    <span>
-                      <label
-                        for="lower-focus"
-                      >
-                        Lower Focus
-                      </label>
-                      <span
-                        aria-label="question-circle"
-                        class="anticon anticon-question-circle hint"
-                        role="img"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          data-icon="question-circle"
-                          fill="currentColor"
-                          focusable="false"
-                          height="1em"
-                          viewBox="64 64 896 896"
-                          width="1em"
-                        >
-                          <path
-                            d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                          />
-                          <path
-                            d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                          />
-                        </svg>
-                      </span>
-                    </span>
-                    <button
-                      aria-checked="false"
-                      class="ant-switch css-dev-only-do-not-override-hash"
-                      id="lower-focus"
-                      role="switch"
-                      type="button"
-                    >
-                      <div
-                        class="ant-switch-handle"
-                      />
-                      <span
-                        class="ant-switch-inner"
-                      >
-                        <span
-                          class="ant-switch-inner-checked"
-                        />
-                        <span
-                          class="ant-switch-inner-unchecked"
-                        />
-                      </span>
-                    </button>
-                  </div>
-                  <div>
-                    <span>
-                      <label
-                        for="focus-step-toggle"
-                      >
-                        Stepwise Focusing
-                      </label>
-                      <span
-                        aria-label="question-circle"
-                        class="anticon anticon-question-circle hint"
-                        role="img"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          data-icon="question-circle"
-                          fill="currentColor"
-                          focusable="false"
-                          height="1em"
-                          viewBox="64 64 896 896"
-                          width="1em"
-                        >
-                          <path
-                            d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                          />
-                          <path
-                            d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                          />
-                        </svg>
-                      </span>
-                    </span>
-                    <button
-                      aria-checked="false"
-                      class="ant-switch css-dev-only-do-not-override-hash"
-                      id="focus-step-toggle"
-                      role="switch"
-                      type="button"
-                    >
-                      <div
-                        class="ant-switch-handle"
-                      />
-                      <span
-                        class="ant-switch-inner"
-                      >
-                        <span
-                          class="ant-switch-inner-checked"
-                        />
-                        <span
-                          class="ant-switch-inner-unchecked"
-                        />
-                      </span>
-                    </button>
-                  </div>
-                  <div>
-                    <span>
-                      <label
-                        for="wobble"
-                      >
-                        Wobble
-                      </label>
-                      <span
-                        aria-label="question-circle"
-                        class="anticon anticon-question-circle hint"
-                        role="img"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          data-icon="question-circle"
-                          fill="currentColor"
-                          focusable="false"
-                          height="1em"
-                          viewBox="64 64 896 896"
-                          width="1em"
-                        >
-                          <path
-                            d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                          />
-                          <path
-                            d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                          />
-                        </svg>
-                      </span>
-                    </span>
-                    <button
-                      aria-checked="false"
-                      class="ant-switch css-dev-only-do-not-override-hash"
-                      id="wobble"
-                      role="switch"
-                      type="button"
-                    >
-                      <div
-                        class="ant-switch-handle"
-                      />
-                      <span
-                        class="ant-switch-inner"
-                      >
-                        <span
-                          class="ant-switch-inner-checked"
-                        />
-                        <span
-                          class="ant-switch-inner-unchecked"
-                        />
-                      </span>
-                    </button>
-                  </div>
-                  <div
-                    class="subtitle"
+                  <section
+                    aria-labelledby="_r_1_"
+                    class="section"
                   >
-                    Fill Setting
-                  </div>
-                  <div
-                    class="hint"
-                  >
-                    For fill paths only
-                  </div>
-                  <div>
-                    <span>
-                      Fill Angle
-                    </span>
+                    <h4
+                      id="_r_1_"
+                    >
+                      Laser & focus
+                    </h4>
                     <div
-                      class="field"
+                      class="row"
                     >
                       <span
-                        aria-hidden="true"
-                        class="sample"
+                        class="guided"
                       >
-                        <span>
-                          <span>
-                            -360.0
+                        <span
+                          class="trigger"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            fill="none"
+                            height="20"
+                            stroke="currentColor"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            viewBox="0 0 24 24"
+                            width="20"
+                          >
+                            <path
+                              d="M3 12h18M5 4l7 16 7-16M9 20h6"
+                            />
+                          </svg>
+                          <span
+                            class="name"
+                          >
+                            <label
+                              for="lower-focus"
+                            >
+                              Lower Focus
+                            </label>
                           </span>
-                          <span>
-                            360.0
-                          </span>
+                          <button
+                            aria-describedby="setting-help-_r_2_-text"
+                            aria-expanded="false"
+                            aria-label="About Lower Focus"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+                            type="button"
+                          >
+                            <span
+                              class="ant-btn-icon"
+                            >
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle icon"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
                         </span>
-                        <span>
-                          deg
+                        <span
+                          class="visually-hidden"
+                          id="setting-help-_r_2_-text"
+                        >
+                          Move the focus below the surface by this distance before the first pass. Use it to focus inside thick material.
                         </span>
                       </span>
-                      <div>
-                        UnitInput: 
-                        fillAngle
-                        <p>
-                          precision: 
-                          1
-                        </p>
-                        <p>
-                          underline
-                        </p>
-                        <p>
-                          unit: 
-                          deg
-                        </p>
-                        <input
-                          id="fillAngle"
-                          max="360"
-                          min="-360"
-                          value="0"
+                      <button
+                        aria-checked="false"
+                        class="ant-switch css-dev-only-do-not-override-hash"
+                        id="lower-focus"
+                        role="switch"
+                        type="button"
+                      >
+                        <div
+                          class="ant-switch-handle"
                         />
+                        <span
+                          class="ant-switch-inner"
+                        >
+                          <span
+                            class="ant-switch-inner-checked"
+                          />
+                          <span
+                            class="ant-switch-inner-unchecked"
+                          />
+                        </span>
+                      </button>
+                    </div>
+                    <div
+                      class="row"
+                    >
+                      <span
+                        class="guided"
+                      >
+                        <span
+                          class="trigger"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            fill="none"
+                            height="20"
+                            stroke="currentColor"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            viewBox="0 0 24 24"
+                            width="20"
+                          >
+                            <path
+                              d="M3 7h6v5h6v5h6M16 3v9m-3-3 3 3 3-3M3 21h18"
+                            />
+                          </svg>
+                          <span
+                            class="name"
+                          >
+                            <label
+                              for="focus-step-toggle"
+                            >
+                              Stepwise Focusing
+                            </label>
+                          </span>
+                          <button
+                            aria-describedby="setting-help-_r_4_-text"
+                            aria-expanded="false"
+                            aria-label="About Stepwise Focusing"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+                            type="button"
+                          >
+                            <span
+                              class="ant-btn-icon"
+                            >
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle icon"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
+                        </span>
+                        <span
+                          class="visually-hidden"
+                          id="setting-help-_r_4_-text"
+                        >
+                          Lower the focus by this distance between passes. Three passes give two steps.
+                        </span>
+                      </span>
+                      <button
+                        aria-checked="false"
+                        class="ant-switch css-dev-only-do-not-override-hash"
+                        id="focus-step-toggle"
+                        role="switch"
+                        type="button"
+                      >
+                        <div
+                          class="ant-switch-handle"
+                        />
+                        <span
+                          class="ant-switch-inner"
+                        >
+                          <span
+                            class="ant-switch-inner-checked"
+                          />
+                          <span
+                            class="ant-switch-inner-unchecked"
+                          />
+                        </span>
+                      </button>
+                    </div>
+                  </section>
+                  <section
+                    aria-labelledby="_r_6_"
+                    class="section"
+                  >
+                    <h4
+                      id="_r_6_"
+                    >
+                      Path motion
+                    </h4>
+                    <div
+                      class="row"
+                    >
+                      <span
+                        class="guided"
+                      >
+                        <span
+                          class="trigger"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            fill="none"
+                            height="20"
+                            stroke="currentColor"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            viewBox="0 0 24 24"
+                            width="20"
+                          >
+                            <circle
+                              cx="8"
+                              cy="12"
+                              r="6"
+                            />
+                            <circle
+                              cx="16"
+                              cy="12"
+                              r="6"
+                            />
+                          </svg>
+                          <span
+                            class="name"
+                          >
+                            <label
+                              for="wobble"
+                            >
+                              Wobble
+                            </label>
+                          </span>
+                          <button
+                            aria-describedby="setting-help-_r_7_-text"
+                            aria-expanded="false"
+                            aria-label="About Wobble"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+                            type="button"
+                          >
+                            <span
+                              class="ant-btn-icon"
+                            >
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle icon"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
+                        </span>
+                        <span
+                          class="visually-hidden"
+                          id="setting-help-_r_7_-text"
+                        >
+                          The laser traces small circles along the path to widen the cut. Only applies to path objects.
+                        </span>
+                      </span>
+                      <button
+                        aria-checked="false"
+                        class="ant-switch css-dev-only-do-not-override-hash"
+                        id="wobble"
+                        role="switch"
+                        type="button"
+                      >
+                        <div
+                          class="ant-switch-handle"
+                        />
+                        <span
+                          class="ant-switch-inner"
+                        >
+                          <span
+                            class="ant-switch-inner-checked"
+                          />
+                          <span
+                            class="ant-switch-inner-unchecked"
+                          />
+                        </span>
+                      </button>
+                    </div>
+                  </section>
+                  <section
+                    aria-labelledby="_r_9_"
+                    class="section"
+                  >
+                    <h4
+                      id="_r_9_"
+                    >
+                      Fill Setting
+                    </h4>
+                    <div
+                      class="hint"
+                    >
+                      For fill paths only
+                    </div>
+                    <div
+                      class="row"
+                    >
+                      <span
+                        class="guided"
+                      >
+                        <span
+                          class="trigger"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            fill="none"
+                            height="20"
+                            stroke="currentColor"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            viewBox="0 0 24 24"
+                            width="20"
+                          >
+                            <path
+                              d="M21 20H3L19 4M14 20a11 11 0 0 0-3.22-7.78"
+                            />
+                          </svg>
+                          <span
+                            class="name"
+                          >
+                            <label
+                              for="fillAngle"
+                            >
+                              Fill Angle
+                            </label>
+                          </span>
+                          <button
+                            aria-describedby="setting-help-_r_a_-text"
+                            aria-expanded="false"
+                            aria-label="About Fill Angle"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+                            type="button"
+                          >
+                            <span
+                              class="ant-btn-icon"
+                            >
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle icon"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
+                        </span>
+                        <span
+                          class="visually-hidden"
+                          id="setting-help-_r_a_-text"
+                        >
+                          Rotates the fill lines without rotating the shape.
+                        </span>
+                      </span>
+                      <div
+                        class="field"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="sample"
+                        >
+                          <span>
+                            <span>
+                              -360.0
+                            </span>
+                            <span>
+                              360.0
+                            </span>
+                          </span>
+                          <span>
+                            deg
+                          </span>
+                        </span>
+                        <div>
+                          UnitInput: 
+                          fillAngle
+                          <p>
+                            precision: 
+                            1
+                          </p>
+                          <p>
+                            underline
+                          </p>
+                          <p>
+                            unit: 
+                            deg
+                          </p>
+                          <input
+                            id="fillAngle"
+                            max="360"
+                            min="-360"
+                            value="0"
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div>
-                    <label
-                      for="biDirectional"
+                    <div
+                      class="row"
                     >
-                      Bi-directional
-                    </label>
-                    <button
-                      aria-checked="true"
-                      class="ant-switch css-dev-only-do-not-override-hash ant-switch-checked"
-                      id="biDirectional"
-                      role="switch"
-                      type="button"
-                    >
-                      <div
-                        class="ant-switch-handle"
-                      />
                       <span
-                        class="ant-switch-inner"
+                        class="guided"
                       >
                         <span
-                          class="ant-switch-inner-checked"
-                        />
-                        <span
-                          class="ant-switch-inner-unchecked"
-                        />
-                      </span>
-                    </button>
-                  </div>
-                  <div>
-                    <label
-                      for="crossHatch"
-                    >
-                      Cross hatch
-                    </label>
-                    <button
-                      aria-checked="false"
-                      class="ant-switch css-dev-only-do-not-override-hash"
-                      id="crossHatch"
-                      role="switch"
-                      type="button"
-                    >
-                      <div
-                        class="ant-switch-handle"
-                      />
-                      <span
-                        class="ant-switch-inner"
-                      >
-                        <span
-                          class="ant-switch-inner-checked"
-                        />
-                        <span
-                          class="ant-switch-inner-unchecked"
-                        />
-                      </span>
-                    </button>
-                  </div>
-                  <div>
-                    <span>
-                      <label
-                        for="fillInterleave"
-                      >
-                        Interleave Scan Lines
-                      </label>
-                      <span
-                        aria-label="question-circle"
-                        class="anticon anticon-question-circle hint"
-                        role="img"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          data-icon="question-circle"
-                          fill="currentColor"
-                          focusable="false"
-                          height="1em"
-                          viewBox="64 64 896 896"
-                          width="1em"
+                          class="trigger"
                         >
-                          <path
-                            d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                          />
-                          <path
-                            d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                          />
-                        </svg>
-                      </span>
-                    </span>
-                    <button
-                      aria-checked="false"
-                      class="ant-switch css-dev-only-do-not-override-hash"
-                      id="fillInterleave"
-                      role="switch"
-                      type="button"
-                    >
-                      <div
-                        class="ant-switch-handle"
-                      />
-                      <span
-                        class="ant-switch-inner"
-                      >
+                          <svg
+                            aria-hidden="true"
+                            fill="none"
+                            height="20"
+                            stroke="currentColor"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            viewBox="0 0 24 24"
+                            width="20"
+                          >
+                            <path
+                              d="M3 7h18l-4-4m4 4-4 4M21 17H3l4-4m-4 4 4 4"
+                            />
+                          </svg>
+                          <span
+                            class="name"
+                          >
+                            <label
+                              for="biDirectional"
+                            >
+                              Bi-directional
+                            </label>
+                          </span>
+                          <button
+                            aria-describedby="setting-help-_r_d_-text"
+                            aria-expanded="false"
+                            aria-label="About Bi-directional"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+                            type="button"
+                          >
+                            <span
+                              class="ant-btn-icon"
+                            >
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle icon"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
+                        </span>
                         <span
-                          class="ant-switch-inner-checked"
-                        />
-                        <span
-                          class="ant-switch-inner-unchecked"
-                        />
-                      </span>
-                    </button>
-                  </div>
-                  <div>
-                    <span>
-                      <label
-                        for="fillDwell"
-                      >
-                        Line Dwell
-                      </label>
-                      <span
-                        aria-label="question-circle"
-                        class="anticon anticon-question-circle hint"
-                        role="img"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          data-icon="question-circle"
-                          fill="currentColor"
-                          focusable="false"
-                          height="1em"
-                          viewBox="64 64 896 896"
-                          width="1em"
+                          class="visually-hidden"
+                          id="setting-help-_r_d_-text"
                         >
-                          <path
-                            d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                          />
-                          <path
-                            d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                          />
-                        </svg>
+                          Engraves alternate fill lines in opposite directions to reduce return travel.
+                        </span>
                       </span>
-                    </span>
-                    <button
-                      aria-checked="false"
-                      class="ant-switch css-dev-only-do-not-override-hash"
-                      id="fillDwell"
-                      role="switch"
-                      type="button"
+                      <button
+                        aria-checked="true"
+                        class="ant-switch css-dev-only-do-not-override-hash ant-switch-checked"
+                        id="biDirectional"
+                        role="switch"
+                        type="button"
+                      >
+                        <div
+                          class="ant-switch-handle"
+                        />
+                        <span
+                          class="ant-switch-inner"
+                        >
+                          <span
+                            class="ant-switch-inner-checked"
+                          />
+                          <span
+                            class="ant-switch-inner-unchecked"
+                          />
+                        </span>
+                      </button>
+                    </div>
+                    <div
+                      class="row"
                     >
-                      <div
-                        class="ant-switch-handle"
-                      />
                       <span
-                        class="ant-switch-inner"
+                        class="guided"
                       >
                         <span
-                          class="ant-switch-inner-checked"
+                          class="trigger"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            fill="none"
+                            height="20"
+                            stroke="currentColor"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            viewBox="0 0 24 24"
+                            width="20"
+                          >
+                            <path
+                              d="M8 3v18M16 3v18M3 8h18M3 16h18"
+                            />
+                          </svg>
+                          <span
+                            class="name"
+                          >
+                            <label
+                              for="crossHatch"
+                            >
+                              Cross hatch
+                            </label>
+                          </span>
+                          <button
+                            aria-describedby="setting-help-_r_f_-text"
+                            aria-expanded="false"
+                            aria-label="About Cross hatch"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+                            type="button"
+                          >
+                            <span
+                              class="ant-btn-icon"
+                            >
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle icon"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
+                        </span>
+                        <span
+                          class="visually-hidden"
+                          id="setting-help-_r_f_-text"
+                        >
+                          Adds a second fill pass at 90° to the first. The resulting grid takes longer to engrave.
+                        </span>
+                      </span>
+                      <button
+                        aria-checked="false"
+                        class="ant-switch css-dev-only-do-not-override-hash"
+                        id="crossHatch"
+                        role="switch"
+                        type="button"
+                      >
+                        <div
+                          class="ant-switch-handle"
                         />
                         <span
-                          class="ant-switch-inner-unchecked"
-                        />
+                          class="ant-switch-inner"
+                        >
+                          <span
+                            class="ant-switch-inner-checked"
+                          />
+                          <span
+                            class="ant-switch-inner-unchecked"
+                          />
+                        </span>
+                      </button>
+                    </div>
+                  </section>
+                  <section
+                    aria-labelledby="_r_h_"
+                    class="section"
+                  >
+                    <h4
+                      id="_r_h_"
+                    >
+                      Scan order & cooling
+                    </h4>
+                    <div
+                      class="hint"
+                    >
+                      For fill paths only
+                    </div>
+                    <div
+                      class="row"
+                    >
+                      <span
+                        class="guided"
+                      >
+                        <span
+                          class="trigger"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            fill="none"
+                            height="20"
+                            stroke="currentColor"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            viewBox="0 0 24 24"
+                            width="20"
+                          >
+                            <path
+                              d="M3 4h10M3 12h10M3 20h10M16 4q10 8 0 16l1-5m-1 5 5-1"
+                            />
+                          </svg>
+                          <span
+                            class="name"
+                          >
+                            <label
+                              for="fillInterleave"
+                            >
+                              Interleave Scan Lines
+                            </label>
+                          </span>
+                          <button
+                            aria-describedby="setting-help-_r_i_-text"
+                            aria-expanded="false"
+                            aria-label="About Interleave Scan Lines"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+                            type="button"
+                          >
+                            <span
+                              class="ant-btn-icon"
+                            >
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle icon"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
+                        </span>
+                        <span
+                          class="visually-hidden"
+                          id="setting-help-_r_i_-text"
+                        >
+                          Engraves lines farther apart in succession to spread the heat. The spacing in the finished fill stays the same.
+                        </span>
                       </span>
-                    </button>
-                  </div>
+                      <button
+                        aria-checked="false"
+                        class="ant-switch css-dev-only-do-not-override-hash"
+                        id="fillInterleave"
+                        role="switch"
+                        type="button"
+                      >
+                        <div
+                          class="ant-switch-handle"
+                        />
+                        <span
+                          class="ant-switch-inner"
+                        >
+                          <span
+                            class="ant-switch-inner-checked"
+                          />
+                          <span
+                            class="ant-switch-inner-unchecked"
+                          />
+                        </span>
+                      </button>
+                    </div>
+                    <div
+                      class="row"
+                    >
+                      <span
+                        class="guided"
+                      >
+                        <span
+                          class="trigger"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            fill="none"
+                            height="20"
+                            stroke="currentColor"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            viewBox="0 0 24 24"
+                            width="20"
+                          >
+                            <path
+                              d="M3 5h18M3 12h9M3 19h9M16 10v11M21 10v11"
+                            />
+                          </svg>
+                          <span
+                            class="name"
+                          >
+                            <label
+                              for="fillDwell"
+                            >
+                              Line Dwell
+                            </label>
+                          </span>
+                          <button
+                            aria-describedby="setting-help-_r_k_-text"
+                            aria-expanded="false"
+                            aria-label="About Line Dwell"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+                            type="button"
+                          >
+                            <span
+                              class="ant-btn-icon"
+                            >
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle icon"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
+                        </span>
+                        <span
+                          class="visually-hidden"
+                          id="setting-help-_r_k_-text"
+                        >
+                          Pauses after each engraved line to let the material cool.
+                        </span>
+                      </span>
+                      <button
+                        aria-checked="false"
+                        class="ant-switch css-dev-only-do-not-override-hash"
+                        id="fillDwell"
+                        role="switch"
+                        type="button"
+                      >
+                        <div
+                          class="ant-switch-handle"
+                        />
+                        <span
+                          class="ant-switch-inner"
+                        >
+                          <span
+                            class="ant-switch-inner-checked"
+                          />
+                          <span
+                            class="ant-switch-inner-unchecked"
+                          />
+                        </span>
+                      </button>
+                    </div>
+                  </section>
                 </div>
               </div>
               <div

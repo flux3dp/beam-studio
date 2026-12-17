@@ -10,6 +10,8 @@ import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { queryRequired } from '@mocks/queryRequired';
 
+jest.unmock('@core/app/widgets/UnitInput');
+
 const mockEventEmitter = { emit: jest.fn(), on: jest.fn() };
 const mockCreateEventEmitter = jest.fn();
 
@@ -322,6 +324,24 @@ describe('test DocumentSettings', () => {
     expect(document.activeElement).not.toBe(plain.querySelector('input#workareaSelect'));
   });
 
+  it('updates the chuck diameter from the circumference on blur and rejects a zero size', () => {
+    render(<DocumentSettings unmount={mockUnmount} />);
+    selectModel('Ador 430 × 300 mm');
+    fireEvent.click(screen.getByLabelText('Rotary'));
+    fireEvent.click(screen.getByText('Chuck'));
+
+    const circumference = screen.getByTestId('rotary-circumference');
+    const diameter = screen.getByTestId('rotary-diameter');
+
+    fireEvent.change(circumference, { target: { value: '188.496' } });
+    fireEvent.blur(circumference);
+    expect(diameter).toHaveValue('60.00');
+    fireEvent.change(diameter, { target: { value: '0' } });
+    fireEvent.blur(diameter);
+    expect(diameter).toHaveValue('60.00');
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
   it('should render correctly for ador', async () => {
     const { baseElement } = render(<DocumentSettings unmount={mockUnmount} />);
 
@@ -534,6 +554,53 @@ describe('test DocumentSettings', () => {
 
       fireEvent.click(getByRole('button', { name: 'About Auto Shrink' }));
       expect(await findByText(tDocument.auto_shrink_unavailable)).toBeInTheDocument();
+    });
+
+    it('previews rotary alignment for all nine origin choices without saving the draft', () => {
+      const { getByLabelText, getByRole, getByText, queryByText } = render(<DocumentSettings unmount={mockUnmount} />);
+      const start = getByLabelText('Start From');
+      const rotary = getByLabelText('Rotary');
+
+      expect(start).not.toHaveAttribute('aria-describedby');
+      fireEvent.click(rotary);
+      expect(start).toHaveAttribute('aria-describedby', 'rotaryOriginHelp');
+      expect(getByText('Blue center line visible')).toBeInTheDocument();
+
+      selectOption('Start From', 'Current Position');
+
+      const group = getByRole('radiogroup', { name: 'Job Origin' });
+
+      expect(group).toHaveAttribute('aria-describedby', 'rotaryOriginHelp');
+      expect(getByText('Blue center line hidden')).toBeInTheDocument();
+      expect(queryByText(tDocument.current_position_help)).not.toBeInTheDocument();
+
+      const positions = [
+        'Top Left',
+        'Top',
+        'Top Right',
+        'Left',
+        'Center',
+        'Right',
+        'Bottom Left',
+        'Bottom',
+        'Bottom Right',
+      ];
+
+      positions.forEach((name, index) => {
+        fireEvent.click(getByRole('radio', { name }));
+
+        const note = queryRequired(document, '#rotaryOriginHelp');
+
+        expect(note).toHaveTextContent(`(${name})`);
+        expect(note.querySelector('circle')).toHaveAttribute('cx', String(6 + (index % 3) * 14));
+        expect(note.querySelector('circle')).toHaveAttribute('cy', String(5 + Math.floor(index / 3) * 11));
+      });
+
+      fireEvent.click(rotary);
+      expect(getByText(tDocument.current_position_help)).toBeInTheDocument();
+      expect(queryByText('Blue center line hidden')).not.toBeInTheDocument();
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(mockToggleDisplay).not.toHaveBeenCalled();
     });
 
     it('explains Current Position only while it is selected', () => {

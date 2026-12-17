@@ -26,6 +26,7 @@ const DottingTimeBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | '
   return (
     <NumberBlock
       configKey="dottingTime"
+      guide="dottingTime"
       id="dottingTime"
       max={10000}
       min={1}

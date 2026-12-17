@@ -1,14 +1,14 @@
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn(), popUpError: jest.fn() }));
 
+const mockAddCommandToHistory = jest.fn();
 const mockBeginUndoableChange = jest.fn();
 const mockFinishUndoableChange = jest.fn();
 
 jest.mock('@core/app/svgedit/history/undoManager', () => ({
-  addCommandToHistory: jest.fn(),
+  addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
   beginUndoableChange: (...args: unknown[]) => mockBeginUndoableChange(...args),
   finishUndoableChange: (...args: unknown[]) => mockFinishUndoableChange(...args),
 }));
-jest.mock('@core/app/svgedit/operations/pathActions', () => ({ simplifyPath: jest.fn() }));
 jest.mock('@core/helpers/api/ai-image-process', () => ({
   estimateUpscaleMs: jest.fn(),
   processImageWithAi: jest.fn(),
@@ -30,13 +30,13 @@ const mockDeleteElements = jest.fn();
 jest.mock('@core/app/svgedit/operations/delete', () => ({
   deleteElements: (...args: unknown[]) => mockDeleteElements(...args),
 }));
-jest.mock('@core/app/svgedit/operations/move', () => ({ moveElements: jest.fn() }));
 jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
 
+const mockOpenProgress = jest.fn();
 const mockPopById = jest.fn();
 
 jest.mock('@core/app/actions/progress-caller', () => ({
-  openNonstopProgress: jest.fn(),
+  openNonstopProgress: (...args: unknown[]) => mockOpenProgress(...args),
   popById: (...args: unknown[]) => mockPopById(...args),
 }));
 
@@ -57,98 +57,79 @@ jest.mock('@core/app/actions/message-caller', () => ({
   MessageLevel: { INFO: 3 },
 }));
 
-const mockAppendSVGString = jest.fn();
+const mockMaskWorker = jest.fn();
+const mockSession = jest.fn();
+const mockRead = jest.fn();
+const mockCanUse = jest.fn();
 
-jest.mock('imagetracerjs', () => ({ appendSVGString: (...args: unknown[]) => mockAppendSVGString(...args) }));
-
-const mockAddCommandToHistory = jest.fn();
-const mockAddSvgElementFromJson = jest.fn();
-
+jest.mock('@core/helpers/image-edit-workers', () => ({ createOutlineMaskWorker: () => mockMaskWorker() }));
+jest.mock('@core/helpers/image/selectedBitmap', () => ({ canUseSelectedBitmap: () => mockCanUse() }));
+jest.mock('@core/helpers/swiftray-trace', () => ({
+  createTraceSession: (...args: unknown[]) => mockSession(...args),
+}));
+jest.mock('@core/helpers/swiftray-trace/bitmap', () => ({
+  ...jest.requireActual('@core/helpers/swiftray-trace/bitmap'),
+  readBitmap: (...args: unknown[]) => mockRead(...args),
+}));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
-  getSVGAsync: (callback: (args: unknown) => void) =>
-    callback({
-      Canvas: {
-        addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
-        addSvgElementFromJson: (...args: unknown[]) => mockAddSvgElementFromJson(...args),
-        getNextId: () => 'svg_9',
-        getRoot: () => ({ createSVGTransform: () => ({ setScale: jest.fn() }) }),
-        pathActions: { convertPath: (path: Element) => path.getAttribute('d'), fixEnd: jest.fn() },
-        pushGroupProperties: jest.fn(),
-        setSvgElemSize: jest.fn(),
-      },
-      Edit: { transformlist: { getTransformList: () => ({ insertItemBefore: jest.fn() }) } },
-    }),
+  getSVGAsync: () => {},
+  getSVGCanvas: () => ({ call: jest.fn(), getNextId: () => 'traced' }),
 }));
 
-class MockWorker {
-  onerror: ((e: unknown) => void) | null = null;
-
-  onmessage: ((e: { data: unknown }) => void) | null = null;
-
-  postMessage = () =>
-    setTimeout(() => this.onmessage?.({ data: { svg: '<svg><path d="M0 0H8V2H3V9Z"/></svg>', sx: 1, sy: 1 } }), 0);
-
-  terminate = jest.fn();
-}
-
-jest.mock('@core/helpers/image-edit-workers', () => ({
-  createImageTracerWorker: () => new MockWorker(),
-  createPotraceWorker: () => new MockWorker(),
-}));
-
+import alertCaller from '@core/app/actions/alert-caller';
 import { makeUse } from '@core/app/svgedit/bitmapInstances/model';
-import { moveElements } from '@core/app/svgedit/operations/move';
+import selectionManager from '@core/app/svgedit/selection';
 
 import imageEdit from './image-edit';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-describe('traceImage', () => {
+describe('one-click Swiftray tracing', () => {
   let img: SVGImageElement;
-  let tracedPath: SVGPathElement;
+  const pixels = { data: new Uint8ClampedArray(400), height: 10, width: 10 };
+  const result = { contours: 1, d: 'M0,0L8,0L8,2L3,9Z', segments: 3 };
+  const trace = jest.fn();
+  const dispose = jest.fn();
+  const terminate = jest.fn();
+  const post = jest.fn();
+  const path = () => document.querySelector('#traced');
 
   beforeEach(() => {
     jest.clearAllMocks();
-    document.body.innerHTML = '';
-
-    const svg = document.createElementNS(SVG_NS, 'svg');
-
-    img = document.createElementNS(SVG_NS, 'image') as SVGImageElement;
-    img.setAttribute('xlink:href', 'blob:img');
-    img.getBBox = () => ({ height: 10, width: 10, x: 0, y: 0 }) as DOMRect;
-    svg.appendChild(img);
-    document.body.appendChild(svg);
-
-    tracedPath = document.createElementNS(SVG_NS, 'path');
-    mockAddSvgElementFromJson.mockImplementation(({ element }: { element: string }) => {
-      if (element === 'path') return tracedPath;
-
-      // the group the tracer fills: one visible path
-      const g = document.createElementNS(SVG_NS, 'g') as SVGGElement;
-      const child = document.createElementNS(SVG_NS, 'path');
-
-      child.setAttribute('d', 'M0 0 L1 1');
-      g.appendChild(child);
-      g.getBBox = () => ({ height: 10, width: 10, x: 0, y: 0 }) as DOMRect;
-      svg.appendChild(g);
-
-      return g;
-    });
+    document.body.innerHTML = `<svg id="svgcontent"><g class="layer">
+      <image x="20" y="10" width="10" height="10" href="blob:img"/>
+    </g></svg>`;
+    img = document.querySelector('image')!;
+    mockCanUse.mockReturnValue(true);
+    mockRead.mockResolvedValue(pixels);
+    mockSession.mockReturnValue({ dispose, trace });
+    trace.mockResolvedValue(result);
+    mockMaskWorker.mockImplementation(() => ({
+      postMessage(this: Worker, data: unknown, transfer: unknown[]) {
+        post(data, transfer);
+        this.onmessage?.(new MessageEvent('message', { data: { image: pixels, thresholds: [42, 159] } }));
+      },
+      terminate,
+    }));
     mockDeleteElements.mockReturnValue({ isEmpty: () => false });
-    mockImageData.mockImplementation((_url: string, { onComplete }: { onComplete: (r: unknown) => void }) =>
-      onComplete({ data: 'gray' }),
-    );
   });
 
-  test('the new path stays selected after the image is deleted', async () => {
-    await imageEdit.traceImage(img);
+  test('the menu traces strictly below the current threshold and selects the new path after deletion', async () => {
+    jest.mocked(selectionManager.getSelectedElements).mockReturnValue([img]);
+    img.setAttribute('data-threshold', '80');
+    await imageEdit.traceImage();
 
+    expect(mockSession).toHaveBeenCalledWith(pixels, 'vector');
+    expect(trace).toHaveBeenCalledWith({ cutoff: 0, optimize: 0.2, smoothing: 1, speckle: 0, threshold: 79 });
+    expect(mockMaskWorker).not.toHaveBeenCalled();
+    expect(path()?.getAttribute('d')).toBe(result.d);
     expect(mockDeleteElements).toHaveBeenCalledWith([img], true);
-    expect(mockSelectOnly).toHaveBeenLastCalledWith([tracedPath], true);
+    expect(mockSelectOnly).toHaveBeenLastCalledWith([path()], true);
     expect(mockSelectOnly.mock.invocationCallOrder.at(-1)).toBeGreaterThan(
       mockDeleteElements.mock.invocationCallOrder[0],
     );
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledTimes(1);
   });
 
   test.each([
@@ -166,32 +147,114 @@ describe('traceImage', () => {
     img.replaceWith(symbol, copy, sibling);
     symbol.appendChild(img);
     copy.setAttribute('transform', transform);
-    copy.getBBox = () => ({ height: 10, width: 10, x: 20, y: 10 }) as DOMRect;
-
+    copy.setAttribute('width', '20');
     await imageEdit[action](copy);
 
-    expect(moveElements).toHaveBeenCalledWith([20], [10], [tracedPath], false);
-    expect(tracedPath.getAttribute('transform')).toBe(transform);
+    expect(path()?.getAttribute('transform')).toBe(transform + ' matrix(2 0 0 1 20 10)');
+    expect(copy.nextElementSibling).toBe(path());
     expect(sibling.hasAttribute('transform')).toBe(false);
-    expect(img.getAttribute('xlink:href')).toBe('blob:img');
+    expect(img.getAttribute('href')).toBe('blob:img');
     expect(mockDeleteElements).toHaveBeenCalledTimes(action === 'traceImage' ? 1 : 0);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 
-  test('an empty result keeps the image and selects it', async () => {
-    mockAddSvgElementFromJson.mockImplementation(() => {
-      const g = document.createElementNS(SVG_NS, 'g') as SVGGElement;
+  test('outline keeps the original, accepts gradient and tries the next mask only if empty', async () => {
+    img.setAttribute('data-shading', 'true');
+    img.setAttribute('data-no-bg', 'true');
+    trace.mockResolvedValueOnce({ contours: 0, d: '', segments: 0 });
+    await imageEdit.potrace(img);
 
-      g.getBBox = () => ({ height: 10, width: 10, x: 0, y: 0 }) as DOMRect;
+    expect(post).toHaveBeenCalledWith({ image: pixels, noBackground: true }, [pixels.data.buffer]);
+    expect(terminate).toHaveBeenCalledTimes(1);
+    expect(mockSession).toHaveBeenCalledWith(pixels, 'outline');
+    expect(trace).toHaveBeenNthCalledWith(1, expect.objectContaining({ speckle: 10, threshold: 42 }));
+    expect(trace).toHaveBeenNthCalledWith(2, expect.objectContaining({ threshold: 159 }));
+    expect(img.nextElementSibling).toBe(path());
+    expect(mockDeleteElements).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
 
-      return g;
-    });
+  test('zero threshold and gradient do not start one-click Vectorize', async () => {
+    img.setAttribute('data-threshold', '0');
+    await imageEdit.traceImage(img);
+    img.setAttribute('data-shading', 'true');
+    await imageEdit.traceImage(img);
+    expect(alertCaller.popUp).toHaveBeenCalledTimes(1);
+    expect(mockRead).not.toHaveBeenCalled();
+  });
+
+  test.each(['empty', 'cancel', 'source', 'placement', 'selection', 'failure'])(
+    '%s leaves the original intact with no edit or pending progress',
+    async (reason) => {
+      trace.mockImplementationOnce(async () => {
+        if (reason === 'failure') throw new Error('complexity');
+
+        if (reason === 'cancel') mockOpenProgress.mock.calls[0][0].onCancel();
+
+        if (reason === 'source') img.setAttribute('origImage', 'blob:new');
+
+        if (reason === 'placement') img.setAttribute('x', '121');
+
+        if (reason === 'selection') mockCanUse.mockReturnValue(false);
+
+        return reason === 'empty' ? { d: '' } : result;
+      });
+      await imageEdit.traceImage(img);
+      expect(dispose).toHaveBeenCalled();
+      expect(alertCaller.popUpError).toHaveBeenCalledTimes(reason === 'failure' ? 1 : 0);
+      expect(path()).toBeNull();
+      expect(mockDeleteElements).not.toHaveBeenCalled();
+      expect(mockSelectOnly).not.toHaveBeenCalled();
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+
+      if (reason === 'cancel') expect(mockPopById).not.toHaveBeenCalled();
+      else expect(mockPopById).toHaveBeenCalledWith('vectorize-image');
+    },
+  );
+
+  test('a cancelled decode cannot close a new progress dialog for the same command', async () => {
+    let completeFirst!: () => void;
+    let completeSecond!: () => void;
+
+    mockRead.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          completeFirst = () => resolve(pixels);
+        }),
+    );
+    mockRead.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          completeSecond = () => resolve(pixels);
+        }),
+    );
+
+    const first = imageEdit.traceImage(img);
 
     await imageEdit.traceImage(img);
+    expect(mockRead).toHaveBeenCalledTimes(1);
+    mockOpenProgress.mock.calls[0][0].onCancel();
 
-    expect(mockDeleteElements).not.toHaveBeenCalled();
-    expect(mockSelectOnly).toHaveBeenLastCalledWith([img]);
-    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    const second = imageEdit.traceImage(img);
+
+    completeFirst();
+    await first;
+    expect(mockPopById).not.toHaveBeenCalled();
+    expect(mockSession).not.toHaveBeenCalled();
+    completeSecond();
+    await second;
+    expect(mockSession).toHaveBeenCalledTimes(1);
+    expect(mockPopById).toHaveBeenCalledTimes(1);
+  });
+
+  test('cancel during outline preparation terminates that worker and never enters WASM', async () => {
+    mockMaskWorker.mockReturnValueOnce({ postMessage: () => mockOpenProgress.mock.calls[0][0].onCancel(), terminate });
+    await imageEdit.potrace(img);
+    expect(terminate).toHaveBeenCalledTimes(1);
+    expect(mockSession).not.toHaveBeenCalled();
+    expect(mockPopById).not.toHaveBeenCalled();
+    expect(alertCaller.popUpError).not.toHaveBeenCalled();
+    expect(path()).toBeNull();
   });
 });
 

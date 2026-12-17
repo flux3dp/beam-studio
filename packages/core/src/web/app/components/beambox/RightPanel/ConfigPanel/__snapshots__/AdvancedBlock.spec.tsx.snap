@@ -55,18 +55,51 @@ exports[`test AdvancedBlock should render correctly for autofocus, diode 1`] = `
             class="panel"
             data-field-group="true"
           >
-            <div>
-              Mock AutoFocus
-            </div>
-            <div>
-              Mock Diode
-            </div>
-            <div
-              data-score="default"
-            />
-            <div>
-              Mock TextureBlock
-            </div>
+            <section
+              aria-labelledby="_r_r_"
+              class="section"
+            >
+              <h4
+                id="_r_r_"
+              >
+                Engraving & texture
+              </h4>
+              <div>
+                Mock TextureBlock
+              </div>
+            </section>
+            <section
+              aria-labelledby="_r_s_"
+              class="section"
+            >
+              <h4
+                id="_r_s_"
+              >
+                Cutting & preview
+              </h4>
+              <div
+                data-common-line="default"
+              />
+              <div
+                data-score="default"
+              />
+            </section>
+            <section
+              aria-labelledby="_r_t_"
+              class="section"
+            >
+              <h4
+                id="_r_t_"
+              >
+                Laser & focus
+              </h4>
+              <div>
+                Mock AutoFocus
+              </div>
+              <div>
+                Mock Diode
+              </div>
+            </section>
           </div>
         </div>
       </div>
@@ -130,19 +163,52 @@ exports[`test AdvancedBlock should render correctly for lower focus, diode 1`] =
             class="panel"
             data-field-group="true"
           >
-            <div>
-              Mock FocusBlock: 
-              default
-            </div>
-            <div>
-              Mock Diode
-            </div>
-            <div
-              data-score="default"
-            />
-            <div>
-              Mock TextureBlock
-            </div>
+            <section
+              aria-labelledby="_r_v_"
+              class="section"
+            >
+              <h4
+                id="_r_v_"
+              >
+                Engraving & texture
+              </h4>
+              <div>
+                Mock TextureBlock
+              </div>
+            </section>
+            <section
+              aria-labelledby="_r_10_"
+              class="section"
+            >
+              <h4
+                id="_r_10_"
+              >
+                Cutting & preview
+              </h4>
+              <div
+                data-common-line="default"
+              />
+              <div
+                data-score="default"
+              />
+            </section>
+            <section
+              aria-labelledby="_r_11_"
+              class="section"
+            >
+              <h4
+                id="_r_11_"
+              >
+                Laser & focus
+              </h4>
+              <div>
+                Mock FocusBlock: 
+                default
+              </div>
+              <div>
+                Mock Diode
+              </div>
+            </section>
           </div>
         </div>
       </div>
@@ -255,9 +321,19 @@ exports[`test AdvancedBlock should render correctly for printer 1`] = `
             class="panel"
             data-field-group="true"
           >
-            <div>
-              Mock SingleColorBlock
-            </div>
+            <section
+              aria-labelledby="_r_13_"
+              class="section"
+            >
+              <h4
+                id="_r_13_"
+              >
+                Color & halftone
+              </h4>
+              <div>
+                Mock SingleColorBlock
+              </div>
+            </section>
           </div>
         </div>
       </div>
@@ -321,15 +397,35 @@ exports[`test AdvancedBlock should render correctly for printer 4c 1`] = `
             class="panel"
             data-field-group="true"
           >
-            <div>
-              Mock AmDensityBlock
-            </div>
-            <div>
-              Mock RefreshIntervalBlock
-            </div>
-            <div>
-              Mock SingleColorBlock
-            </div>
+            <section
+              aria-labelledby="_r_15_"
+              class="section"
+            >
+              <h4
+                id="_r_15_"
+              >
+                Color & halftone
+              </h4>
+              <div>
+                Mock AmDensityBlock
+              </div>
+              <div>
+                Mock SingleColorBlock
+              </div>
+            </section>
+            <section
+              aria-labelledby="_r_16_"
+              class="section"
+            >
+              <h4
+                id="_r_16_"
+              >
+                Nozzle care
+              </h4>
+              <div>
+                Mock RefreshIntervalBlock
+              </div>
+            </section>
           </div>
         </div>
       </div>
@@ -393,18 +489,51 @@ exports[`test AdvancedBlock should render correctly with curve engraving 1`] = `
             class="panel"
             data-field-group="true"
           >
-            <div>
-              Mock CurveEngravingZHighSpeed
-            </div>
-            <div
-              data-score="default"
-            />
-            <div>
-              Mock TextureBlock
-            </div>
-            <div>
-              Mock LaserFrequencyBlock
-            </div>
+            <section
+              aria-labelledby="_r_18_"
+              class="section"
+            >
+              <h4
+                id="_r_18_"
+              >
+                Engraving & texture
+              </h4>
+              <div>
+                Mock TextureBlock
+              </div>
+            </section>
+            <section
+              aria-labelledby="_r_19_"
+              class="section"
+            >
+              <h4
+                id="_r_19_"
+              >
+                Cutting & preview
+              </h4>
+              <div
+                data-common-line="default"
+              />
+              <div
+                data-score="default"
+              />
+            </section>
+            <section
+              aria-labelledby="_r_1a_"
+              class="section"
+            >
+              <h4
+                id="_r_1a_"
+              >
+                Laser & focus
+              </h4>
+              <div>
+                Mock CurveEngravingZHighSpeed
+              </div>
+              <div>
+                Mock LaserFrequencyBlock
+              </div>
+            </section>
           </div>
         </div>
       </div>

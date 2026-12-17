@@ -3,10 +3,12 @@ import { fileURLToPath } from 'url';
 
 const mockShowOpenDialog = jest.fn();
 const mockPopUpError = jest.fn();
+const mockBeamFailure = jest.fn();
 
 jest.mock('@electron/remote', () => ({ dialog: { showOpenDialog: mockShowOpenDialog } }));
 jest.mock('electron', () => ({}));
 jest.mock('@core/app/actions/alert-caller', () => ({ popUpError: mockPopUpError }));
+jest.mock('@core/helpers/file/showBeamOpenFailure', () => ({ showBeamOpenFailure: mockBeamFailure }));
 jest.mock('@core/helpers/i18n', () => ({ lang: { welcome_page: { recent_file_unavailable: 'File unavailable' } } }));
 
 import dialog from './dialog';
@@ -39,16 +41,20 @@ describe('getFileFromDialog', () => {
     await expect(dialog.getFileFromDialog({})).resolves.toBeNull();
     expect(global.fetch).not.toHaveBeenCalled();
     expect(mockPopUpError).not.toHaveBeenCalled();
+    expect(mockBeamFailure).not.toHaveBeenCalled();
   });
 
   it('never hands error response bytes to the project reader', async () => {
     mockShowOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/work/missing.beam'] });
     jest.mocked(global.fetch).mockResolvedValueOnce(new Response('error', { status: 404 }));
     await expect(dialog.getFileFromDialog({})).resolves.toBeNull();
+    expect(mockBeamFailure).toHaveBeenCalledTimes(1);
+    expect(mockBeamFailure).toHaveBeenCalledWith('unreadable');
+    expect(mockPopUpError).not.toHaveBeenCalled();
   });
 
   it('keeps a file that vanished after selection out of the editor', async () => {
-    mockShowOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/work/missing.beam'] });
+    mockShowOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/work/missing.svg'] });
     jest.mocked(global.fetch).mockRejectedValueOnce(new Error('file not found'));
     await expect(dialog.getFileFromDialog({})).resolves.toBeNull();
     expect(mockPopUpError).toHaveBeenCalledWith({ message: 'File unavailable' });

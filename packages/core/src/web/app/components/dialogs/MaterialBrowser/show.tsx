@@ -30,7 +30,7 @@ export const showMaterialBrowser = ({ module, writeLayers = true }: ShowMaterial
   const currentRef = currentLayer ? resolveLayerMaterialRef(currentLayer) : null;
 
   useMaterialBrowserStore.getState().reset({
-    activeTab: currentRef?.material.category ?? 'wood',
+    activeTab: currentRef?.material.category ?? 'all',
     detailMaterialId: currentRef?.material.id ?? null,
     module,
     selectedVariantId: currentRef?.preset.variantId ?? null,

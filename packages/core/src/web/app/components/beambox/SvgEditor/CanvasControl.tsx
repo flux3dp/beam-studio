@@ -18,6 +18,7 @@ import { toBcp47 } from '@core/helpers/locale-codes';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './CanvasControl.module.scss';
+import MeasureTool from './MeasureTool';
 import OpacitySlider from './OpacitySlider';
 import PreviewSlider from './PreviewSlider';
 import formatPreviewPhotoTime, { formatPreviewPhotoTimeShort } from './utils/formatPreviewPhotoTime';
@@ -197,6 +198,7 @@ const CanvasControl = (): ReactNode => {
         </Tooltip>
       )}
       <div className={styles.container} data-canvas-control-row>
+        {!isInnerEngraving && !isPreviewMode && <MeasureTool />}
         {hasOtherModes && (
           <>
             <Dropdown

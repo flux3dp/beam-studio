@@ -3,50 +3,21 @@ import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { getLayerGroupDisplayName } from '@core/app/svgedit/layer/layerNames';
-import { curveBounds } from '@core/app/svgedit/text/curve/bounds';
+import { includeBounds, isHidden } from '@core/app/svgedit/rotary/bounds';
 import { previewGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
+import { buildWebFontFaceCssForNames } from '@core/helpers/image/webFontFaceCss';
 
 import { hasPreviewPower, isPrintLayer } from '../previewLayer';
 
 import { defaultTint, getFinish } from './materials';
-import type { Bounds, Matrix, Outline } from './types';
+import type { Matrix, Outline } from './types';
 
 const dpmm = 10;
 const textureLimit = 2048;
+const ringLimit = 4096;
 const reliefLimit = 1536;
 const svgNS = 'http://www.w3.org/2000/svg';
 const serializer = new XMLSerializer();
-
-function includeBounds(el: SVGGraphicsElement, transform: DOMMatrix, box: Bounds) {
-  const { height, width, x, y } =
-    el.localName === 'text' && el.hasAttribute('data-textpath') ? curveBounds(el as SVGTextElement) : el.getBBox();
-
-  for (const px of [x, x + width]) {
-    for (const py of [y, y + height]) {
-      const point = transform.transformPoint({ x: px, y: py });
-
-      box.x = Math.min(box.x, point.x);
-      box.y = Math.min(box.y, point.y);
-      box.width = Math.max(box.width, point.x);
-      box.height = Math.max(box.height, point.y);
-    }
-  }
-}
-
-function isHidden(el: SVGGraphicsElement) {
-  // The editor container itself has visibility:hidden while preview is open.
-  for (let node: Element | null = el; node && node.id !== 'svgcontent'; node = node.parentElement) {
-    if (node.matches('defs,clipPath,mask,symbol,pattern,[display="none"],[visibility="hidden"],[opacity="0"]')) {
-      return true;
-    }
-
-    if (node instanceof SVGElement && (node.style.display === 'none' || node.style.visibility === 'hidden')) {
-      return true;
-    }
-  }
-
-  return false;
-}
 
 // A text guide can live in defs, a hidden group or a zero-power layer. Copy only
 // geometry into the detached SVG, in the coordinate system used by textPath.
@@ -102,6 +73,7 @@ function textureElement(
     copyTextGuides(copy, guides);
     copy.style.fontFamily = style.fontFamily;
     copy.style.fontSize = style.fontSize;
+    copy.style.fontStyle = style.fontStyle;
     copy.style.fontWeight = style.fontWeight;
     copy.style.letterSpacing = style.letterSpacing;
     copy.style.textAnchor = style.textAnchor;
@@ -117,7 +89,8 @@ function textureElement(
   return serializer.serializeToString(copy);
 }
 
-export async function snapshot(signal: AbortSignal) {
+export async function snapshot(signal: AbortSignal, mode: 'flat' | 'ring' | 'rotary' = 'flat') {
+  const rotary = mode !== 'flat';
   const root = document.querySelector<SVGSVGElement>('#svgcontent');
   const inverse = root?.getCTM()?.inverse();
 
@@ -129,6 +102,12 @@ export async function snapshot(signal: AbortSignal) {
   const marks: Array<Blob | string> = [];
   const defs = new Map<string, string>();
   const guides = new Map<string, SVGPathElement>();
+  const fonts = new Set<string>();
+  const collectFont = (text: Element) => {
+    const name = text.getAttribute('font-postscript');
+
+    if (name) fonts.add(name);
+  };
   let printing = false;
   let preset: PresetName | undefined;
   let presetName = '';
@@ -138,7 +117,7 @@ export async function snapshot(signal: AbortSignal) {
   for (const layer of root.querySelectorAll(
     `g.layer${getCanvasLayerSelector()}:not([display="none"]):not([data-repeat="0"])`,
   )) {
-    if (!hasPreviewPower(layer)) continue;
+    if (!hasPreviewPower(layer) || (rotary && layer.matches('[data-ref="1"],[data-ref="true"]'))) continue;
 
     const config = presetNames[layer.getAttribute('data-configName') ?? ''];
     const print = isPrintLayer(layer);
@@ -186,7 +165,12 @@ export async function snapshot(signal: AbortSignal) {
 
         if (!ref) continue;
 
-        if (!defs.has(href)) defs.set(href, serializer.serializeToString(ref));
+        if (!defs.has(href)) {
+          if (ref.localName === 'text') collectFont(ref);
+
+          ref.querySelectorAll('text').forEach(collectFont);
+          defs.set(href, serializer.serializeToString(ref));
+        }
       }
 
       if (!preset || (config?.thicknessMm && !preset.thicknessMm)) {
@@ -195,7 +179,12 @@ export async function snapshot(signal: AbortSignal) {
       }
 
       const cutCandidate =
-        !scoreLayer && vector && !filled && style.strokeDasharray === 'none' && config?.preset !== 'engraving';
+        !rotary &&
+        !scoreLayer &&
+        vector &&
+        !filled &&
+        style.strokeDasharray === 'none' &&
+        config?.preset !== 'engraving';
       let path = '';
       let textureSource = item;
 
@@ -223,6 +212,8 @@ export async function snapshot(signal: AbortSignal) {
         outlines.push({ d: path, layer: name, matrix: toMm, sourceId: item.id || undefined });
       }
 
+      if (textureSource.localName === 'text') collectFont(textureSource);
+
       includeBounds(item, transform, bounds);
 
       const xml = textureElement(textureSource, transform, color, filled, style, guides);
@@ -246,19 +237,35 @@ export async function snapshot(signal: AbortSignal) {
 
   if (!Number.isFinite(x + y + height + width)) throw new Error('Missing artwork');
 
+  // Both images decode outside the editor document. Share the embedded faces across passes.
+  const fontStyle = new Blob([await buildWebFontFaceCssForNames(fonts, signal)]);
+
+  if (bytes + fontStyle.size > 64000000) throw new RangeError('Large artwork');
+
   const w = Math.max(4, width - x);
   const h = Math.max(4, height - y);
   const left = (x + width - w) / 2;
   const top = (y + height - h) / 2;
   const guideDefs = Array.from(guides.values(), (guide) => serializer.serializeToString(guide));
+  // Reserve a transparent border for strokes centred on the outermost path.
+  const padding = rotary ? 2 : 0;
+  const tw = w + padding * 2;
+  const th = h + padding * 2;
+  // A band several millimetres wide can fill the viewport. Rasterize the ink and
+  // height field on the same grid so the polished edge follows the actual glyph.
+  // Cap the long side and the worker pixel count independently for wrapped art.
+  const ringScale = Math.min(128 / dpmm, ringLimit / Math.max(tw, th), Math.sqrt(reliefLimit ** 2 / (tw * th)));
   const makeTexture = (items: Array<Blob | string>, mask = false) => {
-    // Eight samples per mm at normal sizes. The height field describes a soft bevel, not the color detail.
-    const scale = Math.min(mask ? 0.8 : 4, (mask ? reliefLimit : textureLimit) / Math.max(w, h));
+    // On larger stock a lower-resolution height field gives a soft bevel.
+    const scale =
+      mode === 'ring' ? ringScale : Math.min(mask ? 0.8 : 4, (mask ? reliefLimit : textureLimit) / Math.max(tw, th));
+    const pixels = (size: number) => Math.min(ringLimit, Math.ceil(size * scale));
     const markup = [
-      `<svg xmlns="${svgNS}" viewBox="${left} ${top} ${w} ${h}" width="${Math.ceil(w * scale)}" height="${Math.ceil(h * scale)}" preserveAspectRatio="none"><defs>`,
+      `<svg xmlns="${svgNS}" viewBox="${left - padding} ${top - padding} ${tw} ${th}" width="${pixels(tw)}" height="${pixels(th)}" preserveAspectRatio="none"><defs>`,
       ...defs.values(),
       ...guideDefs,
       '</defs>',
+      fontStyle,
       // Layer colors identify operations. Only bitmap pixels should encode grayscale depth.
       ...(mask
         ? ['<style>[fill]:not([fill="none"]){fill:black} [stroke]:not([stroke="none"]){stroke:black}</style>']
@@ -277,6 +284,7 @@ export async function snapshot(signal: AbortSignal) {
     outlines,
     printing,
     texture: makeTexture(art),
+    textureBox: { height: th / dpmm, width: tw / dpmm, x: (left - padding) / dpmm, y: (top - padding) / dpmm },
     thickness: preset?.thicknessMm ?? 3,
     tint: defaultTint(presetName),
   };

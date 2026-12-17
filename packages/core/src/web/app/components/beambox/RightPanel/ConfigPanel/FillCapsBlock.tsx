@@ -1,7 +1,6 @@
 import React, { memo } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Switch, Tooltip } from 'antd';
+import { Switch } from 'antd';
 import classNames from 'classnames';
 
 import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
@@ -14,6 +13,7 @@ import { writeData } from '@core/helpers/layer/layer-config-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 
 /**
@@ -57,12 +57,9 @@ const FillCapsBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
     />
   ) : (
     <div className={classNames(styles.panel, styles.switch)}>
-      <label className={styles.title} htmlFor="stl_fill_caps">
-        {label}
-      </label>
-      <Tooltip title={t.fill_caps_hint}>
-        <QuestionCircleOutlined className={styles.hint} />
-      </Tooltip>
+      <span className={styles.title}>
+        <GuideLabel htmlFor="stl_fill_caps" title={label} topic="fillCaps" />
+      </span>
       <Switch
         checked={value}
         className={classNames(styles.switch, { [styles.partial]: hasMultiValue })}

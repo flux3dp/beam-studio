@@ -5,6 +5,7 @@ import i18n from '@core/helpers/i18n';
 import { evaluateTask, formatCadence, nextDue } from '@core/helpers/maintenance/dueStatus';
 import type { MachineMaintenanceRecord } from '@core/helpers/maintenance/records';
 
+import { taskIcon } from './taskIcon';
 import { formatDueReasons } from './utils';
 
 interface PrintParams {
@@ -47,8 +48,10 @@ const printChecklist = ({ machineLabel, material, record, schedule }: PrintParam
               ? due.format('YYYY-MM-DD')
               : '—';
 
+          const icon = new URL(taskIcon(task.langKey), document.baseURI).href;
+
           return `<tr>
-            <td>${task.essential ? '★ ' : ''}${escapeHtml(name)}</td>
+            <td><img alt="" src="${escapeHtml(icon)}" /> ${task.essential ? '★ ' : ''}${escapeHtml(name)}</td>
             <td>${escapeHtml(formatCadence(task.cadence, t.cadence))}</td>
             <td>${taskRecord?.lastDoneAt ? dayjs(taskRecord.lastDoneAt).format('YYYY-MM-DD') : '—'}</td>
             <td>${nextText}</td>
@@ -72,6 +75,8 @@ const printChecklist = ({ machineLabel, material, record, schedule }: PrintParam
       h1 { font-size: 18px; margin: 0 0 4px; }
       .sub { color: #8c8c8c; font-size: 13px; margin-bottom: 16px; }
       table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+      img { width: 24px; height: 24px; object-fit: contain; vertical-align: middle; margin-right: 4px; }
+      tr { break-inside: avoid; }
       th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
       th { color: #8c8c8c; font-weight: 500; }
       tr.area td { background: #fafafa; font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; }

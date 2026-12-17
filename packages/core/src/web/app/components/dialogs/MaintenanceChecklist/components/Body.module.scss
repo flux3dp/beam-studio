@@ -2,24 +2,45 @@
 
 .body {
   flex: 1 1 auto;
-  min-height: 160px;
+  min-height: 0;
   overflow-y: auto;
-  padding: 0 0 6px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  container-type: inline-size;
+  padding: 0 4px 4px 0;
+
+  @media (max-height: 640px), (max-width: 640px) {
+    flex: none;
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
 }
 
 .area {
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: normal;
-  text-transform: uppercase;
-  color: variables.$secondary-gray;
-  margin: 16px 0 2px;
-  font-weight: 500;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--bs-surface-panel, variables.$backgroundColor);
+  color: var(--bs-text, variables.$primary-gray);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 20px;
+
+  span {
+    color: var(--bs-text-secondary, variables.$tertiary-gray);
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+  }
 }
 
 .empty {
   padding: 32px 8px;
   text-align: center;
-  color: variables.$secondary-gray;
+  color: variables.$tertiary-gray;
   font-size: 13px;
 }

@@ -203,6 +203,8 @@ export const getShortcutGroups = (): ShortcutGroup[] => {
         { ...both(keys('C')), id: 'oval', label: (l) => l.beambox.left_panel.label.oval },
         { ...both(keys('\\')), id: 'line', label: (l) => l.beambox.left_panel.label.line },
         { ...both(keys('P')), id: 'pen', label: (l) => l.beambox.left_panel.label.pen },
+        // SvgEditor/MeasureTool
+        { ...both(keys('R')), id: 'measure', label: (l) => l.measure_tool.title },
         // svg-editor.ts
         { ...both(keys('Escape')), id: 'return_to_select', label: (l) => l.keyboard_shortcuts.return_to_select },
         { ...both(keys('ArrowKeys')), id: 'move_selection', label: (l) => l.keyboard_shortcuts.move_selection },

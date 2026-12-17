@@ -1,0 +1,7 @@
+# Locating coincident outlines
+
+Status · implemented for review, 2026-12-16. Author · Codex. Target · web and desktop, flat path preview.
+
+A repeated outline can look identical to a single outline. Report matching whole closed straight outlines within a single visible output layer, never predict the actual pass count. Do not remove, join, group, change the layer or block playback. Leave the regular return to Design untouched. Suppress common-line, locked, reference, non-output, rotary and special scenes. Ignore artwork inside groups until the user explicitly ungroups it. Skip complex paths, open cuts, partial edges, fills, masks and dashes. The advisory makes no assurance that the scene is free of duplicates.
+
+Implementation in `packages/core/src/web/app/components/beambox/PathPreview`. A bounded scan at ready time reuses eligibility, paint, matrix and edge readers. The shared `commonLine/jobScene.ts` only exposes its existing paint predicate. A collapsed section shows group and item counts. Each action identifies an individual original. Check active canvas, selection, geometry and node identity again before returning to Design and using the existing selection and zoom operations. No edits to export, history, or task data. A changed document invalidates stale navigation. Test reverse direction and different start vertices, transforms, exclusion rules, independent layers, stale identity, ordinary playback and navigation. Future study can assess grouped art and curved paths separately.

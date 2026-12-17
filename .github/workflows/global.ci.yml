@@ -34,7 +34,10 @@ jobs:
           cache: "pnpm"
 
       - name: Check packaged Swiftray WASM version and assets
-        run: node tools/svg-preprocessing/sync.mjs --check
+        run: |
+          node tools/svg-preprocessing/sync.mjs --check
+          node tools/swiftray-trace/sync.mjs --check
+          node tools/svg-preprocessing/verify-vector-boundaries.mjs
 
       - name: Install system dependencies
         run: |

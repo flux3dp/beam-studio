@@ -1,83 +1,61 @@
-import Konva from 'konva';
-import { isNot, isShallowEqual } from 'remeda';
 import { create } from 'zustand';
-import { combine } from 'zustand/middleware';
 
-import type { InvertOperation, State } from './types';
-import { addItemToHistory } from './utils/addItemToHistory';
-import { createExpandFilter } from './utils/createExpandFilter';
-import { createShrinkFilter } from './utils/createShrinkFilter';
-import { handleRedo, handleUndo } from './utils/undoRedoHandlers';
+import type { StampOptions } from './types';
 
-const getDefaultState = (): State => ({
-  bevelRadius: 0,
-  filters: [],
-  history: { index: 0, operations: [] },
-  horizontalFlip: false,
-  lastBevelRadiusFilter: null,
-});
+const defaults: StampOptions = {
+  bevelRadius: 0.35,
+  binary: true,
+  horizontalFlip: true,
+  inverted: true,
+  margin: 0,
+  profile: 'linear',
+  threshold: 128,
+  widening: 0,
+};
 
-interface StampMakerPanelStore extends State {
-  isInverted: () => boolean;
+interface Store {
+  history: { index: number; operations: StampOptions[] };
+  initial: StampOptions;
+  options: StampOptions;
   redo: () => void;
-  resetState: () => void;
-  setBevelRadius: (value: number) => void;
-  setHorizontalFlip: (value: boolean) => void;
-  toggleInvert: () => void;
+  resetState: (threshold?: number) => void;
+  restore: () => void;
   undo: () => void;
+  update: (patch: Partial<StampOptions>) => void;
 }
 
-export const useStampMakerPanelStore = create<StampMakerPanelStore>(
-  combine(getDefaultState(), (set, get) => ({
-    isInverted: () => get().filters.includes(Konva.Filters.Invert),
-    redo: () => set((state) => handleRedo(state)),
-    resetState: () => set(getDefaultState()),
-    setBevelRadius: (bevelRadius: number) => {
-      set((state) => {
-        const filter =
-          bevelRadius > 0
-            ? createShrinkFilter({ rampWidth: bevelRadius * 10 })
-            : createExpandFilter({ rampWidth: -bevelRadius * 10 });
-        let filters = state.filters;
+const firstState = (threshold = defaults.threshold) => {
+  const initial = { ...defaults, threshold };
 
-        // Remove the last bevel radius filter if it exists
-        if (state.lastBevelRadiusFilter) {
-          filters = filters.filter(isNot(isShallowEqual(state.lastBevelRadiusFilter)));
-        }
+  return { history: { index: 0, operations: [] }, initial, options: initial };
+};
 
-        // Add the new filter if it exists and value is not equal to 0
-        if (bevelRadius !== 0 && filter) {
-          filters = [...filters, filter];
-        }
+// A revision stores only its parameters. Undo must never retain canvases or pixel buffers.
+export const useStampMakerPanelStore = create<Store>((set, get) => ({
+  ...firstState(),
+  redo: () =>
+    set(({ history }) => {
+      const { index, operations } = history;
 
-        return {
-          bevelRadius,
-          filters,
-          history: addItemToHistory(state.history, { filter, mode: 'bevelRadius', value: bevelRadius }),
-          lastBevelRadiusFilter: bevelRadius === 0 ? null : filter,
-        };
-      });
-    },
-    setHorizontalFlip: (value: boolean) =>
-      set((state) => ({
-        history: addItemToHistory(state.history, { mode: 'horizontalFlip', value }),
-        horizontalFlip: value,
-      })),
-    toggleInvert: () =>
-      set((state) => {
-        const { filters } = state;
-        const isInverted = filters.includes(Konva.Filters.Invert);
-        const operation: InvertOperation = { mode: 'invert' };
-        const updatedState: Partial<State> = {
-          filters: isInverted
-            ? filters.filter(isNot(isShallowEqual(Konva.Filters.Invert)))
-            : [Konva.Filters.Invert, ...filters],
-          history: addItemToHistory(state.history, operation),
-        };
+      return index < operations.length ? { history: { index: index + 1, operations }, options: operations[index] } : {};
+    }),
+  resetState: (threshold) => set(firstState(threshold)),
+  restore: () => get().update(get().initial),
+  undo: () =>
+    set(({ history, initial }) => {
+      const { index, operations } = history;
 
-        return updatedState;
-      }),
+      return index > 0 ? { history: { index: index - 1, operations }, options: operations[index - 2] ?? initial } : {};
+    }),
+  update: (patch) =>
+    set(({ history, options }) => {
+      if (!Object.keys(patch).some((key) => options[key as keyof StampOptions] !== patch[key as keyof StampOptions])) {
+        return {};
+      }
 
-    undo: () => set((state) => handleUndo(state)),
-  })),
-);
+      const next = { ...options, ...patch };
+      const operations = [...history.operations.slice(0, history.index), next];
+
+      return { history: { index: operations.length, operations }, options: next };
+    }),
+}));

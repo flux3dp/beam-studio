@@ -1,0 +1,37 @@
+diff --git a/src/svg_preprocessor/VERSION b/src/svg_preprocessor/VERSION
+index 24ba9a3..860487c 100644
+--- a/src/svg_preprocessor/VERSION
++++ b/src/svg_preprocessor/VERSION
+@@ -1 +1 @@
+-2.7.0
++2.7.1
+diff --git a/src/toolpath_exporter/path-utils.cpp b/src/toolpath_exporter/path-utils.cpp
+index ac8f6c8..aac799d 100644
+--- a/src/toolpath_exporter/path-utils.cpp
++++ b/src/toolpath_exporter/path-utils.cpp
+@@ -124,11 +124,25 @@ int PathUtils::clipWorkarea(QPointF* start, QPointF* end) {
+ }
+
+ void PathUtils::preprocessPath(QVector<NestedPolygonF>& polys) {
++  // Rounding a serialized SVG path and its transform separately can put an
++  // entire edge just outside the workarea. Snap only the overshoot, in
++  // device pixels, so the clip rectangle and in-bounds coordinates stay exact.
++  const auto snap = [](double value, double low, double high) {
++    constexpr double kEdgeTolerance = 0.001;
++    if (value < low && low - value <= kEdgeTolerance) return low;
++    if (value > high && value - high <= kEdgeTolerance) return high;
++    return value;
++  };
+   int original_size = polys.size();
+   for (int p = 0; p < original_size; ++p) {
+     QPolygonF poly = polys[p].polygon;
+     if (poly.isEmpty()) continue;
+
++    for (QPointF& point : poly) {
++      point.setX(snap(point.x(), left_x_, right_x_));
++      point.setY(snap(point.y(), top_y_, bottom_y_));
++    }
++
+     QPolygonF clipped_poly;
+     bool is_first = true;
+     for (int i = 1; i < poly.size(); ++i) {

@@ -5,6 +5,7 @@ import {
   CameraOutlined,
   EditOutlined,
   ExperimentOutlined,
+  ImportOutlined,
   LockOutlined,
   SaveOutlined,
   ScanOutlined,
@@ -55,6 +56,11 @@ export const getCategoryConfigs = (lang: ILang, options: GetCategoryConfigsOptio
       icon: <EditOutlined />,
       key: SettingCategory.EDITOR,
       label: lang.settings.groups.editor,
+    },
+    {
+      icon: <ImportOutlined />,
+      key: SettingCategory.IMPORT,
+      label: lang.topbar.menu.import,
     },
     {
       icon: <ScanOutlined />,

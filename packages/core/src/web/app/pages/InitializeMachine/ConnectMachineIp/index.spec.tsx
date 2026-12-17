@@ -7,6 +7,10 @@ import { TestState } from '@core/app/constants/connection-test';
 import i18n from '@core/helpers/i18n';
 import storage from '@core/implementations/storage';
 
+const mockIsWeb = jest.fn(() => false);
+
+jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
+
 const mockHandleStartTest = jest.fn();
 const mockHandleStopTest = jest.fn();
 const mockOnFinish = jest.fn();
@@ -95,6 +99,7 @@ describe('test ConnectMachineIp', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     storage.clearAll();
+    mockIsWeb.mockReturnValue(false);
     setState({});
     mockGetCurrentUser.mockReturnValue(null);
     mockUseConnectionTest.mockImplementation(() => ({
@@ -297,17 +302,63 @@ describe('test ConnectMachineIp', () => {
     expect(window.location.hash).toBe('#/initialize/connect/connect-wi-fi?model=fbb2');
   });
 
-  test('checks the cable, not the network, when USB fails', () => {
+  test('checks for a USB interface when the USB address is unreachable', () => {
     window.location.hash = '#/initialize/connect/connect-machine-ip?model=fbb2&usb=1&via=usb';
     setState({ testState: TestState.IP_UNREACHABLE });
 
     const { getByText, queryByText } = render(<ConnectMachineIp />);
 
+    expect(getByText(i18n.lang.support.connection.usb_network)).toBeInTheDocument();
+    expect(queryByText(i18n.lang.support.connection.usb_discovery)).not.toBeInTheDocument();
     expect(getByText(tIp.help.usb_cable)).toBeInTheDocument();
     expect(getByText(tIp.help.usb_other_port)).toBeInTheDocument();
     expect(queryByText(tIp.help.same_network)).not.toBeInTheDocument();
     expect(queryByText(tIp.help.ip_matches)).not.toBeInTheDocument();
     expect(queryByText(tIp.help.hotspot_test)).not.toBeInTheDocument();
+  });
+
+  test('explains USB discovery timeout only until the next attempt', () => {
+    window.location.hash = '#/initialize/connect/connect-machine-ip?model=ado1&usb=1&via=usb';
+    setState({ testState: TestState.CONNECTION_TEST_FAILED });
+
+    const { getByText, queryByText, rerender } = render(<ConnectMachineIp />);
+    const { usb_discovery, usb_network, usb_restart } = i18n.lang.support.connection;
+
+    expect(getByText(usb_discovery)).toBeInTheDocument();
+    expect(getByText(usb_restart)).toBeInTheDocument();
+    expect(queryByText(usb_network)).not.toBeInTheDocument();
+    expect(queryByText(tIp.help.usb_other_port)).not.toBeInTheDocument();
+    fireEvent.click(getByText(t.retry));
+    expect(mockHandleStartTest).toHaveBeenCalledTimes(1);
+
+    setState({ testState: TestState.IP_TESTING });
+    rerender(<ConnectMachineIp />);
+    expect(queryByText(tIp.help.title)).not.toBeInTheDocument();
+
+    setState({ device: { ...device, model: 'ado1' }, testState: TestState.TEST_COMPLETED });
+    rerender(<ConnectMachineIp />);
+    expect(queryByText(tIp.help.title)).not.toBeInTheDocument();
+    expect(getByText(tIp.finish_setting)).toBeInTheDocument();
+  });
+
+  test.each([
+    { model: 'fpm1', web: false },
+    { model: 'unknown', web: false },
+    { model: 'fbb2', web: true },
+  ])('retains USB cable checks for %o', ({ model, web }) => {
+    mockIsWeb.mockReturnValue(web);
+    window.location.hash = `#/initialize/connect/connect-machine-ip?model=${model}&usb=1&via=usb`;
+    setState({ testState: TestState.IP_UNREACHABLE });
+
+    const { getByText, queryByText, rerender } = render(<ConnectMachineIp />);
+
+    expect(queryByText(i18n.lang.support.connection.usb_network)).not.toBeInTheDocument();
+    expect(getByText(tIp.help.usb_cable)).toBeInTheDocument();
+
+    setState({ testState: TestState.CONNECTION_TEST_FAILED });
+    rerender(<ConnectMachineIp />);
+    expect(queryByText(i18n.lang.support.connection.usb_discovery)).not.toBeInTheDocument();
+    expect(getByText(tIp.help.usb_other_port)).toBeInTheDocument();
   });
 
   test('checks the cable, not a shared network, on a direct connection', () => {

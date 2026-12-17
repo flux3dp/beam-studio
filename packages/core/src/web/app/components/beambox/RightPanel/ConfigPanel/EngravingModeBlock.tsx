@@ -13,6 +13,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import ObjectPanelItem from '../ObjectPanelItem';
 
+import GuideLabel from './guide/GuideLabel';
 import styles from './HalftoneBlock.module.scss';
 import initState from './initState';
 
@@ -58,7 +59,9 @@ const EngravingModeBlock = ({ type = 'default' }: { type?: 'default' | 'modal' |
     />
   ) : (
     <div className={classNames(styles.panel)}>
-      <span className={styles.title}>{t.engraving_mode}</span>
+      <span className={styles.title}>
+        <GuideLabel title={t.engraving_mode} topic="engravingMode" />
+      </span>
       <Select
         className={styles['inline-select']}
         id="stl-mode"

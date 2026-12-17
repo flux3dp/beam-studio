@@ -29,6 +29,7 @@ jest.mock('./AmDensityBlock', () => () => <div>Mock AmDensityBlock</div>);
 jest.mock('./AutoFocus', () => () => <div>Mock AutoFocus</div>);
 jest.mock('./Backlash', () => () => <div>Mock Backlash</div>);
 jest.mock('./HighQualityBlock', () => () => <div>Mock HighQualityBlock</div>);
+jest.mock('./CommonLineBlock', () => ({ type }: { type: string }) => <div data-common-line={type} />);
 jest.mock('./ScoreOnlyBlock', () => ({ type }: { type: string }) => <div data-score={type} />);
 jest.mock('./MinPadding', () => () => <div>Mock MinPadding</div>);
 
@@ -75,6 +76,7 @@ describe('test AdvancedBlock', () => {
 
     if (header) fireEvent.click(header);
 
+    expect(container.querySelector('[data-common-line]')).toHaveAttribute('data-common-line', type);
     expect(container.querySelector('[data-score]')).toHaveAttribute('data-score', type);
 
     expect(mockNumberBlock).toHaveBeenCalledWith(
@@ -105,6 +107,7 @@ describe('test AdvancedBlock', () => {
     if (header) fireEvent.click(header);
 
     expect(mockNumberBlock).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-common-line]')).toBeNull();
     expect(container.querySelector('[data-score]')).toBeNull();
   });
 

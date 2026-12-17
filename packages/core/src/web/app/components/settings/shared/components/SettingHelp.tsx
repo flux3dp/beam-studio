@@ -18,6 +18,9 @@ const HOVER_CLOSE_DELAY = 150;
 interface SettingHelpProps {
   /** Opt-in accessible name of the button; defaults to "Help for <label>" */
   ariaLabel?: string;
+  /** An optional visible label beside the help button, sharing its hover area. */
+  children?: React.ReactNode;
+  illustration?: React.ReactNode;
   /**
    * Opt-in: render the popover in document.body instead of inside the row, for rows inside a
    * scrolling panel narrower than the popover (which would clip it). Only for help without a url.
@@ -30,6 +33,8 @@ interface SettingHelpProps {
 
 const SettingHelp = ({
   ariaLabel,
+  children,
+  illustration,
   inBody = false,
   label,
   tooltip,
@@ -155,6 +160,12 @@ const SettingHelp = ({
 
   const content = (
     <div className={styles.content} id={popoverId}>
+      {illustration && (
+        <>
+          <strong className={styles.heading}>{label}</strong>
+          <div className={styles.illustration}>{illustration}</div>
+        </>
+      )}
       {tooltip && <div className={styles.text}>{tooltip}</div>}
       {url && (
         <Button aria-describedby={externalId} className={styles.link} onClick={() => browser.open(url)} type="link">
@@ -167,11 +178,27 @@ const SettingHelp = ({
     </div>
   );
 
+  const button = (
+    <Button
+      aria-controls={isOpen ? popoverId : undefined}
+      aria-describedby={tooltip ? textId : undefined}
+      aria-expanded={isOpen}
+      aria-label={ariaLabel ?? sprintf(lang.settings.help_for, { setting: label })}
+      className={isMobile ? styles['button-mobile'] : styles.button}
+      icon={<QuestionCircleOutlined className={styles.icon} />}
+      onClick={toggle}
+      onFocus={reveal}
+      onMouseEnter={reveal}
+      ref={buttonRef}
+      type="text"
+    />
+  );
+
   return (
     <span
-      className={styles.wrapper}
+      className={children ? styles.guided : styles.wrapper}
       onBlur={handleBlur}
-      onMouseEnter={clearCloseTimer}
+      onMouseEnter={children ? reveal : clearCloseTimer}
       onMouseLeave={handleMouseLeave}
       ref={wrapperRef}
     >
@@ -183,22 +210,18 @@ const SettingHelp = ({
         getPopupContainer={inBody ? undefined : () => wrapperRef.current ?? document.body}
         open={isOpen}
         overlayStyle={{ maxWidth: 'min(320px, calc(100vw - 32px))' }}
-        placement="bottom"
+        placement={illustration && !isMobile ? 'left' : 'bottom'}
         trigger={[]}
       >
-        <Button
-          aria-controls={isOpen ? popoverId : undefined}
-          aria-describedby={tooltip ? textId : undefined}
-          aria-expanded={isOpen}
-          aria-label={ariaLabel ?? sprintf(lang.settings.help_for, { setting: label })}
-          className={isMobile ? styles['button-mobile'] : styles.button}
-          icon={<QuestionCircleOutlined className={styles.icon} />}
-          onClick={toggle}
-          onFocus={reveal}
-          onMouseEnter={reveal}
-          ref={buttonRef}
-          type="text"
-        />
+        {children ? (
+          // Anchor the popover to the entire title so it cannot cover the label on its left.
+          <span className={styles.trigger}>
+            {children}
+            {button}
+          </span>
+        ) : (
+          button
+        )}
       </Popover>
       {tooltip && (
         <span className={styles['visually-hidden']} id={textId}>

@@ -69,7 +69,7 @@ export const getSVGAsync = (callback: (p: ISVGGlobal) => void): void => {
 };
 
 /** The canvas of the editor on the page has been built (its content is in the document) */
-const isSVGEditorReady = (): boolean =>
+export const isSVGEditorReady = (): boolean =>
   Boolean(
     initializedCanvas &&
       initializedCanvas === peekSVGCanvas() &&

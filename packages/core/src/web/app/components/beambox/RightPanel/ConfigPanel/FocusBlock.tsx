@@ -1,7 +1,6 @@
 import React, { memo, useMemo } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Switch, Tooltip } from 'antd';
+import { Switch } from 'antd';
 import classNames from 'classnames';
 
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
@@ -14,6 +13,7 @@ import { writeData } from '@core/helpers/layer/layer-config-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import NumberBlock from './NumberBlock';
 
@@ -45,6 +45,8 @@ const FocusBlock = ({
 
     change({ [key]: value });
 
+    if (type === 'modal') return;
+
     const batchCmd = new history.BatchCommand(`Toggle ${key}`);
 
     useLayerStore.getState().selectedLayers.forEach((layerName) => writeData(layerName, key, value, { batchCmd }));
@@ -57,6 +59,8 @@ const FocusBlock = ({
 
     change({ focus: value });
 
+    if (type === 'modal') return;
+
     const batchCmd = new history.BatchCommand('Toggle focus adjustment');
 
     layerManager.getSelectedLayers().forEach((layerName) => writeData(layerName, 'focus', value, { batchCmd }));
@@ -68,6 +72,8 @@ const FocusBlock = ({
     const value = -focusStep.value;
 
     change({ focusStep: value });
+
+    if (type === 'modal') return;
 
     const batchCmd = new history.BatchCommand('Toggle focus step');
 
@@ -82,12 +88,9 @@ const FocusBlock = ({
     <>
       <div className={styles.block}>
         <div className={classNames(styles.panel, styles.switch)}>
-          <label className={styles.title} htmlFor="lower-focus">
-            {t.lower_focus}
-          </label>
-          <Tooltip title={t.lower_focus_desc}>
-            <QuestionCircleOutlined className={styles.hint} />
-          </Tooltip>
+          <span className={styles.title}>
+            <GuideLabel htmlFor="lower-focus" title={t.lower_focus} topic="lowerFocus" />
+          </span>
           <Switch
             checked={focus.value > 0}
             className={styles.switch}
@@ -98,7 +101,9 @@ const FocusBlock = ({
         </div>
         {isDevMode && isPromark && focus.value >= 0 && (
           <div className={classNames(styles.panel, styles.switch)}>
-            <label htmlFor="lower-focus-rev">{t.reverse}</label>
+            <span className={styles.title}>
+              <GuideLabel htmlFor="lower-focus-rev" title={t.reverse} topic="reverse" />
+            </span>
             <Switch
               checked={focusReverse.value}
               className={styles.switch}
@@ -111,12 +116,13 @@ const FocusBlock = ({
         {focus.value >= 0 && (
           <NumberBlock
             configKey="focus"
+            guide="lowerFocus"
             id="focus-adjustment"
             lightTitle
             max={isDevMode ? 40 : 10}
             min={0.01}
             precision={2}
-            title={t.by}
+            title={t.guide.offset}
             type={type}
             unit="mm"
           />
@@ -125,12 +131,9 @@ const FocusBlock = ({
       {repeat.value > 1 && (
         <div className={styles.block}>
           <div className={classNames(styles.panel, styles.switch)}>
-            <label className={styles.title} htmlFor="focus-step-toggle">
-              {t.stepwise_focusing}
-            </label>
-            <Tooltip title={t.stepwise_focusing_desc}>
-              <QuestionCircleOutlined className={styles.hint} />
-            </Tooltip>
+            <span className={styles.title}>
+              <GuideLabel htmlFor="focus-step-toggle" title={t.stepwise_focusing} topic="focusStep" />
+            </span>
             <Switch
               checked={focusStep.value > 0}
               className={styles.switch}
@@ -141,7 +144,9 @@ const FocusBlock = ({
           </div>
           {isDevMode && isPromark && focusStep.value >= 0 && (
             <div className={classNames(styles.panel, styles.switch)}>
-              <label htmlFor="focus-step-rev">{t.reverse}</label>
+              <span className={styles.title}>
+                <GuideLabel htmlFor="focus-step-rev" title={t.reverse} topic="reverse" />
+              </span>
               <Switch
                 checked={focusStepReverse.value}
                 className={styles.switch}
@@ -154,12 +159,14 @@ const FocusBlock = ({
           {focusStep.value >= 0 && (
             <NumberBlock
               configKey="focusStep"
+              guide="focusStep"
               id="focus-step"
               lightTitle
               max={focusStepMax}
               min={0.01}
               precision={2}
               title={t.z_step}
+              type={type}
               unit="mm"
             />
           )}

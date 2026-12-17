@@ -4,6 +4,7 @@ import { Col, ConfigProvider, Modal, Row } from 'antd';
 
 import { ColorRatioModalBlock } from '@core/app/constants/antd-config';
 import { PrintingColors } from '@core/app/constants/color-constants';
+import { getLayerColorBarLabels } from '@core/app/lang/layerColorBarLabels';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { writeDataLayer } from '@core/helpers/layer/layer-config-helper';
@@ -11,6 +12,7 @@ import { getLayerByName } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
 import type { ConfigItem } from '@core/interfaces/ILayerConfig';
 
+import GuideLabel from './guide/GuideLabel';
 import ModalBlock from './ModalBlock';
 
 interface Props {
@@ -20,12 +22,14 @@ interface Props {
 
 // TODO: add test
 const ColorRationModal = ({ fullColor, onClose }: Props): React.JSX.Element => {
+  const lang = useI18n();
+  const { colors } = getLayerColorBarLabels(lang);
   const {
     beambox: {
       right_panel: { laser_panel: t },
     },
     global: tGlobal,
-  } = useI18n();
+  } = lang;
   const { getState, update } = useConfigPanelStore();
   const state = getState();
   const [draftValue, setDraftValue] = useState<{ [key: string]: ConfigItem<number> }>({
@@ -79,7 +83,7 @@ const ColorRationModal = ({ fullColor, onClose }: Props): React.JSX.Element => {
       onCancel={onClose}
       onOk={handleSave}
       open
-      title={t.color_adjustment}
+      title={<GuideLabel title={t.color_adjustment} topic="colorStrength" />}
       width={fullColor ? 600 : 300}
     >
       <ConfigProvider theme={ColorRatioModalBlock}>
@@ -91,7 +95,7 @@ const ColorRationModal = ({ fullColor, onClose }: Props): React.JSX.Element => {
                   color="c"
                   label={t.color_strength}
                   setValue={(val) => handleValueChange('cRatio', val)}
-                  title="Cyan"
+                  title={colors.cyan}
                   unit="%"
                   value={draftValue.cRatio.value}
                 />
@@ -101,7 +105,7 @@ const ColorRationModal = ({ fullColor, onClose }: Props): React.JSX.Element => {
                   color="m"
                   label={t.color_strength}
                   setValue={(val) => handleValueChange('mRatio', val)}
-                  title="Magenta"
+                  title={colors.magenta}
                   unit="%"
                   value={draftValue.mRatio.value}
                 />
@@ -111,7 +115,7 @@ const ColorRationModal = ({ fullColor, onClose }: Props): React.JSX.Element => {
                   color="y"
                   label={t.color_strength}
                   setValue={(val) => handleValueChange('yRatio', val)}
-                  title="Yellow"
+                  title={colors.yellow}
                   unit="%"
                   value={draftValue.yRatio.value}
                 />
@@ -121,7 +125,7 @@ const ColorRationModal = ({ fullColor, onClose }: Props): React.JSX.Element => {
                   color="k"
                   label={t.color_strength}
                   setValue={(val) => handleValueChange('kRatio', val)}
-                  title="Black"
+                  title={colors.black}
                   unit="%"
                   value={draftValue.kRatio.value}
                 />

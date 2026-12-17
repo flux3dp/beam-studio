@@ -1,27 +1,320 @@
-@use '@core/styles/variables' as variables;
+@use 'sass:map';
+@use '@core/styles/tokens';
 
 .wrapper {
-  height: 100%;
   flex: 1;
-  padding: 20px 40px 0;
-  overflow: hidden;
-
-  @media screen and (max-width: 600px) {
-    padding: 12px 12px 0;
-  }
-
-  .tool-tip {
-    color: variables.$secondary-gray;
-    cursor: help;
-  }
+  min-height: 0;
+  padding: 12px 24px;
+  scroll-padding-block: 12px 44px;
+  scrollbar-width: thin;
+  scrollbar-color: #{tokens.role(text-disabled)} transparent;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 
   .link {
+    max-width: 100%;
     height: auto;
+    padding-inline: 0;
+    white-space: normal;
+    text-align: start;
+    font-size: 13px;
+  }
+}
+
+.proof {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  color: tokens.role(text-secondary);
+
+  > span {
+    font-size: 18px;
+    margin-bottom: 22px;
+  }
+
+  button {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: 4px;
     padding: 0;
-    &:hover {
-      text-decoration: underline 1px;
-      text-underline-offset: 2px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+
+    &:disabled {
+      cursor: default;
     }
-    margin-bottom: 16px;
+
+    &:enabled:hover,
+    &:focus-visible {
+      color: tokens.role(action);
+
+      .thumbnail {
+        border-color: currentColor;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid tokens.role(focus);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+  }
+}
+
+.thumbnail {
+  display: grid;
+  place-items: center;
+  height: 80px;
+  padding: 6px;
+  background: tokens.role(surface-panel);
+  border-radius: 8px;
+  border: 1px solid tokens.role(divider);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  button:last-child & {
+    background: white;
+    color: map.get(tokens.$light-roles, text-secondary);
+  }
+}
+
+.group,
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 10px;
+  border-bottom: 1px solid tokens.role(divider);
+}
+
+.details {
+  padding-top: 0;
+  margin-bottom: 10px;
+}
+
+// Keep the help anchor as wide as the row. Its body portal then lands outside
+// the sidebar, leaving the control on the right usable while the guide is open.
+.row,
+.field {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 32px;
+
+  > :first-child,
+  > :last-child {
+    grid-area: 1 / 1;
+  }
+
+  > :first-child > span:first-child {
+    padding-inline-end: 64px;
+  }
+
+  > :last-child {
+    justify-self: end;
+  }
+}
+
+.field {
+  > :first-child > span:first-child {
+    padding-inline-end: 132px;
+  }
+
+  > :last-child {
+    width: 112px;
+
+    :global(.ant-input-number-group-wrapper),
+    :global(.ant-input-number) {
+      width: 100%;
+    }
+
+    :global(.ant-input-number-group-addon) {
+      padding-inline: 8px;
+      color: tokens.role(text-secondary);
+      font-size: 12px;
+    }
+
+    input {
+      padding-inline: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.group,
+.details {
+  // SettingHelp's illustrated trigger is shared with the advanced layer settings.
+  span:has(> span > svg + label, > span > svg + span) {
+    // Ignore incidental movement across the gap between the title and control.
+    pointer-events: none;
+  }
+
+  span:has(> label, > svg + span) {
+    // Leave room for the portal shadow beside the input.
+    width: calc(100% + 12px);
+    margin-inline-end: -12px;
+    padding-inline-end: 12px;
+
+    > * {
+      pointer-events: auto;
+    }
+
+    > label,
+    > span:first-of-type {
+      min-width: 0;
+    }
+
+    > label {
+      cursor: pointer;
+    }
+
+    > svg,
+    > button:global(.ant-btn.ant-btn-icon-only) {
+      color: tokens.role(text-secondary);
+    }
+
+    > button:global(.ant-btn.ant-btn-icon-only) {
+      &:hover,
+      &:focus-visible,
+      &[aria-expanded='true'] {
+        color: tokens.role(action);
+        background: tokens.role(surface-selected);
+      }
+    }
+  }
+}
+
+.profiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: -6px;
+
+  label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid tokens.role(divider);
+    border-radius: 7px;
+    padding: 8px 4px 6px;
+    cursor: pointer;
+    text-align: center;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: tokens.role(text-secondary);
+
+    &:hover {
+      background: tokens.role(surface-hover);
+    }
+
+    &:has(:checked) {
+      color: tokens.role(action);
+      border-color: currentColor;
+      background: tokens.role(surface-selected);
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid tokens.role(focus);
+      outline-offset: 2px;
+    }
+
+    &:has(:disabled) {
+      cursor: not-allowed;
+      color: tokens.role(text-disabled);
+      border-color: tokens.role(divider);
+      background: tokens.role(surface-panel);
+      opacity: 0.65;
+    }
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    cursor: inherit;
+    opacity: 0;
+  }
+}
+
+.advanced {
+  position: sticky;
+  bottom: -12px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 0;
+  border: none;
+  background: tokens.role(surface-raised);
+  text-align: start;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: inherit;
+  cursor: pointer;
+
+  > span:first-child {
+    font-size: 18px;
+    color: tokens.role(text-secondary);
+  }
+
+  > span:last-child {
+    margin-inline-start: auto;
+    font-size: 12px;
+  }
+
+  &[aria-expanded='true'] > span:last-child {
+    transform: rotate(180deg);
+  }
+
+  &:hover {
+    color: tokens.role(action);
+  }
+
+  &:focus-visible {
+    outline: 2px solid tokens.role(focus);
+  }
+}
+
+@media (max-height: 760px) {
+  .thumbnail {
+    height: 62px;
+    padding: 4px;
+  }
+
+  .group,
+  .details {
+    gap: 6px;
+    padding-block: 6px;
+  }
+
+  .profiles label {
+    padding-block: 4px;
+    gap: 2px;
+  }
+
+  .advanced {
+    padding-block: 8px;
   }
 }

@@ -1,0 +1,110 @@
+@use '@core/styles/tokens' as tokens;
+@use '@core/styles/variables' as variables;
+
+.toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin-inline-start: -4px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: tokens.role(on-chrome);
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, tokens.role(on-chrome) 16%, transparent);
+  }
+
+  &[aria-pressed='true'] {
+    color: tokens.role(chrome);
+    background: tokens.role(on-chrome);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px tokens.role(on-chrome);
+  }
+
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    margin-inline-start: 0;
+  }
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+// At narrow drawer widths the existing Zoom and Opacity rows need the space.
+@container (max-width: 340px) {
+  .divider {
+    display: none;
+  }
+
+  .toggle {
+    margin-inline-end: -6px;
+  }
+}
+
+.measuring {
+  touch-action: none;
+
+  &:not([style*='grab']) :global(#svgcanvas),
+  &:not([style*='grab']) :global(#svgcanvas *) {
+    cursor: crosshair !important;
+  }
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--canvas-selection-color);
+}
+
+.readout {
+  position: absolute;
+  left: 50%;
+  top: max(24px, calc(var(--floating-guidance-height, 0px) + 8px));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: calc(100% - 44px);
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 14px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: tokens.role(tooltip-surface);
+  box-shadow: 0 1px 4px color-mix(in srgb, tokens.role(tooltip-surface) 16%, transparent);
+  color: tokens.role(on-tooltip);
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-wrap: balance;
+
+  &[data-lower] {
+    top: 128px;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+}

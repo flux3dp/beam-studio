@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import React, { memo } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Switch, Tooltip } from 'antd';
+import { Switch } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
@@ -21,6 +20,7 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ConfigKeyTypeMap } from '@core/interfaces/ILayerConfig';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import type { OverrideContext } from './sideEffects';
 
@@ -36,7 +36,6 @@ interface Props {
   getChanges: (enabled: boolean, workarea: WorkAreaModel, context: OverrideContext) => Partial<ConfigKeyTypeMap>;
   id: string;
   title: string;
-  tooltip: string;
   type?: 'default' | 'modal' | 'panel-item';
 }
 
@@ -53,7 +52,6 @@ const OverrideBlock = ({
   getChanges,
   id,
   title,
-  tooltip,
   type = 'default',
 }: Props): React.JSX.Element => {
   const t = useI18n().beambox.right_panel.laser_panel;
@@ -108,12 +106,9 @@ const OverrideBlock = ({
     <>
       <div className={styles.block}>
         <div className={classNames(styles.panel, styles.switch)}>
-          <label className={styles.title} htmlFor={id}>
-            {title}
-          </label>
-          <Tooltip title={tooltip}>
-            <QuestionCircleOutlined className={styles.hint} />
-          </Tooltip>
+          <span className={styles.title}>
+            <GuideLabel htmlFor={id} title={title} topic={configKey === 'backlashOverride' ? 'backlash' : 'overscan'} />
+          </span>
           <Switch
             checked={override.value}
             className={classNames(styles.switch, { [styles.partial]: override.hasMultiValue })}

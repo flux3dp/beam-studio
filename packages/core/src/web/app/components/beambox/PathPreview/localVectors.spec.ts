@@ -49,6 +49,23 @@ it('sends compensated paths once and stops before simulation if a hole would col
   document.body.innerHTML = '';
 });
 
+it('simulates each shared edge once per pass while keeping the editable strokes', async () => {
+  document.body.innerHTML =
+    '<svg id="svgcontent"><g class="layer" data-common-line="1" stroke="black" fill="none" data-repeat="2"><line x2="20"/><path d="M20 0H0"/></g></svg>';
+
+  const original = document.body.innerHTML;
+
+  mockSimulate.mockClear().mockResolvedValueOnce({ ok: true, records: new Float64Array() });
+  await vectorSimulation(new AbortController().signal, 'fbm1');
+
+  const [layer] = mockSimulate.mock.calls[0][0];
+
+  expect(layer.repeat).toBe(2);
+  expect(scene(new TextDecoder().decode(layer.xml)).querySelectorAll('path')).toHaveLength(1);
+  expect(document.body.innerHTML).toBe(original);
+  document.body.innerHTML = '';
+});
+
 it('outlines legacy material chart labels without changing the source spans or their placement', async () => {
   const svg = scene(`
     <g class="layer"><text text-anchor="undefined" fill="#000">

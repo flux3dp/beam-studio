@@ -1,7 +1,6 @@
 import React, { memo } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Switch, Tooltip } from 'antd';
+import { Switch } from 'antd';
 import classNames from 'classnames';
 import { pick } from 'remeda';
 import { sprintf } from 'sprintf-js';
@@ -17,6 +16,7 @@ import { writeData } from '@core/helpers/layer/layer-config-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import NumberBlock from './NumberBlock';
 
@@ -51,12 +51,9 @@ const LaserFrequencyBlock = ({ type = 'default' }: Props): React.JSX.Element => 
   return (
     <div className={styles.block}>
       <div className={classNames(styles.panel, styles.switch)}>
-        <label className={styles.title} htmlFor="laser-frequency">
-          {t.laser_frequency}
-        </label>
-        <Tooltip title={t.laser_frequency_desc}>
-          <QuestionCircleOutlined className={styles.hint} />
-        </Tooltip>
+        <span className={styles.title}>
+          <GuideLabel htmlFor="laser-frequency" title={t.laser_frequency} topic="laserFrequency" />
+        </span>
         <Switch
           checked={isOn}
           className={classNames(styles.switch, { [styles.partial]: laserFrequency.hasMultiValue })}
@@ -69,6 +66,7 @@ const LaserFrequencyBlock = ({ type = 'default' }: Props): React.JSX.Element => 
         <>
           <NumberBlock
             configKey="laserFrequency"
+            guide="laserFrequency"
             hasSlider
             id="laser-frequency-value"
             lightTitle

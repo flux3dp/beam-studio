@@ -23,6 +23,7 @@ import RecentFilesPanel from '@core/app/components/browserCopies/RecentFilesPane
 import useBrowserCopiesLanding from '@core/app/components/browserCopies/useBrowserCopiesLanding';
 import WelcomeNotice from '@core/app/components/browserCopies/WelcomeNotice';
 import Chat from '@core/app/components/Chat';
+import { isPcbCandidate, openPcbSet } from '@core/app/components/dialogs/PcbPrototype/entry';
 import WelcomeTemplates from '@core/app/components/ProjectTemplates/WelcomeTemplates';
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 import type { IBanner } from '@core/app/components/welcome/Banners';
@@ -325,6 +326,10 @@ const Welcome = (): ReactNode => {
     if (!file) return;
 
     try {
+      const files = Array.from(e.dataTransfer.files);
+
+      if (files.some(isPcbCandidate) && (await openPcbSet(files))) return;
+
       await setFileInAnotherTab({ data: file, type: 'normal' });
     } catch (error) {
       console.error('Failed to open the dropped file:', error);

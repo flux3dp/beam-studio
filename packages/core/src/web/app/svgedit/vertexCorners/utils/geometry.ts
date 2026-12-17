@@ -105,6 +105,59 @@ export const vertexList = (source: string) =>
     contour.vertices.map(({ x, y }, i) => ({ eligible: Boolean(cornerAngle(contour, i)), x, y })),
   );
 
+function cornerCuts(contour: Contour, corners: CornerModel['corners'], offset: number) {
+  const cuts = contour.vertices.map((_, i) => {
+    const corner = corners[offset + i];
+    const angle = corner?.size > 0 && cornerAngle(contour, i);
+
+    if (!angle) return null;
+
+    const trim = corner.size * (corner.style === 'round' ? angle.cotHalf : 1);
+
+    return { ...angle, corner, trim };
+  });
+
+  return cuts.map((cut, i) => {
+    if (!cut) return null;
+
+    const previous = cuts[(i + cuts.length - 1) % cuts.length];
+    const next = cuts[(i + 1) % cuts.length];
+    const scale = Math.min(
+      1,
+      cut.lengthIn / (cut.trim + (previous?.trim ?? 0)),
+      cut.lengthOut / (cut.trim + (next?.trim ?? 0)),
+    );
+
+    return { ...cut, scale };
+  });
+}
+
+/** Use the same neighboring trims as the renderer, including unselected chamfers. */
+export function limitedRadii({ corners, source }: CornerModel, indices: number[]) {
+  if (!indices.some((i) => corners[i]?.style === 'round')) return null;
+
+  const selected = new Set(indices);
+  let count = 0;
+  let min = Infinity;
+  let max = 0;
+  let offset = 0;
+
+  for (const contour of contours(source)) {
+    cornerCuts(contour, corners, offset).forEach((cut, i) => {
+      if (!cut || cut.corner.style !== 'round' || cut.scale >= 1 - 1e-10 || !selected.has(offset + i)) return;
+
+      const radius = cut.corner.size * cut.scale;
+
+      count += 1;
+      min = Math.min(min, radius);
+      max = Math.max(max, radius);
+    });
+    offset += contour.vertices.length;
+  }
+
+  return count ? { count, max, min } : null;
+}
+
 export function renderCorners({ corners, source }: CornerModel): string {
   if (!Object.values(corners).some((corner) => corner.size > 0)) return source;
 
@@ -113,16 +166,7 @@ export function renderCorners({ corners, source }: CornerModel): string {
   return contours(source)
     .map((contour) => {
       const { closed, closing, vertices } = contour;
-      const cuts = vertices.map((_, i) => {
-        const corner = corners[offset + i];
-        const angle = corner?.size > 0 && cornerAngle(contour, i);
-
-        if (!angle) return null;
-
-        const trim = corner.size * (corner.style === 'round' ? angle.cotHalf : 1);
-
-        return { ...angle, corner, trim };
-      });
+      const cuts = cornerCuts(contour, corners, offset);
 
       offset += vertices.length;
 
@@ -131,13 +175,7 @@ export function renderCorners({ corners, source }: CornerModel): string {
 
         if (!cut) return { entry: p, exit: p, join: '' };
 
-        const previous = cuts[(i + cuts.length - 1) % cuts.length];
-        const next = cuts[(i + 1) % cuts.length];
-        const scale = Math.min(
-          1,
-          cut.lengthIn / (cut.trim + (previous?.trim ?? 0)),
-          cut.lengthOut / (cut.trim + (next?.trim ?? 0)),
-        );
+        const { scale } = cut;
         const trim = cut.trim * scale;
         const entry = { x: p.x + trim * cut.before.x, y: p.y + trim * cut.before.y };
         const exit = { x: p.x + trim * cut.after.x, y: p.y + trim * cut.after.y };

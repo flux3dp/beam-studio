@@ -2,6 +2,7 @@ import { dialog } from '@electron/remote';
 import writeFileAtomic from 'write-file-atomic';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import { showBeamOpenFailure } from '@core/helpers/file/showBeamOpenFailure';
 import i18n from '@core/helpers/i18n';
 import type { DialogFilter, IDialog, OpenDialogProperties } from '@core/interfaces/IDialog';
 
@@ -65,7 +66,9 @@ export default {
       return file;
     } catch (error) {
       console.error('Could not open the selected file', error);
-      alertCaller.popUpError({ message: i18n.lang.welcome_page.recent_file_unavailable });
+
+      if (/\.beam$/i.test(filePath)) showBeamOpenFailure('unreadable');
+      else alertCaller.popUpError({ message: i18n.lang.welcome_page.recent_file_unavailable });
 
       return null;
     }

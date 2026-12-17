@@ -16,6 +16,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { getBBox } from '../../utils/getBBox';
 
 import { captureImportDestination } from './vectorImport/destination';
+import { removeRedundantStrokeClips } from './vectorImport/redundantClips';
 
 let svgedit: any;
 let svgCanvas: ISVGCanvas;
@@ -82,6 +83,8 @@ const importSvgString = async (
     await svgCanvas.prepareDividedSvg(newDoc, isCurrent);
 
     if (!isCurrent()) return [];
+
+    removeRedundantStrokeClips(newDoc);
   }
 
   const svg = document.adoptNode(newDoc.documentElement);

@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button, Checkbox } from 'antd';
+import { sprintf } from 'sprintf-js';
 
 import constant from '@core/app/actions/beambox/constant';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
@@ -12,7 +13,7 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import Select from '@core/app/widgets/AntdSelect';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
-import offsetElements from '@core/helpers/clipper/offset';
+import offsetElements, { type InwardLoss } from '@core/helpers/clipper/offset';
 import type { CornerType, OffsetMode } from '@core/helpers/clipper/offset/constants';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import usePreviewModal from '@core/helpers/hooks/usePreviewModal';
@@ -68,14 +69,58 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
     sessionConfig = { data, unit };
   }, [data, unit]);
 
-  // Preview generation function
+  const [loss, setLoss] = useState<InwardLoss | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const active = useRef(true);
+  const previewOn = useRef(false);
+  const confirming = useRef(false);
+  const key = JSON.stringify([unit, data.mode, data.cornerType, data.distances[data.mode]]);
+  const current = useRef(key);
+  const approved = useRef<InwardLoss | null>(null);
+
   const generatePreview = useCallback(async () => {
+    if (!active.current || (!previewOn.current && !confirming.current)) return null;
+
     const { cornerType, distances, mode } = data;
     const distanceMm = +units.convertUnit(distances[mode], 'mm', unit).toFixed(2);
-    const { dpmm } = constant;
+    const isPreview = previewOn.current;
 
-    return offsetElements(mode, distanceMm * dpmm, cornerType, undefined, { addToHistory: false });
-  }, [data, unit]);
+    setBusy(true);
+    try {
+      return await offsetElements(mode, distanceMm * constant.dpmm, cornerType, undefined, {
+        acceptResult: (result) => {
+          if (!active.current || current.current !== key || previewOn.current !== isPreview) return false;
+
+          setLoss(result);
+
+          if (!result) return true;
+
+          if (result.missing.length === result.total) return false;
+
+          // A preview is reversible. With preview off, stop before inserting until this exact subset is approved.
+          const prior = approved.current;
+
+          return (
+            isPreview ||
+            Boolean(
+              prior &&
+                prior.total === result.total &&
+                prior.contours === result.contours &&
+                prior.missing.length === result.missing.length &&
+                result.missing.every(
+                  (label, index) =>
+                    label === prior.missing[index] && result.missingIndices[index] === prior.missingIndices[index],
+                ),
+            )
+          );
+        },
+        addToHistory: false,
+      });
+    } finally {
+      if (active.current) setBusy(false);
+    }
+  }, [data, key, unit]);
 
   const { cancelPreview, commitPreview, handlePreview, previewEnabled, setPreviewEnabled } = usePreviewModal({
     generatePreview,
@@ -83,11 +128,21 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
     selectionMode: 'inserted',
   });
 
-  // Generate preview on mount and when data/unit/previewEnabled changes
   useEffect(() => {
-    handlePreview();
-    // eslint-disable-next-line hooks/exhaustive-deps
-  }, [data.mode, data.cornerType, data.distances[data.mode], unit, previewEnabled]);
+    active.current = true;
+
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    current.current = key;
+    previewOn.current = previewEnabled;
+    approved.current = null;
+    setLoss(null);
+    void handlePreview();
+  }, [handlePreview, key, previewEnabled]);
 
   const close = () => {
     onClose();
@@ -95,17 +150,28 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
   };
 
   const onOk = async () => {
-    const cmd = await commitPreview();
+    if (busy || submitting) return;
 
-    if (cmd && !cmd.isEmpty()) {
+    confirming.current = true;
+    approved.current = loss;
+    setSubmitting(true);
+    try {
+      const cmd = await commitPreview();
+
+      if (!cmd || cmd.isEmpty() || !active.current) return;
+
       undoManager.addCommandToHistory(cmd);
       currentFileManager.setHasUnsavedChanges(true);
-    }
+      close();
+    } finally {
+      confirming.current = false;
 
-    close();
+      if (active.current) setSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
+    active.current = false;
     cancelPreview();
     close();
   };
@@ -119,14 +185,21 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
           <Checkbox
             checked={previewEnabled}
             className={styles.checkbox}
+            disabled={submitting}
             onChange={(e) => setPreviewEnabled(e.target.checked)}
           >
             {tGlobal.preview}
           </Checkbox>
           <div className={styles.buttons}>
             <Button onClick={handleCancel}>{lang.cancel}</Button>
-            <Button onClick={onOk} type="primary">
-              {lang.create}
+            <Button
+              disabled={busy || submitting || Boolean(loss && loss.missing.length === loss.total)}
+              onClick={onOk}
+              type="primary"
+            >
+              {loss && loss.missing.length < loss.total
+                ? `${lang._offset.create_available} (${loss.contours})`
+                : lang.create}
             </Button>
           </div>
         </div>
@@ -143,6 +216,7 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
         <span className={styles.label}>{lang._offset.direction}</span>
         <Select
           className={styles.select}
+          disabled={submitting}
           onChange={(val: OffsetMode) => setData((prev) => ({ ...prev, mode: val }))}
           options={[
             { label: lang._offset.outward, value: 'outward' },
@@ -157,6 +231,7 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
         <Select
           className={styles.select}
           data-testid="offset-corner"
+          disabled={submitting}
           onChange={(val) => setData((prev) => ({ ...prev, cornerType: val }))}
           options={[
             { label: lang._offset.round, value: 'round' },
@@ -173,6 +248,7 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
           addonAfter={unit}
           className={styles.input}
           data-testid="offset-distance"
+          disabled={submitting}
           min={0}
           onChange={(dist) => {
             if (dist != null) setData((prev) => ({ ...prev, distances: { ...prev.distances, [prev.mode]: dist } }));
@@ -182,6 +258,12 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
           value={data.distances[data.mode]}
         />
       </div>
+      {loss && (
+        <div className={styles.loss} role="status">
+          <strong>{sprintf(lang._offset.missing_inward, loss.missing.length, loss.total)}</strong>
+          <div>{loss.missing.join(' · ')}</div>
+        </div>
+      )}
     </DraggableModal>
   );
 };

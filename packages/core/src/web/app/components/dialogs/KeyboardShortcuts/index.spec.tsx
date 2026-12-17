@@ -101,6 +101,75 @@ describe('KeyboardShortcuts', () => {
     expect(row('machine_setup')).toHaveTextContent('Web app: ⌥M');
   });
 
+  test('filters in place, clears without closing, and does not expose desktop-only actions', () => {
+    const onClose = jest.fn();
+
+    render(<KeyboardShortcuts onClose={onClose} />);
+
+    const input = screen.getByRole('textbox', { name: 'Search by command or shortcut' });
+
+    fireEvent.change(input, { target: { value: '  GrOuP  ' } });
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1);
+    expect(screen.getByTestId('shortcut-group')).toBeInTheDocument();
+    expect(screen.getByTestId('shortcut-ungroup')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('2 results');
+
+    fireEvent.change(input, { target: { value: '⌘T' } });
+    expect(screen.getByRole('status')).toHaveTextContent('No matching shortcuts');
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('');
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(5);
+    expect(mockOpen).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['⌘G', 'group'],
+    ['Command G', 'group'],
+    ['cmd+shift+G', 'ungroup'],
+    ['⇧⌘G', 'ungroup'],
+    ['⌘+', 'zoom_in'],
+    ['+', 'more_sides'],
+    ['F1', 'framing'],
+    ['⌘,', 'preferences'],
+  ])('matches the complete key sequence %s without extra modifiers', (query, id) => {
+    render(<KeyboardShortcuts onClose={jest.fn()} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: query } });
+    expect(screen.getAllByRole('term')).toHaveLength(1);
+    expect(screen.getByTestId('shortcut-' + id)).toBeInTheDocument();
+  });
+
+  test('uses the active OS and keeps all actions sharing Esc', () => {
+    mockIsMac.mockReturnValue(false);
+    render(<KeyboardShortcuts onClose={jest.fn()} />);
+
+    const input = screen.getByRole('textbox');
+
+    fireEvent.change(input, { target: { value: '⌘G' } });
+    expect(screen.queryByTestId('shortcut-group')).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'Ctrl+G' } });
+    expect(row('group')).toHaveTextContent('Ctrl+G');
+    expect(screen.queryByTestId('shortcut-ungroup')).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'Escape' } });
+    expect(screen.getByTestId('shortcut-end_path_preview')).toBeInTheDocument();
+    expect(screen.getByTestId('shortcut-return_to_select')).toBeInTheDocument();
+  });
+
+  test('defers filtering until composition ends and keeps Ctrl distinct on Mac', () => {
+    render(<KeyboardShortcuts onClose={jest.fn()} />);
+
+    const input = screen.getByRole('textbox');
+
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: 'Ctrl+G' } });
+    expect(input).toHaveValue('Ctrl+G');
+    expect(screen.getByTestId('shortcut-group')).toBeInTheDocument();
+    fireEvent.compositionEnd(input);
+    expect(screen.queryByTestId('shortcut-group')).not.toBeInTheDocument();
+  });
+
   test('pauses the shortcuts and the menu commands while open', () => {
     const { unmount } = render(<KeyboardShortcuts onClose={jest.fn()} />);
 

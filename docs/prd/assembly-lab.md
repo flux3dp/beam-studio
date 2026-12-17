@@ -386,3 +386,22 @@ The catalog has 111 entries after retirement. The 59 assembled designs cover 361
 | Baroque mantel clock | 5 | 13 | 9 |
 
 All six designs opened in Chrome in the default 3D detail view, switched to Image and back, and loaded in Assembly Lab. Moving Crust 4 by 25 mm in Chrome, undoing and redoing moved only that piece. The three interference-free designs passed on all supported beds. On the other drawings the plant reports 4–5 pairs, the boxes 15–21 and the clock 13–14. The clock crown tab spans 42.87 mm over a 42.75 mm opening. The original clock file has no hands. Keep the supplied silhouettes and the standard interference test. The results describe preview placement only.
+
+## Slotted sculptures and organizers (2026-12-14)
+
+The catalog now maps 63 designs across 384 machine drawings. The four additions use the same verified kit for the template detail and Assembly Lab. The reference poses show the drawers partly open. Symmetric cheeks, cabinet walls, dividers and shelves can reuse a single supplied outline in several preview positions. These instances do not add copies to the cutting sheets.
+
+| Template | Machine drawings | Preview instances | Interference pairs on HEXA |
+|---|---:|---:|---:|
+| Cardboard deer head | 7 | 20 | 0 |
+| Zigzag 3D cactus | 3 | 34 | 95 |
+| Vanity organizer set | 6 | 68 | 103 |
+| Workshop storage set | 7 | 82 | 109 |
+
+The poses are visual estimates from the drawings and product photos. The interference test still reports overlaps, including at slots and fingers. These kits have not been test-cut.
+
+The deer opens nearly front-on. Keep the antlers above the ears and align the transverse ribs with both cheeks. The workshop opens at a shallow angle with both drawer cabinets facing forward. The wide chest has a large drawer on the left and two small drawers on the right. The tall rack repeats the three drawer assemblies in a second column and uses a preview-only slotted center divider. The pulls follow the cut drawing, while the photo shows finger notches. These repeated parts and the divider do not add cuts to the drawing.
+
+The deer shield slots use the HEXA drawing as their reference. Four smaller layouts had detached slots. The cactus drawings restore the quarter-circle bases and their radial slots from the tree2-02 pattern. The preview bridges the small perimeter gaps on the larger feet. Preserve these groups when repacking.
+
+The dinosaur display stays in image mode. All seven drawings use the closed lid from the original dinosaur.svg with the existing engraving. Run `python3 tools/project-templates/repair_dinosaur_lid.py` to verify, or add `--write` after regenerating the clipped drawings. Run `tools/project-templates/map_assemblies.py` after any changes to a kit or its packed drawings.

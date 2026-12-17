@@ -1,4 +1,5 @@
 import i18n from '@core/helpers/i18n';
+import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import { handleExportAlerts } from './handleExportAlerts';
@@ -16,7 +17,10 @@ const mockShowConfirmPromptDialog = jest.fn();
 jest.mock('@core/app/actions/dialog-caller', () => ({
   showConfirmPromptDialog: (...args: any[]) => mockShowConfirmPromptDialog(...args),
 }));
-jest.mock('@core/helpers/addOn', () => ({ getAutoFeeder: () => false }));
+
+const mockAutoFeeder = jest.fn(() => false);
+
+jest.mock('@core/helpers/addOn', () => ({ getAutoFeeder: () => mockAutoFeeder() }));
 
 const mockIsInnerEngravingActive = jest.fn(() => false);
 
@@ -30,9 +34,13 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   getData: (layer: Element, key: string) =>
     key === 'module' ? Number(layer.getAttribute('data-module') || 15) : Number(layer.getAttribute(`data-${key}`) || 0),
 }));
+
+const mockCutWarnings = jest.fn((_layers: Element[]) => ({ missingVectors: [] as Element[], mixed: false }));
+const mockFillAlert = jest.fn();
+
 jest.mock('@core/helpers/layer/check-cut-layer-fill', () => ({
-  hasCutLayerWithFill: () => false,
-  showCutLayerFillAlert: jest.fn(),
+  getCutLayerWarnings: (layers: Element[]) => mockCutWarnings(layers),
+  showCutLayerFillAlert: () => mockFillAlert(),
 }));
 jest.mock('@core/helpers/layer/layer-helper', () => ({
   getLayerName: (layer: Element) => layer.getAttribute('data-test-name') ?? '',
@@ -86,6 +94,47 @@ jest.mock('@core/helpers/api/alert-config', () => ({
 
 const promark = { model: 'fpm1', serial: 'serial', version: '5.0.0' } as IDeviceInfo;
 const key = { innerEngraving: false, workarea: 110 };
+
+describe('Auto Feeder panel guidance', () => {
+  const beamo = { model: 'fbm1', version: '4.3.10' } as IDeviceInfo;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.body.innerHTML = '';
+    mockRead.mockReturnValue(false);
+    mockPopUp.mockImplementation(({ callbacks }) => callbacks());
+  });
+
+  test('keeps the origin instructions, animation and opt-out on the same beamo prompt', async () => {
+    mockAutoFeeder.mockReturnValueOnce(true);
+    mockPopUp.mockImplementationOnce(({ checkbox }) => checkbox.callbacks());
+
+    await expect(handleExportAlerts(beamo, i18n.lang)).resolves.toBe(true);
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+    const { animationSrcs, message } = mockPopUp.mock.lastCall[0];
+
+    expect(animationSrcs).toHaveLength(2);
+    expect(message).toContain(i18n.lang.support.connection.feeder_mode);
+    expect(message).toContain(i18n.lang.beambox.popup.auto_feeder_origin);
+    expect(mockWrite).toHaveBeenCalledWith('skip-auto-feeder-instruction', true);
+  });
+
+  test('leaves the prompt unchanged on a different model', async () => {
+    mockAutoFeeder.mockReturnValueOnce(true);
+
+    await handleExportAlerts({ ...beamo, model: 'fbb2' }, i18n.lang);
+    expect(mockPopUp.mock.lastCall[0].message).toBe(i18n.lang.beambox.popup.auto_feeder_origin);
+  });
+
+  test('stays silent outside Auto Feeder mode and after opt-out', async () => {
+    await handleExportAlerts(beamo, i18n.lang);
+    mockRead.mockImplementation((key) => key === 'skip-auto-feeder-instruction');
+    mockAutoFeeder.mockReturnValueOnce(true);
+    await handleExportAlerts(beamo, i18n.lang);
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+});
 
 describe('test handleExportAlerts lens profile warning', () => {
   beforeEach(() => {
@@ -186,6 +235,39 @@ describe('test handleExportAlerts vector speed limit warning', () => {
     expect(args.footerLayout).toBe('stack-below-600');
     expect(args.message).toMatch(/\nOpening Preferences stops this export\.$/);
     expect(speedAlerts()).toHaveLength(1);
+  });
+
+  test.each([
+    ['xlink:href', '0007'],
+    ['xlink:href', '12:part'],
+    ['href', 'outline'],
+  ])('Continue still checks the speed of a symbol with %s="#%s"', async (attr, id) => {
+    document.body.innerHTML = `<svg id="svgcontent" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <defs><symbol id="${id}"><path d="M0 0h10" fill="none" stroke="black"/></symbol></defs>
+      <g class="layer" data-test-name="Artwork"><image href="sample"/></g>
+      <g class="layer" data-speed="100" data-test-name="Outline"><use ${attr}="#${id}"/></g>
+    </svg>`;
+    mockCutWarnings.mockImplementationOnce(([artwork]) => ({ missingVectors: [artwork], mixed: false }));
+    mockPopUp.mockImplementationOnce(({ buttons }) => buttons[1].onClick());
+    press(1);
+
+    await expect(handleExportAlerts(beamo, i18n.lang)).resolves.toBe(true);
+    expect(mockPopUp.mock.calls[0][0].id).toBe('cut-layer-no-vector');
+    expect(speedAlerts()).toHaveLength(1);
+    expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenNthCalledWith(1, false);
+    expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenNthCalledWith(2, true);
+  });
+
+  test('restores image symbols if reading vector geometry fails', async () => {
+    const layer = document.querySelector('g.layer')!;
+
+    jest.spyOn(layer, 'querySelectorAll').mockImplementationOnce(() => {
+      throw new Error('Cannot read geometry');
+    });
+
+    await expect(handleExportAlerts(beamo, i18n.lang)).rejects.toThrow('Cannot read geometry');
+    expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenNthCalledWith(1, false);
+    expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenNthCalledWith(2, true);
   });
 
   test.each([false, true])(
@@ -372,5 +454,44 @@ describe('test handleExportAlerts objects outside the work area', () => {
     expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
     expect(mockCountObjectsOutsideWorkarea).not.toHaveBeenCalled();
     expect(outsideAlerts()).toHaveLength(0);
+  });
+});
+
+describe('cutting layers without vectors', () => {
+  const beamo = { model: 'fbm1', serial: 'serial', version: '5.0.0' } as IDeviceInfo;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRead.mockReturnValue(true);
+    document.body.innerHTML =
+      '<svg id="svgcontent"><g class="layer" data-test-name="Left"/><g class="layer" display="none"/>' +
+      '<g class="layer" data-test-name="Right"/></svg>';
+  });
+
+  test.each(['cancel', 'close', 'continue'])('lists the visible layers once on %s', async (choice) => {
+    mockCutWarnings.mockImplementationOnce((layers) => ({ missingVectors: layers, mixed: true }));
+    mockPopUp.mockImplementation(({ buttons, onClose }) => {
+      if (choice === 'close') onClose();
+      else buttons[choice === 'continue' ? 1 : 0].onClick();
+    });
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(choice === 'continue');
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockPopUp.mock.lastCall[0]).toMatchObject({
+      buttons: [
+        expect.objectContaining({ autoFocus: true, isDismiss: true, label: i18n.lang.alert.cancel }),
+        expect.objectContaining({ label: i18n.lang.beambox.popup.still_continue }),
+      ],
+      id: 'cut-layer-no-vector',
+      message: `${i18n.lang.beambox.popup.cut_layer_no_vector}\n\nLeft\nRight`,
+    });
+    expect(mockFillAlert).not.toHaveBeenCalled();
+  });
+
+  test('preserves the original optional reminder for mixed layers', async () => {
+    mockCutWarnings.mockReturnValueOnce({ missingVectors: [], mixed: true });
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(mockFillAlert).toHaveBeenCalledTimes(1);
+    expect(mockPopUp).not.toHaveBeenCalled();
   });
 });

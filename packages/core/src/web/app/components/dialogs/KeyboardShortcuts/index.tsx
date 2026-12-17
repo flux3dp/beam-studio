@@ -1,8 +1,13 @@
-import React, { Fragment, useEffect, useRef } from 'react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
 
+import { CloseCircleFilled, SearchOutlined } from '@ant-design/icons';
+import type { InputRef } from 'antd';
 import { Button, Modal } from 'antd';
+import { sprintf } from 'sprintf-js';
 
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import english from '@core/app/lang/en';
+import Input from '@core/app/widgets/Input';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import isWeb from '@core/helpers/is-web';
 import { isMac } from '@core/helpers/system-helper';
@@ -12,7 +17,7 @@ import type { ILang } from '@core/interfaces/ILang';
 
 import styles from './KeyboardShortcuts.module.scss';
 import { setKeyboardShortcutsOpen } from './openState';
-import type { Binding, KeyCombo } from './shortcutList';
+import type { Binding, KeyCombo, ShortcutRow } from './shortcutList';
 import { getShortcutGroups, isSameBinding } from './shortcutList';
 
 const DIALOG_ID = 'keyboard-shortcuts';
@@ -48,6 +53,48 @@ const getKeyLabel = (key: string, lang: ILang, mac: boolean): KeyLabel => {
   if (key === 'SpaceDrag') return { text: t.space_drag };
 
   return { text: key };
+};
+
+const normalize = (text: string): string => text.normalize('NFKC').trim().toLowerCase();
+
+// Bindings are a set of complete keys. Keep the literal plus key distinct from a separator.
+const keySequence = (text: string): string =>
+  normalize(text)
+    .replaceAll('⌘', ' cmd ')
+    .replaceAll('⌥', ' alt ')
+    .replaceAll('⇧', ' shift ')
+    .replaceAll('⌃', ' ctrl ')
+    .replaceAll('⌫', ' backspace ')
+    .replaceAll('⌦', ' delete ')
+    .replace(/\bcommand\b/g, 'cmd')
+    .replace(/\bcontrol\b/g, 'ctrl')
+    .replace(/\boption\b/g, 'alt')
+    .replace(/\bescape\b/g, 'esc')
+    .replace(/\+$/, ' plus')
+    .split(/[+\s]+/)
+    .filter(Boolean)
+    .sort()
+    .join(' ');
+
+const matchShortcut = (query: string, lang: ILang, mac: boolean) => {
+  const name = normalize(query);
+  const keys = keySequence(name);
+  const matchesCombo = (combo: KeyCombo) => {
+    const labels = combo.map((key) => getKeyLabel(key, lang, mac));
+
+    return (
+      keySequence(labels.map(({ text }) => text).join(' ')) === keys ||
+      keySequence(labels.map(({ spoken, text }) => spoken ?? text).join(' ')) === keys
+    );
+  };
+
+  // Both bindings are shown when web and desktop differ. Hidden rows are filtered by the caller.
+  return (row: ShortcutRow) =>
+    !name ||
+    normalize(row.label(lang)).includes(name) ||
+    normalize(row.label(english)).includes(name) ||
+    row.web?.some(matchesCombo) ||
+    row.desktop?.some(matchesCombo);
 };
 
 const Combo = ({ combo }: { combo: KeyCombo }): React.JSX.Element => {
@@ -107,6 +154,10 @@ export const KeyboardShortcuts = ({ onClose }: KeyboardShortcutsProps): React.JS
   const { keyboard_shortcuts: t, topbar } = lang;
   const titleRef = useRef<HTMLDivElement>(null);
   const web = isWeb();
+  const inputRef = useRef<InputRef>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState('');
+  const [composition, setComposition] = useState<null | string>(null);
 
   useNewShortcutsScope();
 
@@ -116,15 +167,28 @@ export const KeyboardShortcuts = ({ onClose }: KeyboardShortcutsProps): React.JS
     return () => setKeyboardShortcutsOpen(false);
   }, []);
 
-  const groups = getShortcutGroups().map((group) => ({
-    ...group,
-    rows: group.rows.filter((row) => !(web && row.desktopOnly)),
-  }));
+  const matches = matchShortcut(query, lang, isMac());
+  const groups = getShortcutGroups()
+    .map((group) => ({
+      ...group,
+      rows: group.rows.filter((row) => !(web && row.desktopOnly) && matches(row)),
+    }))
+    .filter(({ rows }) => rows.length > 0);
+  const count = groups.reduce((sum, group) => sum + group.rows.length, 0);
+
+  const filter = (value: string) => {
+    setQuery(value);
+
+    if (resultsRef.current) resultsRef.current.scrollTop = 0;
+  };
 
   return (
     <Modal
       afterOpenChange={(opened) => {
-        if (opened) titleRef.current?.focus({ preventScroll: true });
+        // The input can already have focus before the opening animation finishes.
+        if (opened && document.activeElement !== inputRef.current?.input) {
+          titleRef.current?.focus({ preventScroll: true });
+        }
       }}
       centered
       footer={
@@ -142,8 +206,47 @@ export const KeyboardShortcuts = ({ onClose }: KeyboardShortcutsProps): React.JS
       width={640}
       wrapClassName={styles.wrap}
     >
+      <Input
+        aria-label={t.search_placeholder}
+        autoComplete="off"
+        className={styles.search}
+        onChange={(event) => {
+          if (composition === null) filter(event.target.value);
+          else setComposition(event.target.value);
+        }}
+        onCompositionEnd={(event) => {
+          setComposition(null);
+          filter(event.currentTarget.value);
+        }}
+        onCompositionStart={() => setComposition(query)}
+        placeholder={t.search_placeholder}
+        prefix={<SearchOutlined aria-hidden />}
+        ref={inputRef}
+        spellCheck={false}
+        suffix={
+          query ? (
+            <button
+              aria-label={lang.find_in_beam_studio.clear}
+              className={styles.clear}
+              onClick={() => {
+                filter('');
+                inputRef.current?.focus();
+              }}
+              type="button"
+            >
+              <CloseCircleFilled aria-hidden />
+            </button>
+          ) : null
+        }
+        value={composition ?? query}
+      />
+      <div className={count ? styles['visually-hidden'] : styles.empty} role="status">
+        {query.trim() &&
+          composition === null &&
+          (count ? sprintf(lang.find_in_beam_studio.result_count, { count }) : t.no_matches)}
+      </div>
       {/* scrolls on its own, so keyboard users need to be able to reach it */}
-      <div aria-labelledby={TITLE_ID} className={styles.body} role="region" tabIndex={0}>
+      <div aria-labelledby={TITLE_ID} className={styles.body} ref={resultsRef} role="region" tabIndex={count ? 0 : -1}>
         {groups.map((group) => (
           <section className={styles.group} key={group.id}>
             <h3 className={styles.heading}>{group.title(lang)}</h3>

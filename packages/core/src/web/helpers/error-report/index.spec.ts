@@ -59,6 +59,31 @@ describe('uploadErrorReport', () => {
     mockPost.mockResolvedValue({ data: { status: 'ok' } });
   });
 
+  test('only includes approved camera fields in the scrubbed report', async () => {
+    const camera = {
+      captured: 2,
+      panel: 'blank',
+      reason: 'closed',
+      reconnects: 1,
+      stage: 'capture',
+      test: 'received',
+      total: 3,
+    } as const;
+    const untrusted = { ...camera, imgBlob: 'private photo', raw: 'socket data' };
+
+    await uploadErrorReport({ camera: untrusted, errorCode: '#844' });
+
+    const form = mockPost.mock.calls[0][1] as FormData;
+    const reader = new FileReader();
+    const text = new Promise((resolve) => {
+      reader.onload = () => resolve(reader.result);
+    });
+
+    reader.readAsText(form.get('bug_report') as Blob);
+    await expect(text).resolves.toBe('bug report text\nCamera preview ' + JSON.stringify(camera));
+    expect(form.has('scene')).toBe(false);
+  });
+
   test('posts the bundle with every field and records the upload', async () => {
     await expect(uploadErrorReport({ errorCode: 'HARDWARE_ERROR_OVERHEAT' })).resolves.toBe('sent');
 

@@ -21,6 +21,7 @@ export interface RecipePage {
   pages: number;
   parts: Array<RecipePart & { signature: string }>;
   v: 1;
+  viewDirection?: RecipePart['position'];
 }
 
 export const validName = (name: unknown): name is string =>
@@ -223,7 +224,7 @@ export function recordRecipeKit(
   name: string,
   parts: RecipePart[],
   sheets: ImportedPage[],
-  { template = false } = {},
+  { template = false, viewDirection }: Pick<RecipePage, 'viewDirection'> & { template?: boolean } = {},
 ): void {
   if (!validName(name)) throw new Error('Invalid kit name');
 
@@ -239,7 +240,7 @@ export function recordRecipeKit(
 
     const canvasId = template ? layer.element.getAttribute(CANVAS_ID_ATTR) || FIRST_CANVAS_ID : undefined;
 
-    return { canvasId, id, name, page, pages: sheets.length, parts: [], v: 1 };
+    return { canvasId, id, name, page, pages: sheets.length, parts: [], v: 1, viewDirection };
   });
   const owner = new Map<number, RecipePage>();
 

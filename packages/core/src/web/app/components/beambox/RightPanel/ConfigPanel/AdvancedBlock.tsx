@@ -7,7 +7,6 @@ import { promarkModels } from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { laserModules, LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
-import en from '@core/app/lang/en';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
@@ -19,9 +18,11 @@ import styles from './AdvancedBlock.module.scss';
 import AmDensityBlock from './AmDensityBlock';
 import AutoFocus from './AutoFocus';
 import Backlash from './Backlash';
+import CommonLineBlock from './CommonLineBlock';
 import CurveEngravingZHighSpeed from './CurveEngravingZHighSpeed';
 import Diode from './Diode';
 import FocusBlock from './FocusBlock';
+import GuideSection from './guide/GuideSection';
 import HighQualityBlock from './HighQualityBlock';
 import OneWayEngraving from './LaserDevOptions/OneWayEngraving';
 import LaserFrequencyBlock from './LaserFrequencyBlock';
@@ -53,16 +54,21 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
   // Promark advanced settings are presented as a button + modal (AdvancedSettingButton) instead
   if (isPromark) return null;
 
-  const contents: React.JSX.Element[] = [];
+  const groups = lang.guide.groups;
+  const engraving: React.JSX.Element[] = [];
+  const cutting: React.JSX.Element[] = [];
+  const optics: React.JSX.Element[] = [];
+  const color: React.JSX.Element[] = [];
+  const nozzle: React.JSX.Element[] = [];
 
   if (!printingModules.has(module.value)) {
     if (laserModules.has(module.value) && (workarea === 'fhx2rf' || workarea === 'fbm2')) {
-      contents.push(<HighQualityBlock key="high-quality" type={type} />);
+      engraving.push(<HighQualityBlock key="high-quality" type={type} />);
 
       // Hidden for a selection that mixes high quality and normal layers (the merged value is
       // true then): these blocks write to every selected layer, and a normal layer reads them too
       if (highQuality.value && !highQuality.hasMultiValue && hasHighQualitySettings(workarea, module.value)) {
-        contents.push(
+        engraving.push(
           // the reverse switch stays a dev option
           <OneWayEngraving key="one-way-engraving" showReverse={isDev()} type={type} />,
           <Backlash key="backlash" type={type} />,
@@ -73,55 +79,64 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
 
     if (hasCurveEngraving) {
       if (workareaObject.curveSpeedLimit?.zRegular) {
-        contents.push(<CurveEngravingZHighSpeed key="curve-engraving-z-high-speed" type={type} />);
+        optics.push(<CurveEngravingZHighSpeed key="curve-engraving-z-high-speed" type={type} />);
       }
     } else {
       if (addOnInfo.lowerFocus) {
-        contents.push(<FocusBlock isPromark={isPromark} key="focus-block" type={type} />);
+        optics.push(<FocusBlock isPromark={isPromark} key="focus-block" type={type} />);
       } else if (addOnInfo.autoFocus && isAutoFocusEnabled) {
-        contents.push(<AutoFocus key="auto-focus" type={type} />);
+        optics.push(<AutoFocus key="auto-focus" type={type} />);
       }
     }
 
     if (addOnInfo.hybridLaser && isDiodeEnabled) {
-      contents.push(<Diode key="diode" type={type} />);
+      optics.push(<Diode key="diode" type={type} />);
     }
 
     if (laserModules.has(module.value) && !module.hasMultiValue && workarea !== 'fuv1') {
-      contents.push(
+      cutting.push(
         <NumberBlock
           configKey="kerf"
           forceUsePropsUnit
+          guide="kerf"
           key="kerf"
           min={0}
           precision={3}
           step={0.01}
-          title={lang.kerf ?? en.beambox.right_panel.laser_panel.kerf!}
-          tooltip={lang.kerf_desc ?? en.beambox.right_panel.laser_panel.kerf_desc}
+          title={lang.kerf}
           type={type}
           unit="mm"
         />,
+        <CommonLineBlock key="common-line" type={type} />,
         <ScoreOnlyBlock key="score-only" type={type} />,
       );
     }
 
     if (workarea !== 'fuv1') {
-      contents.push(<TextureBlock key="texture-block" type={type} />);
+      engraving.push(<TextureBlock key="texture-block" type={type} />);
     }
 
     if (workareaObject.defaultLaserFrequency && module.value === LayerModule.LASER_UNIVERSAL) {
-      contents.push(<LaserFrequencyBlock key="laser-frequency-block" type={type} />);
+      optics.push(<LaserFrequencyBlock key="laser-frequency-block" type={type} />);
     }
   } else {
     if (module.value === LayerModule.PRINTER_4C) {
-      contents.push(<AmDensityBlock key="am-density-block" type={type} />);
-      contents.push(<RefreshIntervalBlock key="refresh-interval-block" type={type} />);
+      color.push(<AmDensityBlock key="am-density-block" type={type} />);
+      nozzle.push(<RefreshIntervalBlock key="refresh-interval-block" type={type} />);
     }
 
-    contents.push(<SingleColorBlock key="single-color-block" type={type} />);
+    color.push(<SingleColorBlock key="single-color-block" type={type} />);
   }
 
-  if (contents.length === 0) return null;
+  const sections = [
+    { items: engraving, key: 'engraving' },
+    { items: cutting, key: 'cutting' },
+    { items: optics, key: 'optics' },
+    { items: color, key: 'color' },
+    { items: nozzle, key: 'nozzle' },
+  ] as const;
+
+  if (sections.every(({ items }) => items.length === 0)) return null;
 
   return (
     <ConfigProvider
@@ -142,7 +157,13 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
           {
             children: (
               <div className={styles.panel} data-field-group>
-                {contents}
+                {sections.map(({ items, key }) =>
+                  items.length ? (
+                    <GuideSection key={key} title={groups[key]}>
+                      {items}
+                    </GuideSection>
+                  ) : null,
+                )}
               </div>
             ),
             key: '1',

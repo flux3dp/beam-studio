@@ -20,6 +20,7 @@ import objectPanelItemStyles from '../ObjectPanelItem.module.scss';
 import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import { ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
@@ -74,7 +75,9 @@ const MultipassBlock = ({ type = 'default' }: Props): React.JSX.Element => {
   const content = (
     <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
       <ParameterRow type={type}>
-        <span className={styles.title}>{t.print_multipass}</span>
+        <span className={styles.title}>
+          <GuideLabel title={t.print_multipass} topic="multipass" />
+        </span>
         <ConfigValueDisplay
           ariaDescribedBy={rangeNotice.describedBy}
           ariaLabel={t.print_multipass}

@@ -18,13 +18,13 @@ const FillIntervalBlock = ({ type = 'default' }: FillIntervalBlockProps): ReactN
     <NumberBlock
       configKey="fillInterval"
       forceUsePropsUnit
+      guide="fillInterval"
       id="fillInterval"
       max={isBeamGo ? 1 : 100}
       min={isBeamGo ? 0.05 : 0.0001}
       precision={4}
       step={0.0001}
       title={t.fill_interval}
-      tooltip={t.filled_path_only}
       type={type}
       unit="mm"
     />

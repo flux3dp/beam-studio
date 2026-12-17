@@ -1,3 +1,9 @@
+const mockReview = jest.fn();
+
+jest.mock('@core/app/components/dialogs/BugReportReview/openReview', () => ({
+  openReview: (file: File) => mockReview(file),
+}));
+
 const mockHandleFile = jest.fn();
 const mockClickSelect = jest.fn();
 
@@ -137,6 +143,28 @@ describe('svgeditor-function-wrapper file pickers', () => {
       );
     });
 
+    it.each(['editor', 'welcome'])(
+      'reviews TXT/ZIP in place from %s before dispatching to the canvas',
+      async (page) => {
+        mockIsAtPage.mockImplementation((target: string) => page === target);
+        mockCheckTabCount.mockReturnValue(true);
+
+        for (const name of ['report.txt', 'report.ZIP']) {
+          const file = new File(['report'], name);
+
+          mockGetFileFromDialog.mockResolvedValue(file);
+          await funcs.importImage();
+
+          expect(mockReview).toHaveBeenCalledWith(file);
+        }
+
+        expect(getFilter().extensions).toEqual(expect.arrayContaining(['txt', 'zip']));
+        expect(mockSetFileInAnotherTab).not.toHaveBeenCalled();
+        expect(mockHandleFile).not.toHaveBeenCalled();
+        expect(mockClickSelect).not.toHaveBeenCalled();
+      },
+    );
+
     it('hands the picked file to handleFile without restrictions', async () => {
       const file = new File(['a'], 'scene.beam');
 
@@ -145,6 +173,31 @@ describe('svgeditor-function-wrapper file pickers', () => {
       await funcs.importImage();
 
       expect(mockHandleFile).toHaveBeenCalledWith(file);
+      expect(mockClickSelect).toHaveBeenCalledWith(false);
+    });
+
+    it('preserves the selection when the editor picker is cancelled or fails to read', async () => {
+      await funcs.importImage();
+
+      expect(mockHandleFile).not.toHaveBeenCalled();
+      expect(mockClickSelect).not.toHaveBeenCalled();
+    });
+
+    it('does not touch an editor when a Welcome picker is cancelled or the user has left Welcome', async () => {
+      mockIsAtPage.mockImplementation((page: string) => page === 'welcome');
+      mockCheckTabCount.mockReturnValue(true);
+      await funcs.importImage();
+      expect(mockClickSelect).not.toHaveBeenCalled();
+
+      mockGetFileFromDialog.mockResolvedValue(new File(['a'], 'scene.beam'));
+
+      const picking = funcs.importImage();
+
+      mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+      await picking;
+      expect(mockHandleFile).not.toHaveBeenCalled();
+      expect(mockSetFileInAnotherTab).not.toHaveBeenCalled();
+      expect(mockClickSelect).not.toHaveBeenCalled();
     });
 
     it('opens the file in another tab from the welcome page', async () => {

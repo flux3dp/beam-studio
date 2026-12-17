@@ -59,7 +59,7 @@ export const simplifyPathPoints = (points: Point[], roundFactor: number): string
  * are fitted with `fitPath` (length measured per subpath), degenerate segments
  * dropped, and output coordinates rounded to 2 decimals. Returns the new `d`.
  */
-export const simplifyPathD = (d: string, rotation: Rotation): string => {
+export const simplifyPathD = (d: string, rotation: Rotation, strength = 1): string => {
   const _round = (val: number) => round(val, 2);
   const ClipperLib = getClipperLib();
   const measurer = document.createElementNS(NS.SVG, 'path');
@@ -82,7 +82,7 @@ export const simplifyPathD = (d: string, rotation: Rotation): string => {
         result.push(`${type}${points.map((p) => `${_round(p.x)},${_round(p.y)}`).join(' ')}`);
         lastPoint = points.at(-1);
       } else {
-        const segs = BezierFitCurve.fitPath(points, dLength);
+        const segs = BezierFitCurve.fitPath(points, dLength, strength);
 
         for (let j = 0; j < segs.length; j += 1) {
           // Note: points[0] is included in the last segment

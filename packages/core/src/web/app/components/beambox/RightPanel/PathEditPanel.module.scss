@@ -44,6 +44,32 @@
       margin-top: 12px;
     }
 
+    .pair {
+      display: grid;
+      gap: 6px;
+      margin-top: 12px;
+
+      output {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        column-gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .button {
+        @include rightPanelMixins.text-button();
+        height: auto;
+        min-height: 32px;
+        white-space: normal;
+      }
+    }
+
+    .pair + .divider {
+      margin: 10px 0;
+    }
+
     .empty-hint {
       color: variables.$tertiary-gray;
       font-size: 12px;

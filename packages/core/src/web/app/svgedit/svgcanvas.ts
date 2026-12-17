@@ -54,11 +54,14 @@ import { useStlStore } from '@core/app/stores/stlStore';
 import { bitmapScene, referencedBitmapImages } from '@core/app/svgedit/bitmapInstances/scene';
 import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import { isEditableRootChild, isOutsideCanvasScene } from '@core/app/svgedit/canvases/scope';
+import { isCommonLineJobPath } from '@core/app/svgedit/commonLine/jobScene';
 import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
-import { dashedJobScene, isSegmentedJobPath } from '@core/app/svgedit/dashes/jobScene';
+import { isSegmentedJobPath } from '@core/app/svgedit/dashes/jobScene';
 import { dashArray, readPattern } from '@core/app/svgedit/dashes/pattern';
 import { detachFileNotes, emptyNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
-import { isKerfJobPath, kerfJobScene } from '@core/app/svgedit/kerf/jobScene';
+import { isKerfJobPath } from '@core/app/svgedit/kerf/jobScene';
+import { prepareCutScene } from '@core/app/svgedit/prepareCutScene';
+import { ROTARY_ATTRIBUTE, serializeRotary } from '@core/app/svgedit/rotary/document';
 import elementIntersectsRect from '@core/app/svgedit/utils/elementIntersectsRect';
 import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
 import { cancelWarp, finishWarp } from '@core/app/svgedit/warp/draft';
@@ -1446,6 +1449,13 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const isUsingAF = !!documentState['enable-autofocus'];
 
     source.setAttribute('data-rotary_mode', documentState.rotary_mode ? 'true' : 'false');
+
+    if (!opts.expandDashes && (documentState.rotary_mode || documentState['rotary-object'])) {
+      source.setAttribute(ROTARY_ATTRIBUTE, serializeRotary(documentState));
+    } else {
+      source.removeAttribute(ROTARY_ATTRIBUTE);
+    }
+
     source.setAttribute('data-en_diode', String(isUsingDiode));
     source.setAttribute('data-en_af', String(isUsingAF));
 
@@ -1486,8 +1496,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     let scene: Element;
 
     try {
-      const cuts = opts.expandDashes ? kerfJobScene(source, canvasId, workarea, workareaManager.taskMinY) : source;
-      const prepared = opts.expandDashes ? dashedJobScene(cuts, canvasId, cuts !== source) : source;
+      const prepared = opts.expandDashes
+        ? prepareCutScene(source, canvasId, workarea, workareaManager.taskMinY)
+        : source;
 
       scene = bitmapScene(prepared, canvasId, opts.expandDashes || Boolean(opts.prepareJobScene));
 
@@ -1638,6 +1649,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
               elem.tagName === 'path' &&
               attr.localName === 'd' &&
               !elem.hasAttribute(cornerAttribute) &&
+              !isCommonLineJobPath(elem) &&
               !isSegmentedJobPath(elem) &&
               !isKerfJobPath(elem)
             ) {
@@ -2111,6 +2123,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
     // clear the svgcontent node
     canvas.clearSvgContentElement();
+    useDocumentStore.getState().set('rotary-object', undefined);
 
     // the meshes of any STL objects go with it: their projection rects have just been thrown away,
     // and the rect is what the rest of the app treats as the object's existence. Left behind they
@@ -3163,9 +3176,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.alignSelectedElements = function (type, relativeTo) {
     const bboxes = [];
     let minx = Number.MAX_VALUE;
-    let maxx = Number.MIN_VALUE;
+    let maxx = Number.NEGATIVE_INFINITY;
     let miny = Number.MAX_VALUE;
-    let maxy = Number.MIN_VALUE;
+    let maxy = Number.NEGATIVE_INFINITY;
     let curwidth = Number.MIN_VALUE;
     let curheight = Number.MIN_VALUE;
 

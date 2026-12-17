@@ -2,7 +2,7 @@ import React, { use, useEffect, useRef, useState } from 'react';
 
 import { DeleteFilled, PlusCircleFilled } from '@ant-design/icons';
 import type { FormInstance, InputRef } from 'antd';
-import { Button, Form, InputNumber, Space, Table } from 'antd';
+import { Button, Form, InputNumber, Space, Table, theme } from 'antd';
 
 import Alert from '@core/app/actions/alert-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
@@ -11,72 +11,35 @@ import { DefaultColorConfigs } from '@core/app/constants/color-constants';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import Input from '@core/app/widgets/Input';
 import InputKeyWrapper from '@core/app/widgets/InputKeyWrapper';
+import normalizeLayerColor from '@core/helpers/color/normalizeLayerColor';
 import useI18n from '@core/helpers/useI18n';
 import storage from '@core/implementations/storage';
+import type { Storage } from '@core/interfaces/IStorage';
 
 import AddColorConfigModal from './AddColorConfigModal';
 
-const formatHexColor = (input: string): null | string => {
-  const val = input.replace(/ +/, '');
-  const matchHex6 = val.match(/#[0-9A-F]{6}\b/i);
-
-  if (matchHex6) {
-    return matchHex6[0].toUpperCase();
-  }
-
-  const matchHex3 = val.match(/#[0-9A-F]{3}\b/i);
-
-  if (matchHex3) {
-    return matchHex3[0].replace(/#([0-9A-F])([0-9A-F])([0-9A-F])/i, '#$1$1$2$2$3$3').toUpperCase();
-  }
-
-  const matchRGB = val.match(/(rgb)?\([0-9]{1,3},[0-9]{1,3},[0-9]{1,3}\)(?!.)/i);
-
-  if (matchRGB) {
-    const rgbMatch = matchRGB[0].match(/[0-9]{1,3},[0-9]{1,3},[0-9]{1,3}/);
-
-    if (!rgbMatch) return null;
-
-    const rgb = rgbMatch[0].split(',');
-    let hex = (
-      Number.parseInt(rgb[0], 10) * 65536 +
-      Number.parseInt(rgb[1], 10) * 256 +
-      Number.parseInt(rgb[2], 10)
-    ).toString(16);
-
-    if (hex === 'NaN') {
-      hex = '0';
-    }
-
-    while (hex.length < 6) {
-      hex = `0${hex}`;
-    }
-
-    return `#${hex}`.toUpperCase();
-  }
-
-  return null;
-};
+type Palette = Storage['layer-color-config'];
 
 const EditableContext = React.createContext<FormInstance<any> | null>(null);
 
 type EditableRowProps = React.HTMLAttributes<HTMLTableRowElement>;
 
 interface Props {
+  draft?: { config?: Palette; onDone: (config: Palette) => void };
   onClose: () => void;
 }
 
 interface EditableCellProps {
+  borderColor: string;
   children: React.ReactNode;
   dataIndex: keyof ColorConfig;
   editable: boolean;
-  handleSave: (record: ColorConfig) => void;
+  handleSave: (record: DataType) => void;
   max: number;
   min: number;
-  record: ColorConfig;
+  record: DataType;
   title: React.ReactNode;
   unit: string;
-  validator: (val: string) => string;
 }
 
 const EditableRow = (props: EditableRowProps) => {
@@ -92,6 +55,7 @@ const EditableRow = (props: EditableRowProps) => {
 };
 
 const EditableCell = ({
+  borderColor,
   children,
   dataIndex,
   editable,
@@ -101,7 +65,6 @@ const EditableCell = ({
   record,
   title,
   unit,
-  validator,
   ...restProps
 }: EditableCellProps) => {
   const [editing, setEditing] = useState(false);
@@ -117,7 +80,8 @@ const EditableCell = ({
 
   const toggleEdit = () => {
     setEditing(!editing);
-    form?.setFieldsValue({ [dataIndex]: record[dataIndex] });
+
+    if (dataIndex !== 'color') form?.setFieldsValue({ [dataIndex]: record[dataIndex] });
   };
 
   const save = async () => {
@@ -134,31 +98,36 @@ const EditableCell = ({
   let childNode = children;
 
   if (editable) {
-    childNode = editing ? (
-      <Form.Item
-        name={dataIndex}
-        rules={[
-          {
-            message: `${title} is required.`,
-            required: true,
-          },
-          {
-            validator: (_, value: string) => {
-              if (!validator) {
-                return Promise.resolve();
-              }
-
-              if (formatHexColor(value)) {
-                return Promise.resolve();
-              }
-
-              return Promise.reject();
-            },
-          },
-        ]}
-        style={{ margin: 0 }}
-      >
-        {max ? (
+    if (!editing) {
+      childNode = (
+        <div className="editable-cell-value-wrap" onClick={toggleEdit} style={{ cursor: 'text', whiteSpace: 'nowrap' }}>
+          {children}
+          &nbsp;
+          {unit}
+        </div>
+      );
+    } else if (dataIndex === 'color') {
+      // Enter and focus changes commit the same value exactly once.
+      childNode = (
+        <Input
+          aria-label={String(title)}
+          defaultValue={record.color}
+          onBlur={(event) => {
+            setEditing(false);
+            handleSave({ ...record, color: event.target.value });
+          }}
+          onPressEnter={(event) => event.currentTarget.blur()}
+          ref={inputRef}
+          size="small"
+        />
+      );
+    } else {
+      childNode = (
+        <Form.Item
+          name={dataIndex}
+          rules={[{ message: `${title} is required.`, required: true }]}
+          style={{ margin: 0 }}
+        >
           <InputNumber
             formatter={(value) => `${value} ${unit}`}
             keyboard
@@ -170,33 +139,28 @@ const EditableCell = ({
             ref={inputRef as any}
             size="small"
           />
-        ) : (
-          <Input
-            onBlur={(e) => {
-              form?.setFieldsValue({ [dataIndex]: formatHexColor(e.target.value) });
-              save();
-            }}
-            onPressEnter={save}
-            ref={inputRef}
-            size="small"
-            suffix={unit}
-          />
-        )}
-      </Form.Item>
-    ) : (
-      <div className="editable-cell-value-wrap" onClick={toggleEdit} style={{ paddingRight: 24 }}>
-        {children}
-        &nbsp;
-        {unit}
-      </div>
-    );
+        </Form.Item>
+      );
+    }
   }
 
   return (
     <td {...restProps}>
       <InputKeyWrapper inputRef={inputRef}>
         <div style={{ alignItems: 'center', display: 'flex' }}>
-          {dataIndex === 'color' && <div className="config-color-block" style={{ background: record.color }} />}
+          {dataIndex === 'color' && (
+            <div
+              aria-hidden
+              style={{
+                backgroundColor: normalizeLayerColor(record.color) ?? undefined,
+                border: `1px solid ${borderColor}`,
+                borderRadius: 4,
+                flex: '0 0 14px',
+                height: 14,
+                marginInlineEnd: 8,
+              }}
+            />
+          )}
           {childNode}
         </div>
       </InputKeyWrapper>
@@ -210,40 +174,39 @@ type ColumnTypes = Exclude<Parameters<typeof Table<DataType>>[0]['columns'], und
 const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
   const {
     beambox: { layer_color_config_panel: t },
+    buttons,
     global: tGlobal,
+    topbar: { menu },
   } = useI18n();
+  const { token } = theme.useToken();
   const [displayAddPanel, setDisplayAddPanel] = useState(false);
-  const { onClose } = props;
+  const { draft, onClose } = props;
+  const nextKey = useRef(0);
+  const toRow = (row: ColorConfig): DataType => ({ ...row, key: nextKey.current++ });
+  const [dataSource, setDataSource] = useState<DataType[]>(() => {
+    const config = draft ? draft.config : storage.get('layer-color-config');
 
-  const layerColorConfigSettings = storage.get('layer-color-config') as {
-    array: ColorConfig[];
-  };
-
-  const initConfigs = layerColorConfigSettings?.array || [...DefaultColorConfigs];
-
-  const [dataSource, setDataSource] = useState<DataType[]>(
-    initConfigs.map((config) => ({
-      key: config.color,
-      ...config,
-    })),
-  );
+    return (Array.isArray(config?.array) ? config.array : DefaultColorConfigs).map(toRow);
+  });
 
   const handleDelete = (key: React.Key) => {
-    const newData = dataSource.filter((item) => item.key !== key);
+    setDataSource((rows) => rows.filter((item) => item.key !== key));
+  };
 
-    setDataSource(newData);
+  const checkColor = (input: string, key?: React.Key) => {
+    const color = normalizeLayerColor(input);
+
+    if (color && !dataSource.some((row) => row.key !== key && normalizeLayerColor(row.color) === color)) return color;
+
+    Alert.popUp({ message: color ? t.in_use : t.no_input, type: AlertConstants.SHOW_POPUP_ERROR });
+
+    return null;
   };
 
   const handleSave = (row: DataType) => {
-    const newData = [...dataSource];
-    const index = newData.findIndex((item) => row.key === item.key);
-    const item = newData[index];
+    const color = checkColor(row.color, row.key);
 
-    newData.splice(index, 1, {
-      ...item,
-      ...row,
-    });
-    setDataSource(newData);
+    if (color) setDataSource((rows) => rows.map((item) => (item.key === row.key ? { ...row, color } : item)));
   };
 
   const columns: Array<
@@ -253,15 +216,13 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
       max?: number;
       min?: number;
       unit?: string;
-      validator?: (val: string) => string;
     }
   > = [
     {
       dataIndex: 'color',
       editable: true,
       title: t.color,
-      validator: (value: string) => formatHexColor(value) || value,
-      width: '130px',
+      width: '108px',
     },
     {
       dataIndex: 'speed',
@@ -279,7 +240,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
       min: 0,
       title: t.power,
       unit: '%',
-      width: '60px',
+      width: '52px',
     },
     {
       dataIndex: 'repeat',
@@ -288,16 +249,22 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
       min: 0,
       title: t.repeat,
       unit: '',
-      width: '60px',
+      width: '46px',
     },
     {
       dataIndex: 'operation',
+      fixed: 'right' as const,
       render: (_: unknown, record: DataType) => (
-        <Button onClick={() => handleDelete(record.key)} type="text">
-          <DeleteFilled />
-        </Button>
+        <Button
+          aria-label={`${menu.delete} ${record.color}`}
+          icon={<DeleteFilled />}
+          onClick={() => handleDelete(record.key)}
+          size="small"
+          type="text"
+        />
       ),
       title: '',
+      width: '42px',
     },
   ].map((col) => {
     if (!col.editable) {
@@ -307,6 +274,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
     return {
       ...col,
       onCell: (record: DataType) => ({
+        borderColor: token.colorBorder,
         record,
         ...col,
         handleSave,
@@ -314,33 +282,37 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
     };
   });
 
-  const hasColor = (color: string) => dataSource.some((v) => v.color === color);
-
   const onResetDefault = () => {
     Alert.popUp({
       buttonType: AlertConstants.YES_NO,
       message: t.sure_to_reset,
       onYes: () => {
-        setDataSource(
-          DefaultColorConfigs.map((config) => ({
-            key: config.color,
-            ...config,
-          })),
-        );
+        setDataSource(DefaultColorConfigs.map(toRow));
       },
     });
   };
 
   const onSave = () => {
-    const backwardCompatibleConfigDict: Record<string, number> = {};
+    const array: ColorConfig[] = [];
+    const dict: Palette['dict'] = {};
 
-    dataSource.forEach((config, index) => {
-      backwardCompatibleConfigDict[config.color] = index;
-    });
+    // Old versions could save duplicate colors and stale table keys.
+    for (const row of dataSource) {
+      const color = normalizeLayerColor(row.color);
 
-    const configData = { array: dataSource, dict: backwardCompatibleConfigDict };
+      if (!color || color in dict) {
+        Alert.popUp({ message: color ? t.in_use : t.no_input, type: AlertConstants.SHOW_POPUP_ERROR });
 
-    storage.set('layer-color-config', configData);
+        return;
+      }
+
+      dict[color] = array.length;
+      array.push({ color, power: row.power, repeat: row.repeat, speed: row.speed });
+    }
+
+    if (draft) draft.onDone({ array, dict });
+    else storage.set('layer-color-config', { array, dict });
+
     onClose();
   };
 
@@ -352,25 +324,19 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
       {tGlobal.cancel}
     </Button>,
     <Button key="save" onClick={onSave} type="primary">
-      {tGlobal.save}
+      {draft ? buttons.done : tGlobal.save}
     </Button>,
   ];
 
   const handleAddConfig = (config: ColorConfig) => {
-    if (!config.color) {
-      Alert.popUp({
-        message: t.no_input,
-        type: AlertConstants.SHOW_POPUP_ERROR,
-      });
-    } else if (hasColor(config.color)) {
-      Alert.popUp({
-        message: t.in_use,
-        type: AlertConstants.SHOW_POPUP_ERROR,
-      });
-    } else {
-      setDataSource((prev) => [...prev, { key: config.color, ...config }]);
-      setDisplayAddPanel(false);
-    }
+    const color = checkColor(config.color);
+
+    if (!color) return;
+
+    const entry = toRow({ ...config, color });
+
+    setDataSource((prev) => [...prev, entry]);
+    setDisplayAddPanel(false);
   };
 
   return (
@@ -390,8 +356,9 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
             },
           }}
           dataSource={dataSource}
-          pagination={{ pageSize: 8 }}
+          pagination={{ hideOnSinglePage: true, pageSize: 8 }}
           rowClassName={() => 'editable-row'}
+          scroll={{ x: 'max-content' }}
           size="small"
         />
         {displayAddPanel && (

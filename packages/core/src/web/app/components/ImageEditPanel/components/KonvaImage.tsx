@@ -36,7 +36,17 @@ const KonvaImage = ({ cornerRadius = 0, filters, ref, src }: Props & { ref?: Rea
     // force redraw when image or cornerRadius changes
   }, [image, cornerRadius]);
 
-  return <Image cornerRadius={cornerRadius} filters={filters} image={image} ref={imageRef} />;
+  // The layer holds the manual erase mask. Only the filtered, rounded image
+  // supplies colour, and it can never exceed its original opacity.
+  return (
+    <Image
+      cornerRadius={cornerRadius}
+      filters={filters}
+      globalCompositeOperation="source-out"
+      image={image}
+      ref={imageRef}
+    />
+  );
 };
 
 export default KonvaImage;

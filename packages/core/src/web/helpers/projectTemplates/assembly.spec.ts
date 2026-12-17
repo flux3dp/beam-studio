@@ -88,6 +88,7 @@ const newTemplates = new Map([
   ['advent-calendar-drawers', 210],
   ['animal-door-hangers', 16],
   ['baroque-mantel-clock', 13],
+  ['cardboard-deer-head', 20],
   ['carved-storage-boxes', 46],
   ['christmas-tree-card-box', 13],
   ['fiddle-leaf-fig-plant', 33],
@@ -97,7 +98,10 @@ const newTemplates = new Map([
   ['mandala-wall-clock', 1],
   ['sedan-and-van-models', 123],
   ['snowflake-christmas-tree', 191],
+  ['vanity-organizer-set', 68],
   ['winter-wonderland-village', 47],
+  ['workshop-storage-set', 82],
+  ['zigzag-3d-cactus', 34],
 ]);
 
 const partCount = (id: keyof typeof kits) =>
@@ -109,6 +113,24 @@ it('maps every supported machine for the new assemblies', () => {
 
     expect(variants.filter((v) => v.id === id)).toHaveLength(template.variants.length);
     expect(partCount(id as keyof typeof kits)).toBe(count);
+  }
+});
+
+it('keeps the engraved dinosaur lid on the first canvas with a continuous rounded cut', () => {
+  const dinosaur = fluxPicks.find((item) => item.id === 'dinosaur-fossil-display')!;
+
+  for (const { checksum, scene } of dinosaur.variants) {
+    const raw = gunzipSync(readFileSync(join(__dirname, '../../assets', scene)));
+
+    expect(createHash('sha256').update(raw).digest('hex')).toBe(checksum);
+
+    const root = read(raw.toString());
+    const first = Array.from(root.querySelectorAll('g.layer')).filter((layer) => !layer.hasAttribute('data-canvas-id'));
+    const cuts = first.find((layer) => layer.querySelector('title')?.textContent === 'Cut');
+    const engrave = first.find((layer) => layer.querySelector('title')?.textContent === 'Engrave');
+
+    expect(engrave?.querySelector('path')).toBeTruthy();
+    expect(cuts?.querySelector('path')?.getAttribute('d')?.match(/[A-Z]/g)?.join('')).toBe('MLCLCLCLCLCLCLCLCZ');
   }
 });
 
@@ -222,6 +244,53 @@ it.each(cases)(
       expect(cover.sheets[0].contours).toHaveLength(2);
     }
 
+    if (id === 'cardboard-deer-head') {
+      const shields = parts.filter(({ name }) => name.startsWith('Shield'));
+
+      const antlers = parts.find(({ name }) => name === 'Antlers')!.kit!;
+      const ears = parts.find(({ name }) => name === 'Ears')!.kit!;
+
+      expect(antlers.viewDirection).toEqual([0.07, -1, 0.052]);
+      expect(antlers.pose.position[2] - ears.pose.position[2]).toBeGreaterThan(40);
+      expect(antlers.pose.position[1]).toBeGreaterThan(ears.pose.position[1]);
+      expect(shields).toHaveLength(2);
+      for (const shield of shields) {
+        expect(shield.width).toBeGreaterThan(120);
+        expect(shield.sheets[0].contours).toHaveLength(4);
+      }
+    }
+
+    if (id === 'zigzag-3d-cactus') {
+      const feet = parts.filter(({ name }) => /^(Foot|Socket) /.test(name));
+
+      expect(feet).toHaveLength(8);
+      expect(feet.every((part) => part.sheets[0].contours.length === 13)).toBe(true);
+    }
+
+    if (id === 'vanity-organizer-set') {
+      expect(parts.find(({ name }) => name === 'Lipstick base')!.sheets[0].contours).toHaveLength(24);
+      expect(parts.filter(({ name }) => name.startsWith('Drawer pull'))).toHaveLength(3);
+    }
+
+    if (id === 'workshop-storage-set') {
+      const faces = parts.filter(({ name }) => name.startsWith('Wall bin face'));
+      const pose = (label: string) => parts.find(({ name }) => name === label)!.kit!.pose;
+      const large = pose('Deep bin end 49');
+      const lower = pose('Small bin front 0');
+      const upper = pose('Small bin front 1');
+
+      expect(faces).toHaveLength(6);
+      expect(new Set(faces.map(({ kit }) => kit!.pose.position[0])).size).toBe(2);
+      expect(new Set(faces.map(({ kit }) => kit!.pose.position[2])).size).toBe(3);
+      expect(large.position[0]).toBeLessThan(lower.position[0]);
+      expect(lower.position[0]).toBe(upper.position[0]);
+      expect(lower.position[2]).toBeLessThan(upper.position[2]);
+      expect(lower.rotation).toEqual(faces[0].kit!.pose.rotation);
+      expect(upper.rotation).toEqual(lower.rotation);
+      expect(parts.find(({ name }) => name === 'Pegboard')!.sheets[0].contours).toHaveLength(209);
+      expect(parts.find(({ name }) => name === 'Brush rim')!.sheets[0].contours).toHaveLength(2);
+    }
+
     const collisions = detectCollisions(collisionInput(assembly, new Map(parts.map((part) => [part.id, part]))));
 
     if (process.env.BEAM_ASSEMBLY_REPORT === '1') console.info('REPORT', id, variant, parts.length, collisions.length);
@@ -229,6 +298,7 @@ it.each(cases)(
     if (
       [
         'animal-door-hangers',
+        'cardboard-deer-head',
         'christmas-tree-card-box',
         'enchanted-forest-lampshade',
         'fraction-pizza-set',

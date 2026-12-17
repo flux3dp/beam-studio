@@ -18,12 +18,14 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { getStorage } from '@core/app/stores/storageStore';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
+import { resolveLocalHref } from '@core/app/svgedit/utils/href';
 import { getAutoFeeder } from '@core/helpers/addOn';
+import { getFeederPanelHint } from '@core/helpers/addOn/getFeederPanelHint';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import alertConfig from '@core/helpers/api/alert-config';
 import { getDocumentLensProfile } from '@core/helpers/device/promark/lens-profiles';
 import promarkDataStore from '@core/helpers/device/promark/promark-data-store';
-import { hasCutLayerWithFill, showCutLayerFillAlert } from '@core/helpers/layer/check-cut-layer-fill';
+import { getCutLayerWarnings, showCutLayerFillAlert } from '@core/helpers/layer/check-cut-layer-fill';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import { getLayerName } from '@core/helpers/layer/layer-helper';
 import round from '@core/helpers/math/round';
@@ -114,7 +116,7 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
           },
           text: lang.alert.dont_show_again,
         },
-        message: lang.beambox.popup.auto_feeder_origin,
+        message: [getFeederPanelHint(workarea, lang), lang.beambox.popup.auto_feeder_origin].filter(Boolean).join('\n'),
         onClose: () => resolve(),
       });
     });
@@ -195,7 +197,28 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
     });
   }
 
-  if (hasCutLayerWithFill(layers)) await showCutLayerFillAlert();
+  const { missingVectors, mixed } = getCutLayerWarnings(layers);
+
+  if (missingVectors.length) {
+    const names = missingVectors.map((layer) => toDisplayLayerName(getLayerName(layer)) || lang.topbar.untitled);
+    const confirmed = await new Promise<boolean>((resolve) => {
+      alertCaller.popUp({
+        buttons: [
+          { autoFocus: true, isDismiss: true, label: lang.alert.cancel, onClick: () => resolve(false) },
+          { label: lang.beambox.popup.still_continue, onClick: () => resolve(true) },
+        ],
+        footerLayout: 'stack-below-600',
+        id: 'cut-layer-no-vector',
+        message: `${lang.beambox.popup.cut_layer_no_vector}\n\n${names.join('\n')}`,
+        messageIcon: 'warning',
+        onClose: () => resolve(false),
+      });
+    });
+
+    if (!confirmed) return false;
+  } else if (mixed) {
+    await showCutLayerFillAlert();
+  }
 
   if (isPromark) {
     const lensProfile = getDocumentLensProfile(device.serial);
@@ -257,8 +280,7 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
 
       for (let i = 0; i < uses.length; i++) {
         const use = uses[i];
-        const href = use.getAttribute('xlink:href');
-        const elem = document.querySelector(`${href}`);
+        const elem = resolveLocalHref(use);
 
         if (!elem) continue;
 
@@ -288,30 +310,26 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
       };
     };
 
-    SymbolMaker.switchImageSymbolForAll(false);
+    const curveLayers: string[] = [];
+    const vectorLayers: string[] = [];
 
-    const { curveLayers, vectorLayers } = layers.reduce(
-      (acc, layer) => {
+    try {
+      SymbolMaker.switchImageSymbolForAll(false);
+
+      for (const layer of layers) {
         const { curve, vector } = isLayerTooFast(layer);
 
-        if (curve || vector) {
-          const layerName = toDisplayLayerName(getLayerName(layer));
+        if (!curve && !vector) continue;
 
-          if (curve) {
-            acc.curveLayers.push(layerName);
-          }
+        const layerName = toDisplayLayerName(getLayerName(layer));
 
-          if (vector) {
-            acc.vectorLayers.push(layerName);
-          }
-        }
+        if (curve) curveLayers.push(layerName);
 
-        return acc;
-      },
-      { curveLayers: [] as string[], vectorLayers: [] as string[] },
-    );
-
-    SymbolMaker.switchImageSymbolForAll(true);
+        if (vector) vectorLayers.push(layerName);
+      }
+    } finally {
+      SymbolMaker.switchImageSymbolForAll(true);
+    }
 
     if (curveLayers.length > 0) {
       await new Promise<void>((resolve) => {

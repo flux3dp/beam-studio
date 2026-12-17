@@ -31,6 +31,7 @@ const MachineSelect = (): React.JSX.Element => {
   const t = useI18n().maintenance;
   const devices = useDeviceList('maintenance-checklist');
   const records = useStorageStore((state) => state['maintenance-records']);
+  const guide = useMaintenanceStore((state) => state.guide);
   const setSelection = useMaintenanceStore((state) => state.setSelection);
   // A seed, not a subscription: after mount the user's pick is the only thing that moves this.
   const [currentKey, setCurrentKey] = useState(() => useMaintenanceStore.getState().initialMachineKey);
@@ -40,6 +41,7 @@ const MachineSelect = (): React.JSX.Element => {
       key: machineKeyOf(device),
       model: device.model,
       nickname: device.name,
+      uuid: device.uuid,
     }));
     const connectedKeys = new Set(connected.map((selection) => selection.key));
     const known: Selection[] = Object.values(records ?? {})
@@ -55,6 +57,8 @@ const MachineSelect = (): React.JSX.Element => {
   }, [devices, records]);
 
   const selection = useMemo<Selection | undefined>(() => {
+    if (guide) return guide;
+
     const selections = [...mineDevices, ...otherModels];
     const byKey = selections.find((item) => item.key === currentKey);
 
@@ -65,7 +69,7 @@ const MachineSelect = (): React.JSX.Element => {
     const selectedKey = selected ? machineKeyOf(selected) : undefined;
 
     return selections.find((item) => item.key === selectedKey) ?? selections[0];
-  }, [currentKey, mineDevices, otherModels]);
+  }, [currentKey, guide, mineDevices, otherModels]);
 
   // Layout effect, not effect: the roster is never empty, so publishing after paint would flash
   // `Body`'s empty state for a frame. Writing to the store during render isn't safe under
@@ -98,7 +102,13 @@ const MachineSelect = (): React.JSX.Element => {
   return (
     <div className={styles.machine}>
       <span className={styles.label}>{t.machine_label}</span>
-      <Select className={styles.select} onChange={setCurrentKey} options={machineOptions} value={selection?.key} />
+      <Select
+        className={styles.select}
+        disabled={!!guide}
+        onChange={setCurrentKey}
+        options={machineOptions}
+        value={selection?.key}
+      />
     </div>
   );
 };

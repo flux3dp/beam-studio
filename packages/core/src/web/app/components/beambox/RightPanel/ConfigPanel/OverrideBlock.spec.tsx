@@ -53,7 +53,6 @@ const renderBlock = (props: Partial<React.ComponentProps<typeof OverrideBlock>> 
       getChanges={mockGetChanges}
       id="backlash-override"
       title="Adjust Backlash"
-      tooltip="tooltip"
       {...props}
     >
       <div>Mock Input</div>

@@ -58,6 +58,7 @@ export interface Source {
     pathIds?: string[];
     pose: Pose;
     stitchMm?: number;
+    viewDirection?: Vec3;
   };
   layers: CutLayer[];
   name: string;

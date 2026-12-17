@@ -29,10 +29,6 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   writeData: (...args: unknown[]) => mockWriteData(...args),
 }));
 
-jest.mock('@core/helpers/useI18n', () => () => ({
-  inner_engraving_settings: { engraving_mode: 'Engraving Mode', mode_dot: 'Dot', mode_line: 'Line' },
-}));
-
 jest.mock('@core/app/widgets/AntdSelect', () => ({ id, onChange, options, value }: any) => (
   <select id={id} onChange={(e) => onChange(e.target.value)} value={value}>
     <option value="-">-</option>

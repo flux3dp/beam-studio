@@ -4,6 +4,7 @@ import { beamGoPresetNames } from '@core/app/constants/beamgo-presets';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import { presetMappings } from '@core/app/constants/material-catalog/mapping';
 import { presetNames } from '@core/app/constants/presetNames';
+import { isCommonLineLayer, isLaserOutputLayer } from '@core/app/svgedit/commonLine/eligibility';
 import alertConfig from '@core/helpers/api/alert-config';
 import i18n from '@core/helpers/i18n';
 import { getData } from '@core/helpers/layer/layer-config-helper';
@@ -28,8 +29,7 @@ const shapeSelector = [...CanvasElements.fillableElems, 'circle', 'polyline'].jo
 
 // computed style sees class rules (Illustrator's .cls-1{fill:none}), inline style and inherited fill;
 // the attribute fallback covers environments that don't map presentation attributes (jsdom)
-const isFilled = (elem: Element): boolean => {
-  const style = getComputedStyle(elem);
+const isFilled = (elem: Element, style = getComputedStyle(elem)): boolean => {
   const fill = style.fill || elem.getAttribute('fill') || 'black';
   const fillOpacity = style.fillOpacity || elem.getAttribute('fill-opacity');
 
@@ -84,6 +84,113 @@ export const doesLayerContainFill = (layer: Element): boolean => doesContentCont
 
 export const hasCutLayerWithFill = (layers: Element[]): boolean =>
   layers.some((layer) => isCutPreset(getData(layer, 'configName')) && doesLayerContainFill(layer));
+
+const definitions = new Set(['clipPath', 'defs', 'marker', 'mask', 'pattern', 'symbol']);
+const zero = (value: null | string) => Number.parseFloat(value ?? '') === 0;
+
+// A move-only path or a degenerate primitive cannot supply the missing cut. Measure
+// only until the first usable stroke. Text is outlined later and has no geometry API.
+const hasLength = (elem: Element): boolean => {
+  const shape = elem as SVGGeometryElement;
+
+  if (!shape.getTotalLength) return true;
+
+  try {
+    return shape.getTotalLength() > 0;
+  } catch {
+    // A definition in a detached SVG may not be measurable in this browser.
+    return true;
+  }
+};
+
+// Inspect the editable scene, including the original content behind bitmap preview symbols.
+// The same symbol can occur in wireframe and normal mode. Never treat a clip outline as a cut.
+const inspectCutLayer = (layer: Element) => {
+  const visited = new Set<Element>();
+  const outlined = new Set<Element>();
+  const pending = [{ elem: layer, wireframe: false }];
+  let fill = false;
+  let stroke = false;
+
+  while (pending.length && !(fill && stroke)) {
+    const { elem, wireframe } = pending.pop()!;
+    const tag = elem.localName;
+    const style = getComputedStyle(elem);
+
+    if (
+      (style.display || elem.getAttribute('display')) === 'none' ||
+      ['collapse', 'hidden'].includes(style.visibility) ||
+      ['collapse', 'hidden'].includes(elem.getAttribute('visibility') ?? '') ||
+      zero(style.opacity || elem.getAttribute('opacity'))
+    ) {
+      continue;
+    }
+
+    if (tag === 'use') {
+      const target = getRealSymbol(elem);
+
+      if (!target) continue;
+
+      const outline =
+        wireframe || elem.getAttribute('data-wireframe') === 'true' || target.getAttribute('data-wireframe') === 'true';
+      const seen = outline ? outlined : visited;
+
+      if (seen.has(target)) continue;
+
+      seen.add(target);
+      pending.push({ elem: target, wireframe: outline });
+    } else if (tag === 'image') {
+      fill = true;
+    } else if (tag === 'line' || elem.matches(shapeSelector)) {
+      if ((tag === 'path' && !elem.getAttribute('d')?.trim()) || (tag === 'text' && !elem.textContent?.trim())) {
+        continue;
+      }
+
+      if (wireframe) {
+        stroke ||= hasLength(elem);
+      } else if (tag !== 'line' && isFilled(elem, style)) {
+        fill = true;
+      } else {
+        const paint = style.stroke || elem.getAttribute('stroke');
+
+        if (
+          paint &&
+          paint !== 'none' &&
+          paint !== 'transparent' &&
+          !/^rgba\(.+,\s*0\)$/.test(paint) &&
+          !zero(style.strokeWidth || elem.getAttribute('stroke-width')) &&
+          !zero(style.strokeOpacity || elem.getAttribute('stroke-opacity'))
+        ) {
+          stroke ||= hasLength(elem);
+        }
+      }
+    } else {
+      for (const child of elem.children) {
+        if (!definitions.has(child.localName)) pending.push({ elem: child, wireframe });
+      }
+    }
+  }
+
+  return { fill, stroke };
+};
+
+export const getCutLayerWarnings = (layers: Element[]) => {
+  const missingVectors: Element[] = [];
+  let mixed = false;
+
+  for (const layer of layers) {
+    const preset = isCutPreset(getData(layer, 'configName'));
+
+    if (!(preset ? isLaserOutputLayer(layer) : isCommonLineLayer(layer))) continue;
+
+    const { fill, stroke } = inspectCutLayer(layer);
+
+    if (fill && !stroke) missingVectors.push(layer);
+    else if (fill && preset) mixed = true;
+  }
+
+  return { missingVectors, mixed };
+};
 
 export const showCutLayerFillAlert = (): Promise<void> =>
   new Promise((resolve) => {

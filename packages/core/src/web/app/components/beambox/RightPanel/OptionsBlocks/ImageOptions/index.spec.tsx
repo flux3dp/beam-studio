@@ -2,6 +2,16 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+const mockImageData = jest.fn();
+let mockGenerate: (isShading: boolean, threshold: number) => Promise<string>;
+
+jest.mock(
+  '@core/helpers/image-data',
+  () =>
+    (...args: unknown[]) =>
+      mockImageData(...args),
+);
+
 const mockUseInnerEngravingActive = jest.fn();
 const mockPhotoPlaneEmit = jest.fn();
 const mockBeginUndoableChange = jest.fn();
@@ -27,19 +37,23 @@ jest.mock('@core/app/svgedit/stl/photoPlane', () => ({
   photoPlaneEvents: { emit: (...args: unknown[]) => mockPhotoPlaneEmit(...args) },
 }));
 jest.mock('./DepthBlock', () => () => <div data-testid="depth-block" />);
-jest.mock('./GradientBlock', () => ({ changeAttribute }: any) => (
-  <button
-    data-testid="gradient-block"
-    onClick={() =>
-      changeAttribute({
-        'data-shading': true,
-        'data-threshold': 254,
-        'xlink:href': 'data:image/png;base64,GRADIENT==',
-      })
-    }
-    type="button"
-  />
-));
+jest.mock('./GradientBlock', () => ({ changeAttribute, generateImageData }: any) => {
+  mockGenerate = generateImageData;
+
+  return (
+    <button
+      data-testid="gradient-block"
+      onClick={() =>
+        changeAttribute({
+          'data-shading': true,
+          'data-threshold': 254,
+          'xlink:href': 'data:image/png;base64,GRADIENT==',
+        })
+      }
+      type="button"
+    />
+  );
+});
 jest.mock('./PwmBlock', () => () => <div data-testid="pwm-block" />);
 jest.mock('./ThresholdBlock', () => () => <div data-testid="threshold-block" />);
 
@@ -69,6 +83,24 @@ describe('ImageOptions', () => {
     const { getByTestId } = render(<ImageOptions elem={elem} />);
 
     expect(getByTestId('depth-block')).toBeInTheDocument();
+  });
+
+  test('replacement invalidates the old threshold pixels on the same node and keeps integral pixel bounds', async () => {
+    document.body.innerHTML = '<svg><image width="600" height="399.99999999999994" /></svg>';
+
+    const image = document.querySelector('image')!;
+
+    image.setAttribute('origImage', 'blob:first');
+    image.setAttribute('xlink:href', 'first');
+    render(<ImageOptions elem={image} />);
+    expect(await mockGenerate(false, 128)).toBe('first');
+    image.setAttribute('origImage', 'blob:replacement');
+    mockImageData.mockImplementationOnce(async (_, { onComplete }) => onComplete({ pngBase64: 'replacement' }));
+    expect(await mockGenerate(false, 128)).toBe('replacement');
+    expect(mockImageData).toHaveBeenCalledWith(
+      'blob:replacement',
+      expect.objectContaining({ height: 400, width: 600 }),
+    );
   });
 
   test('actively synchronizes a processed photo texture with the 3D canvas', () => {

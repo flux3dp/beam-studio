@@ -3,6 +3,7 @@
 exports[`MaterialCard single variant shows its thickness badge 1`] = `
 <div>
   <div
+    aria-label="Glitter Acrylic, 3 mm"
     class="card"
     data-testid="material-card-glitter"
     role="button"
@@ -13,7 +14,7 @@ exports[`MaterialCard single variant shows its thickness badge 1`] = `
       style="background: rgb(169, 214, 255);"
     >
       <button
-        aria-label="Favorites"
+        aria-label="Favorites · Glitter Acrylic"
         aria-pressed="false"
         class="fav"
         data-testid="favorite-toggle"

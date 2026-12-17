@@ -1,5 +1,6 @@
 import DeviceConstants from '@core/app/constants/device-constants';
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
+import storage from '@core/implementations/storage';
 
 import { handlePreviewClick, setupPreviewMode } from './previewMode';
 
@@ -106,16 +107,6 @@ jest.mock(
     (...args: any[]) =>
       mockDashboard(...args),
 );
-
-let mockStorage: Record<string, any> = {};
-const mockStorageSet = jest.fn((key: string, value: any) => {
-  mockStorage[key] = value;
-});
-
-jest.mock('@core/implementations/storage', () => ({
-  get: (key: string) => mockStorage[key],
-  set: (key: string, value: any) => mockStorageSet(key, value),
-}));
 
 const mockGetSelectedDevice = jest.fn();
 
@@ -242,6 +233,43 @@ describe('test previewMode job-in-progress notice', () => {
     expect(mockController.checkDevice).toHaveBeenCalledTimes(1);
   });
 
+  test('a cancelled point gesture cannot start the camera after device checks', async () => {
+    const device = makeDevice('fbm1', status.IDLE);
+    const isCurrent = jest.fn().mockReturnValue(false);
+
+    mockGetDevice.mockResolvedValue({ device, isWorkareaMatched: true });
+    mockController.checkDevice.mockResolvedValue(true);
+
+    await setupPreviewMode({ fromCanvas: true, isCurrent });
+    expect(isCurrent).toHaveBeenCalledWith(device);
+    expect(mockController.start).not.toHaveBeenCalled();
+
+    await setupPreviewMode({ fromCanvas: true });
+    expect(mockController.start).toHaveBeenCalledTimes(1);
+  });
+
+  test('a point cancelled during selection cannot reset the new tool or open a job notice', async () => {
+    mockGetDevice.mockResolvedValue({ device: makeDevice('fbm1', status.RUNNING), isWorkareaMatched: true });
+    answerNotice(0);
+
+    await setupPreviewMode({ fromCanvas: true, isCurrent: () => false });
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(mockSetMouseMode).not.toHaveBeenCalled();
+    mockPopUp.mockReset();
+  });
+
+  test('a failed device check releases setup for the next request', async () => {
+    const device = makeDevice('fbm1', status.IDLE);
+    const failure = new Error('check failed');
+
+    mockGetDevice.mockResolvedValue({ device, isWorkareaMatched: true });
+    mockController.checkDevice.mockRejectedValueOnce(failure);
+    await setupPreviewMode();
+    expect(mockHandlePreviewSetupError).toHaveBeenCalledWith(device, failure);
+    await setupPreviewMode();
+    expect(mockController.checkDevice).toHaveBeenCalledTimes(2);
+  });
+
   test('setupPreviewMode without fromCanvas keeps its current behaviour', async () => {
     const device = makeDevice('fbm1', status.RUNNING);
 
@@ -269,7 +297,7 @@ describe('test previewMode motion notice', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockStorage = {};
+    storage.clearAll();
     mockController.isPreviewMode = false;
     mockController.isStarting = false;
     mockController.isDrawing = false;
@@ -295,13 +323,13 @@ describe('test previewMode motion notice', () => {
     expect(buttons.map(({ label }) => label)).toEqual(['Cancel', 'Start Preview']);
     expect(buttons[0]).toMatchObject({ autoFocus: true, isDismiss: true });
     expect(buttons[1]).toMatchObject({ type: 'primary' });
-    expect(mockStorage[MOTION_KEY]).toEqual({ 'uuid-fbm2': true });
+    expect(storage.get(MOTION_KEY)).toEqual({ 'uuid-fbm2': true });
     expect(mockGetDevice).toHaveBeenCalledTimes(2);
     expect(mockController.checkDevice).toHaveBeenCalledTimes(1);
   });
 
   test('a machine accepted before skips the notice', async () => {
-    mockStorage[MOTION_KEY] = { 'uuid-fbm2': true };
+    storage.set(MOTION_KEY, { 'uuid-fbm2': true });
 
     expect(await handlePreviewClick()).toBe(false);
     expect(mockPopUp).not.toHaveBeenCalled();
@@ -316,7 +344,7 @@ describe('test previewMode motion notice', () => {
     answerMotion(index);
 
     expect(await handlePreviewClick()).toBe(false);
-    expect(mockStorageSet).not.toHaveBeenCalled();
+    expect(storage.get(MOTION_KEY)).toBeUndefined();
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockController.checkDevice).not.toHaveBeenCalled();
     expect(mockSetMouseMode).not.toHaveBeenCalled();
@@ -345,7 +373,7 @@ describe('test previewMode motion notice', () => {
     answerMotion(1, () => mockGetSelectedDevice.mockReturnValue(makeDevice('fbb2', status.IDLE)));
 
     expect(await handlePreviewClick()).toBe(false);
-    expect(mockStorageSet).not.toHaveBeenCalled();
+    expect(storage.get(MOTION_KEY)).toBeUndefined();
     expect(mockController.checkDevice).not.toHaveBeenCalled();
   });
 

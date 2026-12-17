@@ -1,0 +1,71 @@
+@use '@core/styles/tokens' as tokens;
+@use '@core/styles/variables' as variables;
+
+.content {
+  display: grid;
+  gap: 12px;
+  padding-block: 8px;
+}
+
+.row,
+.strength {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.strength {
+  justify-content: flex-start;
+}
+
+.canvas {
+  width: 100%;
+  height: clamp(180px, 42vh, 400px);
+  border-radius: 6px;
+  background: radial-gradient(tokens.role(divider) 0.9px, transparent 1px) center / 16px 16px tokens.role(surface-panel);
+  box-shadow: inset 0 0 0 1px tokens.role(divider);
+  touch-action: none;
+  user-select: none;
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+  }
+}
+
+.original {
+  stroke: tokens.role(warning);
+  border-top: 2px dashed tokens.role(warning);
+}
+
+.result {
+  stroke: tokens.role(link);
+  border-top: 2px solid tokens.role(link);
+}
+
+span.original,
+span.result {
+  display: inline-block;
+  width: 18px;
+  vertical-align: middle;
+  margin-inline-end: 6px;
+}
+
+.hint {
+  margin-top: -6px;
+  font-size: 12px;
+  text-align: center;
+  color: tokens.role(text-secondary);
+}
+
+.count,
+.zoom {
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom {
+  display: inline-block;
+  min-width: 52px;
+  text-align: center;
+}

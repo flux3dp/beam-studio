@@ -1,0 +1,261 @@
+@use '@core/styles/tokens' as tokens;
+@use '@core/styles/variables' as variables;
+
+.fields {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 4px;
+
+  button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    padding: 8px 2px;
+    background: var(--bs-surface-raised, white);
+    border: 1px solid variables.$panelBorderColor;
+    border-radius: 8px;
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-pressed='true'] {
+      color: variables.$primary-blue;
+      border-color: currentColor;
+    }
+
+    &[aria-pressed='true'] {
+      background: rgba(variables.$primary-blue, 0.07);
+      font-weight: 600;
+    }
+  }
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :global(.ant-input-number-affix-wrapper) {
+    flex: none;
+    width: 104px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.hint,
+.alert,
+.auto {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--bs-text-secondary, variables.$tertiary-gray);
+}
+
+.auto {
+  justify-self: end;
+  border: 0;
+  margin-top: -4px;
+  padding: 0;
+  background: none;
+  color: variables.$primary-blue;
+  cursor: pointer;
+}
+
+.alert {
+  color: tokens.role(warning);
+}
+
+.sizes {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+
+  :global(.ant-select) {
+    width: 100%;
+    font-size: 12px;
+  }
+}
+
+.perimeter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 12px;
+
+  output {
+    color: variables.$primary-blue;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.fields[data-shape='ring'] {
+  gap: 8px;
+
+  .line,
+  .perimeter {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  output {
+    white-space: nowrap;
+  }
+
+  :global(.ant-segmented) {
+    width: 116px;
+    flex-shrink: 0;
+    font-size: 12px;
+
+    :global(.ant-segmented-item) {
+      flex: 1;
+    }
+
+    :global(.ant-segmented-group) {
+      align-items: center;
+    }
+
+    :global(.ant-segmented-item-label) {
+      padding: 4px 2px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 16px;
+    }
+  }
+}
+
+.guidance {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  background: rgba(22, 119, 255, 0.06);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  line-height: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  white-space: normal;
+
+  label {
+    cursor: pointer;
+  }
+}
+
+.diagram {
+  --measure: var(--bs-action, #{variables.$primary-blue});
+
+  color: var(--bs-text-secondary, #{variables.$tertiary-gray});
+}
+
+.sizeMenu :global(.ant-cascader-menu) {
+  height: min(236px, 42vh);
+}
+
+.tilt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  background: var(--bs-surface-hover, variables.$backgroundColor);
+  border-radius: 12px;
+  :global(.ant-input-number-affix-wrapper) {
+    width: min(100%, 104px);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tiltLabel {
+  min-width: 0;
+  align-self: end;
+  overflow-wrap: anywhere;
+}
+
+.dial {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  border-radius: 50%;
+  background: var(--bs-surface-raised, white);
+  color: var(--bs-text-secondary, variables.$tertiary-gray);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  svg {
+    display: block;
+    width: 100%;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:hover,
+  &:focus-visible {
+    outline: 2px solid rgba(variables.$primary-blue, 0.45);
+    outline-offset: 2px;
+  }
+
+  .arm {
+    color: variables.$primary-blue;
+  }
+}
+
+.level {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(variables.$primary-blue, 0.07);
+  font: inherit;
+  text-align: start;
+  padding: 7px 10px;
+  color: variables.$primary-blue;
+  cursor: pointer;
+
+  strong {
+    white-space: nowrap;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  &:enabled:hover {
+    background: rgba(variables.$primary-blue, 0.14);
+  }
+
+  &:disabled {
+    cursor: default;
+    color: var(--bs-text-secondary, variables.$tertiary-gray);
+  }
+}

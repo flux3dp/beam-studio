@@ -1,48 +1,11 @@
-import type { Filter } from 'konva/lib/Node';
-
-export type AddFilterOperation = {
-  filter: Filter;
-  isFront: boolean;
-  mode: 'addFilter';
-};
-
-export type RemoveFilterOperation = {
-  filter: Filter;
-  index: number;
-  mode: 'removeFilter';
-};
-
-export type InvertOperation = {
-  mode: 'invert';
-};
-
-export type HorizontalFlipOperation = {
-  mode: 'horizontalFlip';
-  value: boolean;
-};
-
-export type BevelRadiusOperation = {
-  filter: Filter | null;
-  mode: 'bevelRadius';
-  value: number;
-};
-
-export type HistoryOperation =
-  | AddFilterOperation
-  | BevelRadiusOperation
-  | HorizontalFlipOperation
-  | InvertOperation
-  | RemoveFilterOperation;
-
-export interface HistoryState {
-  index: number;
-  operations: HistoryOperation[];
-}
-
-export interface State {
+/** All distances are per side and in millimetres, irrespective of the display unit. */
+export interface StampOptions {
   bevelRadius: number;
-  filters: Filter[];
-  history: HistoryState;
+  binary: boolean;
   horizontalFlip: boolean;
-  lastBevelRadiusFilter: Filter | null;
+  inverted: boolean;
+  margin: number;
+  profile: 'broad' | 'linear' | 'steep';
+  threshold: number;
+  widening: number;
 }

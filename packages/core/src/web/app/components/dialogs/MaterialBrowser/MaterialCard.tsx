@@ -30,6 +30,7 @@ const MaterialCard = ({
   variants,
 }: MaterialCardProps): React.JSX.Element => {
   const t = useI18n().beambox.material_browser;
+  const name = getMaterialDisplayName(material);
   const badge = match(variants)
     .with([], () => null)
     .with([P._], () => getThicknessLabel(variants[0]))
@@ -38,6 +39,7 @@ const MaterialCard = ({
   return (
     // Not a <button>: the favorite button sits inside it, and buttons cannot nest
     <div
+      aria-label={[name, badge].filter(Boolean).join(', ')}
       className={styles.card}
       data-testid={`material-card-${material.id}`}
       onClick={() => onOpen(material.id)}
@@ -52,7 +54,7 @@ const MaterialCard = ({
     >
       <div className={styles.cover} style={getCoverStyle(material)}>
         <button
-          aria-label={t.favorites}
+          aria-label={`${t.favorites} · ${name}`}
           aria-pressed={isFavorite}
           className={styles.fav}
           data-testid="favorite-toggle"
@@ -67,7 +69,7 @@ const MaterialCard = ({
         {badge && <span className={styles.badge}>{badge}</span>}
       </div>
       <div className={styles.info}>
-        <div className={styles.name}>{getMaterialDisplayName(material)}</div>
+        <div className={styles.name}>{name}</div>
         {material.tags && material.tags.length > 0 && (
           <Space size={[4, 4]} wrap>
             {material.tags.map((tag) => (

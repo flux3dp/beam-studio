@@ -15,6 +15,8 @@ interface ValidationResult {
   elementsToOffset?: SVGElement[];
   errorType?: 'multiple_elements_not_supported' | 'no_elements';
   isValid: boolean;
+  /** Original source of each prepared path, including temporary bitmap and text conversions. */
+  sources?: SVGElement[];
 }
 
 export async function validateAndPrepareOffsetData(currentElems: SVGElement[] | undefined): Promise<ValidationResult> {
@@ -29,6 +31,11 @@ export async function validateAndPrepareOffsetData(currentElems: SVGElement[] | 
 
   const elementsToOffset: SVGElement[] = [];
   const groups: SVGElement[] = [];
+  const sources: SVGElement[] = [];
+  const prepare = (source: SVGElement, path: SVGElement = source) => {
+    sources.push(source);
+    elementsToOffset.push(path);
+  };
 
   for await (const element of originalElements) {
     await match(element)
@@ -44,10 +51,10 @@ export async function validateAndPrepareOffsetData(currentElems: SVGElement[] | 
             command.addSubCommand(subCommand);
           }
 
-          elementsToOffset.push(path!);
+          prepare(element, path!);
         },
       )
-      .when(isBitmap, async (element) => {
+      .when(isBitmap, async () => {
         const { command: subCommand, rect } = generateImageRect(element as SVGImageElement);
         const { path } = convertSvgToPath(rect!, { parentCmd: subCommand });
 
@@ -55,15 +62,15 @@ export async function validateAndPrepareOffsetData(currentElems: SVGElement[] | 
           command.addSubCommand(subCommand);
         }
 
-        elementsToOffset.push(path!);
+        prepare(element, path!);
       })
       .with({ tagName: 'text' }, async (element) => {
         const { path } = await convertTextToPath(element, { parentCmd: command });
 
-        elementsToOffset.push(path!);
+        prepare(element, path!);
       })
       .otherwise(() => {
-        elementsToOffset.push(element);
+        prepare(element);
       });
   }
 
@@ -80,10 +87,10 @@ export async function validateAndPrepareOffsetData(currentElems: SVGElement[] | 
         .with({ tagName: 'text' }, async (element) => {
           const { path } = await convertTextToPath(element, { parentCmd: command });
 
-          elementsToOffset.push(path!);
+          prepare(element, path!);
         })
         .otherwise((element) => {
-          elementsToOffset.push(element);
+          prepare(element);
         });
     }
   }
@@ -92,5 +99,5 @@ export async function validateAndPrepareOffsetData(currentElems: SVGElement[] | 
     command.doUnapply();
   }
 
-  return { elementsToOffset, isValid: true };
+  return { elementsToOffset, isValid: true, sources };
 }

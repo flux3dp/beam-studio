@@ -253,6 +253,11 @@ export default {
     cmd: IBatchCommand;
     elems: Element[];
   }> => pasteElements({ type: 'inPlace' }),
+  PCB_PROTOTYPE: async (): Promise<void> => {
+    const { showPcb } = await import('@core/app/components/dialogs/PcbPrototype/show');
+
+    await showPcb();
+  },
   PREFERENCE: (): void => {
     Dialog.clearAllDialogComponents();
     showSettingsModal();

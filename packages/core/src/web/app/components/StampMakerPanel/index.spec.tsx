@@ -1,312 +1,285 @@
 import React from 'react';
-import { render } from '@testing-library/react';
 
-const mockOpenNonstopProgress = jest.fn();
-const mockPopById = jest.fn();
-const mockPreprocessByUrl = jest.fn();
-const mockCalculateBase64 = jest.fn();
-const mockHandleFinish = jest.fn();
-const mockUseKonvaCanvas = jest.fn();
-const mockUseNewShortcutsScope = jest.fn();
-const mockShortcutsOn = jest.fn();
-const mockUseStampMakerPanelStore = jest.fn();
-const mockResetState = jest.fn();
-const mockUndo = jest.fn();
-const mockRedo = jest.fn();
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
-jest.mock('@core/app/actions/progress-caller', () => ({
-  openNonstopProgress: mockOpenNonstopProgress,
-  popById: mockPopById,
-}));
+import i18n from '@core/helpers/i18n';
 
-jest.mock('@core/app/widgets/FullWindowPanel/FullWindowPanel', () => {
-  const { forwardRef } = jest.requireActual('react');
-
-  return {
-    __esModule: true,
-    default: forwardRef(({ onClose, renderContents }: any, ref: any) => (
-      <div data-testid="full-window-panel" ref={ref}>
-        {renderContents && renderContents()}
-        <button onClick={onClose}>Close</button>
-      </div>
-    )),
-  };
-});
-
-jest.mock('@core/helpers/hooks/konva/useKonvaCanvas', () => mockUseKonvaCanvas);
-jest.mock('@core/helpers/hooks/useNewShortcutsScope', () => mockUseNewShortcutsScope);
-jest.mock('@core/helpers/image-edit-panel/preprocess', () => ({ preprocessByUrl: mockPreprocessByUrl }));
-jest.mock('@core/helpers/image-edit-panel/calculate-base64', () => mockCalculateBase64);
-jest.mock('@core/helpers/image-edit-panel/handle-finish', () => mockHandleFinish);
-jest.mock('@core/helpers/shortcuts', () => ({ __esModule: true, default: { on: mockShortcutsOn } }));
-
-jest.mock('./components/Sider', () => ({ handleComplete, onClose }: any) => (
-  <div data-testid="sider">
-    <button onClick={handleComplete}>Complete</button>
-    <button onClick={onClose}>Close</button>
-  </div>
-));
-
-jest.mock('./components/TopBar', () => ({ handleReset, handleZoomByScale, zoomScale }: any) => (
-  <div data-testid="topbar">
-    <button onClick={handleReset}>Reset</button>
-    <button onClick={() => handleZoomByScale(1.2)}>Zoom In</button>
-    <span>Zoom: {zoomScale}</span>
-  </div>
-));
-
-jest.mock('./components/KonvaImage', () => {
-  const { forwardRef, useImperativeHandle } = jest.requireActual('react');
-
-  return {
-    __esModule: true,
-    default: forwardRef(({ filters, horizontalFlip, src }: any, ref: any) => {
-      useImperativeHandle(ref, () => ({
-        _getCachedSceneCanvas: () => ({
-          context: { _context: { getImageData: jest.fn(() => new ImageData(100, 100)) } },
-        }),
-        isCached: () => true,
-      }));
-
-      return (
-        <div data-testid="konva-image">
-          <span>Filters: {filters?.length || 0}</span>
-          <span>Flip: {horizontalFlip ? 'true' : 'false'}</span>
-          <span>Src: {src}</span>
-        </div>
-      );
-    }),
-  };
-});
-
-jest.mock('react-konva', () => ({
-  Layer: ({ children, ref }: any) => {
-    const { useEffect } = jest.requireActual('react');
-
-    useEffect(() => {
-      if (ref && ref.current) {
-        Object.assign(ref.current, {});
-      }
-    });
-
-    return (
-      <div data-testid="layer" ref={ref}>
-        {children}
-      </div>
-    );
-  },
-  Stage: ({ children, ref, ...props }: any) => {
-    const { useEffect } = jest.requireActual('react');
-
-    useEffect(() => {
-      if (ref) {
-        const mockStage = {
-          batchDraw: jest.fn(),
-          height: jest.fn(),
-          position: jest.fn(),
-          scale: jest.fn(),
-          toDataURL: jest.fn(() => 'data:image/png;base64,test'),
-          width: jest.fn(),
-        };
-
-        if (typeof ref === 'function') {
-          ref(mockStage);
-        } else if (ref.current !== undefined) {
-          ref.current = mockStage;
-        }
-      }
-    });
-
-    return (
-      <div data-testid="stage" ref={ref} {...props}>
-        {children}
-      </div>
-    );
-  },
-}));
-
-jest.mock('./store', () => ({
-  useStampMakerPanelStore: mockUseStampMakerPanelStore,
-}));
-
-import { redoShortcut } from '@core/app/constants/menuItems';
 import StampMakerPanel from './index';
+import { renderStamp } from './raster';
+import { decodeSource, stampCanvas, startStampTask } from './stampTask';
+import { useStampMakerPanelStore } from './store';
+import type { StampOptions } from './store/types';
 
-describe('test StampMakerPanel', () => {
-  const mockOnClose = jest.fn();
-  const mockImage = {
-    getAttribute: jest.fn((attr) => {
-      if (attr === 'data-shading') return 'true';
+const mockClose = jest.fn();
+const mockFinish = jest.fn();
+const mockShortcuts = jest.fn();
+const mockZoom = jest.fn();
+const mockTerminate = jest.fn();
+const mockEncode = jest.fn(() => 'data:image/png;base64,stamp');
+const mockStage = { batchDraw: jest.fn(), height: () => 600, position: jest.fn(), scale: jest.fn(), width: () => 800 };
 
-      if (attr === 'data-threshold') return '128';
+jest.mock('@core/app/actions/progress-caller', () => ({ openNonstopProgress: jest.fn(), popById: jest.fn() }));
+jest.mock('@core/helpers/hooks/useNewShortcutsScope', () => jest.fn());
+jest.mock('@core/helpers/shortcuts', () => ({ on: (...args: unknown[]) => mockShortcuts(...args) }));
+jest.mock(
+  '@core/helpers/image-edit-panel/handle-finish',
+  () =>
+    (...args: unknown[]) =>
+      mockFinish(...args),
+);
+jest.mock('@core/helpers/hooks/konva/useKonvaCanvas', () => () => ({ handleZoomByScale: mockZoom }));
+jest.mock(
+  '@core/app/widgets/FullWindowPanel/FullWindowPanel',
+  () =>
+    ({ renderContents }: { renderContents: () => React.ReactNode }) =>
+      renderContents(),
+);
+jest.mock('./workarea', () => ({ bedOverflow: () => [] }));
+jest.mock('./stampTask', () => ({ decodeSource: jest.fn(), stampCanvas: jest.fn(), startStampTask: jest.fn() }));
 
-      return null;
-    }),
-  } as unknown as SVGImageElement;
+jest.mock(
+  './components/Sider',
+  () =>
+    ({
+      disabled,
+      growth,
+      handleComplete,
+      outputSize,
+      warning,
+    }: {
+      disabled: boolean;
+      growth?: string;
+      handleComplete: () => void;
+      outputSize: string;
+      warning?: string;
+    }) => (
+      <div>
+        <button disabled={disabled} onClick={handleComplete}>
+          Apply stamp
+        </button>
+        <span>{outputSize}</span>
+        <span>{growth}</span>
+        {warning && <div role="alert">{warning}</div>}
+      </div>
+    ),
+);
+jest.mock('./components/TopBar', () => ({ handleReset }: { handleReset: () => void }) => (
+  <button onClick={handleReset}>Fit</button>
+));
+jest.mock('react-konva', () => ({
+  Image: ({ image }: { image: HTMLCanvasElement }) => (
+    <span data-testid="pixels">{`${image.width} × ${image.height}`}</span>
+  ),
+  Layer: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
+  Rect: () => <span data-testid="original-extent" />,
+  Stage: ({ children, ref }: React.PropsWithChildren & { ref: React.RefObject<unknown> }) => {
+    jest.requireActual('react').useImperativeHandle(ref, () => mockStage, []);
+
+    return <div data-testid="stage">{children}</div>;
+  },
+}));
+
+const { image_stamp, stamp, stamp_ui } = i18n.lang.support;
+const get = useStampMakerPanelStore.getState;
+const button = (name: string) => screen.getByRole('button', { name });
+const source = {
+  mm: { height: 0.2, width: 0.4 },
+  pixels: { height: 2, width: 4 },
+  rgba: Uint8ClampedArray.from([0, 255, 255, 0, 0, 255, 255, 0].flatMap((v) => [v, v, v, 255])),
+};
+
+describe('image stamp editor', () => {
+  let image: SVGImageElement;
+  let publish: Parameters<typeof startStampTask>[1];
+  let request: jest.Mock;
+  const wait = async () => {
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => jest.advanceTimersByTimeAsync(90));
+  };
+  const open = () => render(<StampMakerPanel image={image} onClose={mockClose} src="photo.png" />);
 
   beforeEach(() => {
     jest.clearAllMocks();
-
-    mockUseStampMakerPanelStore.mockReturnValue({
-      filters: [],
-      horizontalFlip: false,
-      lastBevelRadiusFilter: null,
-      redo: mockRedo,
-      resetState: mockResetState,
-      undo: mockUndo,
-    });
-
-    mockUseKonvaCanvas.mockReturnValue({
-      handleWheel: jest.fn(),
-      handleZoom: jest.fn(),
-      handleZoomByScale: jest.fn(),
-      isDragging: false,
-    });
-
-    mockShortcutsOn.mockReturnValue(jest.fn());
-
-    mockPreprocessByUrl.mockResolvedValue({
-      blobUrl: 'blob://test',
-      originalHeight: 100,
-      originalWidth: 100,
-    });
-
-    mockCalculateBase64.mockResolvedValue('data:image/png;base64,processed');
-
-    // Mock ResizeObserver
-    global.ResizeObserver = jest.fn().mockImplementation(() => ({
-      disconnect: jest.fn(),
-      observe: jest.fn(),
-    }));
-
-    // Mock requestAnimationFrame
-    global.requestAnimationFrame = jest.fn((cb) => {
-      cb(0);
-
-      return 0;
-    });
-
-    // Mock setTimeout to prevent initialization from running
     jest.useFakeTimers();
-    jest.spyOn(global, 'setTimeout').mockImplementation((fn, delay) => {
-      // Don't actually run the initialization timeout
-      if (delay === 1000) {
-        return 123 as any;
-      }
+    mockShortcuts.mockReturnValue(jest.fn());
+    global.ResizeObserver = jest.fn().mockImplementation(() => ({ disconnect: jest.fn(), observe: jest.fn() }));
+    image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    for (const [key, value] of Object.entries({ height: '2', origImage: 'photo.png', width: '4', x: '20', y: '30' })) {
+      image.setAttribute(key, value);
+    }
+    document.body.append(image);
+    jest.mocked(decodeSource).mockResolvedValue(source);
+    request = jest.fn((options: StampOptions) => publish(options, { raster: renderStamp(source, options) }));
+    jest.mocked(startStampTask).mockImplementation((_, notify) => {
+      publish = notify;
 
-      return jest.requireActual('timers').setTimeout(fn, delay);
+      return { close: mockTerminate, request };
     });
-
-    // Mock div element dimensions
-    Object.defineProperty(HTMLDivElement.prototype, 'clientHeight', { configurable: true, value: 600 });
-    Object.defineProperty(HTMLDivElement.prototype, 'clientWidth', { configurable: true, value: 800 });
+    jest
+      .mocked(stampCanvas)
+      .mockImplementation(({ pixels }) =>
+        Object.assign(document.createElement('canvas'), pixels, { toDataURL: mockEncode }),
+      );
   });
 
   afterEach(() => {
-    jest.runOnlyPendingTimers();
+    image.remove();
+    jest.clearAllTimers();
     jest.useRealTimers();
   });
 
-  it('should render correctly', () => {
-    const { container } = render(<StampMakerPanel image={mockImage} onClose={mockOnClose} src="test.png" />);
+  it('loads without blocking the panel, disables pending Apply and keeps editing mounted behind the three proofs', async () => {
+    const { container } = open();
 
-    expect(mockOpenNonstopProgress).toHaveBeenCalledWith({
-      id: 'stamp-maker-init',
-      message: 'Processing',
-    });
-
+    expect(button('Apply stamp')).toBeDisabled();
+    expect(button('3D')).toHaveAttribute('aria-pressed', 'true');
+    expect(button(stamp_ui.imprint)).toBeDisabled();
+    await wait();
+    expect(button('Apply stamp')).toBeEnabled();
+    expect(screen.getByText('1.2 × 1 mm')).toBeVisible();
+    expect(screen.getByText(/↔ 0.4 mm \/ ↕ 0.4 mm/)).toBeVisible();
+    expect(screen.getByTestId('pixels')).toHaveTextContent('12 × 10');
     expect(container).toMatchSnapshot();
+
+    const stage = screen.getByTestId('stage');
+
+    fireEvent.click(button(stamp.photo));
+    expect(screen.getByRole('img', { name: stamp_ui.proof })).toBeVisible();
+    fireEvent.click(button(image_stamp.original));
+    expect(screen.getByRole('img', { name: image_stamp.original })).toHaveAttribute('src', 'photo.png');
+    expect(button(stamp.choose)).toBeVisible();
+    fireEvent.click(button(stamp_ui.imprint));
+
+    const ink = screen.getByRole('img', { name: stamp.ink });
+
+    expect(ink).toHaveAttribute('width', '1280');
+    fireEvent.click(button(stamp_ui.artwork));
+    expect(screen.getByTestId('stage')).toBe(stage);
+    expect(stage.parentElement).toHaveAttribute('aria-hidden', 'false');
+    expect(ink).toHaveAttribute('width', '0');
+    expect(mockEncode).not.toHaveBeenCalled();
+    expect(mockFinish).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
-  it('should call resetState on unmount', () => {
-    const { unmount } = render(<StampMakerPanel image={mockImage} onClose={mockOnClose} src="test.png" />);
+  it.each(['3D', stamp.photo, stamp_ui.imprint, stamp_ui.artwork])(
+    'commits only the complete padded raster from %s',
+    async (view) => {
+      open();
+      await wait();
+      fireEvent.click(button(view));
+      fireEvent.click(button('Apply stamp'));
+      expect(mockEncode).toHaveBeenCalledWith('image/png');
+      expect(mockFinish).toHaveBeenCalledWith(image, 'data:image/png;base64,stamp', 'data:image/png;base64,stamp', {
+        'data-pwm': 1,
+        'data-shading': 'true',
+        height: 10,
+        width: 12,
+        x: 16,
+        y: 26,
+      });
+      expect(mockClose).toHaveBeenCalledTimes(1);
+    },
+  );
 
+  it('draws the original extent only as an optional guide on the engraving, separate from the PNG', async () => {
+    open();
+    await wait();
+    fireEvent.click(button(stamp_ui.artwork));
+    expect(screen.queryByTestId('original-extent')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: stamp_ui.original }));
+    expect(screen.getByTestId('original-extent')).toBeVisible();
+    fireEvent.click(button('Apply stamp'));
+    expect(mockEncode).toHaveBeenCalledTimes(1);
+    expect(mockFinish.mock.calls[0][3]).toMatchObject({ height: 10, width: 12 });
+  });
+
+  it('respects a bitmap threshold and does not submit an old render when disabling the shoulder', async () => {
+    image.setAttribute('data-threshold', '72');
+    open();
+    await wait();
+    expect(get().options.threshold).toBe(72);
+    act(() => get().update({ bevelRadius: 0 }));
+    expect(button('Apply stamp')).toBeDisabled();
+    fireEvent.click(button('Apply stamp'));
+    expect(mockFinish).not.toHaveBeenCalled();
+    await wait();
+    fireEvent.click(button('Apply stamp'));
+    expect(mockFinish).toHaveBeenCalledWith(image, expect.any(String), expect.any(String), {});
+  });
+
+  it('ignores work that finishes during the debounce after undoing to the last complete preview', async () => {
+    open();
+    await wait();
+    request.mockImplementationOnce(() => {});
+    act(() => get().update({ margin: 2 }));
+    await wait();
+
+    const pending = get().options;
+
+    act(() => get().undo());
+    expect(button('Apply stamp')).toBeEnabled();
+    act(() => publish(pending, { raster: renderStamp(source, pending) }));
+    expect(screen.getByTestId('pixels')).toHaveTextContent('12 × 10');
+    expect(button('Apply stamp')).toBeEnabled();
+    expect(stampCanvas).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks malformed geometry without discarding the original image', async () => {
+    image.setAttribute('x', 'invalid');
+    open();
+    await wait();
+    expect(screen.getByRole('alert')).toHaveTextContent(stamp_ui.failed);
+    expect(button('Apply stamp')).toBeDisabled();
+    expect(mockFinish).not.toHaveBeenCalled();
+  });
+
+  it('never applies to a changed source', async () => {
+    open();
+    await wait();
+    image.setAttribute('origImage', 'another.png');
+    fireEvent.click(button('Apply stamp'));
+    expect(mockEncode).not.toHaveBeenCalled();
+    expect(mockFinish).not.toHaveBeenCalled();
+  });
+
+  it('explains an invalid size, recovers on another setting and blocks blank images', async () => {
+    request.mockImplementationOnce((options: StampOptions) => publish(options, { error: 'limit' }));
+    open();
+    await wait();
+    expect(screen.getByRole('alert')).toHaveTextContent(stamp_ui.limit);
+    expect(button('Apply stamp')).toBeDisabled();
+    act(() => get().update({ bevelRadius: 0 }));
+    await wait();
+    expect(button('Apply stamp')).toBeEnabled();
+    act(() => get().update({ widening: -1 }));
+    await wait();
+    expect(screen.getByRole('alert')).toHaveTextContent(stamp_ui.blank);
+    expect(button('Apply stamp')).toBeDisabled();
+  });
+
+  it('keeps editing shortcuts, cancels settings and tears down the worker and shortcuts on close', async () => {
+    const { unmount } = open();
+
+    await wait();
+    fireEvent.click(button(stamp_ui.artwork));
+    fireEvent.click(button('Fit'));
+    expect(mockStage.position).toHaveBeenCalledWith({ x: 400, y: 300 });
+    act(() => get().update({ margin: 0.5 }));
+
+    const handler = (key: string) => mockShortcuts.mock.calls.findLast(([keys]) => keys.includes(key))[1];
+
+    act(() => handler('Fnkey+z')());
+    expect(get().options.margin).toBe(0);
+    handler('Fnkey-+')();
+    expect(mockZoom).toHaveBeenCalledWith(1.2);
+    handler('Escape')();
+    expect(mockClose).toHaveBeenCalledTimes(1);
     unmount();
-    expect(mockResetState).toHaveBeenCalled();
-  });
-
-  it('should render Sider with complete button', () => {
-    const { getByText } = render(<StampMakerPanel image={mockImage} onClose={mockOnClose} src="test.png" />);
-
-    expect(getByText('Complete')).toBeInTheDocument();
-  });
-
-  it('should setup keyboard shortcuts', () => {
-    render(<StampMakerPanel image={mockImage} onClose={mockOnClose} src="test.png" />);
-
-    expect(mockShortcutsOn).toHaveBeenCalledWith(['Escape'], mockOnClose, { isBlocking: true });
-    expect(mockShortcutsOn).toHaveBeenCalledWith(['Fnkey+z'], mockUndo, { isBlocking: true });
-    expect(mockShortcutsOn).toHaveBeenCalledWith(redoShortcut, mockRedo, { isBlocking: true });
-  });
-
-  it('should handle zoom shortcuts', () => {
-    const mockHandleZoomByScale = jest.fn();
-
-    mockUseKonvaCanvas.mockReturnValue({
-      handleWheel: jest.fn(),
-      handleZoom: jest.fn(),
-      handleZoomByScale: mockHandleZoomByScale,
-      isDragging: false,
-    });
-
-    render(<StampMakerPanel image={mockImage} onClose={mockOnClose} src="test.png" />);
-
-    expect(mockShortcutsOn).toHaveBeenCalledWith(['Fnkey-+', 'Fnkey-='], expect.any(Function), {
-      isBlocking: true,
-      splitKey: '-',
-    });
-    expect(mockShortcutsOn).toHaveBeenCalledWith(['Fnkey+-'], expect.any(Function), {
-      isBlocking: true,
-    });
-  });
-
-  it('should render TopBar with zoom controls', () => {
-    const { getByText } = render(<StampMakerPanel image={mockImage} onClose={mockOnClose} src="test.png" />);
-
-    expect(getByText('Reset')).toBeInTheDocument();
-    expect(getByText('Zoom In')).toBeInTheDocument();
-    expect(getByText(/Zoom:/)).toBeInTheDocument();
-  });
-
-  it('should pass correct props to components', () => {
-    const { getByTestId } = render(<StampMakerPanel image={mockImage} onClose={mockOnClose} src="test.png" />);
-
-    expect(getByTestId('sider')).toBeInTheDocument();
-    expect(getByTestId('topbar')).toBeInTheDocument();
-    expect(getByTestId('stage')).toBeInTheDocument();
-    expect(getByTestId('layer')).toBeInTheDocument();
-    expect(getByTestId('konva-image')).toBeInTheDocument();
-  });
-
-  it('should handle image with bevel filter correctly', () => {
-    const mockBevelFilter = { name: 'BevelFilter' };
-
-    mockUseStampMakerPanelStore.mockReturnValue({
-      filters: [mockBevelFilter],
-      horizontalFlip: false,
-      lastBevelRadiusFilter: mockBevelFilter,
-      redo: mockRedo,
-      resetState: mockResetState,
-      undo: mockUndo,
-    });
-
-    render(<StampMakerPanel image={mockImage} onClose={mockOnClose} src="test.png" />);
-
-    expect(mockUseStampMakerPanelStore).toHaveBeenCalled();
-  });
-
-  it('should handle image without bevel filter', () => {
-    mockUseStampMakerPanelStore.mockReturnValue({
-      filters: [],
-      horizontalFlip: false,
-      lastBevelRadiusFilter: null,
-      redo: mockRedo,
-      resetState: mockResetState,
-      undo: mockUndo,
-    });
-
-    render(<StampMakerPanel image={mockImage} onClose={mockOnClose} src="test.png" />);
-
-    expect(mockUseStampMakerPanelStore).toHaveBeenCalled();
+    expect(mockTerminate).toHaveBeenCalled();
+    expect(get().history.operations).toHaveLength(0);
+    expect(mockFinish).not.toHaveBeenCalled();
   });
 });

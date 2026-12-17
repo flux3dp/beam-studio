@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 
+import { DownloadOutlined, ExpandOutlined, EyeOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
@@ -20,12 +21,14 @@ import {
   showUpscaleModal,
 } from '@core/app/components/dialogs/image';
 import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
+import { showSimplifyPreview } from '@core/app/components/dialogs/SimplifyPreview';
+import { showTracePreview } from '@core/app/components/dialogs/TracePreview';
 import { textButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import ActionPanelIcons from '@core/app/icons/action-panel/ActionPanelIcons';
 import { isMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
-import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
+import { bitmapSource, isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { autoFit } from '@core/app/svgedit/operations/autoFit';
@@ -45,6 +48,7 @@ import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { convertSvgToImage } from '@core/helpers/convertToImage';
 import { isSingleLineFont, SINGLE_LINE_FONT_ATTR } from '@core/helpers/fonts/singleLineFont';
+import { canUseSelectedBitmap, replaceImageToFit, saveProcessedPng } from '@core/helpers/image/selectedBitmap';
 import imageEdit from '@core/helpers/image-edit';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import {
@@ -117,7 +121,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
   const sectionTitle = i18n.beambox.right_panel.object_panel.section_title;
   const tSymbol = i18n.symbol;
   const canConvertToSymbol = useSelectedElementStore((state) => state.canConvertToSymbol);
-  const replaceImage = async (): Promise<void> => {
+  const pickImage = () => {
     setTimeout(() => ObjectPanelController.updateActiveKey(null), 300);
 
     const option = {
@@ -128,7 +132,12 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
         },
       ],
     };
-    const fileBlob = await dialog.getFileFromDialog(option);
+
+    return dialog.getFileFromDialog(option);
+  };
+
+  const replaceImage = async (): Promise<void> => {
+    const fileBlob = await pickImage();
 
     if (fileBlob) svgEditor.replaceBitmap(fileBlob, elem);
   };
@@ -457,6 +466,46 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
       return [{ buttons: contentOrder.map((key) => content[key]) }];
     }
 
+    const bitmapActions: React.JSX.Element[] = [];
+    const conversions = [content.trace, content.potrace];
+
+    if (!is3d && isBitmap(elem)) {
+      const opts = {
+        isDisabled: !canUseSelectedBitmap(elem),
+        isFullLine: true,
+        tooltipIfDisabled: lang.bitmap_unavailable,
+      };
+
+      conversions.push(
+        renderButtons(
+          'trace-preview',
+          i18n.trace_preview.title,
+          () => showTracePreview(elem),
+          <EyeOutlined aria-hidden />,
+          <EyeOutlined aria-hidden />,
+          { ...opts, description: i18n.trace_preview.description },
+        ),
+      );
+      bitmapActions.push(
+        renderButtons(
+          'replace-to-fit',
+          lang.replace_fit,
+          () => replaceImageToFit(elem, pickImage),
+          <ExpandOutlined aria-hidden />,
+          <ExpandOutlined aria-hidden />,
+          { ...opts, description: lang.replace_fit_desc },
+        ),
+        renderButtons(
+          'save-processed-png',
+          lang.save_processed_png,
+          () => saveProcessedPng(elem),
+          <DownloadOutlined aria-hidden />,
+          <DownloadOutlined aria-hidden />,
+          { ...opts, description: lang.save_processed_png_desc },
+        ),
+      );
+    }
+
     return [
       {
         buttons: [
@@ -468,11 +517,12 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
           content.sharpen,
           content.invert,
           content.grading,
+          ...bitmapActions,
         ],
         title: sectionTitle.actions,
       },
       {
-        buttons: [content.trace, content.potrace],
+        buttons: conversions,
         title: sectionTitle.conversions,
       },
       {
@@ -523,8 +573,10 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
             <ActionPanelIcons.WeldText />,
             <ActionPanelIcons.WeldText />,
             {
+              description: lang.weld_text_desc,
               isDisabled: isVariableText || isSingleLine,
               isFullLine: !onCurveText,
+              nameInTooltip: true,
               tooltipIfDisabled: isVariableText ? tooltipIfDisabled : lang.disabled_by_single_line_font,
             },
           ),
@@ -630,6 +682,23 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
           <ActionPanelIcons.SimplifyMobile />,
           { description: lang.simplify_desc, isFullLine: true, nameInTooltip: true },
         ),
+        ...(is3d || isMobile()
+          ? []
+          : [
+              renderButtons(
+                'simplify-preview',
+                i18n.simplify_preview.button,
+                () => showSimplifyPreview(elem as SVGPathElement),
+                <EyeOutlined aria-hidden />,
+                <EyeOutlined aria-hidden />,
+                {
+                  description: i18n.simplify_preview.description,
+                  isDisabled: isNounProjectElement(elem),
+                  isFullLine: true,
+                  tooltipIfDisabled: lang.disabled_by_noun_project,
+                },
+              ),
+            ]),
         renderSmartNestButton(),
         renderAutoFitButton({ isFullLine: false }),
         renderTabButton({ isFullLine: false }),
@@ -872,8 +941,10 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
           <ActionPanelIcons.WeldText />,
           <ActionPanelIcons.WeldText />,
           {
+            description: lang.weld_text_desc,
             isDisabled: hasVariableText,
             isFullLine: true,
+            nameInTooltip: true,
             tooltipIfDisabled: lang.disabled_by_variable_text,
           },
         ),
@@ -941,19 +1012,28 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
     else sections.splice(Math.min(1, sections.length), 0, { buttons: [button], title: sectionTitle.conversions });
   }
 
+  const imageSource = isBitmap(elem) ? bitmapSource(elem) : null;
+
   // Watch for changes in the `fill` attribute for path, `data-shading` for image, and variable text and
   // single-line font for text (both disable welding)
   useEffect(() => {
-    const observer = new MutationObserver(() => {
-      forceUpdate();
-    });
+    const attributes = new Set(['fill', 'data-shading', 'data-vt-type', SINGLE_LINE_FONT_ATTR]);
 
-    if (elem) {
-      observer.observe(elem, { attributeFilter: ['fill', 'data-shading', 'data-vt-type', SINGLE_LINE_FONT_ATTR] });
+    if (isBitmap(elem)) {
+      for (const key of ['href', 'xlink:href', 'mask', 'clip-path', 'data-np', 'filter']) attributes.add(key);
     }
 
-    return () => observer.disconnect(); // Cleanup
-  }, [elem, forceUpdate]);
+    // MutationObserver's attributeFilter excludes namespaced xlink:href on newly imported images.
+    const observer = new MutationObserver((records) => {
+      if (records.some(({ attributeName }) => attributeName && attributes.has(attributeName))) forceUpdate();
+    });
+
+    if (elem) observer.observe(elem, { attributes: true });
+
+    if (imageSource && imageSource !== elem) observer.observe(imageSource, { attributes: true });
+
+    return () => observer.disconnect();
+  }, [elem, forceUpdate, imageSource]);
 
   // The AI image tools' sign-in hint depends on the account
   useEffect(() => {

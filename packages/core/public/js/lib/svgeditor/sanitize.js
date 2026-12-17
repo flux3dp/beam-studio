@@ -260,6 +260,7 @@
       'data-recipe-kit',
       'data-recipe-marks',
       'data-template-score',
+      'data-common-line',
       'data-kerf',
       // inner engraving
       'data-stl-cap-interval',
@@ -315,6 +316,7 @@
       'data-pnc-hidden',
     ],
     image: [
+      'data-no-bg',
       'data-ratiofixed',
       'data-shading',
       'data-threshold',
@@ -614,6 +616,7 @@
     ],
     stop: ['class', 'id', 'offset', 'requiredFeatures', 'stop-color', 'stop-opacity', 'style', 'systemLanguage'],
     svg: [
+      'data-rotary-object',
       'data-original-layer',
       'data-group-angles',
       'data-group-ids',

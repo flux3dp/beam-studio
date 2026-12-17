@@ -1,3 +1,5 @@
+import { startOperation } from '@core/helpers/bug-report/trace';
+
 import type { TextPlacement } from './editableText';
 import { revision } from './revision';
 
@@ -92,7 +94,7 @@ async function rasterize(xml: ArrayBuffer, port: MessagePort, signal?: AbortSign
 
 // Process requests serially so cancelling a preview never discards an unrelated import.
 function request<T extends Division | Initialization | Preview>(
-  data: object,
+  data: { [key: string]: unknown; kind: string },
   buffers: ArrayBuffer[],
   signal?: AbortSignal,
 ): Promise<T> {
@@ -100,6 +102,8 @@ function request<T extends Division | Initialization | Preview>(
 
   const execute = async () => {
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
+
+    const record = data.kind === 'initialize' ? undefined : startOperation('wasm', data.kind);
 
     clearTimeout(idle);
     try {
@@ -142,11 +146,15 @@ function request<T extends Division | Initialization | Preview>(
         active.postMessage(data, buffers);
       });
 
+      if (result.ok === false) record?.('failed', result.reason);
+      else record?.('ok');
+
       if (result.releaseWorker || (result.ok === false && result.fatal)) dispose();
       else idle = setTimeout(dispose, 60_000);
 
       return result;
     } catch (error) {
+      record?.(signal?.aborted ? 'cancelled' : 'failed', error);
       dispose();
       throw error;
     } finally {

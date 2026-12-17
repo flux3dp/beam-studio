@@ -1,6 +1,19 @@
 @use '@core/styles/mixins' as mixins;
+@use '@core/styles/tokens' as tokens;
 
 .modal {
+  .loss {
+    border-inline-start: 3px solid tokens.role(warning);
+    padding-inline-start: 8px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+
+    div {
+      max-height: 70px;
+      overflow-y: auto;
+    }
+  }
+
   .close-icon {
     font-size: 22px;
   }

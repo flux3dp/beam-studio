@@ -1,13 +1,14 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import alertConstants from '@core/app/constants/alert-constants';
+import type { ServiceFailure } from '@core/app/constants/ipcEvents';
 import blobSegments from '@core/helpers/blob-segments';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
-import i18n from '@core/helpers/i18n';
 import type InsecureWebsocket from '@core/helpers/InsecureWebsocket';
 import isJson from '@core/helpers/is-json';
 import isWeb from '@core/helpers/is-web';
 import Logger from '@core/helpers/logger';
+import { serviceNotice } from '@core/helpers/serviceNotice';
 import type { ConnectWebSocketResult } from '@core/helpers/sslIpHelper';
 import { connectWebSocket } from '@core/helpers/sslIpHelper';
 import { getWebBackendEndpoint } from '@core/helpers/webBackendEndpoint';
@@ -26,28 +27,72 @@ let CREATE_FAILED_ALERT_THRESHOLD = 200;
  */
 const NO_PORT_RETRY_INTERVAL = 1500;
 let hasAlerted = false;
+let wasConnected = false;
+let interrupted = false;
+let ghostFailure: ServiceFailure | undefined;
+
+const showGhostHint = (content: string) => {
+  MessageCaller.openMessage({
+    content,
+    duration: 0,
+    key: 'backend-error-hint',
+    level: MessageLevel.ERROR,
+    onClick: () => MessageCaller.closeMessage('backend-error-hint'),
+  });
+};
+
+export const updateGhostStatus = (alive: boolean, reason?: ServiceFailure): void => {
+  ghostFailure = reason;
+
+  // Reserve the consent prompt for persistent failures.
+  if (!alive && wasConnected && !interrupted && !hasAlerted) {
+    interrupted = true;
+    showGhostHint(serviceNotice('FLUXGhost', 'interrupted'));
+  }
+};
+
+const onGhostConnected = () => {
+  wsCreateFailedCount = 0;
+  wsErrorCount = 0;
+  wasConnected = true;
+  ghostFailure = undefined;
+
+  if (!interrupted && !hasAlerted) return;
+
+  alertCaller.popById('backend-error');
+  MessageCaller.closeMessage('backend-error-hint');
+
+  if (interrupted) {
+    MessageCaller.openMessage({
+      content: serviceNotice('FLUXGhost', 'restored'),
+      key: 'backend-error-hint',
+      level: MessageLevel.SUCCESS,
+    });
+  }
+
+  interrupted = false;
+  hasAlerted = false;
+};
 
 const popBackendErrorAlert = () => {
   if (hasAlerted || isWeb()) return;
 
   hasAlerted = true;
 
-  const LANG = i18n.lang.beambox.popup;
+  interrupted = wasConnected;
+
+  const errorCode = '#802';
+  const phase = interrupted ? 'interrupted' : 'startup';
+  const message = serviceNotice('FLUXGhost', phase, ghostFailure ?? 'unknown');
 
   alertCaller.popById('backend-error');
   alertCaller.popUp(
     withErrorReportConsent(
-      { id: 'backend-error', message: LANG.backend_connect_failed, type: alertConstants.SHOW_POPUP_ERROR },
-      { device: null, errorCode: '#802' },
+      { id: 'backend-error', message: `${errorCode} ${message}`, type: alertConstants.SHOW_POPUP_ERROR },
+      { device: null, errorCode },
     ),
   );
-  MessageCaller.openMessage({
-    content: LANG.backend_error_hint,
-    duration: 0,
-    key: 'backend-error-hint',
-    level: MessageLevel.ERROR,
-    onClick: () => MessageCaller.closeMessage('backend-error-hint'),
-  });
+  showGhostHint(serviceNotice('FLUXGhost', phase));
 };
 
 export const setCurrentVersion = (version: string): void => {
@@ -118,15 +163,23 @@ export default (options: Option): WrappedWebSocket => {
     return newOpts;
   };
   const socketOptions = organizeOptions(options);
+  // A custom endpoint cannot establish the health of the managed local process.
+  const usesLocalGhost = () => {
+    if (isWeb() || socketOptions.hostname || socketOptions.port) return false;
+
+    const { host, port } = getWebBackendEndpoint();
+
+    return !host && !port;
+  };
   const wsLog: { log: string[]; url: string } = {
     log: [],
     url: `/ws/${options.method}`,
   };
   const handleCreateWebSocketFailed = () => {
-    wsCreateFailedCount += 1;
+    if (usesLocalGhost()) {
+      wsCreateFailedCount += 1;
 
-    if (wsCreateFailedCount === CREATE_FAILED_ALERT_THRESHOLD && !isWeb()) {
-      popBackendErrorAlert();
+      if (wsCreateFailedCount === CREATE_FAILED_ALERT_THRESHOLD) popBackendErrorAlert();
     }
 
     if (socketOptions.autoReconnect === true) {
@@ -138,10 +191,12 @@ export default (options: Option): WrappedWebSocket => {
 
   const attachHandlers = (nodeWs: InsecureWebsocket | WebSocket, createWsOpts: Option) => {
     nodeWs.onerror = () => {
+      if (!usesLocalGhost()) return;
+
       wsErrorCount += 1;
 
       // If ws error count exceed certain number Alert user there may be problems with backend
-      if (wsErrorCount === WS_ERROR_ALERT_THRESHOLD && !isWeb()) {
+      if (wsErrorCount === WS_ERROR_ALERT_THRESHOLD) {
         popBackendErrorAlert();
       }
     };
@@ -273,7 +328,7 @@ export default (options: Option): WrappedWebSocket => {
       // No port yet is not a connection failure: the backend may still be starting, and on a first
       // launch that can take minutes. Only the main process can tell a slow start from a broken one
       // (missing binary, crash loop), so wait quietly and alert only on its verdict.
-      if (window.FLUX.backendFailed) popBackendErrorAlert();
+      if (window.FLUX.backendFailed && usesLocalGhost()) popBackendErrorAlert();
 
       if (socketOptions.autoReconnect === true) {
         setTimeout(() => createWebSocket(socketOptions), NO_PORT_RETRY_INTERVAL);
@@ -309,11 +364,9 @@ export default (options: Option): WrappedWebSocket => {
         }
 
         ws = socket;
-        wsCreateFailedCount = 0;
-        wsErrorCount = 0;
-        hasAlerted = false;
-        alertCaller.popById('backend-error');
-        MessageCaller.closeMessage('backend-error-hint');
+
+        if (usesLocalGhost() && port === defaultOptions.port) onGhostConnected();
+
         attachHandlers(socket, createWsOpts);
         socketOptions.onOpen?.(openEvent);
 

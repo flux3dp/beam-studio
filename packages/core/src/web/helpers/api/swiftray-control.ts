@@ -118,6 +118,10 @@ class SwiftrayControl extends EventEmitter implements IControlSocket {
     return this.sc;
   }
 
+  get hasPendingTasks() {
+    return this.isProcessingTask || Boolean(this.currentTask) || this.taskQueue.length > 0;
+  }
+
   getMode() {
     return this.mode;
   }

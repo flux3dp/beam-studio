@@ -293,6 +293,7 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
             isUsb={isUsb}
             model={model}
             showLocalNetworkHint={testState === TestState.IP_UNREACHABLE && Boolean(os.isMacOS15OrLater)}
+            testState={testState}
           />
         )}
         {isPromark && <Hint message={t.promark_hint} />}

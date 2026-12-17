@@ -1,6 +1,20 @@
 {
   "categories": [
     {
+      "category": "brand-art",
+      "prefix": "packages/core/src/web/app/components/dialogs/MaintenanceChecklist/optical/figures.ts",
+      "reason": "Technical illustrations shared with the FLUX Go alignment guide",
+      "unlimited": true
+    },
+    {
+      "category": "brand-art",
+      "prefix": "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/",
+      "reason": "Fixed inks and materials in layer parameter diagrams",
+      "suffixes": [
+        ".tsx"
+      ]
+    },
+    {
       "category": "tokens",
       "prefix": "packages/core/src/web/helpers/designTokens/",
       "reason": "The token manifest: the source of truth for app colours",
@@ -126,6 +140,41 @@
       "reason": "Path type colours of the preview and its legend samples"
     },
     {
+      "category": "brand-art",
+      "prefix": "packages/core/src/web/app/components/dialogs/PcbPrototype/Start.tsx",
+      "reason": "Copper traces and substrate colours in the exploded board illustration"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/PcbPrototype/PcbPrototype.module.scss",
+      "reason": "Top, bottom and drill swatches identify incoming board layers"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/PcbPrototype/viewport/",
+      "reason": "Board, hole and registration overlays keep their contrast against the fixed CAD preview"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/PcbPrototype/geometry/export.ts",
+      "reason": "Solid black removal paths in the exported SVG"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/PcbPrototype/transfer/index.ts",
+      "reason": "Layer colour and path fill written to the Beam Studio drawing"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/helpers/swiftray-trace/bitmap.ts",
+      "reason": "Black fill of the vector path inserted in the document"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/TracePreview/TracePreview.tsx",
+      "reason": "Trace overlay over the original image on a fixed white canvas"
+    },
+    {
       "category": "document",
       "prefix": "packages/core/src/web/app/components/ImageEditPanel/",
       "reason": "Image editing canvas and cursors over the image"
@@ -169,6 +218,11 @@
       "category": "document",
       "prefix": "packages/core/src/web/app/components/dialogs/PuzzleGenerator/",
       "reason": "Generated puzzle artwork"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/common/StampPreview/",
+      "reason": "Stamp die, paper and ink preview materials"
     },
     {
       "category": "document",
@@ -422,6 +476,7 @@
     "packages/core/src/web/app/components/ImageEditPanel/components/Sider/PanelContent.module.scss": 2,
     "packages/core/src/web/app/components/ImageEditPanel/index.module.scss": 4,
     "packages/core/src/web/app/components/ImageEditPanel/index.tsx": 2,
+    "packages/core/src/web/app/components/ImageEditPanel/utils/brushMask.ts": 2,
     "packages/core/src/web/app/components/ImageEditPanel/utils/generateCursorSvg.ts": 1,
     "packages/core/src/web/app/components/JobHistory/DashboardHistoryTab.module.scss": 1,
     "packages/core/src/web/app/components/JobHistory/JobActionsButton.module.scss": 1,
@@ -430,7 +485,6 @@
     "packages/core/src/web/app/components/ObjectList/ObjectList.module.scss": 8,
     "packages/core/src/web/app/components/ObjectList/projection.ts": 1,
     "packages/core/src/web/app/components/ProjectTemplates/ProjectTemplates.module.scss": 11,
-    "packages/core/src/web/app/components/StampMakerPanel/index.module.scss": 4,
     "packages/core/src/web/app/components/TabPanel/TopBar/index.module.scss": 1,
     "packages/core/src/web/app/components/TabPanel/index.module.scss": 3,
     "packages/core/src/web/app/components/TabPanel/utils/drawPerpendicularLineOnPath.ts": 1,
@@ -466,6 +520,12 @@
     "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/ModalBlock.module.scss": 5,
     "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/ParameterTitle.module.scss": 1,
     "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/_mixins.scss": 5,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/Artwork.tsx": 1,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/beam.tsx": 6,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/focus.tsx": 15,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/inner.tsx": 6,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/printing.tsx": 29,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/promark.tsx": 7,
     "packages/core/src/web/app/components/beambox/RightPanel/DimensionPanel/DimensionPanel.module.scss": 1,
     "packages/core/src/web/app/components/beambox/RightPanel/DragImage.module.scss": 4,
     "packages/core/src/web/app/components/beambox/RightPanel/DragImage.tsx": 1,
@@ -508,6 +568,9 @@
     "packages/core/src/web/app/components/boxgen/BoxCanvas.tsx": 1,
     "packages/core/src/web/app/components/boxgen/ExportButton.tsx": 1,
     "packages/core/src/web/app/components/browserCopies/BrowserCopies.module.scss": 6,
+    "packages/core/src/web/app/components/common/StampPreview/StampPreview.module.scss": 1,
+    "packages/core/src/web/app/components/common/StampPreview/model.ts": 1,
+    "packages/core/src/web/app/components/common/StampPreview/surface.ts": 4,
     "packages/core/src/web/app/components/common/ThemedButton.module.scss": 1,
     "packages/core/src/web/app/components/common/ThemedButton.tsx": 20,
     "packages/core/src/web/app/components/common/ZoomBlock.module.scss": 8,
@@ -570,6 +633,14 @@
     "packages/core/src/web/app/components/dialogs/MaterialTestGeneratorPanel/InnerEngraving/generate.ts": 2,
     "packages/core/src/web/app/components/dialogs/MaterialTestGeneratorPanel/index.tsx": 9,
     "packages/core/src/web/app/components/dialogs/OffsetModal.module.scss": 1,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/PcbPrototype.module.scss": 3,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/Start.tsx": 29,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/geometry/export.ts": 1,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/transfer/index.ts": 2,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/viewport/Board.tsx": 6,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/viewport/Viewport.module.scss": 8,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/viewport/colors.ts": 11,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/viewport/index.tsx": 7,
     "packages/core/src/web/app/components/dialogs/PhotoTo3dModal/PhotoTo3dModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/PresetsManagementPanel/PresetsManagementPanel.module.scss": 10,
     "packages/core/src/web/app/components/dialogs/PrintAndCut/calibration/measureReading.ts": 3,
@@ -616,6 +687,7 @@
     "packages/core/src/web/app/components/dialogs/StampGenerator/templates/oval-company.svg": 5,
     "packages/core/src/web/app/components/dialogs/StampGenerator/templates/rect-company.svg": 5,
     "packages/core/src/web/app/components/dialogs/SvgNestButtons.module.scss": 1,
+    "packages/core/src/web/app/components/dialogs/TracePreview/TracePreview.tsx": 1,
     "packages/core/src/web/app/components/dialogs/UsbDeviceSelector.module.scss": 5,
     "packages/core/src/web/app/components/dialogs/autoFit/AlignModal/AlignModal.module.scss": 3,
     "packages/core/src/web/app/components/dialogs/autoFit/AlignModal/AlignModal.tsx": 2,
@@ -641,7 +713,6 @@
     "packages/core/src/web/app/components/dialogs/camera/common/ImageDisplay.module.scss": 4,
     "packages/core/src/web/app/components/dialogs/camera/common/PointIndicator.module.scss": 2,
     "packages/core/src/web/app/components/dialogs/camera/common/SolvePnP.module.scss": 5,
-    "packages/core/src/web/app/components/dialogs/image/CropPanel.module.scss": 2,
     "packages/core/src/web/app/components/dialogs/image/RotaryWarped.module.scss": 6,
     "packages/core/src/web/app/components/dialogs/image/UpscaleModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/image/index.module.scss": 2,
@@ -733,7 +804,6 @@
     "packages/core/src/web/app/widgets/ContextMenu.module.scss": 4,
     "packages/core/src/web/app/widgets/Curve-Control.tsx": 4,
     "packages/core/src/web/app/widgets/Dialog-Box.tsx": 1,
-    "packages/core/src/web/app/widgets/Drawer.module.scss": 2,
     "packages/core/src/web/app/widgets/ElementPicker/SelectedItemSlot.module.scss": 4,
     "packages/core/src/web/app/widgets/FullWindowPanel/BackButton.module.scss": 1,
     "packages/core/src/web/app/widgets/FullWindowPanel/EmbeddedCanvas.module.scss": 2,
@@ -776,6 +846,7 @@
     "packages/core/src/web/helpers/layer/deleteLayer.ts": 1,
     "packages/core/src/web/helpers/layer/layer-helper.ts": 1,
     "packages/core/src/web/helpers/path/convertToPath.ts": 1,
+    "packages/core/src/web/helpers/swiftray-trace/bitmap.ts": 1,
     "packages/core/src/web/helpers/websocket.ts": 1,
     "packages/core/src/web/styles/_variables.scss": 9
   }

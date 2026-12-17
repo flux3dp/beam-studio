@@ -10,6 +10,7 @@ import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import cloudFile from '@core/helpers/api/cloudFile';
 import type { BrowserCopyRequest } from '@core/helpers/browserCopies/openCopy';
 import { openBrowserCopy } from '@core/helpers/browserCopies/openCopy';
+import { showBeamOpenFailure } from '@core/helpers/file/showBeamOpenFailure';
 import { hashMap } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
@@ -114,7 +115,9 @@ const readNativeFile = ({ name, path: filePath, type }: FileMeta): File | null =
     return Object.assign(new File([bytes], name, { type }), { path: filePath });
   } catch (error) {
     console.error('Could not read the project in its new tab', error);
-    alertCaller.popUp({ message: i18n.lang.project_templates.open_failed });
+
+    if (/\.beam$/i.test(filePath)) showBeamOpenFailure('unreadable');
+    else alertCaller.popUp({ message: i18n.lang.project_templates.open_failed });
 
     return null;
   }

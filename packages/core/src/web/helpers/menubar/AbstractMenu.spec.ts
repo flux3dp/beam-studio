@@ -4,7 +4,14 @@ jest.mock('@core/implementations/menuEventListenerFactory', () => ({
   createMenuEventListener: () => ({ on: (...args: unknown[]) => mockOn(...args) }),
 }));
 
+const mockDialogOpen = jest.fn((_id: string) => false);
+
+jest.mock('@core/app/actions/dialog-controller', () => ({
+  isIdExist: (id: string) => mockDialogOpen(id),
+}));
+
 const mockDelete = jest.fn();
+const mockUndo = jest.fn();
 const mockKeyboardShortcuts = jest.fn();
 const mockFind = jest.fn();
 
@@ -12,10 +19,23 @@ jest.mock('@core/app/actions/beambox/menuActions', () => ({
   DELETE: () => mockDelete(),
   FIND_IN_BEAM_STUDIO: () => mockFind(),
   KEYBOARD_SHORTCUTS: () => mockKeyboardShortcuts(),
+  UNDO: () => mockUndo(),
 }));
-jest.mock('@core/app/actions/beambox/menuDeviceActions', () => ({}));
-jest.mock('@core/app/actions/message-caller', () => ({ __esModule: true, default: {}, MessageLevel: {} }));
-jest.mock('@core/helpers/device-master', () => ({}));
+
+const mockCalibrationProject = jest.fn();
+const mockGetDevice = jest.fn();
+
+jest.mock('@core/app/actions/beambox/menuDeviceActions', () => ({
+  __esModule: true,
+  checkCalibrationProject: () => mockCalibrationProject(),
+  default: { CALIBRATE_BEAMBOX_CAMERA: jest.fn(), DASHBOARD: jest.fn() },
+}));
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: jest.fn() },
+  MessageLevel: {},
+}));
+jest.mock('@core/helpers/device-master', () => ({ getDiscoveredDevice: () => mockGetDevice() }));
 jest.mock('@core/helpers/exclusiveModes', () => ({
   canStartCurveEngraving: () => true,
   getActiveExclusiveMode: () => null,
@@ -29,6 +49,8 @@ import { setKeyboardShortcutsOpen } from '@core/app/components/dialogs/KeyboardS
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 
 import { beginWarp, cancelWarp, useWarpDraft } from '@core/app/svgedit/warp/draft';
+
+import { hashMap } from '@core/helpers/hashHelper';
 
 import AbstractMenu from './AbstractMenu';
 
@@ -55,10 +77,46 @@ describe('AbstractMenu menu clicks', () => {
     setFindInBeamStudioOpen(false);
   });
 
+  test('Welcome checks for a project before device discovery only for calibration', () => {
+    const originalHash = location.hash;
+
+    try {
+      location.hash = hashMap.welcome;
+      mockCalibrationProject.mockReturnValue(false);
+      onMenuClick(null, { id: 'CALIBRATE_BEAMBOX_CAMERA' });
+      expect(mockCalibrationProject).toHaveBeenCalledTimes(1);
+      expect(mockGetDevice).not.toHaveBeenCalled();
+      onMenuClick(null, { id: 'DASHBOARD' });
+      expect(mockGetDevice).toHaveBeenCalledTimes(1);
+      location.hash = hashMap.editor;
+      onMenuClick(null, { id: 'CALIBRATE_BEAMBOX_CAMERA' });
+      expect(mockGetDevice).toHaveBeenCalledTimes(2);
+      expect(mockCalibrationProject).toHaveBeenCalledTimes(1);
+    } finally {
+      location.hash = originalHash;
+    }
+  });
+
   test('run the command', () => {
     expect(event).toBe(MenuEvents.MenuClick);
     onMenuClick(null, { id: 'DELETE' });
     expect(mockDelete).toHaveBeenCalledTimes(1);
+  });
+
+  test('native accelerators cannot delete or undo the source image while cropping', () => {
+    mockDialogOpen.mockImplementation((id) => id === 'image-crop');
+    try {
+      onMenuClick(null, { id: 'DELETE' });
+      onMenuClick(null, { id: 'UNDO' });
+      expect(mockDelete).not.toHaveBeenCalled();
+      expect(mockUndo).not.toHaveBeenCalled();
+    } finally {
+      mockDialogOpen.mockReturnValue(false);
+    }
+    onMenuClick(null, { id: 'DELETE' });
+    onMenuClick(null, { id: 'UNDO' });
+    expect(mockDelete).toHaveBeenCalledTimes(1);
+    expect(mockUndo).toHaveBeenCalledTimes(1);
   });
 
   test('native editing commands leave the draft intact and another command cancels it before dispatch', () => {

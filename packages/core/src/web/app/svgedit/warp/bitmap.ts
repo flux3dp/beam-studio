@@ -1,3 +1,5 @@
+import type { Projection } from '../rotary/geometry';
+
 import type { Box, Point } from './utils/field';
 import { checkSize } from './utils/raster';
 
@@ -18,6 +20,7 @@ export interface BitmapRequest {
   box: Box;
   image: BitmapInput;
   points: Point[];
+  rotary?: Projection;
 }
 
 export interface WorkerRequest extends Omit<BitmapRequest, 'image'> {
@@ -96,7 +99,10 @@ export async function renderBitmap(
       reject(new Error(event.message));
     };
     try {
-      worker.postMessage({ bitmap, box: request.box, image, points: request.points } satisfies WorkerRequest, [bitmap]);
+      worker.postMessage(
+        { bitmap, box: request.box, image, points: request.points, rotary: request.rotary } satisfies WorkerRequest,
+        [bitmap],
+      );
     } catch (error) {
       bitmap.close();
       finish();

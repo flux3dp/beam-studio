@@ -8,6 +8,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
+import GuideLabel from './guide/GuideLabel';
 import { ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 import styles from './WhiteInkSettingsModal.module.scss';
@@ -39,7 +40,9 @@ const WhiteInkSaturation = ({ hasMultiValue, onChange, value }: Props): React.JS
   return (
     <div className={classNames(styles.panel, styles['with-field'])}>
       <ParameterRow>
-        <span className={styles.title}>{t.ink_saturation}</span>
+        <span className={styles.title}>
+          <GuideLabel title={t.ink_saturation} topic="whiteSaturation" />
+        </span>
         <ConfigValueDisplay
           ariaDescribedBy={rangeNotice.describedBy}
           ariaLabel={t.ink_saturation}

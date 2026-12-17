@@ -115,7 +115,7 @@ $light-roles: (
   }
 }
 
-/// var(--bs-<name>) for a semantic role, light value as fallback; an unknown name stops the build.
+/// The default UI only publishes some roles. Keep the light palette until a theme supplies a value.
 @function role($name) {
   @if not list.index($roles, $name) {
     @error 'Unknown colour role "#{$name}". The roles are listed in helpers/designTokens/manifest.ts.';

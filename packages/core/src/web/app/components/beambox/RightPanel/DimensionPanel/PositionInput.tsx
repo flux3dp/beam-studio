@@ -3,7 +3,6 @@ import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { objectPanelInputTheme } from '@core/app/constants/antd-config';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
-import UnitInput from '@core/app/widgets/UnitInput';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import useI18n from '@core/helpers/useI18n';
 import type { DimensionValues, PositionKey } from '@core/interfaces/ObjectPanel';
@@ -11,6 +10,7 @@ import type { DimensionValues, PositionKey } from '@core/interfaces/ObjectPanel'
 import ObjectPanelItem from '../ObjectPanelItem';
 
 import styles from './DimensionPanel.module.scss';
+import LengthInput from './LengthInput';
 import { getValue } from './utils';
 
 interface Props {
@@ -126,8 +126,7 @@ const PositionInput = ({ onChange, type, value }: Props): React.JSX.Element => {
       <label className={styles.label} htmlFor={inputId}>
         {label}
       </label>
-      <UnitInput
-        allowExpression
+      <LengthInput
         aria-label={lang[type]}
         className={styles.input}
         containerClassName={styles.field}

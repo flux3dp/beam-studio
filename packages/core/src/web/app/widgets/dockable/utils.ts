@@ -118,6 +118,17 @@ export const getPanelHintGeometry = (id: TDynamicPanelKey) => {
 
 export const onDockLayoutChange = (measure: () => void) => api?.onDidLayoutChange(measure);
 
+// A panel can be visible in a separate group even when another group has focus.
+export const getPanelVisibility = (id: TDynamicPanelKey): 'hidden' | 'missing' | 'visible' | undefined => {
+  if (!api) return undefined;
+
+  const panel = api.getPanel(id);
+
+  if (!panel) return 'missing';
+
+  return panel.api.isVisible ? 'visible' : 'hidden';
+};
+
 // ===== show & hide =====
 /**
  * If panel already exists, focus it.

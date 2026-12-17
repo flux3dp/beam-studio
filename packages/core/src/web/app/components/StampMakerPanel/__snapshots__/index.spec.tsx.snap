@@ -1,74 +1,384 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`test StampMakerPanel should render correctly 1`] = `
+exports[`image stamp editor loads without blocking the panel, disables pending Apply and keeps editing mounted behind the three proofs 1`] = `
 <div>
+  <div>
+    <button>
+      Apply stamp
+    </button>
+    <span>
+      1.2 × 1 mm
+    </span>
+    <span>
+      Center fixed · each side ↔ 0.4 mm / ↕ 0.4 mm
+    </span>
+  </div>
   <div
-    data-testid="full-window-panel"
+    class="w-100 ant-flex css-dev-only-do-not-override-hash ant-flex-align-stretch ant-flex-vertical"
   >
+    <button>
+      Fit
+    </button>
     <div
-      data-testid="sider"
-    >
-      <button>
-        Complete
-      </button>
-      <button>
-        Close
-      </button>
-    </div>
-    <div
-      class="w-100 ant-flex css-dev-only-do-not-override-hash ant-flex-align-stretch ant-flex-vertical"
+      aria-busy="false"
+      class="outer-container"
+      data-image-stamp-preview="3d"
     >
       <div
-        data-testid="topbar"
-      >
-        <button>
-          Reset
-        </button>
-        <button>
-          Zoom In
-        </button>
-        <span>
-          Zoom: 
-          1
-        </span>
-      </div>
-      <div
-        class="outer-container"
+        class="viewport"
       >
         <div
+          aria-hidden="true"
           class="container"
         >
           <div
             data-testid="stage"
-            draggable="false"
-            pixelratio="1"
+          >
+            <div>
+              <span
+                data-testid="pixels"
+              >
+                12 × 10
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="overlay"
+        >
+          <div
+            class="split"
           >
             <div
-              data-testid="layer"
+              class="visual"
             >
               <div
-                data-testid="konva-image"
+                class="stage"
+              >
+                <canvas
+                  aria-label="Drag to orbit · Scroll to zoom"
+                  class="die"
+                  tabindex="0"
+                  title="Left mouse to rotate
+Scroll to zoom
+Right mouse to pan"
+                />
+              </div>
+              <div
+                class="hint"
+              >
+                Drag to orbit · Scroll to zoom
+                <button
+                  aria-label="Zoom Out"
+                  class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only"
+                  disabled=""
+                  title="Zoom Out"
+                  type="button"
+                >
+                  <span
+                    class="ant-btn-icon"
+                  >
+                    <span
+                      aria-label="minus"
+                      class="anticon anticon-minus"
+                      role="img"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        data-icon="minus"
+                        fill="currentColor"
+                        focusable="false"
+                        height="1em"
+                        viewBox="64 64 896 896"
+                        width="1em"
+                      >
+                        <path
+                          d="M872 474H152c-4.4 0-8 3.6-8 8v60c0 4.4 3.6 8 8 8h720c4.4 0 8-3.6 8-8v-60c0-4.4-3.6-8-8-8z"
+                        />
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+                <span
+                  class="zoom"
+                >
+                  100
+                  %
+                </span>
+                <button
+                  aria-label="Zoom In"
+                  class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only"
+                  title="Zoom In"
+                  type="button"
+                >
+                  <span
+                    class="ant-btn-icon"
+                  >
+                    <span
+                      aria-label="plus"
+                      class="anticon anticon-plus"
+                      role="img"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        data-icon="plus"
+                        fill="currentColor"
+                        focusable="false"
+                        height="1em"
+                        viewBox="64 64 896 896"
+                        width="1em"
+                      >
+                        <path
+                          d="M482 152h60q8 0 8 8v704q0 8-8 8h-60q-8 0-8-8V160q0-8 8-8z"
+                        />
+                        <path
+                          d="M192 474h672q8 0 8 8v60q0 8-8 8H160q-8 0-8-8v-60q0-8 8-8z"
+                        />
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+                <button
+                  aria-label="Reset View"
+                  class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only"
+                  title="Reset View"
+                  type="button"
+                >
+                  <span
+                    class="ant-btn-icon"
+                  >
+                    <span
+                      aria-label="reload"
+                      class="anticon anticon-reload"
+                      role="img"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        data-icon="reload"
+                        fill="currentColor"
+                        focusable="false"
+                        height="1em"
+                        viewBox="64 64 896 896"
+                        width="1em"
+                      >
+                        <path
+                          d="M909.1 209.3l-56.4 44.1C775.8 155.1 656.2 92 521.9 92 290 92 102.3 279.5 102 511.5 101.7 743.7 289.8 932 521.9 932c181.3 0 335.8-115 394.6-276.1 1.5-4.2-.7-8.9-4.9-10.3l-56.7-19.5a8 8 0 00-10.1 4.8c-1.8 5-3.8 10-5.9 14.9-17.3 41-42.1 77.8-73.7 109.4A344.77 344.77 0 01655.9 829c-42.3 17.9-87.4 27-133.8 27-46.5 0-91.5-9.1-133.8-27A341.5 341.5 0 01279 755.2a342.16 342.16 0 01-73.7-109.4c-17.9-42.4-27-87.4-27-133.9s9.1-91.5 27-133.9c17.3-41 42.1-77.8 73.7-109.4 31.6-31.6 68.4-56.4 109.3-73.8 42.3-17.9 87.4-27 133.8-27 46.5 0 91.5 9.1 133.8 27a341.5 341.5 0 01109.3 73.8c9.9 9.9 19.2 20.4 27.8 31.4l-60.2 47a8 8 0 003 14.1l175.6 43c5 1.2 9.9-2.6 9.9-7.7l.8-180.9c-.1-6.6-7.8-10.3-13-6.2z"
+                        />
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+              </div>
+            </div>
+            <div
+              class="photo"
+              hidden=""
+            >
+              <div
+                class="heading"
               >
                 <span>
-                  Filters: 
-                  0
+                  Local reference photo
                 </span>
-                <span>
-                  Flip: 
-                  false
-                </span>
-                <span>
-                  Src: 
-                </span>
+                <span
+                  class="size"
+                />
               </div>
+              <div
+                class="stage"
+              >
+                <canvas
+                  aria-label="Local reference photo"
+                  class="reference"
+                  hidden=""
+                  role="img"
+                />
+                <div
+                  class="placeholder"
+                >
+                  <span
+                    aria-hidden="true"
+                    aria-label="camera"
+                    class="anticon anticon-camera"
+                    role="img"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      data-icon="camera"
+                      fill="currentColor"
+                      focusable="false"
+                      height="1em"
+                      viewBox="64 64 896 896"
+                      width="1em"
+                    >
+                      <path
+                        d="M864 248H728l-32.4-90.8a32.07 32.07 0 00-30.2-21.2H358.6c-13.5 0-25.6 8.5-30.1 21.2L296 248H160c-44.2 0-80 35.8-80 80v456c0 44.2 35.8 80 80 80h704c44.2 0 80-35.8 80-80V328c0-44.2-35.8-80-80-80zm8 536c0 4.4-3.6 8-8 8H160c-4.4 0-8-3.6-8-8V328c0-4.4 3.6-8 8-8h186.7l17.1-47.8 22.9-64.2h250.5l22.9 64.2 17.1 47.8H864c4.4 0 8 3.6 8 8v456zM512 384c-88.4 0-160 71.6-160 160s71.6 160 160 160 160-71.6 160-160-71.6-160-160-160zm0 256c-53 0-96-43-96-96s43-96 96-96 96 43 96 96-43 96-96 96z"
+                      />
+                    </svg>
+                  </span>
+                  Compare your design with a photo from this device. The photo stays in this preview.
+                </div>
+              </div>
+              <div
+                class="hint"
+              >
+                <input
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden=""
+                  type="file"
+                />
+                <button
+                  aria-label="Choose photo"
+                  class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+                  type="button"
+                >
+                  <span
+                    class="ant-btn-icon"
+                  >
+                    <span
+                      aria-hidden="true"
+                      aria-label="picture"
+                      class="anticon anticon-picture"
+                      role="img"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        data-icon="picture"
+                        fill="currentColor"
+                        focusable="false"
+                        height="1em"
+                        viewBox="64 64 896 896"
+                        width="1em"
+                      >
+                        <path
+                          d="M928 160H96c-17.7 0-32 14.3-32 32v640c0 17.7 14.3 32 32 32h832c17.7 0 32-14.3 32-32V192c0-17.7-14.3-32-32-32zm-40 632H136v-39.9l138.5-164.3 150.1 178L658.1 489 888 761.6V792zm0-129.8L664.2 396.8c-3.2-3.8-9-3.8-12.2 0L424.6 666.4l-144-170.7c-3.2-3.8-9-3.8-12.2 0L136 652.7V232h752v430.2zM304 456a88 88 0 100-176 88 88 0 000 176zm0-116c15.5 0 28 12.5 28 28s-12.5 28-28 28-28-12.5-28-28 12.5-28 28-28z"
+                        />
+                      </svg>
+                    </span>
+                  </span>
+                  <span>
+                    Choose photo
+                  </span>
+                </button>
+              </div>
+              <span
+                class="hint"
+              >
+                JPG · PNG · WebP ≤ 16 MiB
+              </span>
             </div>
           </div>
         </div>
       </div>
+      <div
+        aria-label="Preview"
+        class="modes"
+        role="group"
+      >
+        <button
+          aria-pressed="false"
+          data-mode="edit"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+          >
+            <span
+              aria-label="edit"
+              class="anticon anticon-edit"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="edit"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M257.7 752c2 0 4-.2 6-.5L431.9 722c2-.4 3.9-1.3 5.3-2.8l423.9-423.9a9.96 9.96 0 000-14.1L694.9 114.9c-1.9-1.9-4.4-2.9-7.1-2.9s-5.2 1-7.1 2.9L256.8 538.8c-1.5 1.5-2.4 3.3-2.8 5.3l-29.5 168.2a33.5 33.5 0 009.4 29.8c6.6 6.4 14.9 9.9 23.8 9.9zm67.4-174.4L687.8 215l73.3 73.3-362.7 362.6-88.9 15.7 15.6-89zM880 836H144c-17.7 0-32 14.3-32 32v36c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-36c0-17.7-14.3-32-32-32z"
+                />
+              </svg>
+            </span>
+          </span>
+          Engraving
+        </button>
+        <button
+          aria-pressed="true"
+          data-mode="3d"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+          >
+            <span
+              aria-label="code-sandbox"
+              class="anticon anticon-code-sandbox"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="code-sandbox"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M709.6 210l.4-.2h.2L512 96 313.9 209.8h-.2l.7.3L151.5 304v416L512 928l360.5-208V304l-162.9-94zM482.7 843.6L339.6 761V621.4L210 547.8V372.9l272.7 157.3v313.4zM238.2 321.5l134.7-77.8 138.9 79.7 139.1-79.9 135.2 78-273.9 158-274-158zM814 548.3l-128.8 73.1v139.1l-143.9 83V530.4L814 373.1v175.2z"
+                />
+              </svg>
+            </span>
+          </span>
+          3D
+        </button>
+        <button
+          aria-pressed="false"
+          data-mode="photo"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+          >
+            <span
+              aria-label="camera"
+              class="anticon anticon-camera"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="camera"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M864 248H728l-32.4-90.8a32.07 32.07 0 00-30.2-21.2H358.6c-13.5 0-25.6 8.5-30.1 21.2L296 248H160c-44.2 0-80 35.8-80 80v456c0 44.2 35.8 80 80 80h704c44.2 0 80-35.8 80-80V328c0-44.2-35.8-80-80-80zm8 536c0 4.4-3.6 8-8 8H160c-4.4 0-8-3.6-8-8V328c0-4.4 3.6-8 8-8h186.7l17.1-47.8 22.9-64.2h250.5l22.9 64.2 17.1 47.8H864c4.4 0 8 3.6 8 8v456zM512 384c-88.4 0-160 71.6-160 160s71.6 160 160 160 160-71.6 160-160-71.6-160-160-160zm0 256c-53 0-96-43-96-96s43-96 96-96 96 43 96 96-43 96-96 96z"
+                />
+              </svg>
+            </span>
+          </span>
+          Photo
+        </button>
+        <button
+          aria-pressed="false"
+          data-mode="imprint"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+          >
+            <svgr-url />
+          </span>
+          Paper print
+        </button>
+      </div>
     </div>
-    <button>
-      Close
-    </button>
   </div>
 </div>
 `;

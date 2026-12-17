@@ -6,11 +6,13 @@ import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import RightPanelController from '@core/app/components/beambox/RightPanel/contexts/RightPanelController';
 import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
+import { LINKTYPE_CORNER } from '@core/app/constants/link-type-constants';
 import { type CanvasMouseMode } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
+import changeAttribute from '@core/app/svgedit/history/changeAttribute';
 import history from '@core/app/svgedit/history/history';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import PathNodePoint from '@core/app/svgedit/path/PathNodePoint';
@@ -31,7 +33,7 @@ import shortcuts from '@core/helpers/shortcuts';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { ICommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
-import type { ISVGPath, ISVGPathSeg } from '@core/interfaces/ISVGPath';
+import type { ISegment, ISVGPath, ISVGPathSeg } from '@core/interfaces/ISVGPath';
 import type ISVGPathElement from '@core/interfaces/ISVGPathElement';
 
 import Path from '../path/Path';
@@ -44,6 +46,7 @@ import {
 } from '../path/penEndpoints';
 import { usePenHistory } from '../path/penHistory';
 import Segment from '../path/Segment';
+import { selectedCubic } from '../path/selectedPair';
 import { remapElement } from '../transform/coords';
 import { getBBox } from '../utils/getBBox';
 import rectsIntersect from '../utils/rectsIntersect';
@@ -1758,6 +1761,48 @@ const setSharp = () => {
   selectedPath.show(true).update();
 };
 
+const straightenSegment = (segment: ISegment): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (
+    !path ||
+    getMouseMode() !== 'pathedit' ||
+    path.elem.getAttribute('d') !== path.lastD ||
+    selectedCubic(path) !== segment
+  ) {
+    return;
+  }
+
+  const { elem, selected_pts: selection } = path;
+  // The editable list already has explicit absolute segments, including a closed contour's
+  // return edge. Keep full precision on neighboring handles instead of rounding the path.
+  const d = path.segs
+    .map((seg) => (seg === segment ? `L${seg.item.x} ${seg.item.y}` : seg.item._asPathString()))
+    .join(' ');
+  const types = path.nodePoints.map(({ index, linkType }) => [
+    index,
+    selection.includes(index) ? LINKTYPE_CORNER : linkType,
+  ]);
+  const command = changeAttribute(elem, { d, 'data-nodeTypes': JSON.stringify(Object.fromEntries(types)) });
+
+  if (!command) return;
+
+  // Changing one curve may shift the bounding box. Undo and redo must keep the rotation pivot.
+  const transform = elem.getAttribute('transform');
+
+  if (transform) {
+    command.oldValues.transform = transform;
+    command.newValues.transform = transform;
+  }
+
+  svgCanvas.addCommandToHistory(command);
+  path.reloadGeometry();
+  path.addPtsToSelection(selection);
+  path.show(true).update();
+  RightPanelController.updatePathEditPanel();
+  svgCanvas.call('changed', [elem]);
+};
+
 const connectEndpoints = (selectedPath: ISVGPath, pt1: number, pt2: number): void => {
   selectedPath.storeD();
 
@@ -1887,6 +1932,7 @@ const pathActions = {
   setVertexCorners,
   simplifyPath,
   smoothPolylineIntoPath,
+  straightenSegment,
   toEditMode,
   toSelectMode,
   zoomChange,

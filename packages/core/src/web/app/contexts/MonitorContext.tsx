@@ -18,9 +18,9 @@ import doZSpeedLimitTest from '@core/helpers/device/doZSpeedLimitTest';
 import { getJobRunInfo, setJobRunInfo } from '@core/helpers/device/jobRunInfo';
 import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply-lens-profile';
 import promarkButtonHandler from '@core/helpers/device/promark/promark-button-handler';
+import { toErrorList } from '@core/helpers/device/taskPausePrompt';
 import DeviceErrorHandler from '@core/helpers/device-error-handler';
 import DeviceMaster from '@core/helpers/device-master';
-import { withErrorDetail } from '@core/helpers/error/formatErrorDetail';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
@@ -38,6 +38,7 @@ import {
 } from '@core/helpers/maintenance/runTracker';
 import MonitorStatus from '@core/helpers/monitor-status';
 import OutputError from '@core/helpers/output-error';
+import { galvoReconnectNotice, serviceNotice } from '@core/helpers/serviceNotice';
 import type { VariableTextElemHandler } from '@core/helpers/variableText';
 import { withVariableTextOnly } from '@core/helpers/variableText';
 import VersionChecker from '@core/helpers/version-checker';
@@ -433,29 +434,29 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       // Swiftray disconnected
       Progress.openNonstopProgress({
         id,
-        message: i18n.lang.message.swiftray_disconnected,
+        message: serviceNotice('Swiftray', 'interrupted'),
         onCancel: onClose,
       });
       this.setState((prev) => ({
         report: { ...prev.report, st_id: DeviceConstants.status.ABORTED },
       }));
     } else if (success) {
-      // Swiftray and Promark reconnected
+      // Swiftray and the machine reconnected
       Alert.popUp({
         buttonType: AlertConstants.CONFIRM_CANCEL,
         id,
-        message: i18n.lang.message.swiftray_reconnected,
+        message: serviceNotice('Swiftray', 'restored'),
         onCancel: onClose,
         onConfirm: () => {},
       });
     } else {
-      // Swiftray reconnected but Promark not
+      // Swiftray reconnected, but the machine connection is unconfirmed.
       Alert.popUp({
         buttonLabels: [i18n.lang.alert.confirm],
         buttonType: AlertConstants.CUSTOM,
         callbacks: [onClose],
         id,
-        message: i18n.lang.message.swiftray_reconnected,
+        message: galvoReconnectNotice(this.props.device.model),
       });
     }
   }
@@ -1377,6 +1378,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           taskBlob,
           taskTime,
         });
+        let failureMessage = LANG.message.unable_to_start;
 
         try {
           if (!isCurrent()) throw new Error('Start cancelled');
@@ -1393,6 +1395,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
             totalTaskTime,
             this.getTaskLens(),
             isCurrent,
+            (reason) => {
+              failureMessage = LANG.support.receipt[reason];
+            },
           );
           void dispatch.accept();
 
@@ -1415,20 +1420,23 @@ export class MonitorContextProvider extends React.Component<Props, State> {
             return null;
           }
 
+          const codes = toErrorList((error as null | { error?: unknown })?.error);
+
           Alert.popUp(
             withErrorReportConsent(
               {
-                message: withErrorDetail(LANG.message.unable_to_start, error),
+                message: failureMessage,
+                technicalDetail: codes.filter((code) => code.trim()).join('_'),
                 type: AlertConstants.SHOW_POPUP_ERROR,
               },
               {
                 device: this.props.device,
-                errorCode: ['#830', ...((error as { error?: string[] }).error ?? [])].join('_'),
+                errorCode: ['#830', ...codes].join('_'),
               },
             ),
           );
 
-          // nothing started: no PLAY / JobStarted, which the usage tracker counts as a real run
+          // Without a confirmed start, do not count a run through PLAY / JobStarted.
           return null;
         }
 

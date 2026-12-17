@@ -214,6 +214,32 @@ test('should render correctly', async () => {
   expect(eventEmitter.eventNames().length).toBe(0);
 });
 
+test('emphasizes support codes only in error and warning toasts and preserves dismissal options', () => {
+  render(
+    <AlertProgressContextProvider messageApi={mockMessageApi as any}>
+      <Children />
+    </AlertProgressContextProvider>,
+  );
+
+  const content = '#805 Timed out';
+  const options = { duration: 10, key: 'select-device', onClose: jest.fn() };
+
+  act(() => {
+    eventEmitter.emit('OPEN_MESSAGE', { ...options, content, level: MessageLevel.ERROR });
+    eventEmitter.emit('OPEN_MESSAGE', { ...options, content, level: MessageLevel.WARNING });
+    eventEmitter.emit('OPEN_MESSAGE', { content, level: MessageLevel.SUCCESS });
+  });
+  for (const fn of [mockMessageApi.error, mockMessageApi.warning]) {
+    const [toast] = fn.mock.calls.at(-1)!;
+    const { container } = render(toast.content);
+
+    expect(toast).toMatchObject(options);
+    expect(container.querySelector('strong')).toHaveTextContent('#805');
+    expect(container).toHaveTextContent(content);
+  }
+  expect(mockMessageApi.success).toHaveBeenLastCalledWith({ content, level: MessageLevel.SUCCESS });
+});
+
 test('marks only the generated No / Cancel / lone OK as the button Esc presses', () => {
   let stack: React.ContextType<typeof AlertProgressContext>['alertProgressStack'] = [];
   const Spy = () => {

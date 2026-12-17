@@ -264,7 +264,18 @@ describe('test fileImportHelper', () => {
         });
         await importFileInCurrentTab(request);
         expect(mockEditor.handleFile).not.toHaveBeenCalled();
-        expect(mockPopUp).toHaveBeenCalledWith({ message: "Couldn't open this project." });
+        expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+        if (request.type === 'open') {
+          expect(mockPopUp).toHaveBeenCalledWith(
+            expect.objectContaining({
+              caption: "Couldn't open this project.",
+              message: expect.stringContaining('Save As'),
+            }),
+          );
+        } else {
+          expect(mockPopUp).toHaveBeenCalledWith({ message: "Couldn't open this project." });
+        }
       },
     );
 

@@ -12,7 +12,7 @@ import CodeGenerator from '@core/app/components/dialogs/CodeGenerator';
 import DeviceSelector from '@core/app/components/dialogs/DeviceSelector';
 import DocumentSettings from '@core/app/components/dialogs/DocumentSettings';
 import DxfUnitDialog from '@core/app/components/dialogs/DxfUnitDialog';
-import type { DxfDrawingSize } from '@core/app/components/dialogs/DxfUnitDialog';
+import type { DxfUnitDialogProps, DxfUnitSelection } from '@core/app/components/dialogs/DxfUnitDialog';
 import FluxCredit, { type FluxCreditReason } from '@core/app/components/dialogs/FluxCredit';
 import FluxIdLogin from '@core/app/components/dialogs/FluxIdLogin';
 import FluxPlusWarning from '@core/app/components/dialogs/FluxPlusWarning';
@@ -470,26 +470,19 @@ export default {
     addDialogComponent('docu-setting', <DocumentSettings focusWorkarea={opts?.focusWorkarea} unmount={unmount} />);
   },
   /** Asks for the DXF drawing unit; resolves the millimetres per drawing unit, or null when cancelled */
-  showDxfDpiSelector: ({
-    bbox,
-    insunits,
-  }: {
-    bbox: DxfDrawingSize | null;
-    insunits?: number;
-  }): Promise<null | number> =>
-    new Promise<null | number>((resolve) => {
+  showDxfDpiSelector: (options: Omit<DxfUnitDialogProps, 'onCancel' | 'onOk'>): Promise<DxfUnitSelection | null> =>
+    new Promise<DxfUnitSelection | null>((resolve) => {
       addDialogComponent(
         'dxf-dpi-select',
         <DxfUnitDialog
-          bbox={bbox}
-          insunits={insunits}
+          {...options}
           onCancel={() => {
             popDialogById('dxf-dpi-select');
             resolve(null);
           }}
-          onOk={(factor) => {
+          onOk={(selection) => {
             popDialogById('dxf-dpi-select');
-            resolve(factor);
+            resolve(selection);
           }}
         />,
       );

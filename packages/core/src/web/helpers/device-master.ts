@@ -79,7 +79,7 @@ const assertStarted = (result: unknown, lens: unknown): void => {
 /**
  * The ConnectionError code of a failed select: `{ error }` objects and strings from FLUXGhost, or
  * an Error whose message is the code, as getDeviceClient throws for Swiftray (e.g. DISCONNECTED when
- * a BeamGo is unplugged while connecting). Unrecognized values give '' (the #821 unknown error).
+ * a BeamGo is unplugged while connecting). Unrecognized values give '' (unknown error 821).
  */
 export const getConnectionErrorCode = (e: unknown): string => {
   let error: unknown = e;
@@ -93,7 +93,33 @@ export const getConnectionErrorCode = (e: unknown): string => {
   return typeof error === 'string' ? error.replace(/^.*:\s+(\w+)$/g, '$1').toUpperCase() : '';
 };
 
-export type TakePictureOptions = { timeout?: number; useLowResolution?: boolean };
+type DispatchFailure = 'start_rejected' | 'start_unknown' | 'upload_unconfirmed';
+
+// A rejected promise can also be a local timeout or a lost connection. Require a recognizable
+// negative play-start reply from FLUXGhost before telling the operator the machine refused.
+const isStartRefusal = (error: unknown): boolean => {
+  const { error: codes, status, text } = (error ?? {}) as { error?: unknown; status?: unknown; text?: unknown };
+
+  if (status !== 'error' || !Array.isArray(codes) || text === 'TIMEOUT') return false;
+
+  if (!codes.every((code): code is string => typeof code === 'string')) return false;
+
+  if (codes.some((code) => ['DISCONNECTED', 'NO_RESPONSE', 'TIMEOUT'].includes(code))) return false;
+
+  return [
+    'ALARM',
+    'FILE_NOT_FOUND',
+    'HARDWARE_ERROR',
+    'JOB_RUNNING',
+    'NOT_SUPPORT',
+    'OPERATION_ERROR',
+    'RESOURCE_BUSY',
+    'START_FAILED',
+    'TASK_ERROR',
+  ].includes(codes[0]);
+};
+
+export type TakePictureOptions = { onReconnect?: () => void; timeout?: number; useLowResolution?: boolean };
 
 class DeviceMaster {
   private deviceConnections: Map<string, IDeviceConnection>;
@@ -887,6 +913,8 @@ class DeviceMaster {
   /**
    * @param lens Promark: the lens the task runs with. Swiftray applies it in the same request as the
    * start, so no lens from another tab can get in between; rejects when it could not start that way.
+   * @param onDispatchFailure Reports the failing action of a guarded launch. The caller still receives
+   * the original error for job history and diagnostics.
    */
   async go(
     data: Blob,
@@ -894,6 +922,7 @@ class DeviceMaster {
     taskTime?: number,
     lens?: JobLens,
     isCurrent?: () => boolean,
+    onDispatchFailure?: (reason: DispatchFailure) => void,
   ) {
     // A staged launch belongs to this exact control. Never reconnect it to another selection.
     const controlSocket = isCurrent ? this.currentDevice?.control : await this.getControl();
@@ -911,13 +940,28 @@ class DeviceMaster {
 
         if (onProgress) controlSocket.setProgressListener(onProgress);
 
-        await controlSocket.upload(data);
+        try {
+          await controlSocket.upload(data);
+        } catch (error) {
+          onDispatchFailure?.('upload_unconfirmed');
+          throw error;
+        }
 
         if (!isCurrent()) throw new Error('Job start cancelled');
 
         const startLens = this.toStartLens(lens);
+        let answered = false;
 
-        assertStarted(await controlSocket.start(taskTime, startLens), startLens);
+        try {
+          const result = await controlSocket.start(taskTime, startLens);
+
+          // Once start resolves, only an explicit Swiftray refusal can fail assertStarted.
+          answered = true;
+          assertStarted(result, startLens);
+        } catch (error) {
+          onDispatchFailure?.(answered || isStartRefusal(error) ? 'start_rejected' : 'start_unknown');
+          throw error;
+        }
 
         return null;
       });
@@ -1394,6 +1438,11 @@ class DeviceMaster {
     }
 
     return controlSocket.addTask(controlSocket.downloadFile, `${path}/${fileName}`, onProgress);
+  }
+
+  /** Look up without switching devices, dropping camera sessions, or prompting for credentials. */
+  getLogControl(uuid: string): IControlSocket | undefined {
+    return this.deviceConnections.get(uuid)?.control ?? undefined;
   }
 
   async downloadLog(log: string, onProgress: (...args: any[]) => void = () => {}, idleTimeout?: number) {
@@ -1979,13 +2028,15 @@ class DeviceMaster {
   }
 
   async connectCamera(shouldCrop = true) {
-    await this.openCamera(shouldCrop);
+    return this.openCamera(shouldCrop);
   }
 
   private async openCamera(shouldCrop: boolean, signal?: AbortSignal) {
     const { currentDevice } = this;
 
     if (!currentDevice) throw new Error('No device selected');
+
+    const previous = currentDevice.camera;
 
     if (currentDevice.cameraNeedsFlip === null) {
       if (constant.fcodeV2Models.has(currentDevice.info.model)) {
@@ -1995,21 +2046,34 @@ class DeviceMaster {
       }
     }
 
-    if (signal?.aborted || currentDevice !== this.currentDevice) throw new Error('Camera connection cancelled');
+    if (signal?.aborted || currentDevice !== this.currentDevice || currentDevice.camera !== previous) {
+      throw new Error('Camera connection cancelled');
+    }
 
     const camera = new Camera(shouldCrop, currentDevice.cameraNeedsFlip);
 
+    previous?.closeWs();
     currentDevice.camera = camera;
-    signal?.addEventListener(
-      'abort',
-      () => {
-        if (currentDevice.camera === camera) currentDevice.camera = null;
 
-        camera.closeWs();
-      },
-      { once: true },
-    );
-    await camera.createWs(currentDevice.info);
+    const release = () => {
+      if (currentDevice.camera !== camera) return;
+
+      currentDevice.camera = null;
+      camera.closeWs();
+    };
+
+    signal?.addEventListener('abort', release, { once: true });
+    try {
+      await camera.createWs(currentDevice.info);
+
+      if (currentDevice !== this.currentDevice || currentDevice.camera !== camera) {
+        throw new Error('Camera connection cancelled');
+      }
+    } catch (error) {
+      signal?.removeEventListener('abort', release);
+      release();
+      throw error;
+    }
 
     return camera;
   }
@@ -2059,9 +2123,10 @@ class DeviceMaster {
   }
 
   async takeOnePicture({
+    onReconnect,
     timeout = 30,
     useLowResolution = false,
-  }: { timeout?: number; useLowResolution?: boolean } = {}): Promise<null | {
+  }: TakePictureOptions = {}): Promise<null | {
     imgBlob?: Blob;
     needCameraCableAlert?: boolean;
     pose?: CameraPose;
@@ -2069,58 +2134,71 @@ class DeviceMaster {
     const startTime = Date.now();
     const cameraFishEyeSetting = this.currentDevice!.camera?.getFisheyeSetting();
     const fisheyeRotation = this.currentDevice!.camera?.getRotationAngles();
-    let lastErr: unknown = null;
+    let firstError: unknown = null;
 
     while (Date.now() - startTime < timeout * 1000) {
+      const camera = this.currentDevice?.camera;
+
+      if (!camera) return {};
+
       try {
-        const res = await this.currentDevice!.camera!.oneShot(useLowResolution);
+        const res = await camera.oneShot(useLowResolution);
+
+        if (this.currentDevice?.camera !== camera) return {};
 
         if (res) {
           return res;
         }
       } catch (err) {
-        console.log('Error when getting camera image', err);
-        lastErr = err;
+        firstError ??= err;
       }
 
       // return null result if camera is disconnected by other operation
-      if (!this.currentDevice?.camera) {
+      if (this.currentDevice?.camera !== camera) {
         return {};
       }
 
       // try to reconnect camera and retake
       this.disconnectCamera();
-      await this.connectCamera();
 
-      if (cameraFishEyeSetting) {
-        if (cameraFishEyeSetting.matrix) {
-          await this.setFisheyeMatrix(cameraFishEyeSetting.matrix, cameraFishEyeSetting.shouldCrop);
-        } else if (cameraFishEyeSetting.param) {
-          await this.setFisheyeParam(cameraFishEyeSetting.param);
+      if (Date.now() - startTime >= timeout * 1000) break;
 
-          if (cameraFishEyeSetting.objectHeight) {
-            await this.setFisheyeObjectHeight(cameraFishEyeSetting.objectHeight);
-          }
+      onReconnect?.();
 
-          if (cameraFishEyeSetting.levelingData) {
-            await this.setFisheyeLevelingData(cameraFishEyeSetting.levelingData);
-          }
+      const owner = this.currentDevice;
+      let fresh: Camera | null = null;
 
-          // A new camera connection starts without the check; the next shots would carry no pose verdict
-          if (cameraFishEyeSetting.poseCheck) {
-            await this.setPoseCheck(true);
-          }
+      try {
+        fresh = await this.connectCamera();
+
+        if (owner !== this.currentDevice || owner.camera !== fresh) return {};
+
+        // Keep settings on the session we just opened, even if another operation changes selection.
+        if (cameraFishEyeSetting?.matrix) {
+          await fresh.setFisheyeMatrix(cameraFishEyeSetting.matrix, cameraFishEyeSetting.shouldCrop);
+        } else if (cameraFishEyeSetting?.param) {
+          await fresh.setFisheyeParam(cameraFishEyeSetting.param);
+
+          if (cameraFishEyeSetting.objectHeight) await fresh.setFisheyeObjectHeight(cameraFishEyeSetting.objectHeight);
+
+          if (cameraFishEyeSetting.levelingData) await fresh.setFisheyeLevelingData(cameraFishEyeSetting.levelingData);
+
+          if (cameraFishEyeSetting.poseCheck) await fresh.setPoseCheck(true);
         }
+
+        if (fisheyeRotation) await fresh.set3dRotation(fisheyeRotation);
+
+        if (owner !== this.currentDevice || owner.camera !== fresh) return {};
+
+        if (Date.now() - startTime >= timeout * 1000) this.disconnectCamera();
+      } catch (error) {
+        if (fresh && owner === this.currentDevice && owner.camera === fresh) this.disconnectCamera();
+
+        throw firstError ?? error;
       }
     }
 
-    if (fisheyeRotation) {
-      await this.set3dRotation(fisheyeRotation);
-    }
-
-    if (lastErr) {
-      throw lastErr;
-    }
+    if (firstError) throw firstError;
 
     return null;
   }

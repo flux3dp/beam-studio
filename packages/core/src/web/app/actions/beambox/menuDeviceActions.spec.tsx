@@ -30,6 +30,7 @@ jest.mock('@core/helpers/device-master', () => ({
   select: (...args: unknown[]) => mockSelect(...args),
 }));
 
+jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));
 jest.mock('@core/app/actions/beambox/export-funcs', () => ({}));
 jest.mock('@core/app/actions/monitor-controller', () => ({}));
 jest.mock('@core/app/actions/progress-caller', () => ({}));

@@ -9,6 +9,9 @@ exports[`test FrequencyBlock should render correctly 1`] = `
       frequency
     </p>
     <p>
+      guide: frequency
+    </p>
+    <p>
       id: 
       frequency
     </p>

@@ -365,6 +365,35 @@ describe('test BasePreviewManager', () => {
       manager.preview = mockPreview;
     });
 
+    test('reports two completed photos on a third failure, carries reconnects and resets next region', async () => {
+      manager.preview = async () => Boolean(await manager.getPhotoFromMachine());
+      mockTakeOnePicture.mockResolvedValue({ imgBlob: 'ok' });
+      mockTakeOnePicture
+        .mockImplementationOnce(({ onReconnect }) => {
+          onReconnect();
+
+          return { imgBlob: 'ok' };
+        })
+        .mockResolvedValueOnce({ imgBlob: 'ok' })
+        .mockRejectedValueOnce(new Error('Camera WS closed'));
+
+      const capture = () => manager.previewRegionFromPoints(0, 0, 30, 10, { getPoints: () => points });
+
+      await expect(capture()).rejects.toMatchObject({ report: { captured: 2, reconnects: 1, total: 3 } });
+      mockTakeOnePicture.mockRejectedValueOnce(new Error('Camera WS closed'));
+      await expect(capture()).rejects.toMatchObject({ report: { captured: 0, reconnects: 0, total: 3 } });
+    });
+
+    test('stopping during a failed shot suppresses the transport alert', async () => {
+      manager.preview = async () => Boolean(await manager.getPhotoFromMachine());
+      mockTakeOnePicture.mockImplementationOnce(() => {
+        mockEscHandler?.();
+        throw new Error('Camera WS closed');
+      });
+      await expect(manager.previewRegionFromPoints(0, 0, 30, 10, { getPoints: () => points })).resolves.toBe(true);
+      expect(mockCloseMessage).toHaveBeenCalledTimes(1);
+    });
+
     test('counts photos from 1 and keeps the message open while capturing', async () => {
       const contents: string[] = [];
 

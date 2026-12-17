@@ -212,3 +212,7 @@ Other 21 languages are translated later (new keys fall back to English).
   two layers (copies stay on their layers; rigid rotation checked to 0.01 mm); one Undo removes all
   copies, Redo restores them; Cancel leaves only the original. 375×760: dialog 280 px wide (48–328),
   no horizontal overflow, 158–602 px tall.
+
+## Additional readout · third batch
+
+Show the signed first offset and the start angle plus the final offset from `getCircularArrayAngles`. Counts include the original. Round only for display. Omit the readout on invalid input. See `ArrayModal.spec.tsx` for arc, negative and full-circle cases. No changes to the stored parameters, picker or generated transforms.

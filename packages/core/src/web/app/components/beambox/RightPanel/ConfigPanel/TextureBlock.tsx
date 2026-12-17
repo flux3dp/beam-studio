@@ -14,9 +14,9 @@ import { writeData } from '@core/helpers/layer/layer-config-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import NumberBlock from './NumberBlock';
-import ParameterHelp from './ParameterHelp';
 
 interface Props {
   type?: 'default' | 'modal' | 'panel-item';
@@ -63,12 +63,8 @@ const TextureBlock = ({ type = 'default' }: Props): React.JSX.Element => {
   return (
     <>
       <div className={classNames(styles.panel, styles.switch)}>
-        <span className={styles['switch-title']}>
-          <label className={styles.title} htmlFor="texture">
-            {t.texture}
-          </label>
-          {/* outside the label, so opening the help never toggles the switch */}
-          <ParameterHelp description={t.texture_desc} title={t.texture} />
+        <span className={styles.title}>
+          <GuideLabel htmlFor="texture" title={t.texture} topic="texture" />
         </span>
         <Switch
           checked={texture.value}
@@ -96,6 +92,7 @@ const TextureBlock = ({ type = 'default' }: Props): React.JSX.Element => {
           {textureMode.value === 1 ? (
             <NumberBlock
               configKey="textureRandomIntensity"
+              guide="intensity"
               id="texture-random-intensity"
               max={100}
               min={0}
@@ -107,6 +104,7 @@ const TextureBlock = ({ type = 'default' }: Props): React.JSX.Element => {
             <>
               <NumberBlock
                 configKey="textureStripeAngle"
+                guide="stripeAngle"
                 id="texture-stripe-angle"
                 max={180}
                 min={0}
@@ -116,6 +114,7 @@ const TextureBlock = ({ type = 'default' }: Props): React.JSX.Element => {
               />
               <NumberBlock
                 configKey="textureStripeInterval"
+                guide="stripeSpacing"
                 id="texture-stripe-interval"
                 max={10}
                 min={0.05}
@@ -127,6 +126,7 @@ const TextureBlock = ({ type = 'default' }: Props): React.JSX.Element => {
               />
               <NumberBlock
                 configKey="textureStripeIntensity"
+                guide="intensity"
                 id="texture-stripe-intensity"
                 max={100}
                 min={0}

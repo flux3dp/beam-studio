@@ -12,10 +12,9 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { expandBitmapUses } from '@core/app/svgedit/bitmapInstances/scene';
 import { pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
-import { dashedJobScene } from '@core/app/svgedit/dashes/jobScene';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
-import { kerfJobScene } from '@core/app/svgedit/kerf/jobScene';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { prepareCutScene } from '@core/app/svgedit/prepareCutScene';
 import { copyForBackgroundSave } from '@core/app/svgedit/selection/tempGroupFreeScene';
 import { previewGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
 import { simulate, type SimulationLayer } from '@core/helpers/svg-preprocessing/client';
@@ -450,8 +449,7 @@ export async function vectorSimulation(signal: AbortSignal, workarea?: string, o
 
   await outlineLabels(root, copy, signal);
 
-  const cuts = kerfJobScene(copy, undefined, workarea);
-  const layers = await collectLayers(dashedJobScene(cuts, undefined, cuts !== copy), signal, options);
+  const layers = await collectLayers(prepareCutScene(copy, undefined, workarea), signal, options);
   const result = await simulate(layers, useGlobalPreferenceStore.getState().use_ga_reorder, signal);
 
   if (result.ok === false) {

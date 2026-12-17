@@ -11,7 +11,9 @@ import { TrashIcon } from '@core/app/icons/icons';
 import PathEditIcons from '@core/app/icons/path-edit-panel/PathEditIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
 import type Path from '@core/app/svgedit/path/Path';
+import { selectedCubic, selectedDistanceMm } from '@core/app/svgedit/path/selectedPair';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -44,6 +46,7 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
   const i18n = useI18n();
   const lang = i18n.beambox.right_panel.object_panel.path_edit_panel;
   const isPathEditing = useCanvasStore((state) => state.mouseMode === 'pathedit');
+  const isInch = useStorageStore((state) => state.isInch);
   const forceUpdate = useForceUpdate();
   const onNodeTypeChange = (newType: NodeLinkType) => {
     svgedit.path.path.setSelectedNodeType(newType);
@@ -82,6 +85,8 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
     }
   }
 
+  const distance = isPathEditing && currentPath ? selectedDistanceMm(currentPath) : null;
+  const cubic = distance !== null ? selectedCubic(currentPath) : null;
   const canExtend =
     isPathEditing &&
     selectedNodes?.length === 1 &&
@@ -159,6 +164,27 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
         {/* a property of the selected nodes, like their type: above the actions, so a short dock shows it unscrolled */}
         {isPathEditing && currentPath && !hasSelectedControlPoint && (
           <VertexCornerOptions className={styles.corners} elem={currentPath.elem} selected={currentPath.selected_pts} />
+        )}
+        {distance !== null && (
+          <div className={styles.pair}>
+            <output>
+              <span>{lang.distance}</span>
+              <strong>{isInch ? `${(distance / 25.4).toFixed(4)} in` : `${distance.toFixed(2)} mm`}</strong>
+            </output>
+            {cubic && (
+              <Button
+                block
+                className={styles.button}
+                onClick={() => {
+                  svgCanvas.pathActions.straightenSegment(cubic);
+                  focusCanvas();
+                }}
+                shape={buttonShape}
+              >
+                <span className={styles.label}>{lang.straighten}</span>
+              </Button>
+            )}
+          </div>
         )}
         <Divider className={styles.divider} />
         <Space className={styles.actions} wrap>

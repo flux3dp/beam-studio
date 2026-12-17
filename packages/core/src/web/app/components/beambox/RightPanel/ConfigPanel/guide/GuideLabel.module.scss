@@ -1,0 +1,17 @@
+.name {
+  min-width: 0;
+  line-height: 20px;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: auto;
+
+  label {
+    cursor: pointer;
+  }
+
+  > button {
+    vertical-align: middle;
+    margin-block: -2px;
+  }
+}

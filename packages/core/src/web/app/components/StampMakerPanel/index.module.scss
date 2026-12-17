@@ -1,57 +1,140 @@
 @use '@core/styles/mixins' as core;
-@use '@core/styles/variables' as variables;
+@use '@core/styles/tokens';
 
-.canvas {
-  position: relative;
-  border-left: 1px solid #ddd;
-  width: calc(100vw - 500px);
-  @media screen and (max-width: 600px) {
-    border-bottom: 1px solid #ddd;
-    border-left: 0;
-    width: 100vw;
-    height: 250px;
+.w-100 {
+  :global(html:not([data-appearance])) & {
+    @include tokens.light-role-defaults(
+      divider,
+      surface-raised,
+      surface-panel,
+      surface-app,
+      surface-hover,
+      text,
+      text-secondary,
+      text-disabled,
+      focus,
+      danger
+    );
+  }
+
+  flex: 1;
+  min-width: 0;
+  color: tokens.role(text);
+  background: tokens.role(surface-raised);
+}
+
+:global(html[data-appearance='dark']) .editor {
+  border-color: tokens.role(divider);
+  :global(.ant-dropdown-trigger) {
+    color: tokens.role(text);
   }
 }
 
-.do-button {
-  width: 52px;
-  height: 30px;
-  border-radius: 16px;
-}
-
-.mr-8px {
-  margin-right: 8px;
-}
-
-.w-100 {
-  width: 100%;
-}
-
 .top-bar {
-  height: 54px;
-  padding: 12px 24px;
+  flex: none;
+  min-height: 54px;
+  padding: 8px 24px;
+  border-bottom: 1px solid tokens.role(divider);
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
 }
 
-.bdb {
-  border-bottom: 1px solid #ddd;
+.heading {
+  margin-inline-start: 12px;
+  font-weight: 500;
 }
 
-.dp-flex {
-  display: flex;
+.dimensions {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  color: tokens.role(text-secondary);
 }
 
 .outer-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 20px 20px 4px;
+  background: tokens.role(surface-panel);
+  container-type: inline-size;
+}
+
+.viewport {
   position: relative;
-  width: 100%;
-  height: 100%;
-  padding: 20px 20px;
-  background-color: #f7f7f7;
+  flex: 1;
+  min-height: 0;
 }
 
 .container {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   @include core.transparency-checkerboard;
   overflow: hidden;
+
+  &[aria-hidden='true'] {
+    visibility: hidden;
+  }
+}
+
+.overlay:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid tokens.role(divider);
+  background: radial-gradient(ellipse at 40% 36%, tokens.role(surface-raised), tokens.role(surface-app));
+  padding-bottom: 12px;
+}
+
+.original {
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  object-fit: contain;
+}
+
+.status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 24px;
+  pointer-events: none;
+  color: tokens.role(text-secondary);
+}
+
+// Reference the actual monochrome engraving values regardless of the appearance.
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding-top: 8px;
+  font-size: 13px;
+  flex-wrap: wrap;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    &::before {
+      content: '';
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      border: 1px solid tokens.role(text-disabled);
+      background: white;
+    }
+
+    &:nth-child(2)::before {
+      background: black;
+    }
+  }
 }

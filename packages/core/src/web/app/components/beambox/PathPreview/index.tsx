@@ -6,8 +6,10 @@ import { sprintf } from 'sprintf-js';
 
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
+import { isRotary } from '@core/app/svgedit/rotary/document';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { getOS } from '@core/helpers/getOS';
 import isWeb from '@core/helpers/is-web';
@@ -63,7 +65,8 @@ function Preview() {
   const inner = useInnerEngravingActive();
   const [requested, setMode] = useState<'3d' | 'assembly' | 'paths'>('3d');
   const { activeCanvasId, canvases } = useCanvasesStore();
-  const parts = useParts(canvases, inner);
+  const rotary = useDocumentStore(isRotary);
+  const parts = useParts(canvases, inner || rotary);
   const local = useLocalPreview();
   const mode = !parts.length && requested === 'assembly' ? '3d' : requested;
   const lab = mode === 'assembly';
@@ -83,13 +86,15 @@ function Preview() {
     const artwork = `:is(${dashShapes},image,text,use):not(defs *,symbol *,mask *,clipPath *)`;
 
     for (const layer of root.querySelectorAll(selector)) {
-      if (mode === '3d' && !hasPreviewPower(layer)) continue;
+      if (mode === '3d' && (!hasPreviewPower(layer) || (rotary && layer.matches('[data-ref="1"],[data-ref="true"]')))) {
+        continue;
+      }
 
       if (layer.querySelector(artwork)) return false;
     }
 
     return true;
-  }, [activeCanvasId, inner, mode, multiple]);
+  }, [activeCanvasId, inner, mode, multiple, rotary]);
 
   // A changed document may no longer have assemblable parts.
   if (mode !== requested) setMode(mode);
@@ -97,7 +102,13 @@ function Preview() {
   if (inner) return <PathPreview />;
 
   return (
-    <div className={classNames(styles.shell, { [styles.lab]: lab, [styles.wide]: getOS() !== 'MacOS' })}>
+    <div
+      className={classNames(styles.shell, {
+        [styles.lab]: lab,
+        [styles.rotary]: rotary && !paths,
+        [styles.wide]: getOS() !== 'MacOS',
+      })}
+    >
       <div className={styles.navigation} id="preview-navigation">
         {multiple && !lab && <CanvasNavigator />}
         <div aria-label={labels.preview} className={styles.modes} role="group">
@@ -212,7 +223,13 @@ function Preview() {
                   </div>
                 }
               >
-                <ObjectPreview appearances={appearances} canvasId={activeCanvasId} parts={parts} />
+                <ObjectPreview
+                  appearances={appearances}
+                  canvasId={activeCanvasId}
+                  key={String(rotary)}
+                  parts={parts}
+                  rotary={rotary}
+                />
               </Suspense>
             </ErrorBoundary>
           </Activity>
