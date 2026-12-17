@@ -36,6 +36,8 @@ const openFileDialog = (options: {
   const { filters } = options;
 
   input.setAttribute('type', 'file');
+  input.multiple = options.properties?.includes('multiSelections') ?? false;
+  input.removeAttribute('accept');
 
   if (filters) {
     let acceptAll = false;
@@ -84,7 +86,10 @@ const openFileDialog = (options: {
       });
     };
 
-    // input.addEventListener('')
+    input.oncancel = () => {
+      lastPromiseResolve = null;
+      resolve({ canceled: true });
+    };
     input.click();
   });
 };
@@ -102,6 +107,11 @@ export default {
     }
 
     return filelist[0];
+  },
+  async getFilesFromDialog({ filters }) {
+    const { filelist } = await openFileDialog({ filters, properties: ['openFile', 'multiSelections'] });
+
+    return Array.from(filelist ?? []);
   },
   async showOpenDialog(options: {
     defaultPath?: string;

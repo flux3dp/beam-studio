@@ -48,7 +48,7 @@ const bitmapExtensions = [
 export const getImportableArtworkExtensions = (): string[] => [
   ...bitmapExtensions,
   'svg',
-  ...(isInnerEngravingActive() ? (checkFpm1UV() ? ['stl'] : []) : ['dxf', 'ai', 'pdf']),
+  ...(isInnerEngravingActive() ? (checkFpm1UV() ? ['stl'] : []) : ['beam', 'dxf', 'ai', 'pdf']),
 ];
 
 const align = (type: 'b' | 'c' | 'l' | 'm' | 'r' | 't') => {
@@ -57,6 +57,80 @@ const align = (type: 'b' | 'c' | 'l' | 'm' | 'r' | 't') => {
 
   svgCanvas.alignSelectedElements(type, mode);
   selectionManager.tempGroupSelectedElements();
+};
+
+const mergeFiles = async (files: File[]): Promise<void> => {
+  const { importMultipleFiles } = await import('@core/app/svgedit/operations/import/multiFile');
+
+  if (await importMultipleFiles(files)) svgEditor.clickSelect(false);
+};
+
+const pickSupportedFiles = async (multiple: boolean): Promise<void> => {
+  const fromWelcome = isAtPage('welcome');
+
+  if (fromWelcome) {
+    if (multiple) return;
+
+    if (!checkTabCount()) return;
+  } else if (!checkIsAtEditor()) {
+    return;
+  }
+
+  const options = {
+    filters: [
+      {
+        extensions: [
+          ...bitmapExtensions,
+          'dxf',
+          'ai',
+          'pdf',
+          'svg',
+          'bvg',
+          'beam',
+          'txt',
+          'zip',
+          ...pcbExtensions,
+          // offered whenever the machine is available, not only while the mode is on: picking one
+          // outside inner engraving mode is what triggers the offer to switch into it
+          ...(checkFpm1UV() ? ['stl'] : []),
+        ],
+        name: i18n.lang.topmenu.file.supported_files,
+      },
+    ],
+  };
+  const files = multiple ? await dialog.getFilesFromDialog(options) : [await dialog.getFileFromDialog(options)];
+  const [file] = files;
+
+  // Preserve selection on cancel. A late Welcome result must not replace a newly opened project.
+  if (!file || (fromWelcome && !isAtPage('welcome'))) return;
+
+  if (multiple && !isAtPage('editor')) return;
+
+  if (files.some(isPcbCandidate) && (await openPcbSet(files))) return;
+
+  if (files.length > 1) {
+    await mergeFiles(files);
+
+    return;
+  }
+
+  if (/\.(txt|zip)$/i.test(file.name)) {
+    const { openReview } = await import('@core/app/components/dialogs/BugReportReview/openReview');
+
+    openReview(file);
+
+    return;
+  }
+
+  if (isAtPage('welcome')) {
+    setFileInAnotherTab({ data: file, type: 'normal' });
+
+    return;
+  }
+
+  svgEditor.handleFile(file);
+  // A BEAM load clears selection when it installs the validated project.
+  svgEditor.clickSelect(!/\.beam$/i.test(file.name));
 };
 
 const funcs = {
@@ -94,15 +168,11 @@ const funcs = {
 
     await svgEditor.clearScene();
   },
-  /**
-   * File > Import: add artwork to the current canvas, never replacing the document or switching
-   * the canvas mode (handleFile turns such a file away with a pointer to File > Open)
-   */
+  /** Add artwork without replacing the project or changing the canvas mode. */
   importArtwork: async (): Promise<void> => {
-    // the command only exists in the editor (disabled elsewhere), so its shortcut does nothing there
     if (!isAtPage('editor')) return;
 
-    const file = await dialog.getFileFromDialog({
+    const files = await dialog.getFilesFromDialog({
       filters: [
         {
           extensions: [...getImportableArtworkExtensions(), ...pcbExtensions, 'zip'],
@@ -111,83 +181,22 @@ const funcs = {
       ],
     });
 
-    if (file && isPcbCandidate(file) && (await openPcbSet([file]))) return;
+    if (!files.length || !isAtPage('editor')) return;
 
-    if (file) await svgEditor.handleFile(file, { additiveOnly: true });
+    if (files.some(isPcbCandidate) && (await openPcbSet(files))) return;
 
-    // back to the select tool, keeping the selection: the importer has selected what it added by now
-    // (and a file turned away leaves the user's selection as it was)
+    // A single .beam here is artwork too. The normal scene loader would replace the project.
+    if (files.length > 1 || /\.beam$/i.test(files[0].name)) {
+      await mergeFiles(files);
+
+      return;
+    }
+
+    await svgEditor.handleFile(files[0], { additiveOnly: true });
     svgEditor.clickSelect(false);
   },
-  // main panel
-  importImage: async (): Promise<void> => {
-    const fromWelcome = isAtPage('welcome');
-
-    if (fromWelcome) {
-      if (!checkTabCount()) return;
-    } else if (!checkIsAtEditor()) {
-      return;
-    }
-
-    const file = await dialog.getFileFromDialog({
-      filters: [
-        {
-          extensions: [
-            'png',
-            'jpg',
-            'jpeg',
-            'jpe',
-            'jif',
-            'jfif',
-            'jfi',
-            'bmp',
-            'jp2',
-            'j2k',
-            'jpf',
-            'jpx',
-            'jpm',
-            'dxf',
-            'ai',
-            'pdf',
-            'svg',
-            'bvg',
-            'beam',
-            'webp',
-            'txt',
-            'zip',
-            ...pcbExtensions,
-            // offered whenever the machine is available, not only while the mode is on: picking one
-            // outside inner engraving mode is what triggers the offer to switch into it
-            ...(checkFpm1UV() ? ['stl'] : []),
-          ],
-          name: i18n.lang.topmenu.file.supported_files,
-        },
-      ],
-    });
-
-    // Preserve selection on cancel. A late Welcome result must not replace a newly opened project.
-    if (!file || (fromWelcome && !isAtPage('welcome'))) return;
-
-    if (isPcbCandidate(file) && (await openPcbSet([file]))) return;
-
-    if (/\.(txt|zip)$/i.test(file.name)) {
-      const { openReview } = await import('@core/app/components/dialogs/BugReportReview/openReview');
-
-      openReview(file);
-
-      return;
-    }
-
-    if (isAtPage('welcome')) {
-      setFileInAnotherTab({ data: file, type: 'normal' });
-
-      return;
-    }
-
-    svgEditor.handleFile(file);
-    // A BEAM load clears selection when it installs the validated project.
-    svgEditor.clickSelect(!/\.beam$/i.test(file.name));
-  },
+  importEditorImage: (): Promise<void> => pickSupportedFiles(true),
+  importImage: (): Promise<void> => pickSupportedFiles(false),
   insertImage(
     insertedImageSrc: string,
     dimension: { height: number; width: number; x: number; y: number },

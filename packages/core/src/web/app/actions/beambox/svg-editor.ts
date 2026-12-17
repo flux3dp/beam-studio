@@ -843,29 +843,32 @@ const svgEditor = (window['svgEditor'] = (function () {
 
       editor.replaceBitmap = replaceBitmap;
 
-      var importImage = function (e) {
+      const importImage = function (this: HTMLElement, e: Event) {
         // Remove the drop outline before any unsaved-changes prompt, progress or error appears
         clearFileDrag();
         e.preventDefault();
         $('#workarea').removeAttr('style');
 
-        const files: File[] = Array.from(e.type === 'drop' ? e.dataTransfer.files : this.files);
+        const input = this instanceof HTMLInputElement ? this : null;
+        const files = Array.from((e instanceof DragEvent ? e.dataTransfer?.files : input?.files) ?? []);
         const file = files[0];
 
         if (!file) {
           return;
         }
 
-        if (files.some(isPcbCandidate)) {
-          void openPcbSet(files).then((opened) => {
-            if (!opened) void handleFile(file);
-          });
-        } else {
-          handleFile(file);
-        }
-        // let file input import same file again.
-        // Beacause function 'importImage' is triggered by onChange event, so we remove the value to ensure onChange event fire
-        $(this).attr('value', '');
+        const importSelection = async () => {
+          if (files.some(isPcbCandidate) && (await openPcbSet(files))) return;
+
+          if (files.length === 1) return handleFile(file);
+
+          const { importMultipleFiles } = await import('@core/app/svgedit/operations/import/multiFile');
+
+          await importMultipleFiles(files);
+        };
+
+        void importSelection();
+        if (input) input.value = '';
       };
 
       const handleFile = handleImportFile;
@@ -884,7 +887,7 @@ const svgEditor = (window['svgEditor'] = (function () {
 
       // Keep for e2e import image
       // enable beambox-global-interaction to click (data-file-input, trigger_file_input_click)
-      var imgImport = $(`<input type="file" accept="${getImportAccept()}" data-file-input="import_image">`).change(
+      var imgImport = $(`<input type="file" multiple accept="${getImportAccept()}" data-file-input="import_image">`).change(
         importImage,
       );
 

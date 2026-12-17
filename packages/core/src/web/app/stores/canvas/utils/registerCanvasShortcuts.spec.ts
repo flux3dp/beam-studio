@@ -51,7 +51,9 @@ jest.mock('../canvasStore', () => ({ useCanvasStore: { getState: () => mockGetSt
 
 const mockImportImage = jest.fn();
 
-jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({ importImage: () => mockImportImage() }));
+jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({
+  importEditorImage: () => mockImportImage(),
+}));
 
 const mockInsertKeyboardShape = jest.fn();
 

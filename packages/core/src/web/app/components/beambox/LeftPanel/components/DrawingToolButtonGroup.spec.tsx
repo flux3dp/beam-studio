@@ -38,7 +38,7 @@ jest.mock('@core/app/components/dialogs/Flux101/progress', () => ({
 }));
 
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({
-  importImage: mockImportImage,
+  importEditorImage: mockImportImage,
   useSelectTool: mockUseSelectTool,
 }));
 

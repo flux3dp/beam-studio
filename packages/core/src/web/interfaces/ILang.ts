@@ -3884,6 +3884,27 @@ export interface ILang {
     USER_OPERATION_ROTARY_PAUSE: string;
     USER_OPERATION_USER_Z_AXIS_CHECK_REQUIRED: string;
   };
+  multi_file_import: {
+    auto: string;
+    auto_hint: string;
+    by_name: string;
+    by_settings: string;
+    failed: string;
+    files: string;
+    material: string;
+    merge: string;
+    min_spacing: string;
+    name_hint: string;
+    nest_hint: string;
+    oversized: string;
+    progress: string;
+    restricted: string;
+    separate: string;
+    separate_hint: string;
+    settings_hint: string;
+    title: string;
+    unavailable: string;
+  };
   my_assets: {
     added_to_favorites: string;
     asset_saved: string;

@@ -258,12 +258,14 @@ const importSvg = async (
   {
     importType,
     isFromNounProject,
+    onOptions,
     parentCmd,
     skipByLayer = false,
     targetModule = null,
   }: Partial<{
     importType?: ImportType;
     isFromNounProject?: boolean;
+    onOptions?: (options: { importType: ImportType; targetModule: LayerModuleType }) => void;
     parentCmd?: IBatchCommand;
     skipByLayer: boolean;
     targetModule: LayerModuleType | null;
@@ -286,6 +288,8 @@ const importSvg = async (
   importType = await determineImportType(importType, targetModule, skipByLayer, lang, preCheckResult.source);
 
   if (!importType || !isCurrent()) return;
+
+  onOptions?.({ importType, targetModule });
 
   // This function is the heavy part of the import process,
   // mainly on the division of the SVG into elements

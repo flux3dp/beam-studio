@@ -122,7 +122,7 @@ const removeCanvasElement = (element: Element, batchCmd: IBatchCommand): void =>
  * Store `records` as the document's registry, as one undoable change inside `batchCmd`. A plain
  * single default canvas has no registry element at all.
  */
-const writeCanvasRecords = (records: CanvasRecord[], batchCmd: IBatchCommand): void => {
+export const writeCanvasRecords = (records: CanvasRecord[], batchCmd: IBatchCommand): void => {
   const svgContent = getSvgContent();
 
   if (!svgContent) return;

@@ -36,6 +36,26 @@ describe('getFileFromDialog', () => {
     expect(fileSystem.getPathForFile(file!)).toBe(path);
   });
 
+  it('reads a multiple selection in picker order and keeps native paths out of the displayed names', async () => {
+    const paths = [resolve('/work/second.svg'), resolve('/work/first.beam')];
+
+    mockShowOpenDialog.mockResolvedValue({ canceled: false, filePaths: paths });
+    jest.mocked(global.fetch).mockImplementation(async () => new Response('file'));
+
+    const files = await dialog.getFilesFromDialog({ filters: [] });
+
+    expect(mockShowOpenDialog).toHaveBeenCalledWith({ filters: [], properties: ['openFile', 'multiSelections'] });
+    expect(files.map((file) => file.name)).toEqual(['second.svg', 'first.beam']);
+    expect(files.map((file) => fileSystem.getPathForFile(file))).toEqual(paths);
+  });
+
+  it('never downgrades a partially readable batch to a single-file open', async () => {
+    mockShowOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/work/one.beam', '/work/two.svg'] });
+    jest.mocked(global.fetch).mockResolvedValueOnce(new Response('one')).mockRejectedValueOnce(new Error('missing'));
+    await expect(dialog.getFilesFromDialog({ filters: [] })).resolves.toEqual([]);
+    expect(mockPopUpError).toHaveBeenCalledTimes(1);
+  });
+
   it('does not read when the picker returns no path', async () => {
     mockShowOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] });
     await expect(dialog.getFileFromDialog({})).resolves.toBeNull();
