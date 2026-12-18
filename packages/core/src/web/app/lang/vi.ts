@@ -2971,7 +2971,7 @@ const lang: ILang = {
     crop_task_thumbnail: 'Thu nhỏ cắt nội dung',
     crop_task_thumbnail_tooltip: 'Chỉ hiển thị ảnh thu nhỏ của khu vực có nội dung, loại trừ các vùng trống trên canvas.',
     curve_speed_optimization: 'Tối ưu tốc độ đường cong',
-    curve_speed_optimization_tooltip: 'Giúp chuyển động trên các đường cong liên tục mượt mà hơn, nhưng có thể gây rung khi vào góc cua.',
+    curve_speed_optimization_tooltip: 'Giúp chuyển động trên các đường cong liên tục mượt mà hơn, nhưng có thể gây rung khi vào góc cua. (Yêu cầu phiên bản firmware 6.5.8 trở lên.)',
     custom_preview_height: 'Chiều cao xem trước tùy chỉnh',
     default_beambox_model: 'Thiết lập mặc định',
     default_borderless_mode: 'Mở đáy mặc định',

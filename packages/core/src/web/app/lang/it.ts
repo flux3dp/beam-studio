@@ -2971,7 +2971,7 @@ const lang: ILang = {
     crop_task_thumbnail: 'Miniatura ritaglio contenuto',
     crop_task_thumbnail_tooltip: 'Mostra solo la miniatura dell’area contenente contenuto, escludendo le aree vuote della tela.',
     curve_speed_optimization: 'Ottimizzazione velocità in curva',
-    curve_speed_optimization_tooltip: 'Migliora la fluidità del movimento lungo le curve continue, ma può causare vibrazioni nelle svolte.',
+    curve_speed_optimization_tooltip: 'Migliora la fluidità del movimento lungo le curve continue, ma può causare vibrazioni nelle svolte. (Richiede la versione firmware 6.5.8 o successiva.)',
     custom_preview_height: 'Altezza anteprima personalizzata',
     default_beambox_model: 'Impostazione documento predefinita',
     default_borderless_mode: 'Apri inferiore predefinito',

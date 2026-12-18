@@ -2971,7 +2971,7 @@ const lang: ILang = {
     crop_task_thumbnail: 'Innehåll beskuren miniatyr',
     crop_task_thumbnail_tooltip: 'Visa endast miniatyren för området som innehåller innehåll och uteslut tomma dukområden.',
     curve_speed_optimization: 'Optimering av kurvhastighet',
-    curve_speed_optimization_tooltip: 'Ger jämnare rörelse längs sammanhängande kurvor, men kan orsaka vibrationer i svängar.',
+    curve_speed_optimization_tooltip: 'Ger jämnare rörelse längs sammanhängande kurvor, men kan orsaka vibrationer i svängar. (Kräver firmwareversion 6.5.8 eller senare.)',
     custom_preview_height: 'Anpassad förhandsgranskningshöjd',
     default_beambox_model: 'Standarddokumentinställning',
     default_borderless_mode: 'Öppna botten som standard',

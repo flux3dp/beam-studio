@@ -2971,7 +2971,7 @@ const lang: ILang = {
     crop_task_thumbnail: 'Innhold beskjært miniatyr',
     crop_task_thumbnail_tooltip: 'Vis kun miniatyrbildet av området som inneholder innhold, og ekskluder tomme lerretsområder.',
     curve_speed_optimization: 'Optimalisering av kurvehastighet',
-    curve_speed_optimization_tooltip: 'Gir jevnere bevegelse langs sammenhengende kurver, men kan forårsake vibrasjoner i svinger.',
+    curve_speed_optimization_tooltip: 'Gir jevnere bevegelse langs sammenhengende kurver, men kan forårsake vibrasjoner i svinger. (Krever fastvareversjon 6.5.8 eller nyere.)',
     custom_preview_height: 'Egen forhåndsvisningshøyde',
     default_beambox_model: 'Standard dokumentinnstilling',
     default_borderless_mode: 'Åpne bunn som standard',

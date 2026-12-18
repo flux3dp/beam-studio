@@ -2971,7 +2971,7 @@ const lang: ILang = {
     crop_task_thumbnail: 'Thumbnail potong konten',
     crop_task_thumbnail_tooltip: 'Tampilkan hanya thumbnail dari area yang berisi konten, kecuali area kanvas kosong.',
     curve_speed_optimization: 'Optimasi Kecepatan Kurva',
-    curve_speed_optimization_tooltip: 'Meningkatkan kelancaran gerakan pada kurva kontinu, tetapi dapat menyebabkan getaran saat berbelok.',
+    curve_speed_optimization_tooltip: 'Meningkatkan kelancaran gerakan pada kurva kontinu, tetapi dapat menyebabkan getaran saat berbelok. (Memerlukan firmware versi 6.5.8 atau lebih baru.)',
     custom_preview_height: 'Tinggi Pratinjau Kustom',
     default_beambox_model: 'Pengaturan Dokumen Default',
     default_borderless_mode: 'Buka Bawah Default',

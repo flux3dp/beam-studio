@@ -2971,7 +2971,7 @@ const lang: ILang = {
     crop_task_thumbnail: 'Indhold beskåret miniature',
     crop_task_thumbnail_tooltip: 'Vis kun miniaturebilledet af området med indhold og ekskluder tomme lærredsområder.',
     curve_speed_optimization: 'Optimering af kurvehastighed',
-    curve_speed_optimization_tooltip: 'Giver mere jævn bevægelse langs sammenhængende kurver, men kan forårsage vibrationer i hjørner.',
+    curve_speed_optimization_tooltip: 'Giver mere jævn bevægelse langs sammenhængende kurver, men kan forårsage vibrationer i hjørner. (Kræver firmwareversion 6.5.8 eller nyere.)',
     custom_preview_height: 'Brugerdefineret Forhåndsvisningshøjde',
     default_beambox_model: 'Standard dokumentindstilling',
     default_borderless_mode: 'Åbn Bund Standard',

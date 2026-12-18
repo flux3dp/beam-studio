@@ -2971,7 +2971,7 @@ const lang: ILang = {
     crop_task_thumbnail: 'Náhled oříznutého obsahu',
     crop_task_thumbnail_tooltip: 'Zobrazte pouze miniaturu oblasti obsahující obsah, s vyloučením prázdných oblastí plátna.',
     curve_speed_optimization: 'Optimalizace rychlosti v křivkách',
-    curve_speed_optimization_tooltip: 'Zlepšuje plynulost pohybu po souvislých křivkách, ale může způsobit vibrace v zatáčkách.',
+    curve_speed_optimization_tooltip: 'Zlepšuje plynulost pohybu po souvislých křivkách, ale může způsobit vibrace v zatáčkách. (Vyžaduje verzi firmwaru 6.5.8 nebo vyšší.)',
     custom_preview_height: 'Vlastní výška náhledu',
     default_beambox_model: 'Výchozí nastavení dokumentu',
     default_borderless_mode: 'Výchozí otevření spodní části',
