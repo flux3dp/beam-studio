@@ -2970,6 +2970,8 @@ const lang: ILang = {
     continuous_drawing: '연속 그리기',
     crop_task_thumbnail: '콘텐츠 자르기 썸네일',
     crop_task_thumbnail_tooltip: '내용이 포함된 영역의 축소판만 표시하고 빈 캔버스 영역은 제외합니다.',
+    curve_speed_optimization: '곡선 속도 최적화',
+    curve_speed_optimization_tooltip: '연속 곡선에서의 이동을 더 부드럽게 하지만, 코너에서 떨림이 발생할 수 있습니다. (펌웨어 버전 6.5.8 이상에서 지원)',
     custom_preview_height: '사용자 정의 미리보기 높이',
     default_beambox_model: '기본 문서 설정',
     default_borderless_mode: '열린 밑면 기본 설정',

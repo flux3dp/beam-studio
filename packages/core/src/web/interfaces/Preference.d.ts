@@ -85,6 +85,7 @@ export type GlobalPreference = {
   continuous_drawing: boolean;
   'contour-engine': 'onnx' | 'opencv';
   'crop-task-thumbnail': boolean;
+  curve_speed_optimization: boolean;
   'default-autofocus': boolean;
   'default-borderless': boolean;
   'default-diode': boolean;

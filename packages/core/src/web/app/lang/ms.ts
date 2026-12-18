@@ -2970,6 +2970,8 @@ const lang: ILang = {
     continuous_drawing: 'Lukisan Berterusan',
     crop_task_thumbnail: 'Imej kecil potong kandungan',
     crop_task_thumbnail_tooltip: 'Paparkan hanya lakaran kecil kawasan yang mengandungi kandungan, kecuali kawasan kanvas kosong.',
+    curve_speed_optimization: 'Pengoptimuman Kelajuan Lengkung',
+    curve_speed_optimization_tooltip: 'Meningkatkan kelancaran pergerakan pada lengkung berterusan, tetapi boleh menyebabkan getaran semasa membelok. (Memerlukan perisian tegar versi 6.5.8 atau lebih baharu.)',
     custom_preview_height: 'Ketinggian Pratonton Tersuai',
     default_beambox_model: 'Tetapan Dokumen Lalai',
     default_borderless_mode: 'Buka Bawah Lalai',

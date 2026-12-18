@@ -2970,6 +2970,8 @@ const lang: ILang = {
     continuous_drawing: '连续绘制',
     crop_task_thumbnail: '内容裁剪缩略图',
     crop_task_thumbnail_tooltip: '仅显示包含内容区域的缩略图，排除空白画布区域。',
+    curve_speed_optimization: '曲线速度优化',
+    curve_speed_optimization_tooltip: '提升连续曲线移动的顺畅性，但有可能造成转弯时抖动问题。（适用于固件版本 6.5.8 及以上）',
     custom_preview_height: '自訂预览高度',
     default_beambox_model: '预设文件设定',
     default_borderless_mode: '开盖模式预设',

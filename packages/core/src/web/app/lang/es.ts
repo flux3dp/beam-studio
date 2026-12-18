@@ -2969,6 +2969,8 @@ const lang: ILang = {
     continuous_drawing: 'Dibujo continuo',
     crop_task_thumbnail: 'Recortar contenido de miniatura',
     crop_task_thumbnail_tooltip: 'Mostrar solo la miniatura del área que tiene contenido, excluyendo las áreas en blanco de la imagen.',
+    curve_speed_optimization: 'Optimización de velocidad en curvas',
+    curve_speed_optimization_tooltip: 'Mejora la suavidad del movimiento en curvas continuas, pero puede causar vibraciones en los giros. (Requiere la versión de firmware 6.5.8 o superior.)',
     custom_preview_height: 'Altura personalizada de vista previa',
     default_beambox_model: 'Configuración documentos por defecto',
     default_borderless_mode: 'Fondo abierto por defecto',

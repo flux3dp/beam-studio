@@ -2970,6 +2970,8 @@ const lang: ILang = {
     continuous_drawing: 'การวาดต่อเนื่อง',
     crop_task_thumbnail: 'ภาพขนาดย่อครอบตัดเนื้อหา',
     crop_task_thumbnail_tooltip: 'แสดงเฉพาะรูปย่อของพื้นที่ที่มีเนื้อหา โดยไม่รวมพื้นที่ว่างของผืนผ้าใบ',
+    curve_speed_optimization: 'การปรับความเร็วเส้นโค้งให้เหมาะสม',
+    curve_speed_optimization_tooltip: 'ช่วยให้การเคลื่อนที่ตามเส้นโค้งต่อเนื่องราบรื่นขึ้น แต่อาจทำให้เกิดการสั่นขณะเลี้ยว (ต้องใช้เฟิร์มแวร์เวอร์ชัน 6.5.8 ขึ้นไป)',
     custom_preview_height: 'ความสูงแสดงตัวอย่างกําหนดเอง',
     default_beambox_model: 'การตั้งค่าเอกสารเริ่มต้น',
     default_borderless_mode: 'เปิดด้านล่างเริ่มต้น',

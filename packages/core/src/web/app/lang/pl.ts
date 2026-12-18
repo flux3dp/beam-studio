@@ -2970,6 +2970,8 @@ const lang: ILang = {
     continuous_drawing: 'Ciągłe rysowanie',
     crop_task_thumbnail: 'Miniatura przycięcia zawartości',
     crop_task_thumbnail_tooltip: 'Wyświetlaj tylko miniaturę obszaru zawierającego treść, z wyłączeniem pustych obszarów płótna.',
+    curve_speed_optimization: 'Optymalizacja prędkości na krzywych',
+    curve_speed_optimization_tooltip: 'Poprawia płynność ruchu na ciągłych krzywych, ale może powodować drgania na zakrętach. (Wymaga oprogramowania sprzętowego w wersji 6.5.8 lub nowszej.)',
     custom_preview_height: 'Niestandardowa wysokość podglądu',
     default_beambox_model: 'Domyślne ustawienie dokumentu',
     default_borderless_mode: 'Domyślnie otwarte dno',

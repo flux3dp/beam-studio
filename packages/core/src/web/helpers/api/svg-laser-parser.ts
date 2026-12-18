@@ -497,6 +497,8 @@ export const getExportOpt = async (
 
   config.use_ga_reorder = globalPreference.use_ga_reorder;
 
+  if (globalPreference.curve_speed_optimization) config.front_gcode = true;
+
   if (documentState.auto_shrink) {
     let value = workareaObj.autoShrink;
 

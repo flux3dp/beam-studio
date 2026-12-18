@@ -2970,6 +2970,8 @@ const lang: ILang = {
     continuous_drawing: 'Dessin continu',
     crop_task_thumbnail: 'Vignette de recadrage de contenu',
     crop_task_thumbnail_tooltip: 'Affiche uniquement la vignette de la zone contenant du contenu, en excluant les zones blanches du canevas.',
+    curve_speed_optimization: 'Optimisation de la vitesse en courbe',
+    curve_speed_optimization_tooltip: 'Améliore la fluidité du déplacement le long des courbes continues, mais peut provoquer des vibrations dans les virages. (Nécessite la version 6.5.8 du firmware ou une version ultérieure.)',
     custom_preview_height: "Hauteur d'aperçu personnalisée",
     default_beambox_model: 'Modèle par défaut Beambox',
     default_borderless_mode: 'Ouverture inférieure par défaut',
