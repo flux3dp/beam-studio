@@ -20,6 +20,7 @@ jest.mock('@core/app/pages/FacebookOAuth', () => () => null);
 jest.mock('@core/app/pages/FluxIdLogin', () => () => null);
 jest.mock('@core/app/pages/GoogleOAuth', () => () => null);
 jest.mock('@core/app/pages/Home', () => () => null);
+jest.mock('@core/app/pages/InitializeMachine/ConnectBeamGo', () => () => null);
 jest.mock('@core/app/pages/InitializeMachine/ConnectEthernet', () => () => null);
 jest.mock('@core/app/pages/InitializeMachine/ConnectMachineIp', () => () => null);
 jest.mock('@core/app/pages/InitializeMachine/ConnectUsb', () => () => null);
