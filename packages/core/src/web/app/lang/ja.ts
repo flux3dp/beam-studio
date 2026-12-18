@@ -2970,6 +2970,8 @@ const lang: ILang = {
     continuous_drawing: '連続描画',
     crop_task_thumbnail: 'コンテンツ切り抜きサムネイル',
     crop_task_thumbnail_tooltip: '内容がある領域のサムネイルのみを表示し、空白のキャンバス領域は除外します。',
+    curve_speed_optimization: '曲線速度の最適化',
+    curve_speed_optimization_tooltip: '連続した曲線での動きを滑らかにしますが、コーナーで振動が発生する可能性があります。',
     custom_preview_height: 'カスタムプレビュー高さ',
     default_beambox_model: 'デフォルト作業エリア',
     default_borderless_mode: 'オープンボトム既定',

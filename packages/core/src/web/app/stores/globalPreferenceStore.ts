@@ -27,6 +27,7 @@ const getInitStore = (): GlobalPreference => {
     continuous_drawing: preference.continuous_drawing,
     'contour-engine': preference['contour-engine'],
     'crop-task-thumbnail': preference['crop-task-thumbnail'],
+    curve_speed_optimization: preference.curve_speed_optimization,
     'default-autofocus': preference['default-autofocus'],
     'default-borderless': preference['default-borderless'],
     'default-diode': preference['default-diode'],

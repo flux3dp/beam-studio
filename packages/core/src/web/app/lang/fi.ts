@@ -2970,6 +2970,8 @@ const lang: ILang = {
     continuous_drawing: 'Jatkuva piirto',
     crop_task_thumbnail: 'Sisällön rajattu pikkukuva',
     crop_task_thumbnail_tooltip: 'Näytä vain sisältöalueen pikkukuva, jättäen tyhjät kangasalueet pois.',
+    curve_speed_optimization: 'Kaarrenopeuden optimointi',
+    curve_speed_optimization_tooltip: 'Parantaa liikkeen sujuvuutta jatkuvissa kaarteissa, mutta voi aiheuttaa tärinää käännöksissä.',
     custom_preview_height: 'Mukautettu esikatselukorkeus',
     default_beambox_model: 'Oletusasiakirja-asetukset',
     default_borderless_mode: 'Avaa alaosa oletuksena',

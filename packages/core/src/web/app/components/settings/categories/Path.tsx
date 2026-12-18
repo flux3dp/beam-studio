@@ -27,6 +27,13 @@ function Path({ unitInputProps }: Props): React.JSX.Element {
         onChange={(e) => setPreference('vector_speed_constraint', e)}
         url={lang.settings.help_center_urls.vector_speed_constraint}
       />
+      <SettingSwitch
+        checked={getPreference('curve_speed_optimization')}
+        id="set-curve-speed-optimization"
+        label={lang.settings.curve_speed_optimization}
+        onChange={(e) => setPreference('curve_speed_optimization', e)}
+        tooltip={lang.settings.curve_speed_optimization_tooltip}
+      />
       <SettingFormItem
         id="set-loop-compensation"
         label={lang.settings.loop_compensation}

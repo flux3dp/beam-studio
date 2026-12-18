@@ -72,6 +72,8 @@ export type TFcodeOptionalConfig = Partial<{
   fg: boolean;
   /** Apply first-pulse suppression when the Promark controller starts each list. */
   first_pulse_killer_enabled: boolean;
+  /** written to fcode metadata FRONT_GCODE as 1/0 */
+  front_gcode: boolean;
   gc: boolean; // output gcode
   /**
    * 4C ink color order by cartridge slot, e.g. 'cymk' (default cmyk)

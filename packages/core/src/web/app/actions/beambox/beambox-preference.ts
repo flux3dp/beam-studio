@@ -23,6 +23,7 @@ const DEFAULT_PREFERENCE: BeamboxPreference = {
   continuous_drawing: false,
   'contour-engine': 'onnx',
   'crop-task-thumbnail': false,
+  curve_speed_optimization: true,
   'customized-dimension': { fpm1: { height: 150, width: 150 } },
   'default-autofocus': false,
   'default-borderless': false,
