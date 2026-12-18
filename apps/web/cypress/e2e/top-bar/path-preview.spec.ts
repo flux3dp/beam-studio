@@ -18,8 +18,8 @@ describe('path preview', () => {
     cy.uploadFile('flux.png', 'image/png');
     cy.get('#w_size').clear().type('20{enter}');
     cy.uploadFile('svg.svg', 'image/svg+xml');
-    cy.get('.ant-space-item').contains('By source layer').click();
-    cy.contains('.ant-modal-content', 'Choose how to layer the artwork').contains('OK').click();
+    cy.contains('label', 'By source layer').click();
+    cy.contains('.ant-modal-content', 'Choose how to layer the artwork').contains('button', 'Import').click();
     cy.get('#svg_3', { timeout: 50000 }).should('exist');
 
     cy.get('[title="Path preview"]').click();

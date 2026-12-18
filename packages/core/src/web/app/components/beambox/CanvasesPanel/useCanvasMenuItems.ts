@@ -2,14 +2,23 @@ import { useCallback } from 'react';
 
 import type { MenuProps } from 'antd';
 
+import { craftLabel, openCraft, useRequest } from '@core/app/components/CraftTools/store';
 import { showCanvasComparison } from '@core/app/components/dialogs/CanvasComparison';
+import { CanvasMode } from '@core/app/constants/canvasMode';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
-import { useIsTabletOrMobile } from '@core/app/stores/screenStore';
+import { useIsMobile, useIsTabletOrMobile } from '@core/app/stores/screenStore';
+import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
 import { moveCanvas } from '@core/app/svgedit/canvases/canvasManager';
 import type { CanvasRecord } from '@core/app/svgedit/canvases/constants';
+import { isLaserOutputLayer } from '@core/app/svgedit/commonLine/eligibility';
+import layerManager from '@core/app/svgedit/layer/layerManager';
+import selectionManager from '@core/app/svgedit/selection';
+import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import useI18n from '@core/helpers/useI18n';
 
-import { deleteCanvasWithFeedback, duplicateCanvasWithFeedback } from './utils';
+import { closeCanvasChooser } from './chooserStore';
+import { deleteCanvasWithFeedback, duplicateCanvasWithFeedback, switchCanvasWithFeedback } from './utils';
 
 interface Options {
   /** after a canvas was deleted: the row that should take focus */
@@ -23,10 +32,38 @@ const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasR
   const canvases = useCanvasesStore((state) => state.canvases);
   const activeId = useCanvasesStore((state) => state.activeCanvasId);
   const compactScreen = useIsTabletOrMobile();
+  const mobile = useIsMobile();
+  const innerEngraving = useInnerEngravingActive();
+  const editing = useCanvasStore((state) => state.mode === CanvasMode.Draw);
+  const workshopOpen = useRequest((state) => Boolean(state.tool));
+  const showTools = editing && !mobile && !innerEngraving;
 
   return useCallback(
     (canvas: CanvasRecord): MenuProps['items'] => {
       const index = canvases.findIndex(({ id }) => id === canvas.id);
+
+      const tools: MenuProps['items'] = [];
+
+      if (showTools && layerManager.getCanvasLayers(canvas.id).some((layer) => isLaserOutputLayer(layer.getGroup()))) {
+        for (const tool of ['slots', 'inspect'] as const) {
+          tools.push({
+            disabled: workshopOpen || isCanvasSwitchLocked(),
+            key: tool,
+            label: craftLabel(tool),
+            onClick: () => {
+              if (!switchCanvasWithFeedback(canvas.id) || isCanvasSwitchLocked()) return;
+
+              // Canvas tools start with the whole drawing, even if an object was selected.
+              selectionManager.clearSelection();
+              closeCanvasChooser();
+              document.getElementById('active-canvas-chip')?.focus({ preventScroll: true });
+              openCraft(tool);
+            },
+          });
+        }
+
+        tools.push({ type: 'divider' });
+      }
 
       return [
         { key: 'rename', label: lang.rename, onClick: () => onRename(canvas.id) },
@@ -35,6 +72,7 @@ const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasR
           ? [{ key: 'compare', label: lang.compare.action, onClick: () => showCanvasComparison(canvas.id) }]
           : []),
         { type: 'divider' },
+        ...tools,
         { disabled: index <= 0, key: 'move-up', label: lang.move_up, onClick: () => moveCanvas(canvas.id, index - 1) },
         {
           disabled: index >= canvases.length - 1,
@@ -56,7 +94,7 @@ const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasR
         },
       ];
     },
-    [activeId, canvases, compactScreen, lang, onDeleted, onRename],
+    [activeId, canvases, compactScreen, lang, onDeleted, onRename, showTools, workshopOpen],
   );
 };
 

@@ -69,6 +69,8 @@ async function simulate(module, layers, ga, reportProgress) {
   // The desktop and WebAssembly builds share contour planning and scanline
   // geometry. This adapter only expands their results into playback records.
   const prepared = [];
+  // Segment count after every pass of a layer, excluding the initial point and final trip home.
+  const layerEnds = [];
   let count = 1;
   let reported = 0;
   let lastReport = -Infinity;
@@ -99,6 +101,7 @@ async function simulate(module, layers, ga, reportProgress) {
       }
       count += size * repeat;
       if (!Number.isSafeInteger(count) || count > maxRecords) return { ok: false, reason: 'preview-limit' };
+      if (size) layerEnds.push({ index, end: count - 1 });
       prepared.push({ strokes: job.strokes, feed: speed, travel, repeat });
       continue;
     }
@@ -125,6 +128,7 @@ async function simulate(module, layers, ga, reportProgress) {
     if (!size) continue;
     count += size * repeat;
     if (!Number.isSafeInteger(count) || count > maxRecords) return { ok: false, reason: 'preview-limit' };
+    layerEnds.push({ index, end: count - 1 });
     prepared.push({ moves, sweeps, speed: result.speed, feed: speed, travel, repeat });
   }
   if (count < 3) return { ok: false, reason: 'empty' };
@@ -182,7 +186,7 @@ async function simulate(module, layers, ga, reportProgress) {
     }
   }
   if (returnHome) records[at + 5] = last.travel * 60;
-  return { ok: true, records };
+  return { ok: true, records, layerEnds };
 }
 
 self.onmessage = async ({ data }) => {
@@ -194,7 +198,8 @@ self.onmessage = async ({ data }) => {
     }
     const result =
       data.kind === 'divide'
-        ? invoke(module, module._divide, data.xml, Number(data.byLayer) | (data.editableText ? 2 : 0))
+        ? invoke(module, module._divide, data.xml, Number(data.byLayer) | (data.editableText ? 2 : 0) |
+          (data.preserveGroups && !data.byLayer ? 4 : 0))
         : await simulate(module, data.layers, data.ga, data.reportProgress);
     // WASM linear memory never shrinks. Reclaim a large decode as soon as its output is copied.
     if (data.kind === 'divide' && module.HEAPU8.byteLength > 256 * 1024 * 1024) result.releaseWorker = true;

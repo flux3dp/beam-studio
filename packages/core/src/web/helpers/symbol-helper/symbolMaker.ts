@@ -458,20 +458,24 @@ const makeImageSymbol = async (
 const reRenderImageSymbol = async (useElement: SVGUseElement, opts: { force?: boolean } = {}): Promise<void> => {
   if (!useElement.parentNode || isBitmapUse(useElement)) return;
 
-  const { force = false } = opts;
-  const { height, width } = getBBox(useElement);
-  const { height: origHeight, width: origWidth } = useElement.getBBox();
-
-  if (origWidth * origHeight === 0) return;
-
-  const fullColor = getObjectLayer(useElement)?.elem?.getAttribute('data-fullcolor') === '1';
-
-  const scale = Math.sqrt((width * height) / (origWidth * origHeight));
   const currentSymbol = resolveLocalHref(useElement) as null | SVGSymbolElement;
 
-  if (currentSymbol && currentSymbol.tagName === 'symbol') {
+  if (currentSymbol?.tagName === 'symbol') {
     const origSymbolId = currentSymbol.getAttribute('data-origin-symbol');
     const imageSymbolId = currentSymbol.getAttribute('data-image-symbol');
+
+    // A vector-only symbol has no raster cache to refresh. Reading its bounds here
+    // would force layout after each member is returned to its layer on deselection.
+    if (!origSymbolId && !imageSymbolId) return;
+
+    const { force = false } = opts;
+    const { height, width } = getBBox(useElement);
+    const { height: origHeight, width: origWidth } = useElement.getBBox();
+
+    if (origWidth * origHeight === 0) return;
+
+    const fullColor = getObjectLayer(useElement)?.elem?.getAttribute('data-fullcolor') === '1';
+    const scale = Math.sqrt((width * height) / (origWidth * origHeight));
 
     if (origSymbolId) {
       const origSymbol = document.getElementById(origSymbolId) as unknown as SVGSymbolElement;

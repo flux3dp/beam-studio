@@ -1,5 +1,6 @@
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { stripCanvasOwnership } from '@core/app/svgedit/canvases/registry';
+import { setGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import appendUseElement from '@core/app/svgedit/operations/import/appendUseElement';
 import parseSvg from '@core/app/svgedit/operations/parseSvg';
@@ -9,7 +10,7 @@ import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import { getDefaultModule } from '@core/helpers/layer-module/layer-module-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
-import type { IBatchCommand, ICommand } from '@core/interfaces/IHistory';
+import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ImportType } from '@core/interfaces/ImportSvg';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
@@ -26,7 +27,7 @@ getSVGAsync((globalSVG) => {
   svgedit = globalSVG.Edit;
 });
 
-/** The layers one import created, by requested name, shared by its parts (strokes, colours, layers) */
+/** The layers one import chose, by requested name, shared by its parts (strokes, colours, layers) */
 const importLayerNames = new WeakMap<object, Map<string, string>>();
 
 export const getImportLayerNames = (importCmd: object): Map<string, string> => {
@@ -37,6 +38,24 @@ export const getImportLayerNames = (importCmd: object): Map<string, string> => {
   return names;
 };
 
+// The image cache targets the size of the viewport, even for a tiny tile. Keep simple
+// groups as vector uses in large sets, just as the editor does for dashed shapes.
+function isSmallVector(symbol: SVGSymbolElement) {
+  const paths = symbol.getElementsByTagName('path');
+
+  if (paths.length > 64) return false;
+
+  let length = 0;
+
+  for (const path of paths) {
+    length += path.getAttribute('d')?.length ?? 0;
+
+    if (length > 32 * 1024) return false;
+  }
+
+  return true;
+}
+
 const importSvgString = async (
   source: Document | string,
   {
@@ -44,6 +63,7 @@ const importSvgString = async (
     layerName,
     parentCmd,
     removeDefaultLayer = true,
+    sourceGroups,
     targetModule = getDefaultModule(),
     type = 'nolayer',
   }: {
@@ -51,6 +71,8 @@ const importSvgString = async (
     layerName?: string;
     parentCmd?: IBatchCommand;
     removeDefaultLayer?: boolean;
+    /** Fresh Beam group IDs keyed by the local divider's original path nodes. */
+    sourceGroups?: WeakMap<Element, string[]>;
     targetModule?: LayerModuleType;
     type?: ImportType;
   },
@@ -92,22 +114,25 @@ const importSvgString = async (
   // added artwork belongs to the canvas being edited, whatever canvas it came from
   stripCanvasOwnership(svg);
 
-  const { symbols } = parseSvg(batchCmd, svg, type);
+  const { symbolGroups, symbols } = parseSvg(batchCmd, svg, type, sourceGroups);
   const layerNames = getImportLayerNames(parentCmd ?? batchCmd);
 
-  const results = symbols
-    .map((symbol) => appendUseElement(symbol, { hidden, layerName, layerNames, targetModule, type }))
-    .filter((res): res is { command: ICommand; element: SVGUseElement } => Boolean(res));
+  const placements = symbols.flatMap((symbol) => {
+    const result = appendUseElement(symbol, { hidden, layerName, layerNames, targetModule, type });
 
-  const commands = results.map(({ command }) => command);
+    if (!result) return [];
 
-  commands.forEach((cmd) => {
-    if (cmd) {
-      batchCmd.addSubCommand(cmd);
-    }
+    const { command, element } = result;
+    const ids = symbolGroups?.get(symbol);
+
+    if (ids) setGroupIds(element, ids);
+
+    batchCmd.addSubCommand(command);
+
+    return [{ element, symbol }];
   });
 
-  const useElements = results.map(({ element }) => element);
+  const useElements = placements.map(({ element }) => element);
 
   useElements.forEach((elem) => {
     elem.addEventListener('mouseover', svgCanvas.handleGenerateSensorArea);
@@ -116,22 +141,38 @@ const importSvgString = async (
 
   useElements.forEach((element) => setDataXform(element, type === 'image-trace'));
 
-  await Promise.all(
-    useElements.map(async (element) => {
-      const refId = svgCanvas.getHref(element);
-      const symbol = document.querySelector(refId) as SVGSymbolElement;
-      const layer = getObjectLayer(element as SVGUseElement)?.elem;
-      const imageSymbol = await symbolMaker.makeImageSymbol(symbol, {
-        fullColor: layer?.getAttribute('data-fullcolor') === '1',
-        parentCmd: batchCmd,
-      });
+  // Each raster preview starts its own worker. Only queue placements that need it.
+  const previews =
+    symbolGroups && placements.length > 32
+      ? placements.filter(({ element, symbol }) => {
+          if (getObjectLayer(element)?.elem?.getAttribute('data-fullcolor') === '1' || !isSmallVector(symbol)) {
+            return true;
+          }
 
-      if (imageSymbol && isCurrent()) {
-        svgCanvas.setHref(element, `#${imageSymbol.id}`);
-        updateElementColor(element);
-      }
-    }),
-  );
+          symbol.setAttribute('data-fullcolor', '0');
+          symbol.setAttribute('overflow', 'visible');
+
+          return false;
+        })
+      : placements;
+  const batchSize = symbolGroups ? 4 : previews.length;
+
+  for (let i = 0; i < previews.length && isCurrent(); i += batchSize) {
+    await Promise.all(
+      previews.slice(i, i + batchSize).map(async ({ element, symbol }) => {
+        const layer = getObjectLayer(element)?.elem;
+        const imageSymbol = await symbolMaker.makeImageSymbol(symbol, {
+          fullColor: layer?.getAttribute('data-fullcolor') === '1',
+          parentCmd: batchCmd,
+        });
+
+        if (imageSymbol && isCurrent()) {
+          svgCanvas.setHref(element, `#${imageSymbol.id}`);
+          updateElementColor(element);
+        }
+      }),
+    );
+  }
 
   if (!isCurrent()) {
     discardDetached(batchCmd);

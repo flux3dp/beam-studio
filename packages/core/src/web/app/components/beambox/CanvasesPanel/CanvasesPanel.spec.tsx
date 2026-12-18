@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import { useRequest } from '@core/app/components/CraftTools/store';
 import { showCanvasComparison } from '@core/app/components/dialogs/CanvasComparison';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
@@ -33,6 +34,14 @@ jest.mock('./utils', () => ({
   switchCanvasWithFeedback: (...args: any[]) => mockSwitchCanvas(...args),
 }));
 
+const mockClearSelection = jest.fn();
+const mockGetCanvasLayers = jest.fn();
+
+jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: () => mockClearSelection() }));
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  getCanvasLayers: (id: string) => mockGetCanvasLayers(id),
+}));
+
 const mockStartCanvasThumbnails = jest.fn();
 const mockSetCanvasRowVisible = jest.fn();
 
@@ -61,6 +70,7 @@ describe('CanvasesPanel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockSwitchCanvas.mockReturnValue(true);
+    mockGetCanvasLayers.mockReturnValue([{ getGroup: () => document.createElement('g') }]);
     useCanvasesStore.setState({
       activeCanvasId: 'c-back',
       canvases: [
@@ -161,20 +171,68 @@ describe('CanvasesPanel', () => {
       'Rename Canvas',
       'Duplicate Canvas',
       'Compare with Current Canvas',
+      'Resize slots & tabs',
+      'Check cutouts',
       'Move Canvas Up',
       'Move Canvas Down',
       'Delete Canvas',
     ]);
-    expect(items[3]).toHaveAttribute('aria-disabled', 'true');
-    expect(items[4]).toHaveAttribute('aria-disabled', 'false');
+    expect(items[5]).toHaveAttribute('aria-disabled', 'true');
+    expect(items[6]).toHaveAttribute('aria-disabled', 'false');
 
     fireEvent.click(items[1]);
     expect(mockLeaveScope).toHaveBeenCalledTimes(1);
     expect(mockDuplicateCanvas).toHaveBeenCalledWith('c0');
 
     mockDeleteCanvas.mockResolvedValue(true);
-    fireEvent.click(items[5]);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for “Front”' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete Canvas' }));
     expect(mockDeleteCanvas).toHaveBeenCalledWith('c0');
+  });
+
+  test.each([
+    ['Front', 'c0', 'Resize slots & tabs', 'slots'],
+    ['Back', 'c-back', 'Check cutouts', 'inspect'],
+  ])('opens a whole-canvas tool on %s and closes the chooser', async (name, id, action, tool) => {
+    useCanvasChooserStore.setState({ isOpen: true });
+    render(<CanvasesPanel compact />);
+    expect(mockGetCanvasLayers).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: `Actions for “${name}”` }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: action }));
+    expect(mockGetCanvasLayers).toHaveBeenCalledWith(id);
+    expect(mockSwitchCanvas).toHaveBeenCalledWith(id);
+    expect(mockClearSelection).toHaveBeenCalledTimes(1);
+    expect(useCanvasChooserStore.getState().isOpen).toBe(false);
+    expect(useRequest.getState().tool).toBe(tool);
+  });
+
+  test('disables both tools while a workshop draft is already open', async () => {
+    useRequest.setState({ hidden: true, tool: 'slots' });
+    render(<CanvasesPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for “Front”' }));
+    expect(await screen.findByRole('menuitem', { name: 'Check cutouts' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Resize slots & tabs' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('a failed switch never applies the action to the previous canvas', async () => {
+    mockSwitchCanvas.mockReturnValue(false);
+    render(<CanvasesPanel compact />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for “Front”' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Resize slots & tabs' }));
+    expect(mockClearSelection).not.toHaveBeenCalled();
+    expect(useRequest.getState().tool).toBeNull();
+  });
+
+  test('omits drawing tools from a print-only canvas', async () => {
+    const print = document.createElement('g');
+
+    print.setAttribute('data-module', '5');
+    mockGetCanvasLayers.mockReturnValue([{ getGroup: () => print }]);
+    render(<CanvasesPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for “Back”' }));
+    await screen.findByRole('menuitem', { name: 'Duplicate Canvas' });
+    expect(screen.queryByRole('menuitem', { name: 'Resize slots & tabs' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Check cutouts' })).toBeNull();
   });
 
   test('comparing another canvas leaves the active canvas alone', async () => {

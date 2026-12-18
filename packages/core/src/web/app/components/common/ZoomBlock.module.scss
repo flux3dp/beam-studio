@@ -120,6 +120,12 @@
     .btn {
       color: rgba(#fff, 0.82);
 
+      &:disabled {
+        cursor: default;
+        opacity: 0.45;
+        background: none;
+      }
+
       &:hover,
       &:active,
       &:focus-visible {

@@ -54,7 +54,9 @@ export interface SimulationLayer {
 }
 
 type Initialization = Failure | { ok: true };
-type Preview = Failure | { ok: true; records: Float64Array<ArrayBuffer> };
+type Preview =
+  | Failure
+  | { layerEnds: Array<{ end: number; index: number }>; ok: true; records: Float64Array<ArrayBuffer> };
 
 let worker: undefined | Worker;
 let idle: ReturnType<typeof setTimeout> | undefined;
@@ -197,10 +199,10 @@ export function warmUpSvgEngine(): void {
 
 export const pendingSvgInitialization = (): Promise<boolean> | undefined => warmingUp;
 
-export const divide = (source: string, byLayer: boolean, editableText = false) => {
+export const divide = (source: string, byLayer: boolean, editableText = false, preserveGroups = false) => {
   const xml = new TextEncoder().encode(source).buffer;
 
-  return request<Division>({ byLayer, editableText, kind: 'divide', xml }, [xml]);
+  return request<Division>({ byLayer, editableText, kind: 'divide', preserveGroups, xml }, [xml]);
 };
 
 export const simulate = (

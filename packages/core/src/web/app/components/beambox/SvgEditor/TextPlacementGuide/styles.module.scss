@@ -1,0 +1,43 @@
+@use '@core/styles/variables' as variables;
+
+.guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--canvas-selection-color);
+
+  > svg {
+    fill: none;
+    stroke: currentColor;
+  }
+
+  .frame {
+    stroke: variables.$primary-gray;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 4;
+  }
+
+  &[data-overflow] {
+    color: variables.$status-critical;
+
+    .label {
+      border-color: variables.$status-warning;
+      background: color-mix(in srgb, variables.$status-warning 16%, white);
+    }
+  }
+}
+
+.label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(280px, calc(100% - 32px));
+  padding: 4px 8px;
+  border: 1px dashed variables.$secondary-gray;
+  border-radius: 4px;
+  background: white;
+  color: variables.$primary-gray;
+  font-size: 12px;
+  line-height: 16px;
+}

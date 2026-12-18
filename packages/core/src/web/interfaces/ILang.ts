@@ -806,7 +806,18 @@ export interface ILang {
         intro_message: string;
         parse_error: string;
         path_d_command_count_warning: string;
+        preview_colors: string;
+        preview_estimate: string;
+        preview_layers: string;
+        preview_loading: string;
+        preview_no_fill: string;
+        preview_one_color: string;
+        preview_one_layer: string;
+        preview_original: string;
+        preview_outlines: string;
+        preview_unavailable: string;
         single_layer_hint: string;
+        single_layer_outline_hint: string;
         title: string;
       };
       layer_by_color: string;
@@ -1520,6 +1531,9 @@ export interface ILang {
           text_align_left: string;
           text_align_right: string;
           text_content_placeholder: string;
+          text_guide_artwork: string;
+          text_guide_overflow: string;
+          text_guide_workarea: string;
           text_infill: string;
           threshold: string;
           threshold_desc: string;
@@ -2162,6 +2176,7 @@ export interface ILang {
     exposure: string;
     inner_engraving_object_control: string;
     inner_engraving_view_control: string;
+    layer_times: string;
     not_supported: string;
     opacity: string;
     preview_photo_range: string;

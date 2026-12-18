@@ -255,3 +255,61 @@ test.each([
   expect(source.querySelector('path')?.hasAttribute('data-guide-index')).toBe(false);
   expect(insertGuideSource).not.toHaveBeenCalled();
 });
+
+test('assigns one fresh group namespace per file to fills, strokes, guide paths and editable labels', async () => {
+  const read = async () => {
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const art = '<path d="M0 0L2 2" data-source-groups="2 7"/>';
+    const guide = markedPath.replace('<path ', '<path data-source-groups="2" ');
+    const strokes = Object.assign(svgBlob(guide + art), { grouped: true as const });
+    const colors = Object.assign(svgBlob(art), {
+      grouped: true as const,
+      texts: [{ ...guidePlacement, sourceGroups: '2 7' }],
+    });
+
+    jest.mocked(insertText).mockReturnValue(label);
+    jest.mocked(insertGuideSource).mockReturnValue(path);
+    await processOutputData({ colors, strokes }, original, options('color'), 'color');
+
+    const chain = label.getAttribute('data-group-ids')!.split(' ');
+
+    expect(chain).toHaveLength(2);
+    expect(chain[0]).not.toEqual(chain[1]);
+    expect(chain[0]).toMatch(/^xg_/);
+    expect(path.getAttribute('data-group-ids')).toBe(chain[0]);
+
+    for (const [doc, params] of jest.mocked(importSvgString).mock.calls.slice(-2)) {
+      const drawing = doc as Document;
+
+      expect(drawing.querySelector('[data-source-groups]')).toBeNull();
+      expect(params.sourceGroups?.get(drawing.querySelector('path')!)).toEqual(chain);
+    }
+
+    return chain;
+  };
+  const a = await read();
+  const b = await read();
+
+  expect(a.some((id) => b.includes(id))).toBe(false);
+});
+
+test.each([
+  [false, '2 3'],
+  [true, '2 3 xyz'],
+  [true, '2 1'],
+  [true, 'xg_123'],
+  [true, '2 90001'],
+] as const)('ignores untrusted or invalid group identities (%s, %s)', async (grouped, value) => {
+  const colors = Object.assign(
+    svgBlob(`<path d="M0 0L1 1" data-source-groups="${value}"/>`),
+    grouped ? { grouped } : {},
+  );
+
+  await processOutputData({ colors }, original, options('color'), 'color');
+
+  const [doc, params] = jest.mocked(importSvgString).mock.calls[0];
+
+  expect((doc as Document).querySelector('[data-source-groups]')).toBeNull();
+  expect(params.sourceGroups).toBeUndefined();
+});

@@ -48,6 +48,7 @@ const EditorBrowserCopiesContent = (): React.JSX.Element => {
   const [announcement, setAnnouncement] = useState('');
   const chipRef = useRef<HTMLButtonElement>(null);
   const isOn = status === 'ready' && retention === 'keep';
+  const showRetentionChoice = status === 'ready' && retention === null && askRetention;
 
   useEffect(() => {
     initDraftWriter();
@@ -94,7 +95,10 @@ const EditorBrowserCopiesContent = (): React.JSX.Element => {
   }, [problemText]);
 
   return (
-    <div className={styles.editor} data-testid="editor-browser-copies">
+    <div
+      className={classNames(styles.editor, { [styles.choosing]: showRetentionChoice })}
+      data-testid="editor-browser-copies"
+    >
       {draftStatus && (
         <div className={styles.status}>
           <button
@@ -117,7 +121,7 @@ const EditorBrowserCopiesContent = (): React.JSX.Element => {
           )}
         </div>
       )}
-      {status === 'ready' && retention === null && askRetention && <RetentionChoice />}
+      {showRetentionChoice && <RetentionChoice />}
       {isSuggestionShown && (
         <RecoverySuggestion
           draft={suggestion!}

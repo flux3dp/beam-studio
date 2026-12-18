@@ -13,6 +13,10 @@
   background-color: var(--object-row, #ffffff);
   box-shadow: inset 0 -1px var(--object-divider, #{variables.$panelBorderColor});
 
+  &:has(.move) {
+    padding-block: 4px;
+  }
+
   .label {
     flex: none;
     font-size: 12px;
@@ -32,6 +36,12 @@
     font-size: 12px;
   }
 
+  .select .name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .value {
     font-size: 12px;
   }
@@ -48,4 +58,15 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+}
+
+.move {
+  display: block;
+  color: var(--object-muted, #{variables.$tertiary-gray});
+}
+
+.hint {
+  padding: 4px 12px;
+  max-width: 280px;
+  font-size: 12px;
 }

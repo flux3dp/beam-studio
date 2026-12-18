@@ -1,5 +1,6 @@
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import NS from '@core/app/constants/namespaces';
+import { getReferencedIds } from '@core/app/svgedit/symbolDef/utils/references';
 import getMainColorOfElement from '@core/helpers/color/getMainColorOfElement';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import units from '@core/helpers/units';
@@ -19,12 +20,96 @@ const definitions = new Set([
   'symbol',
 ]);
 
+interface ColorRun {
+  copies: Map<Element, Element>;
+  group: SVGGElement;
+  ids?: string[];
+}
+
+// The local divider emits paths under presentation groups (transforms, clips, masks).
+// Keep consecutive paths with the same membership together *within each paint*. A loose
+// path before and after a group needs two placements to preserve the original paint order.
+function partitionColorGroups(root: SVGGElement, sourceGroups: WeakMap<Element, string[]>) {
+  const runs = new Map<string, ColorRun[]>();
+
+  // Only copy ancestors used by this run. Each original path moves exactly once.
+  function copyParent(node: Element, copies: Map<Element, Element>): Element {
+    const existing = copies.get(node);
+
+    if (existing) return existing;
+
+    const copy = node.cloneNode(false) as Element;
+
+    copyParent(node.parentElement!, copies).appendChild(copy);
+    copies.set(node, copy);
+
+    return copy;
+  }
+
+  function visit(parent: Element) {
+    for (const child of Array.from(parent.children)) {
+      if (child.tagName === 'g') visit(child);
+
+      if (!geometry.has(child.tagName)) continue;
+
+      const color = getMainColorOfElement(child);
+      const ids = sourceGroups.get(child);
+      const parts = runs.get(color) ?? [];
+      let run = parts.at(-1);
+
+      if (!run || (run.ids !== ids && run.ids?.join(' ') !== ids?.join(' '))) {
+        const group = document.createElementNS(NS.SVG, 'g');
+
+        group.setAttribute('data-color', color);
+        run = { copies: new Map([[root, group]]), group, ids };
+        parts.push(run);
+        runs.set(color, parts);
+      }
+
+      copyParent(parent, run.copies).appendChild(child);
+    }
+  }
+
+  visit(root);
+
+  return Array.from(runs.values()).flat();
+}
+
+// Each symbol gets a private copy of its definitions. Follow nested clip references
+// without cloning every other group's definitions into every placement.
+function definitionsForRuns(defs: Element[]) {
+  // A stylesheet can apply to every run and reference paint servers by selector.
+  if (defs.some((def) => def.tagName === 'style')) return () => defs;
+
+  const byId = new Map(defs.map((def) => [def.id, def]));
+
+  return (group: Element) => {
+    if (!byId.size) return [];
+
+    const needed: Element[] = [];
+    const references = new Set(getReferencedIds(group));
+
+    for (const id of references) {
+      const def = byId.get(id);
+
+      if (!def) continue;
+
+      needed.push(def);
+      getReferencedIds(def).forEach((ref) => references.add(ref));
+    }
+
+    return needed;
+  };
+}
+
 const parseSvg = (
   batchCmd: IBatchCommand,
   svgElement: Element,
   type: string,
+  sourceGroups?: WeakMap<Element, string[]>,
 ): {
   confirmedType: string;
+  symbolGroups?: WeakMap<SVGSymbolElement, string[]>;
   symbols: SVGSymbolElement[];
 } => {
   // The divider returns bare canvas units (and sometimes a pt suffix). Generated SVGs can
@@ -78,7 +163,7 @@ const parseSvg = (
     }
   }
 
-  const makeSymbol = (contents: Element[], importType: string) => {
+  const makeSymbol = (contents: Element[], importType: string, defs = defChildren) => {
     const wrapper = document.createElementNS(NS.SVG, 'g');
 
     for (const elem of contents) wrapper.appendChild(elem);
@@ -87,8 +172,10 @@ const parseSvg = (
 
     wrapper.setAttribute('transform', transformList.join(' '));
 
-    return SymbolMaker.makeSymbol(wrapper, [], batchCmd, defChildren, importType);
+    return SymbolMaker.makeSymbol(wrapper, [], batchCmd, defs, importType);
   };
+
+  const symbolGroups = type === 'color' && sourceGroups ? new WeakMap<SVGSymbolElement, string[]>() : undefined;
 
   function parseSvgByColor() {
     const root = document.createElementNS(NS.SVG, 'g');
@@ -129,6 +216,18 @@ const parseSvg = (
       }
 
       use.setAttributeNS(NS.XLINK, 'xlink:href', `#${id}`);
+    }
+
+    if (sourceGroups && symbolGroups) {
+      const getDefs = definitionsForRuns(defChildren);
+
+      return partitionColorGroups(root, sourceGroups).map(({ group, ids }) => {
+        const symbol = makeSymbol([group], 'color', getDefs(group));
+
+        if (symbol && ids) symbolGroups.set(symbol, ids);
+
+        return symbol;
+      });
     }
 
     // Flat divider output can be partitioned in order without cloning the entire
@@ -186,7 +285,7 @@ const parseSvg = (
   const isSymbol = (symbol: null | SVGSymbolElement): symbol is SVGSymbolElement => Boolean(symbol);
 
   if (type === 'color' || type === 'image-trace') {
-    return { confirmedType: 'color', symbols: parseSvgByColor().filter(isSymbol) };
+    return { confirmedType: 'color', symbolGroups, symbols: parseSvgByColor().filter(isSymbol) };
   }
 
   if (type === 'layer' || type === 'nolayer') {

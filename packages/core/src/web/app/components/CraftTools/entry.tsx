@@ -8,18 +8,10 @@ import { craftLabel, openCraft, useRequest } from './store';
 
 const Workshop = lazy(() => import('./Workshop'));
 
-export function CraftEntry({
-  beforeOpen,
-  className,
-  tool,
-}: {
-  beforeOpen?: () => void;
-  className?: string;
-  tool: Tool;
-}) {
+export function CraftEntry({ beforeOpen, tool }: { beforeOpen?: () => void; tool: Tool }) {
   const Icon = { inspect: AuditOutlined, sample: ExperimentOutlined, slots: PartitionOutlined }[tool];
   const props = {
-    id: 'craft-' + tool + (className && tool === 'inspect' ? '-layer' : ''),
+    id: 'craft-' + tool,
     onClick: () => {
       if (beforeOpen) {
         beforeOpen();
@@ -30,12 +22,7 @@ export function CraftEntry({
     },
   };
 
-  return className ? (
-    <button {...props} className={className} type="button">
-      <Icon style={{ lineHeight: '20px' }} />
-      {craftLabel(tool)}
-    </button>
-  ) : (
+  return (
     <Button {...props} icon={<Icon />} style={{ pointerEvents: 'auto' }}>
       {craftLabel(tool)}
     </Button>

@@ -84,6 +84,28 @@ describe('crossLayerGroup', () => {
   });
 
   describe('expandToGroups', () => {
+    test('indexes large imports once, preserving seed order and ignoring singleton ancestors', () => {
+      const seeds = Array.from({ length: 40 }, (_, i) => {
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+        setGroupIds(rect, [`alone-${i}`, 'inner']);
+        el('layerA').appendChild(rect);
+
+        return rect;
+      });
+      const root = el('svgcontent');
+      const query = jest.spyOn(root, 'querySelectorAll');
+
+      try {
+        expect(expandToGroups(seeds)).toEqual([...seeds, el('a1'), el('b1')]);
+        expect(query).toHaveBeenCalledTimes(1);
+        setGroupIds(el('a1'), []);
+        expect(expandToGroups(seeds)).toEqual([...seeds, el('b1')]);
+      } finally {
+        query.mockRestore();
+      }
+    });
+
     test('adds the members of the outermost group', () => {
       expect(ids(expandToGroups([el('a1')]))).toEqual(['a1', 'b1', 'b2']);
       expect(ids(expandToGroups([el('b2')]))).toEqual(['a1', 'b1', 'b2']);

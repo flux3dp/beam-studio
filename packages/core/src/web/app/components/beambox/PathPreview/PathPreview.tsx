@@ -5,7 +5,7 @@ import { funnel } from 'remeda';
 import { shallow } from 'zustand/shallow';
 
 import alertCaller from '@core/app/actions/alert-caller';
-import constant, { galvoModels } from '@core/app/actions/beambox/constant';
+import constant, { galvoModels, legacyBeamSeriesModels } from '@core/app/actions/beambox/constant';
 import { usePreparingJob } from '@core/app/actions/beambox/export/GoButton/preparingJob';
 import type { PathEngine, PreviewProgress } from '@core/app/actions/beambox/export/parserOperation';
 import { waitForPreviewPaint } from '@core/app/actions/beambox/export/preparationScheduler';
@@ -36,6 +36,7 @@ import getRotaryRatio from '@core/helpers/device/get-rotary-ratio';
 import { notifyPreviewMachineChange } from '@core/helpers/device/previewSelection';
 import deviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { snapshotLegacyLayers } from '@core/helpers/fcode/snapshotLegacyLayers';
 import i18n from '@core/helpers/i18n';
 import getJobOrigin from '@core/helpers/job-origin';
 import { DrawCommands, type FrameBuffer } from '@core/helpers/path-preview/draw-commands';
@@ -668,13 +669,13 @@ class PathPreview extends React.Component<Props, State> {
       }
 
       if (this.props.localOnly) {
-        const blob = await prepareLocalPaths(signal, model, report);
+        const { blob, layerEnds } = await prepareLocalPaths(signal, model, report);
 
         if (signal.aborted) return;
 
         report('render');
 
-        const result = await runTask({ blob, dpmm: 10, kind: 'simulation' }, signal);
+        const result = await runTask({ blob, dpmm: 10, kind: 'simulation', layerEnds }, signal);
 
         if (signal.aborted) return;
 
@@ -741,6 +742,9 @@ class PathPreview extends React.Component<Props, State> {
           blob,
           dpmm,
           kind: 'fcode',
+          legacy: legacyBeamSeriesModels.has(model)
+            ? { layers: snapshotLegacyLayers(), seconds: source.fileTimeCost }
+            : undefined,
           spinning: axis && {
             axisY: axis.spin / constant.dpmm - (origin?.y ?? 0),
             ratio: axis.ratio,
@@ -2191,6 +2195,7 @@ class PathPreview extends React.Component<Props, State> {
           handleStartHere={this.handleStartHere}
           isInverting={isInverting}
           isLoaded={this.isTaskLoaded}
+          layerTimes={this.prepared?.result.layerTimes}
           legend={this.legendContent}
           lightTime={durations.cut}
           localOnly={this.props.localOnly}

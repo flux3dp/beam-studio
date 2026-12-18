@@ -7,10 +7,22 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './RadioSelectDialog.module.scss';
 
 export interface RadioSelectOption<T = string> {
-  /** One line under the label that says what the choice does */
-  description?: string;
+  /** Non-interactive content under the label, read via aria-describedby. */
+  description?: React.ReactNode;
   label: string;
   value: T;
+}
+
+export interface RadioSelectPresentation<T> {
+  okText: string;
+  render: (props: {
+    description?: React.ReactNode;
+    onChange: (value: T) => void;
+    options: Array<RadioSelectOption<T>>;
+    titleId: string;
+    value: T;
+  }) => React.ReactNode;
+  width: number;
 }
 
 interface Props<T = string> {
@@ -19,6 +31,7 @@ interface Props<T = string> {
   onCancel: () => void;
   onOk: (val: T) => void;
   options: Array<RadioSelectOption<T>>;
+  presentation?: RadioSelectPresentation<T>;
   title: string;
 }
 
@@ -28,9 +41,12 @@ function RadioSelectDialog<T = string>({
   onCancel,
   onOk,
   options,
+  presentation,
   title,
 }: Props<T>): React.JSX.Element {
-  const [value, setValue] = useState(defaultValue);
+  const [value, setValue] = useState(() =>
+    presentation && !options.some((option) => option.value === defaultValue) ? options[0].value : defaultValue,
+  );
   const handleOk = () => onOk(value);
   const lang = useI18n().alert;
   const idPrefix = useId();
@@ -41,7 +57,7 @@ function RadioSelectDialog<T = string>({
 
   // After the Modal has opened (and moved focus into itself), start on the selected choice
   useEffect(() => {
-    if (hasOptionDescriptions) selectedRadioRef.current?.focus();
+    if (!presentation && hasOptionDescriptions) selectedRadioRef.current?.focus();
     // eslint-disable-next-line hooks/exhaustive-deps
   }, []);
 
@@ -50,47 +66,54 @@ function RadioSelectDialog<T = string>({
       cancelText={lang.cancel}
       centered
       maskClosable={false}
-      okText={lang.ok}
+      okText={presentation?.okText ?? lang.ok}
       onCancel={onCancel}
       onOk={handleOk}
       open
-      title={hasOptionDescriptions ? <span id={titleId}>{title}</span> : title}
+      title={presentation || hasOptionDescriptions ? <span id={titleId}>{title}</span> : title}
+      width={presentation?.width}
     >
-      <Radio.Group
-        onChange={(e) => setValue(e.target.value)}
-        value={value}
-        {...(hasOptionDescriptions ? { 'aria-labelledby': titleId, role: 'radiogroup' } : {})}
-      >
-        <Space direction="vertical">
-          {options.map((option, index) => {
-            if (!option.description) {
-              return (
-                <Radio key={option.label} value={option.value}>
-                  {option.label}
-                </Radio>
-              );
-            }
+      {presentation ? (
+        presentation.render({ description, onChange: setValue, options, titleId, value })
+      ) : (
+        <>
+          <Radio.Group
+            onChange={(e) => setValue(e.target.value)}
+            value={value}
+            {...(hasOptionDescriptions ? { 'aria-labelledby': titleId, role: 'radiogroup' } : {})}
+          >
+            <Space direction="vertical">
+              {options.map((option, index) => {
+                if (!option.description) {
+                  return (
+                    <Radio key={option.label} value={option.value}>
+                      {option.label}
+                    </Radio>
+                  );
+                }
 
-            const descriptionId = `${idPrefix}-option-${index}`;
+                const descriptionId = `${idPrefix}-option-${index}`;
 
-            return (
-              <div key={option.label}>
-                <Radio
-                  aria-describedby={descriptionId}
-                  ref={option.value === defaultValue ? selectedRadioRef : undefined}
-                  value={option.value}
-                >
-                  {option.label}
-                </Radio>
-                <div className={styles['option-description']} id={descriptionId}>
-                  {option.description}
-                </div>
-              </div>
-            );
-          })}
-        </Space>
-      </Radio.Group>
-      {description && <div className={styles.description}>{description}</div>}
+                return (
+                  <div key={option.label}>
+                    <Radio
+                      aria-describedby={descriptionId}
+                      ref={option.value === defaultValue ? selectedRadioRef : undefined}
+                      value={option.value}
+                    >
+                      {option.label}
+                    </Radio>
+                    <div className={styles['option-description']} id={descriptionId}>
+                      {option.description}
+                    </div>
+                  </div>
+                );
+              })}
+            </Space>
+          </Radio.Group>
+          {description && <div className={styles.description}>{description}</div>}
+        </>
+      )}
     </Modal>
   );
 }

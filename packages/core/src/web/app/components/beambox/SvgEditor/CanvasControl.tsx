@@ -10,9 +10,13 @@ import constant from '@core/app/actions/beambox/constant';
 import { ObjectControls, ViewControls } from '@core/app/components/beambox/InnerEngraving/CanvasControls';
 import { DEFAULT_VIEW, getDefaultZoomLevel, useViewStore } from '@core/app/components/beambox/InnerEngraving/viewStore';
 import ZoomBlock from '@core/app/components/common/ZoomBlock';
+import { CanvasMode } from '@core/app/constants/canvasMode';
 import WorkareaIcons from '@core/app/icons/workarea/WorkareaIcons';
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import workareaManager from '@core/app/svgedit/workarea';
+import zoomToSelection, { zoomAroundSelection } from '@core/app/svgedit/zoomToSelection';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { toBcp47 } from '@core/helpers/locale-codes';
 import useI18n from '@core/helpers/useI18n';
@@ -49,6 +53,9 @@ const CanvasControl = (): ReactNode => {
   const [isTooltipOpen, setIsTooltipOpen] = useState(false);
   const isInnerEngraving = useInnerEngravingActive();
   const isPreviewMode = useCameraPreviewStore((state) => state.isPreviewMode);
+  const isDrawing = useCanvasStore((state) => state.mode === CanvasMode.Draw);
+  const hasSelection = useSelectedElementStore((state) => Boolean(state.selectedElement));
+  const canFocusSelection = isDrawing && !isPreviewMode;
   const isClean = useCameraPreviewStore((state) => state.isClean);
   const previewPhotoTime = useCameraPreviewStore((state) => state.previewPhotoTime);
   const i18n = useI18n();
@@ -159,9 +166,14 @@ const CanvasControl = (): ReactNode => {
         <ZoomBlock
           className={styles.zoomContent}
           compact
+          hasSelection={hasSelection}
+          onZoomToSelection={canFocusSelection ? zoomToSelection : undefined}
           ratioClassName={styles.ratio}
           resetView={workareaManager.resetView}
-          setZoom={(zoom) => workareaManager.zoom(zoom / constant.dpmm)}
+          setZoom={(zoom) => {
+            if (canFocusSelection && hasSelection) zoomAroundSelection(zoom / constant.dpmm);
+            else workareaManager.zoom(zoom / constant.dpmm);
+          }}
         />
       );
     }

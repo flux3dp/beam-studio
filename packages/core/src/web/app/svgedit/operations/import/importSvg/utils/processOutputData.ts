@@ -1,6 +1,7 @@
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { fullColorModules } from '@core/app/constants/layer-module/layer-modules';
 import { normalizeDividedDashes } from '@core/app/svgedit/dashes/importDashes';
+import { setGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import selectionManager from '@core/app/svgedit/selection';
 import { getSVGAsync, getSVGEdit } from '@core/helpers/svg-editor-helper';
 import type { TextPlacement } from '@core/helpers/svg-preprocessing/editableText';
@@ -15,6 +16,7 @@ import { captureImportDestination } from '../../vectorImport/destination';
 import { normalizeDividedBackground } from '../../vectorImport/svgViewport';
 
 import { insertGuideSource, insertText } from './insertText';
+import { collectSourceGroups } from './sourceGroups';
 import { takeGuideSources } from './textGuideSources';
 
 let svgCanvas: ISVGCanvas;
@@ -83,7 +85,7 @@ export async function processOutputData(
 
   // Resolve every part's dash geometry before inserting the first layer. An unrepresentable
   // pattern in a later layer must leave the document and its undo history intact.
-  const prepared: Array<{ layerName?: string; source: Document; texts?: TextPlacement[] }> = [];
+  const prepared: Array<{ grouped?: boolean; layerName?: string; source: Document; texts?: TextPlacement[] }> = [];
 
   let strokes: Element | undefined;
   let marked = false;
@@ -112,14 +114,17 @@ export async function processOutputData(
 
     if (divided && xml.includes('data-guide-index=')) marked = true;
 
-    prepared.push({ layerName, source, texts: input.texts });
+    prepared.push({ grouped: importType === 'color' && input.grouped, layerName, source, texts: input.texts });
   }
 
   const elements: SVGElement[] = [];
 
   if (!isCurrent()) return [];
 
-  const sources = marked ? takeGuideSources(prepared, !fullColorModules.has(elementOptions.targetModule)) : null;
+  const sourceGroups = importType === 'color' ? collectSourceGroups(prepared) : undefined;
+  const sources = marked
+    ? takeGuideSources(prepared, !fullColorModules.has(elementOptions.targetModule), sourceGroups)
+    : null;
   const ids = new Map<number, string>();
   const links: Array<{ element: SVGElement; index: number }> = [];
 
@@ -127,7 +132,12 @@ export async function processOutputData(
 
   for (const { layerName, source, texts } of prepared) {
     // A later part may still be destined for the default layer and its existing settings.
-    const imported = await importSvgString(source, { ...elementOptions, layerName, removeDefaultLayer: false });
+    const imported = await importSvgString(source, {
+      ...elementOptions,
+      layerName,
+      removeDefaultLayer: false,
+      sourceGroups,
+    });
 
     if (!isCurrent()) return [];
 
@@ -143,6 +153,8 @@ export async function processOutputData(
     for (const guide of sources?.get(source) ?? []) {
       const path = insertGuideSource(guide, options);
 
+      if (guide.groups) setGroupIds(path, guide.groups);
+
       ids.set(guide.index, path.id);
       elements.push(path);
     }
@@ -150,6 +162,9 @@ export async function processOutputData(
     for (const placement of texts ?? []) {
       const element = insertText(placement, options);
       const index = placement.guide?.index;
+      const groups = sourceGroups?.get(placement);
+
+      if (groups) setGroupIds(element, groups);
 
       if (index !== undefined) links.push({ element, index });
 

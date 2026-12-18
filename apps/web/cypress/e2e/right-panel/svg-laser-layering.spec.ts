@@ -72,7 +72,7 @@ describe('svg import laser-module layering (Ador)', () => {
     cy.get('@layeringModal').contains('By color').should('exist');
     cy.get('@layeringModal').contains('Single Layer').should('exist');
     cy.get('@layeringModal').contains('By source layer').click();
-    cy.get('@layeringModal').contains('OK').click();
+    cy.get('@layeringModal').contains('button', 'Import').click();
     waitImportDone();
 
     // By-layer import keeps the two source SVG layer names, imported as use/symbol structure.
@@ -99,7 +99,7 @@ describe('svg import laser-module layering (Ador)', () => {
 
     cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('layeringModal');
     cy.get('@layeringModal').contains('By color').click();
-    cy.get('@layeringModal').contains('OK').click();
+    cy.get('@layeringModal').contains('button', 'Import').click();
     waitImportDone();
 
     // Splits by source color into two layers named after their hex color, both laser modules.
@@ -117,7 +117,7 @@ describe('svg import laser-module layering (Ador)', () => {
 
     cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('layeringModal');
     cy.get('@layeringModal').contains('Single Layer').click();
-    cy.get('@layeringModal').contains('OK').click();
+    cy.get('@layeringModal').contains('button', 'Import').click();
     waitImportDone();
 
     // Everything lands in the single default layer (no source layer names created).

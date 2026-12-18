@@ -2,53 +2,61 @@
 
 exports[`TimeEstimationButton should render a native button named Estimate time when idle 1`] = `
 <div>
-  <button
-    aria-busy="false"
-    class="button"
-    type="button"
+  <div
+    class="control"
   >
-    <span
-      aria-hidden="true"
-      class="icon"
+    <button
+      aria-busy="false"
+      class="button"
+      type="button"
     >
-      <svgr-url />
-    </span>
+      <span
+        aria-hidden="true"
+        class="icon"
+      >
+        <svgr-url />
+      </span>
+      <span
+        class="label"
+      >
+        Estimate time
+      </span>
+    </button>
     <span
-      class="label"
-    >
-      Estimate time
-    </span>
-  </button>
-  <span
-    aria-live="polite"
-    class="visually-hidden"
-  />
+      aria-live="polite"
+      class="visually-hidden"
+    />
+  </div>
 </div>
 `;
 
 exports[`TimeEstimationButton should render correctly with estimatedTime 1`] = `
 <div>
-  <button
-    aria-busy="false"
-    aria-label="About 60s, Estimate time"
-    class="button"
-    type="button"
+  <div
+    class="control"
   >
-    <span
-      aria-hidden="true"
-      class="icon"
+    <button
+      aria-busy="false"
+      aria-label="About 60s, Estimate time"
+      class="button"
+      type="button"
     >
-      <svgr-url />
-    </span>
+      <span
+        aria-hidden="true"
+        class="icon"
+      >
+        <svgr-url />
+      </span>
+      <span
+        class="label"
+      >
+        About 60s
+      </span>
+    </button>
     <span
-      class="label"
-    >
-      About 60s
-    </span>
-  </button>
-  <span
-    aria-live="polite"
-    class="visually-hidden"
-  />
+      aria-live="polite"
+      class="visually-hidden"
+    />
+  </div>
 </div>
 `;

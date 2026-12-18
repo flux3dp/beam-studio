@@ -1,0 +1,220 @@
+import NS from '@core/app/constants/namespaces';
+import { resolveLocalHref } from '@core/app/svgedit/utils/href';
+import { normalizeStaticStyles } from '@core/helpers/svg-preprocessing/staticStyles';
+import { flattenStyles } from '@core/helpers/svg-preprocessing/styles';
+
+import { stripActivity } from '../../vectorImport/staticArtwork';
+
+interface SvgAnalysis {
+  colors?: number;
+  grouped?: string;
+  hasFill?: boolean;
+  layers?: number;
+  outline?: string;
+  source: string;
+  swatches?: string[];
+}
+
+const shapes = new Set(['circle', 'ellipse', 'line', 'path', 'polygon', 'polyline', 'rect']);
+const defaults = {
+  color: 'black',
+  fill: 'black',
+  'fill-opacity': '1',
+  stroke: 'none',
+  'stroke-opacity': '1',
+  'stroke-width': '1',
+  visibility: 'visible',
+};
+const inherited = Object.keys(defaults) as Array<keyof typeof defaults>;
+
+function namedGroup(node: Element) {
+  return (
+    node.id.trim() ||
+    (node.getAttributeNS(NS.INKSCAPE, 'groupmode') === 'layer' && node.getAttributeNS(NS.INKSCAPE, 'label')?.trim()) ||
+    (node.getAttribute('class') === 'layer' &&
+      node.firstElementChild?.localName === 'title' &&
+      node.firstElementChild.textContent?.trim())
+  );
+}
+
+// The only consumer of this XML is an isolated <img>. Never mount the drawing or its CSS in the editor.
+function staticCopy(input: Document) {
+  const doc = input.cloneNode(true) as Document;
+
+  stripActivity(doc);
+  for (const node of doc.querySelectorAll('foreignObject')) node.remove();
+  for (const node of doc.querySelectorAll('[*|href]')) {
+    for (const attr of Array.from(node.attributes)) {
+      if (attr.localName !== 'href' || attr.value.trim().startsWith('#')) continue;
+
+      if (node.localName === 'image' && /^data:image\/(png|jpeg|webp);base64,/i.test(attr.value)) continue;
+
+      node.removeAttributeNode(attr);
+    }
+  }
+
+  return doc;
+}
+
+const positive = (value: string) => Number.parseFloat(value) > 0;
+
+// Match the divider's inherited presentation attributes after the importer's detached CSS cascade.
+function estimate(doc: Document, printing: boolean, result: SvgAnalysis, serialize: () => string) {
+  const layers = new Set<number>();
+  const colors = new Set<string>();
+  const vectors = new Map<Element, { fill: boolean; stroke: boolean }>();
+  const context = document.createElement('canvas').getContext('2d');
+  let knownColors = Boolean(context);
+  let mixed = false;
+  let nextLayer = 0;
+  let visits = 0;
+
+  function color(value: string) {
+    if (!value || !context || !knownColors) return;
+
+    // Canvas normalizes equivalent named, hex and rgb paints. Invalid paints leave the sentinel unchanged.
+    context.fillStyle = 'transparent';
+    context.fillStyle = value;
+
+    if (!context.fillStyle.startsWith('#')) knownColors = false;
+    else colors.add(context.fillStyle);
+  }
+
+  function visit(node: Element, parent: typeof defaults, layer: number, depth: number, instance = false) {
+    // Bound repeated <use> expansion independently of the number of elements in the file.
+    if (depth > 64 || ++visits > 60_000) throw new Error('SVG preview complexity');
+
+    if (node.namespaceURI !== NS.SVG || node.getAttribute('display') === 'none') return;
+
+    if (Number.parseFloat(node.getAttribute('opacity') ?? '1') <= 0) return;
+
+    const tag = node.localName;
+    const style = { ...parent };
+
+    for (const key of inherited) {
+      const value = node.getAttribute(key)?.trim().toLowerCase();
+
+      if (value && value !== 'inherit') style[key] = value;
+    }
+
+    if (tag === 'use') {
+      const target = resolveLocalHref(node, doc);
+
+      if (target) visit(target, style, layer, depth + 1, true);
+
+      return;
+    }
+
+    if (tag === 'svg' || tag === 'g' || tag === 'a' || (instance && tag === 'symbol')) {
+      // Only the outermost named group creates a part. Repeated labels get distinct suffixes.
+      const part = !layer && tag === 'g' && namedGroup(node) ? ++nextLayer : layer;
+
+      for (const child of node.children) visit(child, style, part, depth + 1);
+
+      return;
+    }
+
+    if (style.visibility === 'hidden' || style.visibility === 'collapse') return;
+
+    if (tag === 'image') mixed = true;
+
+    const text = tag === 'text';
+
+    if (text ? !node.textContent?.trim() : !shapes.has(tag)) return;
+
+    // Empty geometry must not introduce a phantom group or color.
+    if (
+      tag === 'rect' &&
+      (!positive(node.getAttribute('width') ?? '') || !positive(node.getAttribute('height') ?? ''))
+    ) {
+      return;
+    }
+
+    if (tag === 'circle' && !positive(node.getAttribute('r') ?? '')) return;
+
+    if (tag === 'ellipse' && (!positive(node.getAttribute('rx') ?? '') || !positive(node.getAttribute('ry') ?? ''))) {
+      return;
+    }
+
+    if (tag === 'path' && !node.getAttribute('d')?.trim()) return;
+
+    if ((tag === 'polygon' || tag === 'polyline') && !node.getAttribute('points')?.trim()) return;
+
+    const paint = (value: string) => {
+      const resolved = value === 'currentcolor' ? style.color : value;
+
+      return resolved === 'none' || resolved === 'transparent' ? '' : resolved;
+    };
+    let fill = positive(style['fill-opacity']) ? paint(style.fill) : '';
+    const stroke = positive(style['stroke-opacity']) && positive(style['stroke-width']) ? paint(style.stroke) : '';
+
+    // The divider suppresses literal hex white on shapes, before normalizing other color spellings.
+    if (tag === 'line' || (!text && /^#f{3}(?:f{3})?$/.test(fill))) fill = '';
+
+    if (!fill && !stroke) return;
+
+    layers.add(layer);
+    color(stroke);
+
+    if (text) {
+      // Editable labels keep their fill and are assigned once, by stroke when present.
+      if (!stroke) color(fill);
+
+      if (node.querySelector('tspan[fill], tspan[stroke]')) knownColors = false;
+
+      return;
+    }
+
+    color(fill);
+    vectors.set(node, { fill: Boolean(fill), stroke: Boolean(stroke) });
+  }
+
+  visit(doc.documentElement, defaults, 0, 0);
+
+  if (!mixed && layers.size) result.layers = layers.size;
+
+  if (!printing && !mixed && knownColors && colors.size) {
+    result.colors = colors.size;
+
+    if (colors.size <= 6) result.swatches = [...colors];
+  }
+
+  if (printing || !vectors.size) return;
+
+  result.hasFill = Array.from(vectors.values()).some(({ fill }) => fill);
+
+  if (result.layers === 1 && layers.has(0) && !doc.querySelector('use, text')) {
+    for (const [node, { fill, stroke }] of vectors) {
+      node.setAttribute('fill', fill ? 'black' : 'none');
+      node.setAttribute('stroke', stroke ? 'black' : 'none');
+    }
+    result.grouped = serialize();
+  }
+
+  // Keep the original viewport, transforms and clip definitions. Non-scaling hairlines stay
+  // readable even when the source coordinates span many thousands of units.
+  for (const node of vectors.keys()) {
+    node.setAttribute('fill', 'none');
+    node.setAttribute('stroke', 'black');
+    node.setAttribute('stroke-width', '1.25');
+    node.setAttribute('stroke-opacity', '1');
+    node.setAttribute('vector-effect', 'non-scaling-stroke');
+  }
+  result.outline = serialize();
+}
+
+export async function analyzeSvg(input: Document, printing: boolean): Promise<SvgAnalysis> {
+  const doc = staticCopy(input);
+  const serialize = () => new XMLSerializer().serializeToString(doc.documentElement);
+  const result: SvgAnalysis = { source: serialize() };
+
+  try {
+    await flattenStyles(doc);
+    normalizeStaticStyles(doc);
+    estimate(doc, printing, result, serialize);
+  } catch {
+    // Unsupported CSS or an oversized reference tree can still be shown as original artwork.
+  }
+
+  return result;
+}

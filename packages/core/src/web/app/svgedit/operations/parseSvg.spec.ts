@@ -30,7 +30,7 @@ beforeEach(() => {
   });
 });
 
-it.each(['color', 'layer', 'nolayer'])(
+it.each(['color', 'grouped color', 'layer', 'nolayer'])(
   'keeps definitions out of %s artwork and preserves the viewport origin',
   (mode) => {
     const svg = fixture(
@@ -39,7 +39,8 @@ it.each(['color', 'layer', 'nolayer'])(
      <g clip-path="url(#cut)"><path d="M0 0h10v10z" fill="url(#paint)"/></g>`,
       'width="1in" height="12.7mm" viewBox="-1, 2   127,63.5"',
     );
-    const { symbols } = parseSvg(batch, svg, mode);
+    const groups = new WeakMap<Element, string[]>([[svg.querySelector('g path')!, ['outer']]]);
+    const { symbols } = mode === 'grouped color' ? parseSvg(batch, svg, 'color', groups) : parseSvg(batch, svg, mode);
 
     expect(symbols).toHaveLength(1);
 
@@ -112,4 +113,77 @@ it('partitions a flat trace once, retaining the first color order and the path o
     ['b'],
   ]);
   expect(symbols[0].querySelector('#a')).toBe(original);
+});
+
+it('splits each color at membership boundaries, including loose artwork and nested groups', () => {
+  const svg = fixture(`
+    <path id="loose" fill="red"/>
+    <path id="a" fill="red"/><path id="b" fill="blue"/><path id="c" fill="red"/>
+    <path id="nested" fill="red"/><path id="d" fill="red"/>
+    <path id="other" fill="red"/><path id="tail" fill="red"/>`);
+  const groups = new WeakMap<Element, string[]>();
+  const original = svg.querySelector('#c');
+
+  for (const path of svg.querySelectorAll('#a, #b, #c, #d')) groups.set(path, ['outer']);
+  groups.set(svg.querySelector('#nested')!, ['outer', 'inner']);
+  groups.set(svg.querySelector('#other')!, ['sibling']);
+
+  const { symbolGroups, symbols } = parseSvg(batch, svg, 'color', groups);
+
+  expect(symbols.map((symbol) => Array.from(symbol.querySelectorAll('path'), (path) => path.id))).toEqual([
+    ['loose'],
+    ['a', 'c'],
+    ['nested'],
+    ['d'],
+    ['other'],
+    ['tail'],
+    ['b'],
+  ]);
+  expect(symbols.map((symbol) => symbolGroups?.get(symbol))).toEqual([
+    undefined,
+    ['outer'],
+    ['outer', 'inner'],
+    ['outer'],
+    ['sibling'],
+    undefined,
+    ['outer'],
+  ]);
+  expect(symbols[1].querySelector('#c')).toBe(original);
+});
+
+it('retains only each run’s own presentation ancestors and transitive clip definitions', () => {
+  const svg = fixture(`
+    <defs>
+      <clipPath id="cut" clip-path="url(#bounds)"><path d="M1 1h1v1z"/></clipPath>
+      <clipPath id="bounds"><rect width="5" height="5"/></clipPath>
+      <mask id="shade"><path d="M1 1h3v2z"/></mask>
+    </defs>
+    <g transform="scale(3)" clip-path="url(#cut)">
+      <g mask="url(#shade)"><path id="a"/><path id="b"/></g>
+      <path id="c"/>
+    </g><path id="loose"/>`);
+  const groups = new WeakMap<Element, string[]>();
+
+  for (const path of svg.querySelectorAll('#a, #b')) groups.set(path, ['outer']);
+  groups.set(svg.querySelector('#c')!, ['other']);
+
+  const { symbols } = parseSvg(batch, svg, 'color', groups);
+  const [masked, clipped, loose] = symbols;
+
+  expect(masked.querySelectorAll('g[transform="scale(3)"] > g[mask="url(#shade)"] > path')).toHaveLength(2);
+  expect(masked.querySelectorAll('g[mask]')).toHaveLength(1);
+  expect(masked.querySelector('defs > mask')).not.toBeNull();
+  expect(clipped.querySelector('g[clip-path="url(#cut)"] > #c')).not.toBeNull();
+  expect(clipped.querySelectorAll('defs > clipPath')).toHaveLength(2);
+  expect(clipped.querySelector('mask')).toBeNull();
+  expect(loose.querySelector('g[clip-path], defs > *')).toBeNull();
+});
+
+it.each(['color', 'image-trace', 'layer', 'nolayer'])('ignores file-supplied group IDs in %s mode', (mode) => {
+  const svg = fixture('<path id="a" data-group-ids="fake" data-source-groups="1"/><path id="b"/>');
+  const groups = new WeakMap<Element, string[]>([[svg.querySelector('#a')!, ['outer']]]);
+  const { symbolGroups, symbols } = parseSvg(batch, svg, mode, mode === 'color' ? undefined : groups);
+
+  expect(symbols).toHaveLength(1);
+  expect(symbolGroups).toBeUndefined();
 });

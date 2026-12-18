@@ -5,7 +5,7 @@ import { normalizeStaticStyles } from './staticStyles';
 import { flattenStyles } from './styles';
 import { outlineText, type ResolveFont } from './text';
 
-export type SvgPart = Blob & { texts?: TextPlacement[] };
+export type SvgPart = Blob & { grouped?: true; texts?: TextPlacement[] };
 export type Parts = Record<string, SvgPart> & { bitmapOffset?: [number, number] };
 type Result =
   | {
@@ -87,17 +87,19 @@ export async function preprocessSvg(
   byLayer: boolean,
   resolve: ResolveFont,
   editable = false,
+  preserveGroups = false,
 ): Promise<Result> {
   try {
     let prepared = await prepare(source, resolve, editable, editable);
-    let result = await divide(prepared.source, byLayer, editable);
+    const grouped = preserveGroups && !byLayer;
+    let result = await divide(prepared.source, byLayer, editable, grouped);
 
     if (editable && result.ok === false && result.reason === 'text-composition') {
       // A use instance may add a clip that the source label cannot see.
       // Retry locally with outlines, retaining CSS and isolated bitmap effects.
       prepared = await prepare(source, resolve, false, true);
       editable = false;
-      result = await divide(prepared.source, byLayer, false);
+      result = await divide(prepared.source, byLayer, false, grouped);
     }
 
     if (result.ok === false) {
@@ -132,6 +134,11 @@ export async function preprocessSvg(
         }
 
         part.texts = texts;
+      }
+
+      // Transport metadata is trusted only on locally produced parts, never on an uploaded SVG.
+      if (grouped && (svg.includes('data-source-groups=') || texts?.some((text) => text.sourceGroups))) {
+        part.grouped = true;
       }
 
       parts[name] = part;

@@ -1,7 +1,7 @@
 import { sprintf } from 'sprintf-js';
 
 import Alert from '@core/app/actions/alert-caller';
-import constant, { galvoModels, promarkModels } from '@core/app/actions/beambox/constant';
+import constant, { galvoModels, legacyBeamSeriesModels, promarkModels } from '@core/app/actions/beambox/constant';
 import { fetchTaskCodeSwiftray, type RetryInput } from '@core/app/actions/beambox/export-funcs-swiftray';
 import MonitorController from '@core/app/actions/monitor-controller';
 import Progress from '@core/app/actions/progress-caller';
@@ -27,6 +27,8 @@ import { getDocumentLensProfile } from '@core/helpers/device/promark/lens-profil
 import deviceMaster from '@core/helpers/device-master';
 import { withTextDetail } from '@core/helpers/error/formatErrorDetail';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
+import { getLayerTimes } from '@core/helpers/fcode/getLayerTimes';
+import { snapshotLegacyLayers } from '@core/helpers/fcode/snapshotLegacyLayers';
 import { withExportChanges } from '@core/helpers/file/export/utils/withExportChanges';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
@@ -677,13 +679,20 @@ export const getConvertEngine = (targetDevice?: IDeviceInfo, pinned?: PathEngine
 const promarkTaskCache: Record<string, PreviewTask> = {};
 
 export default {
-  estimateTime: async (): Promise<number> => {
+  estimateTime: async () => {
+    const model = workareaManager.model;
+    const layers = legacyBeamSeriesModels.has(model) ? snapshotLegacyLayers() : undefined;
     const { convertEngine } = getConvertEngine();
     const res = await withCanvasLocked(() => convertEngine());
 
     if (!res?.taskCodeBlob) throw new Error('estimateTime: No task code blob');
 
-    return res.fileTimeCost;
+    const { fileTimeCost, taskCodeBlob } = res;
+    const layerTimes = galvoModels.has(model)
+      ? undefined
+      : await getLayerTimes(taskCodeBlob, layers && { layers, seconds: fileTimeCost });
+
+    return { fileTimeCost, layerTimes };
   },
   exportFcode: async (device?: IDeviceInfo): Promise<void> => {
     const { convertEngine } = getConvertEngine();

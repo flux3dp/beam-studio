@@ -55,6 +55,18 @@ describe('pending SVG import', () => {
     jest.clearAllMocks();
   });
 
+  it('stops before recording choices or inserting artwork when layering is cancelled', async () => {
+    const onOptions = jest.fn();
+
+    jest.mocked(determineImportType).mockResolvedValueOnce(undefined);
+    await importSvg(art, { onOptions });
+    expect(determineImportType).toHaveBeenCalled();
+    expect(onOptions).not.toHaveBeenCalled();
+    expect(uploadAndDivideSvg).not.toHaveBeenCalled();
+    expect(processOutputData).not.toHaveBeenCalled();
+    expect(handleBitmapImport).not.toHaveBeenCalled();
+  });
+
   it('does not upload when the document changes during the layering dialog', async () => {
     jest.mocked(determineImportType).mockImplementationOnce(async () => {
       notifyDocumentReplaced();
@@ -160,6 +172,31 @@ describe('performSvgPreChecks', () => {
       expect(mockAlertConfigWrite).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    [-1, true],
+    [0, false],
+    [1, false],
+  ] as const)('gates only the preview at 100 MiB plus %d bytes', async (delta, expected) => {
+    mockAlertConfigRead.mockReturnValue(true);
+
+    const svg = svgBlob('<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>');
+    const file = { size: 100 * 1024 * 1024 + delta, text: svg.text } as Blob;
+    const result = await performSvgPreChecks(file, i18n.lang);
+
+    expect(result.proceed).toBe(true);
+    expect(Boolean(result.preview)).toBe(expected);
+  });
+
+  it('uses the original artwork as an image for dense documents', async () => {
+    mockAlertConfigRead.mockReturnValue(true);
+
+    const input = svgBlob('<svg xmlns="http://www.w3.org/2000/svg">' + '<g/>'.repeat(25_000) + '</svg>');
+    const result = await performSvgPreChecks(input, i18n.lang);
+
+    expect(result.preview).toBeInstanceOf(Blob);
+    expect((result.preview as Blob).type).toBe('image/svg+xml');
+  });
 
   it('lets a small valid SVG through without any alert', async () => {
     mockAlertConfigRead.mockReturnValue(false);

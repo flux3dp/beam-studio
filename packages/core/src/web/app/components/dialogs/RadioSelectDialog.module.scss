@@ -8,5 +8,8 @@
 .option-description {
   margin-top: 4px;
   padding-inline-start: 24px;
-  color: variables.$secondary-gray;
+  // Radio.Group sets font-size: 0 between its radio buttons.
+  font-size: 13px;
+  line-height: 1.5;
+  color: variables.$primary-gray;
 }

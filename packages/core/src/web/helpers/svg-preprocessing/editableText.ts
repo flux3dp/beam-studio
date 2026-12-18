@@ -12,6 +12,7 @@ export interface TextPlacement {
   matrix: [number, number, number, number, number, number];
   opacity: number;
   size: number;
+  sourceGroups?: string;
   spacing: number;
   stroke: string;
   strokeOpacity: number;

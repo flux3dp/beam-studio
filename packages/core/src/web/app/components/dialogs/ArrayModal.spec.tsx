@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, fireEvent, render, within } from '@testing-library/react';
 
+import { useIsMobile } from '@core/app/stores/screenStore';
 import { setStorage } from '@core/app/stores/storageStore';
 
 jest.unmock('@core/app/widgets/UnitInput');
@@ -98,7 +99,7 @@ jest.mock('@core/app/svgedit/workarea', () => ({
   zoomRatio: 0.5,
 }));
 
-jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => false }));
+jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: jest.fn(() => false) }));
 
 jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({ setMouseMode: jest.fn() }));
 
@@ -205,6 +206,132 @@ describe('ArrayModal', () => {
     expect(getConfirmButton(getByText)).toBeEnabled();
   });
 
+  describe('manual spacing', () => {
+    it.each([1.9921 * 254, 506])('keeps a quarter-inch gap for a %f px selection through Create', async (width) => {
+      setStorage('default-units', 'inches');
+      mockGetSelectedElements.mockReturnValue([document.createElement('div'), document.createElement('div')]);
+      mockGetBBoxFromElements.mockReturnValue({ height: 252, width, x: 100, y: 100 });
+
+      const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'row', '1');
+      fireEvent.click(getByText('Gap'));
+      setValue(container, 'dx', '');
+
+      for (const value of ['0', '0.', '0.2', '0.25']) {
+        fireEvent.keyDown(getByTestId('dx'), { key: value.at(-1) });
+        setValue(container, 'dx', value);
+        expect(getValue(container, 'dx')).toBe(value);
+      }
+      fireEvent.blur(getByTestId('dx'));
+      expect(getValue(container, 'dx')).toBe('0.2500');
+      mockHandlePreview.mockClear();
+      fireEvent.click(getByText('Array Interval'));
+      expect(getValue(container, 'dx')).toBe('2.2421');
+      fireEvent.focus(getByTestId('dx'));
+      fireEvent.keyDown(getByTestId('dx'), { key: 'Enter' });
+      fireEvent.blur(getByTestId('dx'));
+      fireEvent.click(getByText('Gap'));
+      expect(getValue(container, 'dx')).toBe('0.2500');
+      expect(mockHandlePreview).not.toHaveBeenCalled();
+      await getLatestGeneratePreview()();
+      expect(mockGenerateSelectedElementArray.mock.lastCall![0].dx).toBeCloseTo(width + 63.5, 8);
+      expect(mockGenerateSelectedElementArray.mock.lastCall![1]).toEqual({ column: 3, row: 1 });
+
+      const cmd = { isEmpty: () => false };
+
+      mockCommitPreview.mockImplementationOnce(() => getLatestGeneratePreview()());
+      mockGenerateSelectedElementArray.mockResolvedValueOnce(cmd);
+      await act(async () => {
+        fireEvent.click(getByText('Create'));
+      });
+      expect(mockGenerateSelectedElementArray.mock.lastCall![0].dx).toBeCloseTo(width + 63.5, 8);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(mockAddCommandToHistory).toHaveBeenCalledWith(cmd);
+    });
+
+    it.each(['', '-', '.'])(
+      'keeps an incomplete gap "%s" empty through switches and allows a true zero',
+      async (raw) => {
+        const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+        fireEvent.click(getByText('Gap'));
+        setValue(container, 'dy', raw);
+        fireEvent.blur(getByTestId('dy'));
+        fireEvent.click(getByText('Array Interval'));
+        expect(getValue(container, 'dy')).toBe('');
+        expect(getConfirmButton(getByText)).toBeDisabled();
+        expect(await getLatestGeneratePreview()()).toBeNull();
+        fireEvent.click(getByText('Gap'));
+        expect(getValue(container, 'dy')).toBe('');
+        setValue(container, 'dy', '0');
+        setValue(container, 'dx', '1.25');
+        expect(getConfirmButton(getByText)).toBeEnabled();
+        await getLatestGeneratePreview()();
+        expect(mockGenerateSelectedElementArray.mock.lastCall![0]).toEqual({ dx: 1032.5, dy: 580 });
+        fireEvent.click(getByText('Cancel'));
+        expect(mockCancelPreview).toHaveBeenCalledTimes(1);
+        expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+      },
+    );
+
+    it('keeps gap editing available in the narrow scrollable dialog', () => {
+      jest.mocked(useIsMobile).mockReturnValueOnce(true);
+
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(mockDraggableModalProps).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scrollableContent: true, width: 280 }),
+      );
+      fireEvent.click(getByText('Gap'));
+      setValue(container, 'dx', '2,25');
+      fireEvent.click(getByText('Array Interval'));
+      expect(getValue(container, 'dx')).toBe('104.250');
+    });
+
+    it('preserves overlapping pitches and recalculates gaps for the next selection', async () => {
+      const first = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(first.container, 'dx', '0');
+      setValue(first.container, 'dy', '50');
+      fireEvent.click(first.getByText('Gap'));
+      expect(getValue(first.container, 'dx')).toBe('-102.000');
+      expect(getValue(first.container, 'dy')).toBe('-8.000');
+      fireEvent.click(first.getByText('Array Interval'));
+      await getLatestGeneratePreview()();
+      expect(mockGenerateSelectedElementArray.mock.lastCall![0]).toEqual({ dx: 0, dy: 500 });
+      first.unmount();
+      mockGetBBoxFromElements.mockReturnValue({ height: 300, width: 0, x: 0, y: 0 });
+
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Gap'));
+      expect(getValue(container, 'dx')).toBe('0.000');
+      expect(getValue(container, 'dy')).toBe('20.000');
+    });
+
+    it('keeps gap mode across Circular and displays the pitch supplied by Fit as a gap', () => {
+      const { container, getByText, queryByTestId } = render(<ArrayModal onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Gap'));
+      setValue(container, 'dx', '1.25');
+      fireEvent.click(getByText('Circular'));
+      expect(queryByTestId('array-spacing')).toBeNull();
+      fireEvent.click(getByText('Rectangular'));
+      expect(getValue(container, 'dx')).toBe('1.250');
+      fireEvent.click(getByText('Calculate from sheet size'));
+      expect(queryByTestId('array-spacing')).toBeNull();
+      setValue(container, 'sheet-width', '300');
+      setValue(container, 'sheet-height', '180');
+      setValue(container, 'sheet-gap', '3');
+      fireEvent.click(getByText('Apply'));
+      expect(getValue(container, 'dx')).toBe('3.000');
+      expect(getValue(container, 'dy')).toBe('3.000');
+      fireEvent.click(getByText('Array Interval'));
+      expect(getValue(container, 'dx')).toBe('105.000');
+    });
+  });
+
   describe('sheet fit', () => {
     it('fills the existing fields for an exact fit without creating anything', () => {
       mockGetBBoxFromElements.mockReturnValue({ height: 150, width: 280, x: 100, y: 100 });
@@ -226,7 +353,7 @@ describe('ArrayModal', () => {
       expect(getByText(/2 × 2 · 4 incl. original/)).toBeTruthy();
       setValue(container, 'sheet-width', '100');
       fireEvent.click(apply);
-      expect(['column', 'row', 'dx', 'dy'].map((k) => getValue(container, k))).toEqual(['3', '2', '31', '18']);
+      expect(['column', 'row', 'dx', 'dy'].map((k) => getValue(container, k))).toEqual(['3', '2', '31.000', '18.000']);
       expect(mockCommitPreview).not.toHaveBeenCalled();
       expect(mockAddCommandToHistory).not.toHaveBeenCalled();
     });
@@ -307,7 +434,7 @@ describe('ArrayModal', () => {
 
     const first = render(<ArrayModal onClose={jest.fn()} />);
 
-    expect(getValue(first.container, 'dx')).toBe('22');
+    expect(getValue(first.container, 'dx')).toBe('22.000');
     expect(first.queryByTestId('array-overlap')).toBeNull();
     first.unmount();
     mockGetBBoxFromElements.mockReturnValue({ height: 100, width: 300, x: 0, y: 0 });
@@ -315,7 +442,7 @@ describe('ArrayModal', () => {
     const { container, getByTestId, getByText, queryByTestId } = render(<ArrayModal onClose={jest.fn()} />);
 
     expect(getByTestId('array-overlap')).toHaveTextContent('Bounding box overlap X 8 mm');
-    expect(getValue(container, 'dx')).toBe('22');
+    expect(getValue(container, 'dx')).toBe('22.000');
     expect(getConfirmButton(getByText)).toBeEnabled();
     setValue(container, 'column', '1');
     expect(queryByTestId('array-overlap')).toBeNull();
@@ -333,8 +460,8 @@ describe('ArrayModal', () => {
       expect(mockGetBBoxFromElements).toHaveBeenCalledWith(expect.any(Array), { ignoreRotation: false });
       expect(getValue(container, 'column')).toBe('3');
       expect(getValue(container, 'row')).toBe('3');
-      expect(getValue(container, 'dx')).toBe('104');
-      expect(getValue(container, 'dy')).toBe('60');
+      expect(getValue(container, 'dx')).toBe('104.000');
+      expect(getValue(container, 'dy')).toBe('60.000');
     });
 
     test('converts to inch and rounds up to two decimals', () => {
@@ -342,8 +469,8 @@ describe('ArrayModal', () => {
 
       const { container } = render(<ArrayModal onClose={jest.fn()} />);
 
-      expect(getValue(container, 'dx')).toBe('4.1');
-      expect(getValue(container, 'dy')).toBe('2.37');
+      expect(getValue(container, 'dx')).toBe('4.1000');
+      expect(getValue(container, 'dy')).toBe('2.3700');
     });
 
     test('follows the rotated bbox', () => {
@@ -351,8 +478,8 @@ describe('ArrayModal', () => {
 
       const { container } = render(<ArrayModal onClose={jest.fn()} />);
 
-      expect(getValue(container, 'dx')).toBe('60');
-      expect(getValue(container, 'dy')).toBe('104');
+      expect(getValue(container, 'dx')).toBe('60.000');
+      expect(getValue(container, 'dy')).toBe('104.000');
     });
 
     test('gives a zero-width line just the 2 mm gap on that axis', () => {
@@ -360,17 +487,18 @@ describe('ArrayModal', () => {
 
       const { container } = render(<ArrayModal onClose={jest.fn()} />);
 
-      expect(getValue(container, 'dx')).toBe('2');
-      expect(getValue(container, 'dy')).toBe('32');
+      expect(getValue(container, 'dx')).toBe('2.000');
+      expect(getValue(container, 'dy')).toBe('32.000');
     });
 
     test('falls back to 20 mm when the bbox cannot be measured', () => {
       mockGetBBoxFromElements.mockReturnValue({ height: Number.NaN, width: Number.NaN, x: 0, y: 0 });
 
-      const { container } = render(<ArrayModal onClose={jest.fn()} />);
+      const { container, getByRole } = render(<ArrayModal onClose={jest.fn()} />);
 
-      expect(getValue(container, 'dx')).toBe('20');
-      expect(getValue(container, 'dy')).toBe('20');
+      expect(getByRole('radio', { name: 'Gap' })).toBeDisabled();
+      expect(getValue(container, 'dx')).toBe('20.000');
+      expect(getValue(container, 'dy')).toBe('20.000');
     });
 
     test.each(['column', 'row'])('retains the last complete settings after clearing %s', (field) => {
@@ -396,8 +524,8 @@ describe('ArrayModal', () => {
 
       const { container: reopened } = render(<ArrayModal onClose={jest.fn()} />);
 
-      expect(getValue(reopened, 'dx')).toBe('0');
-      expect(getValue(reopened, 'dy')).toBe('10');
+      expect(getValue(reopened, 'dx')).toBe('0.000');
+      expect(getValue(reopened, 'dy')).toBe('10.000');
     });
 
     test('derives fresh values when the unit changed since', () => {
@@ -409,7 +537,7 @@ describe('ArrayModal', () => {
 
       const { container: reopened } = render(<ArrayModal onClose={jest.fn()} />);
 
-      expect(getValue(reopened, 'dx')).toBe('4.1');
+      expect(getValue(reopened, 'dx')).toBe('4.1000');
     });
   });
 

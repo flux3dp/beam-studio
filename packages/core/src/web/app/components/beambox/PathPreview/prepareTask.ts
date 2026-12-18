@@ -1,4 +1,5 @@
 /// <reference path="./GcodePreview.d.ts" />
+import { createLegacyTimer, type LayerTime, type LegacyJob, readLayerTimes } from '@core/helpers/fcode/layerTimes';
 import { GcodePreview } from '@core/helpers/path-preview/draw-commands/GcodePreview';
 
 import { parseFcode, PRINTER_CHANNEL_T, RASTER_T, RASTER_TRAVEL_T } from './parseFcode';
@@ -6,10 +7,16 @@ import { getPathLegendContent } from './pathLegend';
 import type { FcodeTask } from './sliceFcode';
 import { parseGcode } from './tmpParseGcode';
 
+interface SimulationLayerEnd {
+  color?: string;
+  end: number;
+  name: string;
+}
+
 export type TaskInput = { blob: Blob; dpmm: number } & (
-  | { kind: 'fcode'; spinning: null | { axisY: number; ratio: number; v2: boolean } }
+  | { kind: 'fcode'; legacy?: LegacyJob; spinning: null | { axisY: number; ratio: number; v2: boolean } }
   | { kind: 'gcode'; rotaryRatio: number; useSwiftray: boolean }
-  | { kind: 'simulation' }
+  | { kind: 'simulation'; layerEnds?: SimulationLayerEnd[] }
 );
 
 interface PackedTask extends Omit<FcodeTask, 'parsedGcode'> {
@@ -101,11 +108,30 @@ const validSimulation = (records: Float64Array): boolean => {
   return true;
 };
 
+// The renderer already accounts for accelerations, raster travel and zero-time ink records.
+// Each interval is cumulative minutes through one arrival. Repeats share a single boundary.
+const simulationTimes = (ends: SimulationLayerEnd[], intervals: ArrayLike<number>): LayerTime[] | undefined => {
+  const times: LayerTime[] = [];
+  let previous = 0;
+
+  for (const { color, end, name } of ends) {
+    const elapsed = intervals[end - 1] * 60;
+
+    if (!name || !Number.isFinite(elapsed) || elapsed < previous) return undefined;
+
+    times.push({ color, name, seconds: elapsed - previous });
+    previous = elapsed;
+  }
+
+  return times;
+};
+
 export const prepareTask = async (input: TaskInput) => {
   const preview = new GcodePreview();
   let task: null | PackedTask = null;
   let gcode: Blob | null = null;
   let legend;
+  let layerTimes: LayerTime[] | undefined;
 
   if (input.kind === 'simulation') {
     const records = new Float64Array(await input.blob.arrayBuffer());
@@ -117,6 +143,9 @@ export const prepareTask = async (input: TaskInput) => {
     const parsed = { getItem: (index: number) => records[index], length: records.length };
 
     preview.setParsedGcode(parsed, false, input.dpmm);
+
+    if (input.layerEnds?.length) layerTimes = simulationTimes(input.layerEnds, preview.timeInterval);
+
     legend = getPathLegendContent(parsed, true);
   } else if (input.kind === 'gcode') {
     let text = await input.blob.text();
@@ -138,7 +167,17 @@ export const prepareTask = async (input: TaskInput) => {
     gcode = input.useSwiftray ? input.blob : new Blob([text]);
   } else {
     const buffer = await input.blob.arrayBuffer();
-    const { metadata: _metadata, parsedGcode, rasterTravelSegments, recordOffsets, ...events } = parseFcode(buffer);
+    const timer = createLegacyTimer(buffer, input.legacy);
+    const {
+      metadata: _metadata,
+      parsedGcode,
+      rasterTravelSegments,
+      recordOffsets,
+      ...events
+    } = parseFcode(buffer, timer);
+
+    layerTimes = timer ? timer.result() : readLayerTimes(buffer);
+
     const { spinning } = input;
     const rotary = spinning && {
       axisY: spinning.axisY,
@@ -169,6 +208,7 @@ export const prepareTask = async (input: TaskInput) => {
   return {
     result: {
       gcode,
+      layerTimes,
       legend,
       preview: { ...preview, timeInterval },
       task,

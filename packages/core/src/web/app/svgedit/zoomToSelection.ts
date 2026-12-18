@@ -1,62 +1,75 @@
 import constant from '@core/app/actions/beambox/constant';
-import layoutConstants from '@core/app/constants/layout-constants';
-import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import selectionManager from '@core/app/svgedit/selection';
 import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
-import workareaManager from '@core/app/svgedit/workarea';
+import workareaManager, { getCanvasViewport } from '@core/app/svgedit/workarea';
+import { getScreenDpmm } from '@core/helpers/screenDpmm';
 
-/** Displayed zoom never goes above 200%; the internal ratio is the displayed one divided by dpmm. */
-const MAX_ZOOM = 2 / constant.dpmm;
 const MIN_ZOOM = 0.05;
 
-/** (CSS px) room kept around the selection so that its handles and the floating UI stay clear */
-const getMargins = (): { bottom: number; left: number; right: number; top: number } =>
-  window.innerWidth > 600
-    ? { bottom: 120, left: 56, right: 56, top: 56 }
-    : { bottom: 100, left: 48, right: 48, top: 48 };
-
-/**
- * View > Zoom to Selection: zoom (up to 200%) and scroll so the selected objects, with their
- * handles, are inside the visible canvas. Selection, history and the document are untouched.
- */
-export const zoomToSelection = (): void => {
+const getSelectionFrame = () => {
   const elements = selectionManager.getSelectedElements() as SVGGraphicsElement[];
-  const workareaElem = document.getElementById('workarea');
+  const area = document.getElementById('workarea');
 
-  if (!elements.length || !workareaElem) return;
+  if (!elements.length || !area) return null;
 
   const bbox = getBBoxFromElements(elements, { ignoreRotation: false, withStroke: true });
-  const isMeasurable = (value: number) => Number.isFinite(value) && value > 0;
 
-  if (!isMeasurable(bbox.width) && !isMeasurable(bbox.height)) return;
+  if (!Object.values(bbox).every(Number.isFinite) || (!bbox.width && !bbox.height)) return null;
 
-  const rulerWidth = useGlobalPreferenceStore.getState().show_rulers ? layoutConstants.rulerWidth : 0;
-  const margins = getMargins();
-  const insetLeft = rulerWidth + margins.left;
-  const insetTop = rulerWidth + margins.top;
-  const insetWidth = workareaElem.clientWidth - rulerWidth - margins.left - margins.right;
-  const insetHeight = workareaElem.clientHeight - rulerWidth - margins.top - margins.bottom;
+  // Use the same visible region as Fit to Window, including rulers and wrapped controls.
+  const viewport = getCanvasViewport(document.getElementById('workarea-container') ?? area);
+  const bounds = area.getBoundingClientRect();
+  const width = viewport.right - viewport.left;
+  const height = viewport.bottom - viewport.top;
 
-  if (insetWidth <= 0 || insetHeight <= 0) return;
+  if (width <= 0 || height <= 0) return null;
 
-  // a straight line only has one size to fit
-  const ratios = [
-    isMeasurable(bbox.width) ? insetWidth / bbox.width : Infinity,
-    isMeasurable(bbox.height) ? insetHeight / bbox.height : Infinity,
-  ];
-  const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, ...ratios));
+  return {
+    area,
+    bbox,
+    centerX: viewport.left - bounds.left + width / 2,
+    centerY: viewport.top - bounds.top + height / 2,
+    height,
+    width,
+  };
+};
+
+const centerSelection = (frame: NonNullable<ReturnType<typeof getSelectionFrame>>, zoom: number): void => {
+  const { area, bbox, centerX, centerY } = frame;
 
   workareaManager.zoom(zoom);
 
+  // The SVG origin moves when the work area is rescaled. Read it after zooming.
   const svgcontent = document.getElementById('svgcontent');
   const contentX = Number.parseFloat(svgcontent?.getAttribute('x') ?? '0');
   const contentY = Number.parseFloat(svgcontent?.getAttribute('y') ?? '0');
-  const centerX = contentX + (bbox.x + bbox.width / 2) * zoom;
-  const centerY = contentY + (bbox.y + bbox.height / 2) * zoom;
 
-  // the browser clamps the scroll position to the scrollable range
-  workareaElem.scrollLeft = centerX - (insetLeft + insetWidth / 2);
-  workareaElem.scrollTop = centerY - (insetTop + insetHeight / 2);
+  area.scrollLeft = contentX + (bbox.x + bbox.width / 2) * zoom - centerX;
+  area.scrollTop = contentY + (bbox.y + bbox.height / 2) * zoom - centerY;
+};
+
+/** Keep the chosen level for +/- and percentage presets, even when it exceeds the fit level. */
+export const zoomAroundSelection = (zoom: number): void => {
+  const frame = getSelectionFrame();
+
+  if (frame) centerSelection(frame, Math.max(MIN_ZOOM, zoom));
+  else workareaManager.zoom(zoom);
+};
+
+/** Fit with handle clearance, capped at the same 200% shown in the zoom menu. */
+export const zoomToSelection = (): void => {
+  const frame = getSelectionFrame();
+
+  if (!frame) return;
+
+  const { bbox, height, width } = frame;
+  const padding = Math.min(width <= 600 ? 48 : 56, width / 4, height / 4);
+  const maxZoom = (2 * getScreenDpmm()) / constant.dpmm;
+  // A horizontal or vertical line only constrains one dimension.
+  const fitX = bbox.width ? (width - 2 * padding) / bbox.width : Infinity;
+  const fitY = bbox.height ? (height - 2 * padding) / bbox.height : Infinity;
+
+  centerSelection(frame, Math.max(MIN_ZOOM, Math.min(maxZoom, fitX, fitY)));
 };
 
 export default zoomToSelection;

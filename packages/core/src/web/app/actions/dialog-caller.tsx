@@ -28,7 +28,7 @@ import PreviewHeight from '@core/app/components/dialogs/PreviewHeight';
 import ConnectionTest from '@core/app/components/dialogs/promark/ConnectionTest';
 import Prompt from '@core/app/components/dialogs/Prompt';
 import RadioSelectDialog from '@core/app/components/dialogs/RadioSelectDialog';
-import type { RadioSelectOption } from '@core/app/components/dialogs/RadioSelectDialog';
+import type { RadioSelectOption, RadioSelectPresentation } from '@core/app/components/dialogs/RadioSelectDialog';
 import RatingPanel from '@core/app/components/dialogs/RatingPanel';
 import SocialMediaModal from '@core/app/components/dialogs/SocialMediaModal';
 import SvgNestButtons from '@core/app/components/dialogs/SvgNestButtons';
@@ -692,12 +692,14 @@ export default {
     defaultValue = options[0].value,
     description,
     id = 'radio-select',
+    presentation,
     title,
   }: {
     defaultValue?: T;
     description?: React.ReactNode;
     id?: string;
     options: Array<RadioSelectOption<T>>;
+    presentation?: RadioSelectPresentation<T>;
     title: string;
   }): Promise<null | T> =>
     new Promise((resolve) => {
@@ -720,6 +722,7 @@ export default {
             resolve(val);
           }}
           options={options}
+          presentation={presentation}
           title={title}
         />,
       );
