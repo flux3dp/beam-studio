@@ -281,3 +281,211 @@ $icon-margin: 8px;
     }
   }
 }
+
+.numbered {
+  // On short landscape screens the heading and actions can fill the entire modal.
+  @media (max-height: 480px) {
+    :global(.ant-modal-content) {
+      overflow-y: auto;
+    }
+    :global(.ant-modal-body) {
+      flex: none;
+      overflow-y: visible;
+    }
+  }
+
+  :global(.ant-modal-title) {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, auto);
+    gap: 8px;
+    align-items: start;
+  }
+
+  .copy {
+    grid-area: 1 / 2;
+    min-width: 0;
+    :global(.ant-btn) {
+      height: auto;
+      max-width: 100%;
+      min-height: 32px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .coded {
+    display: grid;
+    grid-template-columns: subgrid;
+    // A translated Copy label may need two lines. Start the heading below both.
+    grid-template-rows: subgrid;
+    grid-area: 1 / 1 / 3 / 3;
+    font-size: 20px;
+    row-gap: 12px;
+    .number {
+      min-height: 32px;
+    }
+    .caption {
+      grid-column: 1 / -1;
+    }
+
+    .context {
+      display: block;
+      font-size: 14px;
+      font-weight: 400;
+    }
+  }
+
+  .message strong {
+    font-size: inherit;
+    font-weight: 700;
+    color: inherit;
+  }
+
+  .message-container {
+    line-height: 1.6;
+    flex-wrap: wrap;
+  }
+
+  .links .link {
+    max-width: 100%;
+    min-height: 32px;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.receipt {
+  border-radius: 8px;
+  margin-block: 12px;
+  padding: 8px 12px;
+  line-height: 1.8;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.pause {
+  margin: 12px 0 0;
+}
+
+.steps {
+  margin: 0;
+  padding-inline-start: 20px;
+  li + li {
+    margin-top: 4px;
+  }
+}
+
+.recovery {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid;
+  margin-top: 16px;
+  padding-top: 4px;
+  font-size: 13px;
+  details[open] {
+    width: 100%;
+  }
+}
+
+.hardware.numbered {
+  :global(.ant-modal-title) {
+    display: block;
+  }
+  :global(.ant-modal-content) {
+    border-radius: 16px;
+    @media (min-width: 481px) {
+      padding: 26px 28px 22px;
+    }
+  }
+  :global(.ant-modal-footer) {
+    margin-top: 0;
+  }
+  .handoff {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    strong {
+      font-size: inherit;
+    }
+  }
+  .jobStatus {
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    font-weight: 500;
+  }
+  .heading {
+    font-size: 22px;
+    line-height: 1.28;
+    margin-top: 14px;
+  }
+  .context {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .cause + .cause {
+    margin-top: 12px;
+  }
+  .message-container {
+    font-size: 16px;
+    line-height: 1.5;
+    .message {
+      word-break: normal;
+    }
+  }
+  .handoff {
+    margin-top: 14px;
+    padding-block: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    font-weight: 400;
+    border-block: 1px solid;
+    :global(.ant-btn) {
+      height: auto;
+      min-height: 36px;
+      max-width: 100%;
+      white-space: normal;
+      padding-inline: 0;
+      color: var(--ant-color-primary, #1769c1);
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+    }
+  }
+  .condition {
+    flex-basis: 100%;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: start;
+    overflow-wrap: anywhere;
+    margin-bottom: 4px;
+  }
+  .footer {
+    margin-top: 14px;
+    :global(.ant-btn) {
+      min-height: 38px;
+      border-radius: 8px;
+      max-width: 100%;
+    }
+    .right {
+      max-width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      button + button {
+        margin-inline-start: 0;
+      }
+    }
+  }
+}

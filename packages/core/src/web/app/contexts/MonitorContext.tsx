@@ -17,8 +17,12 @@ import doZSpeedLimitTest from '@core/helpers/device/doZSpeedLimitTest';
 import { getJobRunInfo, setJobRunInfo } from '@core/helpers/device/jobRunInfo';
 import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply-lens-profile';
 import promarkButtonHandler from '@core/helpers/device/promark/promark-button-handler';
-import { toErrorList } from '@core/helpers/device/taskPausePrompt';
-import DeviceErrorHandler from '@core/helpers/device-error-handler';
+import {
+  hasFireWarning,
+  isResumablePause,
+  toErrorList,
+  translateTaskError,
+} from '@core/helpers/device/taskPausePrompt';
 import DeviceMaster from '@core/helpers/device-master';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -96,6 +100,7 @@ const {
   TOOLHEAD_CHANGE,
 } = DeviceConstants.status;
 const reportStates = new Set([
+  PAUSED,
   PAUSED_FROM_STARTING,
   PAUSED_FROM_RUNNING,
   ABORTED,
@@ -214,6 +219,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   isClosed: boolean;
   private starting = false;
   private previewRevision = 0;
+  private errorRevision = 0;
   private readonly target: Pick<IDeviceInfo, 'serial' | 'uuid'>;
 
   /** releases the canvas a variable-text job was prepared from */
@@ -401,6 +407,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   componentWillUnmount(): void {
     this.releaseCanvas?.();
+    this.clearErrorPopup();
     this.stopReport();
     detachMaintenanceObserver(this.maintenanceObserverId);
 
@@ -484,6 +491,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
         console.error('Monitor report error:', error);
         this.stopReport();
+        this.clearErrorPopup();
         this.setState({ isConnectionLost: true });
         breakMaintenanceObservation(this.maintenanceObserverId);
 
@@ -567,6 +575,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   clearErrorPopup = (): void => {
     if (this.lastErrorId) {
+      this.errorRevision += 1;
       Alert.popById(this.lastErrorId);
       this.lastErrorId = null;
     }
@@ -623,18 +632,18 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       }
     }
 
-    if (!report.error || report.error.length === 0) {
+    const error = toErrorList(report.error);
+
+    if (error.length === 0) {
       this.clearErrorPopup();
 
       return;
     }
 
-    let { error } = report;
-
-    error = Array.isArray(error) ? error : [error];
     console.error(error);
 
     if (error[0] === 'TIMEOUT') {
+      this.clearErrorPopup();
       try {
         await DeviceMaster.reconnect();
       } catch (e) {
@@ -664,7 +673,13 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
     const errorId = error.join('_');
 
-    if (this.lastErrorId && this.lastErrorId !== errorId) {
+    // popById queues a React update. The old entry can still appear in checkIdExist
+    // while replacing a pause with an alarm or a new session reporting the same code.
+    const replacing =
+      this.lastErrorId === errorId &&
+      (currentReport.st_id !== report.st_id || currentReport.session !== report.session);
+
+    if (this.lastErrorId && (this.lastErrorId !== errorId || replacing)) {
       this.clearErrorPopup();
     }
 
@@ -679,25 +694,29 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       return;
     }
 
-    if (reportStates.has(report.st_id)) {
+    if (reportStates.has(report.st_id) && !this.lastErrorId && (replacing || !Alert.checkIdExist(errorId))) {
+      const paused = isResumablePause(report.st_id, error);
+      const pausing = [PAUSING_FROM_RUNNING, PAUSING_FROM_STARTING].includes(report.st_id);
+      const revision = this.errorRevision;
+      const isConnected = this.bindControl();
+      const isCurrent = () =>
+        isConnected() &&
+        !this.state.isConnectionLost &&
+        this.state.report.session === report.session &&
+        this.state.report.st_id === report.st_id &&
+        this.lastErrorId === errorId &&
+        this.errorRevision === revision;
+
       const handleRetry = async () => {
-        if (!this.isMonitoringTarget() || this.state.report.session !== report.session) return;
+        if (!isCurrent()) return;
 
         this.clearErrorPopup();
-
-        const pauseStates = [
-          PAUSED,
-          PAUSED_FROM_STARTING,
-          PAUSED_FROM_RUNNING,
-          PAUSING_FROM_STARTING,
-          PAUSING_FROM_RUNNING,
-        ];
 
         if (report.st_id === ABORTED) {
           await DeviceMaster.quit();
           this.onPlay();
-        } else if (pauseStates.includes(report.st_id)) {
-          DeviceMaster.resume();
+        } else if (paused) {
+          await DeviceMaster.resume();
         }
       };
 
@@ -750,61 +769,61 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           },
         ]);
       };
-      const errorMessage = DeviceErrorHandler.translate(error);
-      // HARDWARE_ERROR / USER_OPERATION are reported by firmware as what they are and never reach the
-      // ALARM/FATAL or generic branches, so only those two offer the diagnostic upload (PRD §7.4).
+      const categorized = error[0] === 'HARDWARE_ERROR' || error[0] === 'USER_OPERATION';
+      const incident = {
+        device: this.props.device,
+        id: errorId,
+        machineStatus: report.st_id,
+        message: translateTaskError(error),
+        type: AlertConstants.SHOW_POPUP_ERROR,
+      };
       const reportOptions = { device: this.props.device, errorCode: errorId };
 
-      if (!Alert.checkIdExist(errorId) && !this.lastErrorId) {
-        if ([ALARM, FATAL].includes(report.st_id)) {
-          Alert.popUp(
-            withErrorReportConsent(
-              {
-                buttonLabels: [LANG.alert.abort],
-                callbacks: [this.onStop],
-                id: errorId,
-                message: errorMessage,
-                primaryButtonIndex: 0,
-                type: AlertConstants.SHOW_POPUP_ERROR,
-              },
-              reportOptions,
-            ),
-          );
-        } else if (error[0] === 'HARDWARE_ERROR' || error[0] === 'USER_OPERATION') {
-          if (error[1] !== 'REMOVE_CARTRIDGE') {
-            Alert.popUp({
-              buttonType: AlertConstants.RETRY_CANCEL,
-              id: errorId,
-              message: errorMessage,
-              onRetry: handleRetry,
-              type:
-                error[0] === 'USER_OPERATION' ? AlertConstants.SHOW_POPUP_INSTRUCTION : AlertConstants.SHOW_POPUP_ERROR,
-            });
-          } else {
-            Alert.popUp({
-              id: errorId,
-              message: errorMessage,
-              type:
-                error[0] === 'USER_OPERATION' ? AlertConstants.SHOW_POPUP_INSTRUCTION : AlertConstants.SHOW_POPUP_ERROR,
-            });
-          }
-        } else {
-          Alert.popUp(
-            withErrorReportConsent(
-              {
-                buttonLabels: [LANG.alert.retry, LANG.monitor.bug_report, LANG.alert.cancel],
-                callbacks: [handleRetry, handleReport, () => {}],
-                id: errorId,
-                message: errorMessage,
-                primaryButtonIndex: 0,
-                type: AlertConstants.SHOW_POPUP_ERROR,
-              },
-              reportOptions,
-            ),
-          );
+      this.lastErrorId = errorId;
+
+      if ([ALARM, FATAL].includes(report.st_id)) {
+        Alert.popUp(
+          withErrorReportConsent(
+            {
+              ...incident,
+              buttonLabels: [LANG.alert.abort],
+              callbacks: [() => isCurrent() && this.onStop()],
+              primaryButtonIndex: 0,
+            },
+            reportOptions,
+          ),
+        );
+      } else if (categorized) {
+        if (error[0] === 'USER_OPERATION' && !hasFireWarning(error)) {
+          incident.type = AlertConstants.SHOW_POPUP_INSTRUCTION;
         }
 
-        this.lastErrorId = errorId;
+        if (pausing || error[1] === 'REMOVE_CARTRIDGE') {
+          Alert.popUp(incident);
+        } else if (paused) {
+          Alert.popUp({
+            ...incident,
+            buttons: [
+              { autoFocus: true, isDismiss: true, label: LANG.alert.cancel },
+              { label: LANG.monitor.resume, onClick: handleRetry, type: 'primary' },
+            ],
+          });
+        } else {
+          Alert.popUp({ ...incident, buttonType: AlertConstants.RETRY_CANCEL, onRetry: handleRetry });
+        }
+      } else {
+        const controls = pausing
+          ? { buttonLabels: [LANG.monitor.bug_report, LANG.alert.cancel], callbacks: [handleReport, () => {}] }
+          : {
+              buttonLabels: [
+                paused ? LANG.monitor.resume : LANG.alert.retry,
+                LANG.monitor.bug_report,
+                LANG.alert.cancel,
+              ],
+              callbacks: [handleRetry, handleReport, () => {}],
+            };
+
+        Alert.popUp(withErrorReportConsent({ ...incident, ...controls, primaryButtonIndex: 0 }, reportOptions));
       }
     }
   }
@@ -1357,7 +1376,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           taskBlob,
           taskTime,
         });
-        let failureMessage = LANG.message.unable_to_start;
+        let receiptKind: keyof typeof LANG.support.receipt | undefined;
 
         try {
           if (!isCurrent()) throw new Error('Start cancelled');
@@ -1375,7 +1394,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
             this.getTaskLens(),
             isCurrent,
             (reason) => {
-              failureMessage = LANG.support.receipt[reason];
+              receiptKind = reason;
             },
           );
           void dispatch.accept();
@@ -1395,7 +1414,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           Alert.popUp(
             withErrorReportConsent(
               {
-                message: failureMessage,
+                device: this.props.device,
+                message: receiptKind ? LANG.support.receipt[receiptKind] : LANG.message.unable_to_start,
+                receiptKind,
                 technicalDetail: codes.filter((code) => code.trim()).join('_'),
                 type: AlertConstants.SHOW_POPUP_ERROR,
               },

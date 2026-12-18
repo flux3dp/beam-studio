@@ -303,6 +303,11 @@ export default {
 
     browser.open(url);
   },
+  RECENT_ERRORS: async (): Promise<void> => {
+    const { showRecentErrors } = await import('@core/app/components/dialogs/RecentErrors/open');
+
+    showRecentErrors();
+  },
   REDO: (): void => historyUtils.redo(),
   RESET_LAYOUT: () => loadLayout('default'),
   ROTARY_SETUP: () => showRotarySettings(),

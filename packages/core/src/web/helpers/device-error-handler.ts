@@ -37,7 +37,7 @@ export default {
         if (errorOutput) return errorOutput;
       }
 
-      if (error.length >= 2) {
+      if (error.length >= 2 || !lang.monitor[error[0] as MonitorErrorKey]) {
         // Fallback 1:
         // Try using ['HARDWARE_ERROR', detail key] as an alias.
         // Firmware may return the same error with different main keys

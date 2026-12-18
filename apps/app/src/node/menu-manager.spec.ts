@@ -258,6 +258,7 @@ describe('MenuManager help menu', () => {
       'HELP_CENTER',
       'CONNECTION_ISSUE_GUIDE',
       'MAINTENANCE_CHECKLIST',
+      'RECENT_ERRORS',
       '---',
       'BUG_REPORT',
       'CONTACT_US',

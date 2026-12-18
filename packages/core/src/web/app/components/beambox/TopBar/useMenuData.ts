@@ -840,6 +840,7 @@ const useMenuData = (email?: string): MenuNode[] => {
       { id: 'HELP_CENTER', label: menuCms.help_center, type: 'item', url: menuCms.link.help_center },
       { id: 'CONNECTION_ISSUE_GUIDE', label: lang.connection_issue_guide.alert_link, type: 'item' },
       { id: 'MAINTENANCE_CHECKLIST', label: menuCms.maintenance_checklist, type: 'item' },
+      { id: 'RECENT_ERRORS', label: lang.recent_errors.title, type: 'item' },
       divider,
       // Contact and community
       { id: 'BUG_REPORT', label: menuCms.bug_report, type: 'item' },

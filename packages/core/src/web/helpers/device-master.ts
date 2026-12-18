@@ -1093,9 +1093,18 @@ class DeviceMaster {
     const failedStatus = [ABORTED, ALARM, COMPLETED, FATAL].filter((s) => !predicate(s));
     let statusChanged = false;
     let stoppedByUser = false;
+    const device = this.currentDevice?.info;
+    let session: number | undefined;
+    const isTarget = () =>
+      this.currentDevice?.info.uuid === device?.uuid && this.currentDevice?.info.serial === device?.serial;
     const pausePrompt = createTaskPausePrompt({
-      onResume: () => this.resume(),
-      onStop: () => {
+      device,
+      onResume: async () => {
+        if (isTarget()) await this.resume();
+      },
+      onStop: async () => {
+        if (!isTarget()) return;
+
         stoppedByUser = true;
 
         return this.stop();
@@ -1110,7 +1119,9 @@ class DeviceMaster {
       while (true) {
         await wait(1000);
 
-        let report: { error?: string | string[]; prog?: number; st_id: number };
+        if (!isTarget()) throw new Error(i18n.lang.message.unable_to_get_task_status);
+
+        let report: { error?: string | string[]; prog?: number; session?: number; st_id: number };
 
         try {
           const controlSocket = await this.getControl();
@@ -1133,9 +1144,21 @@ class DeviceMaster {
         const { prog, st_id: stId } = report;
         const error = toErrorList(report.error);
 
+        // Never carry a calibration prompt (including its air-assist exception) to another job.
+        if (
+          !isTarget() ||
+          (stId !== IDLE && session !== undefined && report.session !== undefined && session !== report.session)
+        ) {
+          throw new Error(i18n.lang.message.unable_to_get_task_status);
+        }
+
+        if (stId !== IDLE) session ??= report.session;
+
         if (predicate(stId)) {
           pausePrompt.close();
           await wait(1000);
+
+          if (!isTarget()) throw new Error(i18n.lang.message.unable_to_get_task_status);
 
           try {
             await this.quit();
@@ -1149,7 +1172,7 @@ class DeviceMaster {
 
         if (isResumablePause(stId, error)) {
           statusChanged = true;
-          pausePrompt.show(error);
+          pausePrompt.show(error, stId);
           continue;
         }
 

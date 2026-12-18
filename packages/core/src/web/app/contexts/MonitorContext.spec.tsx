@@ -43,7 +43,6 @@ jest.mock('@core/helpers/device/promark/apply-lens-profile', () => ({
   getJobLens: jest.fn(),
 }));
 jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({ setStatus: jest.fn() }));
-jest.mock('@core/helpers/device-error-handler', () => ({ escapeHtml: (s: string) => s }));
 
 const mockConsent = jest.fn((alert: unknown, _options: unknown) => alert);
 
@@ -54,8 +53,12 @@ jest.mock('@core/helpers/output-error', () => ({}));
 jest.mock('@core/helpers/version-checker', () => () => ({ meetRequirement: () => false }));
 
 const mockPopUp = jest.fn();
+const mockPopById = jest.fn();
+const mockCheckId = jest.fn(() => false);
 
 jest.mock('@core/app/actions/alert-caller', () => ({
+  checkIdExist: () => mockCheckId(),
+  popById: (id: string) => mockPopById(id),
   popUp: (...args: any[]) => mockPopUp(...args),
 }));
 
@@ -350,6 +353,120 @@ describe('test MonitorContextProvider onPlay', () => {
     mockConnection = { control: {}, info: { serial: 'S1', uuid: 'uuid' } };
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  describe('reported machine errors', () => {
+    const { ALARM, FATAL, PAUSED, PAUSED_FROM_STARTING, PAUSING_FROM_RUNNING, PAUSING_FROM_STARTING, RUNNING } =
+      DeviceConstants.status;
+    const cause = ['HARDWARE_ERROR', 'BACK_OPENED'];
+    const report = (stId: number, session = 1, error = cause) => ({ error, session, st_id: stId }) as IReport;
+    const monitor = () => createPlayProvider({ mode: Mode.WORKING, report: report(RUNNING) });
+
+    it.each([PAUSED, PAUSED_FROM_RUNNING, PAUSED_FROM_STARTING])(
+      'requires a fresh Resume for each pause (%i)',
+      async (status) => {
+        const provider = monitor();
+
+        await provider.processReport(report(status));
+        await provider.processReport(report(status));
+        expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+        const alert = mockPopUp.mock.calls[0][0];
+
+        expect(alert).toMatchObject({
+          buttons: [
+            { autoFocus: true, isDismiss: true, label: i18n.lang.alert.cancel },
+            { label: i18n.lang.monitor.resume },
+          ],
+          device: provider.props.device,
+          id: cause.join('_'),
+          machineStatus: status,
+          message: expect.stringMatching(/^#920 /),
+        });
+        expect(alert.buttons[1].autoFocus).toBeFalsy();
+        expect(mockResume).not.toHaveBeenCalled();
+        await alert.buttons[1].onClick();
+        await provider.processReport(report(status));
+        expect(mockPopUp).toHaveBeenCalledTimes(2);
+        await alert.buttons[1].onClick();
+        expect(mockResume).toHaveBeenCalledTimes(1);
+        await mockPopUp.mock.calls[1][0].buttons[1].onClick();
+        expect(mockResume).toHaveBeenCalledTimes(2);
+        expect(mockGo).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([ALARM, FATAL, PAUSING_FROM_RUNNING, PAUSING_FROM_STARTING])(
+      'replaces a pause with status %i without Resume',
+      async (status) => {
+        const provider = monitor();
+
+        await provider.processReport(report(PAUSED));
+        mockCheckId.mockReturnValueOnce(true);
+        await provider.processReport(report(status));
+        mockCheckId.mockReset().mockReturnValue(false);
+        expect(mockPopById).toHaveBeenCalledWith(cause.join('_'));
+
+        const alert = mockPopUp.mock.calls[1][0];
+
+        expect(alert.machineStatus).toBe(status);
+        expect(alert.buttons).toBeUndefined();
+        expect(alert.onRetry).toBeUndefined();
+        await mockPopUp.mock.calls[0][0].buttons[1].onClick();
+        expect(mockResume).not.toHaveBeenCalled();
+
+        if ([ALARM, FATAL].includes(status)) {
+          expect(alert.buttonLabels).toEqual([i18n.lang.alert.abort]);
+          await alert.callbacks[0]();
+          expect(mockStop).toHaveBeenCalledTimes(1);
+        }
+      },
+    );
+
+    it('rejects stale actions after a new session, a changed connection or a cleared warning', async () => {
+      const provider = monitor();
+
+      await provider.processReport(report(PAUSED));
+      await provider.processReport(report(PAUSED, 2));
+      await mockPopUp.mock.calls[0][0].buttons[1].onClick();
+      await provider.processReport(report(RUNNING, 2));
+      await provider.processReport(report(PAUSED, 2));
+      await mockPopUp.mock.calls[1][0].buttons[1].onClick();
+      mockConnection.control = {};
+      await mockPopUp.mock.calls[2][0].buttons[1].onClick();
+      expect(mockResume).not.toHaveBeenCalled();
+    });
+
+    it('leads with fire even after a panel instruction and retains every code and the original ID', async () => {
+      const provider = monitor();
+      const errors = ['USER_OPERATION', 'ROTARY_PAUSE', ...cause, 'FIRE_DETECTED', 'HOMING_PULLOFF_FAILED'];
+
+      await provider.processReport(report(PAUSED, 1, errors));
+
+      const alert = mockPopUp.mock.calls[0][0];
+
+      expect(alert.id).toBe(errors.join('_'));
+      expect(alert.message.match(/#\d+/g)).toEqual(['#912', '#920', '#904']);
+      expect(alert.type).toBe(AlertConstants.SHOW_POPUP_ERROR);
+      expect(mockResume).not.toHaveBeenCalled();
+    });
+
+    it('keeps generic report controls, escapes unknown tokens and handles bare firmware details', async () => {
+      const provider = monitor();
+
+      await provider.processReport(report(PAUSED, 1, ['<unknown>']));
+      expect(mockPopUp.mock.calls[0][0].message).toContain('(&lt;unknown&gt;)');
+      await provider.processReport(report(PAUSED, 1, ['HOMING_APPROACH_FAILED']));
+      expect(mockPopUp.mock.calls[1][0]).toMatchObject({
+        buttonLabels: [i18n.lang.monitor.resume, i18n.lang.monitor.bug_report, i18n.lang.alert.cancel],
+        id: 'HOMING_APPROACH_FAILED',
+        message: expect.stringMatching(/^#904 /),
+      });
+      expect(mockConsent).toHaveBeenCalledTimes(2);
+      await provider.processReport(report(PAUSED, 1, ['USER_OPERATION', 'REMOVE_CARTRIDGE']));
+      expect(mockPopUp.mock.calls[2][0].buttons).toBeUndefined();
+      expect(mockResume).not.toHaveBeenCalled();
+    });
   });
 
   it('starts the canvas job with DeviceMaster.go when no machine file is previewed', async () => {

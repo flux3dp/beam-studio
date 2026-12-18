@@ -11,22 +11,6 @@ import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { AlertProgressContext, AlertProgressContextProvider } from './AlertProgressContext';
 import { ProgressTypes } from '@core/interfaces/IProgress';
 
-jest.mock('@core/helpers/i18n', () => ({
-  lang: {
-    alert: {
-      cancel: 'Cancel',
-      confirm: 'Confirm',
-      error: 'UH-OH',
-      info: 'INFO',
-      no: 'No',
-      ok: 'OK',
-      retry: 'Retry',
-      warning: 'WARNING',
-      yes: 'Yes',
-    },
-  },
-}));
-
 jest.mock('@core/helpers/help-center', () => ({ getHelpCenterURL: () => undefined }));
 jest.mock('@core/app/actions/dialog-controller', () => ({ showConnectionIssueGuide: jest.fn() }));
 
@@ -289,7 +273,7 @@ test('keeps a caption passed to a warning and falls back to the default one', ()
   popUp({ caption: 'Custom', type: AlertConstants.SHOW_POPUP_WARNING });
   popUp({ type: AlertConstants.SHOW_POPUP_WARNING });
 
-  expect(stack.map(({ caption }) => caption)).toEqual(['Custom', 'WARNING']);
+  expect(stack.map(({ caption }) => caption)).toEqual(['Custom', 'Warning']);
   unmount();
 });
 

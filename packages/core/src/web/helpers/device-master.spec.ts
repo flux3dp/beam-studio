@@ -673,7 +673,7 @@ describe('deviceMaster.go / restart with the lens of the job', () => {
 describe('deviceMaster.waitTillStatusPredicate', () => {
   const { ABORTED, ALARM, COMPLETED, IDLE, PAUSED_FROM_STARTING, RUNNING } = DeviceConstants.status;
   const AIR_ASSIST = ['HARDWARE_ERROR', 'AIR_ASSIST_OUT_OF_RANGE'];
-  let reports: Array<{ error?: string | string[]; prog?: number; st_id: number }>;
+  let reports: Array<{ error?: string | string[]; prog?: number; session?: number; st_id: number }>;
   const control = {
     addTask: jest.fn((fn: () => unknown) => fn()),
     report: jest.fn(async () => ({ device_status: reports.length > 1 ? reports.shift() : reports[0] })),
@@ -693,6 +693,7 @@ describe('deviceMaster.waitTillStatusPredicate', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
+    deviceMaster.currentDevice = { info: { serial: 'AA', uuid: 'calibration' } } as typeof deviceMaster.currentDevice;
     jest.spyOn(deviceMaster, 'getControl').mockResolvedValue(control as unknown as Control);
     jest.spyOn(deviceMaster, 'quit').mockResolvedValue(undefined);
     jest.spyOn(deviceMaster, 'resume').mockResolvedValue(undefined);
@@ -701,6 +702,7 @@ describe('deviceMaster.waitTillStatusPredicate', () => {
   });
 
   afterEach(() => {
+    deviceMaster.currentDevice = undefined;
     jest.restoreAllMocks();
     jest.useRealTimers();
   });
@@ -725,8 +727,36 @@ describe('deviceMaster.waitTillStatusPredicate', () => {
 
     expect(await settle(deviceMaster.waitTillStatusPredicate({}))).toEqual({ value: null });
     expect(mockPromptShow).toHaveBeenCalledTimes(2);
-    expect(mockPromptShow).toHaveBeenCalledWith(AIR_ASSIST);
+    expect(mockPromptShow).toHaveBeenCalledWith(AIR_ASSIST, PAUSED_FROM_STARTING);
     expect(mockPromptClose).toHaveBeenCalled();
+  });
+
+  test('never applies the air-assist exception to a replacement session', async () => {
+    reports = [
+      { session: 3, st_id: RUNNING },
+      { error: AIR_ASSIST, session: 4, st_id: PAUSED_FROM_STARTING },
+      { session: 4, st_id: COMPLETED },
+    ];
+
+    expect(await settle(deviceMaster.waitTillStatusPredicate({}))).toEqual({
+      error: new Error(i18n.lang.message.unable_to_get_task_status),
+    });
+    expect(mockPromptShow).not.toHaveBeenCalled();
+    expect(deviceMaster.quit).not.toHaveBeenCalled();
+  });
+
+  test('a prompt cannot act on a newly selected device', async () => {
+    reports = [{ error: AIR_ASSIST, session: 3, st_id: PAUSED_FROM_STARTING }];
+
+    const waiting = deviceMaster.waitTillStatusPredicate({});
+
+    await jest.advanceTimersByTimeAsync(1000);
+    deviceMaster.currentDevice = { info: { uuid: 'another' } } as typeof deviceMaster.currentDevice;
+    await mockPromptActions.onResume();
+    await mockPromptActions.onStop();
+    expect(deviceMaster.resume).not.toHaveBeenCalled();
+    expect(deviceMaster.stop).not.toHaveBeenCalled();
+    expect(await settle(waiting)).toEqual({ error: new Error(i18n.lang.message.unable_to_get_task_status) });
   });
 
   test('prompt actions resume or stop the task', async () => {

@@ -2,6 +2,7 @@ import type { WebContents } from 'electron';
 import ElectronStore from 'electron-store';
 
 import { TabConstants } from '@core/app/constants/ipcEvents';
+import { recentErrorsPrefix } from '@core/helpers/error/recentErrorsKey';
 
 const initStore = (webContents: WebContents, isWelcomeTab = false, machines = false): void => {
   const store = new ElectronStore();
@@ -30,6 +31,11 @@ const initStore = (webContents: WebContents, isWelcomeTab = false, machines = fa
       ];
 
       for (const key in localStorage) {
+        if (key.startsWith(recentErrorsPrefix)) {
+          delete localStorage[key];
+          continue;
+        }
+
         if (keysNeedParse.includes(key)) {
           try {
             localStorage[key] = JSON.parse(localStorage[key]);

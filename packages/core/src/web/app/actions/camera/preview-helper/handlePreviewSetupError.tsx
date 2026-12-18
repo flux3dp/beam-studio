@@ -54,6 +54,7 @@ export const showCameraFailure = (device: IDeviceInfo, error: CameraFrameError):
     withErrorReportConsent(
       {
         buttons,
+        cameraProgress: { captured: report.captured, total: report.total },
         caption: lang.message.preview.camera_preview,
         children: (
           <CameraCheck
@@ -64,6 +65,7 @@ export const showCameraFailure = (device: IDeviceInfo, error: CameraFrameError):
           />
         ),
         compact: true,
+        device,
         message,
         width: 520,
       },
@@ -117,7 +119,7 @@ const handlePreviewSetupError = (device: IDeviceInfo, error: unknown): void => {
 
     alertCaller.popUpError(
       withErrorReportConsent(
-        { children: renderTechnicalDetails(errorMessage), message: lang.topbar.alerts.fail_to_start_preview },
+        { children: renderTechnicalDetails(errorMessage), device, message: lang.topbar.alerts.fail_to_start_preview },
         { device, errorCode: cameraCodes.connect },
       ),
     );

@@ -1,0 +1,78 @@
+@use '@core/styles/variables' as variables;
+
+.steps {
+  margin: 16px 0 4px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(variables.$primary-blue, 0.05);
+  list-style: none;
+  counter-reset: support-step;
+  line-height: 1.5;
+
+  li {
+    position: relative;
+    counter-increment: support-step;
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding-inline-start: 36px;
+
+    &::before {
+      content: counter(support-step);
+      position: absolute;
+      inset-inline-start: 0;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(variables.$primary-blue, 0.14);
+      font-weight: 600;
+    }
+
+    &:not(:last-child) {
+      padding-bottom: 20px;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-inline-start: 12px;
+        top: 28px;
+        bottom: 4px;
+        border-inline-start: 1px solid rgba(variables.$primary-blue, 0.3);
+      }
+    }
+
+    > div {
+      flex: 1 1 240px;
+      min-width: 0;
+    }
+
+    > button {
+      flex: 1 1 188px;
+      min-height: 40px;
+      margin-top: 2px;
+    }
+  }
+
+  strong {
+    display: block;
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+
+  summary {
+    cursor: pointer;
+    width: fit-content;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+.report {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  font-size: 13px;
+}

@@ -23,6 +23,7 @@ export interface IAlert {
   buttons?: AlertButton[];
   buttonType?: string;
   callbacks?: Function | Function[];
+  cameraProgress?: { captured?: number; total?: number };
   caption?: string;
   checkbox?: {
     /** Place consent after any interactive troubleshooting steps. */
@@ -53,6 +54,8 @@ export interface IAlert {
     text: string;
     url: string;
   }>;
+  /** Only pass the status reported for this incident, never a later polling result. */
+  machineStatus?: number;
   message: ReactNode;
   messageIcon?: MessageIcon;
   onCancel?: Function;
@@ -67,6 +70,7 @@ export interface IAlert {
   onRetry?: Function;
   onYes?: Function;
   primaryButtonIndex?: number;
+  receiptKind?: 'start_rejected' | 'start_unknown' | 'upload_unconfirmed';
   reverse?: boolean;
   /** Optional machine detail displayed as literal text, outside the HTML message. */
   technicalDetail?: string;
