@@ -139,6 +139,14 @@ exports[`test TabHelpCenter should render correctly 1`] = `
             Contact Support
           </span>
         </button>
+        <button
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined outline"
+          type="button"
+        >
+          <span>
+            Recent Errors
+          </span>
+        </button>
       </div>
     </div>
     <div

@@ -15,15 +15,27 @@ import { promarkModels } from '@core/app/actions/beambox/constant';
 import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
 import SupportCode from '@core/app/components/SupportCode';
 import AlertConstants, { CONNECTION_ISSUE_ERROR_CODES } from '@core/app/constants/alert-constants';
+import DeviceConstants from '@core/app/constants/device-constants';
 import { AlertProgressContext } from '@core/app/contexts/AlertProgressContext';
 import AlertIcons from '@core/app/icons/alerts/AlertIcons';
 import { extractSupportCode } from '@core/helpers/error/formatSupportMessage';
-import { getHelpCenterURL } from '@core/helpers/help-center';
+import { saveEvent, updateChecks } from '@core/helpers/error/recentErrors';
+import { captureEvent, receiptRows, supportText } from '@core/helpers/error/supportEvent';
+import { describeIssue } from '@core/helpers/error/supportMessages';
+import { resolveKey } from '@core/helpers/help-center';
+import { hasGuide } from '@core/helpers/troubleshooting/guides';
+import type { GuideProgress } from '@core/helpers/troubleshooting/progress';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 import type { AlertButton, IAlert, MessageIcon } from '@core/interfaces/IAlert';
 
 import styles from './Alert.module.scss';
+import { Copy, EmailPreview } from './RecentErrors/Copy';
+import { Help } from './RecentErrors/Help';
+import { IncidentHeader } from './RecentErrors/IncidentHeader';
+
+const { PAUSED, PAUSED_FROM_RUNNING, PAUSED_FROM_STARTING } = DeviceConstants.status;
+const pausedStates = new Set([PAUSED, PAUSED_FROM_RUNNING, PAUSED_FROM_STARTING]);
 
 const renderIcon = (url?: string): ReactNode => {
   if (!url) {
@@ -59,6 +71,25 @@ const renderSeverityIcon = (kind: MessageIcon | undefined, token: GlobalToken): 
 
   return <Icon aria-hidden className={styles.icon} style={{ color: token[color] }} />;
 };
+
+// Only highlight exact phrases from the localized advice. Keep the message used for
+// issue identification, history and support copy unchanged.
+function emphasize(text: string, phrases?: string[]): ReactNode {
+  if (!phrases?.length) return text;
+
+  const matches = phrases.map((phrase) => ({ index: text.indexOf(phrase), phrase })).sort((a, b) => a.index - b.index);
+  const parts: ReactNode[] = [];
+  let offset = 0;
+
+  for (const { index, phrase } of matches) {
+    if (index < offset || !phrase) continue;
+
+    parts.push(text.slice(offset, index), <strong key={index}>{phrase}</strong>);
+    offset = index + phrase.length;
+  }
+
+  return offset ? [...parts, text.slice(offset)] : text;
+}
 
 const renderMessage = (
   message: ReactNode,
@@ -104,6 +135,7 @@ const Alert = ({
     alwaysTriggerCheckboxCallbacks = true,
     animationSrcs,
     buttons,
+    cameraProgress,
     caption,
     checkbox,
     children,
@@ -114,9 +146,11 @@ const Alert = ({
     key,
     keyboard = true,
     links,
+    machineStatus,
     message,
     messageIcon,
     onClose,
+    receiptKind,
     reverse = false,
     technicalDetail,
     type,
@@ -136,27 +170,217 @@ const Alert = ({
   // An explicit icon wins; a picture or animation of the caller's own replaces the automatic one
   const autoIcon = messageIcon || iconUrl || animationSrcs?.length ? null : getAutoIcon(type);
   const effectiveIcon = messageIcon ?? autoIcon ?? undefined;
-  // Announce the severity once: a default caption ("Error") already says it
-  const severityLabel = autoIcon && caption !== lang[autoIcon] ? lang[autoIcon] : undefined;
+  const [event, setEvent] = useState(() =>
+    captureEvent({ cameraProgress, caption, device, machineStatus, message, receiptKind, technicalDetail }, i18n, () =>
+      resolveKey(undefined, ['current_device']),
+    ),
+  );
+  const saved = useRef<string | undefined>(undefined);
+  const [fireChecked, setFireChecked] = useState(false);
+  const t = i18n.recent_errors;
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    if (!event || saved.current) return;
+
+    saved.current = saveEvent(event);
+  }, [event]);
+
+  const record = (number: number, progress?: GuideProgress) => {
+    if (!event) return;
+
+    const next = saved.current && updateChecks(saved.current, number, progress);
+
+    if (next) {
+      setEvent(next);
+    } else {
+      // Keep copy available inside the alert even when persistent storage fails.
+      const checks = { ...event.checks };
+
+      if (progress) checks[number] = progress;
+      else delete checks[number];
+
+      setEvent({ ...event, checks });
+      setUnavailable(true);
+    }
+  };
+
   const fromMessage = extractSupportCode(message);
   const fromCaption = extractSupportCode(caption);
-  const code = fromMessage?.code ?? fromCaption?.code;
-  const heading = fromCaption && fromCaption.code === code ? fromCaption.body : caption;
-  const body = fromMessage?.body ?? message;
+  const issue = event?.issues[0];
+  const code = issue?.code;
+  const description = issue && describeIssue(issue, i18n, event?.model);
+  const known = !!description?.title && !!fromMessage;
+  const timeout = issue?.key === 'connectionTimeout';
+  const context = fromCaption && fromCaption.code === code ? fromCaption.body : caption;
+  // Some languages have no sentence boundary between the timeout and Wi-Fi instructions.
+  const heading = known ? (timeout && !description.body ? i18n.caption.connectionTimeout : description.title) : context;
+  const showContext =
+    known && context && ![heading, lang.error, lang.info, lang.instruction, lang.warning].includes(context);
+  const severityLabel = autoIcon && heading !== lang[autoIcon] ? lang[autoIcon] : undefined;
+  const receipt = event ? receiptRows(event, i18n) : [];
+  const fire = event?.issues.some((item) => item.code === 912);
+  const hardware = !!event && !!code && hasGuide(event.model, code) && !links;
+  const needsFireCheck = !!fire && !fireChecked && hasGuide(event?.model, 912) && !links;
+  const hasResume =
+    event &&
+    machineStatus !== undefined &&
+    pausedStates.has(machineStatus) &&
+    buttons?.some(({ isDismiss, label, onClick }) => !isDismiss && label === i18n.monitor.resume && !!onClick);
+  const showResumeHint = hasResume && (!fire || fireChecked);
+  const danger = machineStatus !== undefined && machineStatus >= 256;
+  const state =
+    machineStatus === undefined
+      ? undefined
+      : (i18n.machine_status[machineStatus as keyof typeof i18n.machine_status] ?? i18n.machine_status.UNKNOWN);
+  const phrases = code ? t.emphasis?.[code] : undefined;
+  let body: ReactNode = fromMessage?.body ?? message;
+
+  if (known && description) {
+    const suffix =
+      description.template && typeof message === 'string' && message.startsWith(description.template)
+        ? message.slice(description.template.length).trim()
+        : '';
+
+    if (timeout) {
+      const steps = i18n.initialize.connect_machine_ip.help;
+      const checks = event?.usb
+        ? [steps.machine_on, steps.usb_cable, steps.usb_other_port]
+        : [steps.machine_on, steps.same_network, steps.ip_matches];
+
+      body = (
+        <>
+          <ol className={styles.steps}>
+            {checks.map((step) => (
+              <li key={step}>{emphasize(step, phrases)}</li>
+            ))}
+          </ol>
+          {!event?.usb && t.advice && <p>{t.advice.network_update}</p>}
+          {suffix && <div dangerouslySetInnerHTML={{ __html: suffix }} />}
+        </>
+      );
+    } else if (!description.template) {
+      body = (
+        <>
+          {emphasize(description.body, phrases)}
+          <details>
+            <summary>{i18n.message.camera.technical_details}</summary>
+            {body}
+          </details>
+        </>
+      );
+    } else if (code === 803 && event?.model === 'fpm1' && t.advice && !suffix) {
+      body = emphasize(description.body, phrases);
+    } else if (description.template.includes('<') || suffix) {
+      // Keep caller-supplied markup, extra causes and escaped diagnostic text intact.
+      const translated = extractSupportCode(description.template)?.body ?? '';
+
+      if (translated.startsWith(description.title) && typeof body === 'string') {
+        const stripTitle = (value: string) =>
+          value.slice(description.title.length).replace(/^[.。]?(?:\s|<br\s*\/?>)*/i, '');
+        const content = stripTitle(body);
+        // Keep links and any appended diagnostic text outside the highlighted part.
+        const [plain] = stripTitle(translated).split('<', 1);
+        const marked = emphasize(plain, phrases);
+
+        body =
+          typeof marked === 'string' || !content.startsWith(plain) ? (
+            content
+          ) : (
+            <>
+              {marked}
+              <span dangerouslySetInnerHTML={{ __html: content.slice(plain.length) }} />
+            </>
+          );
+      }
+    } else {
+      body = emphasize(description.body, phrases);
+    }
+  }
+
+  if (issue?.key === 'text' && t.advice) {
+    body = (
+      <>
+        {body}
+        <p>{emphasize(t.advice.text_conversion, phrases)}</p>
+      </>
+    );
+  }
+
+  if (hardware && event && event.issues.length > 1) {
+    body = event.issues.map((other, index) => {
+      const { body: advice, title: name } = describeIssue(other, i18n, event.model);
+
+      return (
+        <div className={styles.cause} key={other.code + '-' + index}>
+          {index > 0 && (
+            <strong>
+              #{other.code} {name}
+            </strong>
+          )}
+          {(!needsFireCheck || other.code === 912) && <div>{emphasize(advice, t.emphasis?.[other.code])}</div>}
+        </div>
+      );
+    });
+  }
+
   const glyph = renderSeverityIcon(effectiveIcon, token);
   const hasHeading = !!code || (compact && !!heading);
   const describedById = isStackBelow600 || severityLabel || hasHeading ? messageId : undefined;
-  const title = hasHeading ? (
-    <h2 className={styles.heading}>
-      <span className={styles.number}>
-        {glyph}
-        {code && <SupportCode code={code} title={sprintf(lang.error_code, code)} />}
-      </span>
-      {heading && <span className={styles.caption}>{heading}</span>}
-    </h2>
-  ) : (
-    caption
-  );
+  const title =
+    hardware && event?.model && code ? (
+      <>
+        <IncidentHeader code={code} model={event.model} title={sprintf(lang.error_code, code)}>
+          {state && (
+            <span
+              className={styles.jobStatus}
+              style={{
+                background: danger ? token.colorErrorBg : token.colorWarningBg,
+                color: danger
+                  ? token.colorErrorTextActive
+                  : token.colorBgBase === '#fff'
+                    ? '#80440c'
+                    : token.colorWarningTextActive,
+              }}
+            >
+              {state}
+            </span>
+          )}
+        </IncidentHeader>
+        <h2 className={styles.heading} style={fire && danger ? { color: token.colorErrorText } : undefined}>
+          <span className={styles['visually-hidden']}>#{code} </span>
+          <span className={styles.caption}>
+            {showContext && <span className={styles.context}>{context}</span>}
+            {heading || lang.error}
+          </span>
+        </h2>
+      </>
+    ) : hasHeading ? (
+      <>
+        <h2
+          className={classNames(styles.heading, code && styles.coded)}
+          style={fire && danger ? { color: token.colorErrorText } : undefined}
+        >
+          <span className={styles.number}>
+            {glyph}
+            {code && <SupportCode code={code} title={sprintf(lang.error_code, code)} />}
+          </span>
+          {heading && (
+            <span className={styles.caption}>
+              {showContext && <span className={styles.context}>{context}</span>}
+              {heading}
+            </span>
+          )}
+        </h2>
+        {event && (
+          <div className={styles.copy}>
+            <Copy text={supportText(event, i18n).body} />
+          </div>
+        )}
+      </>
+    ) : (
+      caption
+    );
 
   // After the Modal has opened (and moved focus into itself), put focus on the autoFocus button;
   // the plain autoFocus attribute fires before the portal is attached
@@ -205,17 +429,12 @@ const Alert = ({
     );
   };
 
-  const getHelp = (): { link?: string; showConnectionGuide: boolean } => {
-    if (links || !code) return { showConnectionGuide: false };
-
-    const link = getHelpCenterURL(code, { keyRef: ['current_device'] });
-    // Promark (fpm1) connects over USB, so the Wi-Fi/IP connection guide is irrelevant.
-    const isPromark = !!device && promarkModels.has(device.model);
-
-    return { link, showConnectionGuide: CONNECTION_ISSUE_ERROR_CODES.has(code) && !isPromark };
-  };
-
-  const { link: helpLink, showConnectionGuide } = getHelp();
+  const showConnectionGuide =
+    !links &&
+    code &&
+    CONNECTION_ISSUE_ERROR_CODES.has(code) &&
+    !event?.usb &&
+    !(device && promarkModels.has(device.model));
 
   const renderConnectionGuide = (): ReactNode => {
     if (!showConnectionGuide) {
@@ -237,11 +456,20 @@ const Alert = ({
     );
   };
 
-  const help = helpLink && (
-    <Button className={styles.help} onClick={() => browser.open(helpLink)} size="small" type="link">
-      {lang.learn_more}
-      <AlertIcons.ExtLink className={styles.external} />
-    </Button>
+  const help = event && !links && (
+    <>
+      {event.issues.map(({ code }, i) => (
+        <Help
+          blocked={needsFireCheck && code !== 912}
+          code={code}
+          event={event}
+          key={i}
+          live
+          onCheck={setFireChecked}
+          onProgress={(progress) => record(code, progress)}
+        />
+      ))}
+    </>
   );
 
   const support = technicalDetail ? (
@@ -249,11 +477,8 @@ const Alert = ({
       <code className={styles.detail} style={{ background: token.colorFillTertiary, color: token.colorTextSecondary }}>
         {technicalDetail}
       </code>
-      {help}
     </div>
-  ) : (
-    help
-  );
+  ) : null;
 
   const animation = useMemo<ReactNode>(() => {
     if (!animationSrcs) return null;
@@ -305,15 +530,20 @@ const Alert = ({
   buttons?.forEach((button, idx) => {
     const { autoFocus, icon, isLeft, label } = button;
 
+    const resume = hardware && label === i18n.monitor.resume;
+    const dismiss = hardware && hasResume && button.isDismiss && label === lang.cancel;
+
+    if (resume && needsFireCheck) return;
+
     (isLeft ? leftButtons : rightButtons).push(
       <Button
         icon={icon}
         key={label}
         onClick={() => handleButtonClick(button, idx)}
         ref={autoFocus ? autoFocusButtonRef : undefined}
-        type={getButtonType(button)}
+        type={resume ? 'default' : dismiss ? 'text' : getButtonType(button)}
       >
-        {label}
+        {dismiss ? (t.close_paused ?? lang.close) : label}
       </Button>,
     );
   });
@@ -339,12 +569,20 @@ const Alert = ({
       afterOpenChange={handleAfterOpenChange}
       centered
       className={classNames(styles.container, {
-        [styles.compact]: compact,
+        [styles.compact]: compact || !!code,
+        [styles.hardware]: hardware,
+        [styles.numbered]: !!code,
         [styles['stack-below-600']]: isStackBelow600,
       })}
       closable={false}
       footer={
         <div className={classNames(styles.footer, { [styles['footer-stack-below-600']]: isStackBelow600 })}>
+          {hardware && showResumeHint && (
+            <div className={styles.condition}>
+              {code === 920 && event?.issues.length === 1 ? (t.cover_hint ?? t.resume_hint) : t.resume_hint}
+            </div>
+          )}
+          {hardware && needsFireCheck && t.fire_wait && <div className={styles.condition}>{t.fire_wait}</div>}
           <div className={styles.left}>{leftButtons}</div>
           <div className={styles.right}>{rightButtons}</div>
         </div>
@@ -357,13 +595,38 @@ const Alert = ({
       width={width}
     >
       {renderIcon(iconUrl)}
+      {receipt.length > 0 && (
+        <div className={styles.receipt} style={{ background: token.colorFillTertiary }}>
+          {receipt.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+        </div>
+      )}
       {renderMessage(body, hasHeading ? null : glyph, describedById, severityLabel, support)}
+      {!hardware && showResumeHint && <div className={styles.pause}>{i18n.recent_errors.resume_hint}</div>}
+      {help}
       {animation}
       {renderConnectionGuide()}
       {renderCustomLinks()}
       {!checkbox?.afterChildren && renderCheckbox()}
       {children}
       {checkbox?.afterChildren && renderCheckbox()}
+      {hardware && event && (
+        <div className={styles.handoff} style={{ borderColor: token.colorSplit }}>
+          <Copy text={supportText(event, i18n).body} />
+          <span style={{ color: token.colorTextSecondary }}>
+            {unavailable ? t.session : [t.saved_in, i18n.topbar.menu.help + ' › ' + t.title].filter(Boolean).join(' ')}
+          </span>
+        </div>
+      )}
+      {!hardware && event && (
+        <div className={styles.recovery} style={{ borderColor: token.colorSplit }}>
+          <span
+            style={{ color: token.colorTextSecondary }}
+          >{`${i18n.topbar.menu.help} › ${i18n.recent_errors.title}`}</span>
+          <EmailPreview event={event} />
+        </div>
+      )}
     </Modal>
   );
 };

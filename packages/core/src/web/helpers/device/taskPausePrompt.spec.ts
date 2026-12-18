@@ -120,7 +120,31 @@ describe('test taskPausePrompt', () => {
     expect(mockPopUp).toHaveBeenCalledTimes(2);
 
     await stop();
+    expect(onStop).not.toHaveBeenCalled();
+    await mockPopUp.mock.calls[1][0].callbacks[0]();
     expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  test('forgets dismissed and superseded callbacks and never delays a new safety warning', async () => {
+    const { ALARM, PAUSED_FROM_RUNNING, PAUSED_FROM_STARTING } = DeviceConstants.status;
+    const onResume = jest.fn();
+    const prompt = createTaskPausePrompt({ onResume, onStop: jest.fn() });
+
+    prompt.show(FILTER, PAUSED_FROM_RUNNING);
+
+    const first = mockPopUp.mock.calls[0][0];
+
+    first.onClose();
+    await first.callbacks[1]();
+    expect(onResume).not.toHaveBeenCalled();
+    prompt.show(FILTER, PAUSED_FROM_STARTING);
+    expect(mockPopUp.mock.calls[1][0].machineStatus).toBe(PAUSED_FROM_STARTING);
+    await mockPopUp.mock.calls[1][0].callbacks[1]();
+    prompt.show(['FIRE_DETECTED'], PAUSED_FROM_RUNNING);
+    expect(mockPopUp).toHaveBeenCalledTimes(3);
+    prompt.show(AIR_ASSIST, ALARM);
+    await mockPopUp.mock.calls[2][0].callbacks[1]();
+    expect(onResume).toHaveBeenCalledTimes(1);
   });
 
   test('isAirAssistWarningOnly', () => {

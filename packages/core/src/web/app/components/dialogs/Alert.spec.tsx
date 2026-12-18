@@ -1,9 +1,10 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import i18n from '@core/helpers/i18n';
 import type { IAlert } from '@core/interfaces/IAlert';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 const mockPopFromStack = jest.fn();
 
@@ -17,6 +18,7 @@ const mockGetHelpCenterURL = jest.fn();
 
 jest.mock('@core/helpers/help-center', () => ({
   getHelpCenterURL: mockGetHelpCenterURL,
+  resolveKey: () => 'common',
 }));
 
 const mockOpen = jest.fn();
@@ -95,7 +97,13 @@ describe('test Alert', () => {
     expect(mockGetHelpCenterURL).not.toHaveBeenCalled();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('should render correctly with help center link', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 18));
+
     const { baseElement, getByText } = render(
       <Alert data={{ ...mockData, links: undefined, message: '#801 error' }} />,
     );
@@ -371,7 +379,7 @@ describe('test Alert', () => {
       expect(baseElement.querySelector('.message')).toHaveTextContent(/^Timed out$/);
       expect(getByText('#805')).toBeInTheDocument();
       expect(getByText('#805').closest('button')).toBeNull();
-      expect(mockGetHelpCenterURL).toHaveBeenCalledWith(805, { keyRef: ['current_device'] });
+      expect(mockGetHelpCenterURL).toHaveBeenCalledWith(805, { key: 'common' });
 
       fireEvent.click(getByRole('button', { name: guideName }));
       expect(mockShowConnectionIssueGuide).toHaveBeenCalledTimes(1);
@@ -386,7 +394,7 @@ describe('test Alert', () => {
       const texts = Array.from(body.children).map((el) => el.textContent);
 
       expect(getByRole('heading')).toHaveTextContent('#805');
-      expect(texts).toEqual(['Timed outLearn More', guideName]);
+      expect(texts).toEqual(expect.arrayContaining(['Timed out', 'Learn More', guideName]));
       fireEvent.click(getByRole('button', { name: 'Learn More' }));
       expect(mockOpen).toHaveBeenCalledWith('https://help/805');
       expect(mockPopFromStack).not.toHaveBeenCalled();
@@ -402,11 +410,15 @@ describe('test Alert', () => {
     });
 
     it('shows the code even without an article', () => {
-      const { baseElement, getByText, queryByText } = render(<Alert data={{ ...plain, message: '#848 x' }} />);
+      const { baseElement, getByRole, getByText, queryByText } = render(
+        <Alert data={{ ...plain, message: '#848 x' }} />,
+      );
 
       expect(baseElement.querySelector('.message')).toHaveTextContent(/^x$/);
       expect(getByText('#848')).toBeInTheDocument();
       expect(queryByText('Learn More')).not.toBeInTheDocument();
+      fireEvent.click(getByRole('button', { name: i18n.lang.topbar.menu.help_center + ' · #848' }));
+      expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/search?query=%23848');
     });
 
     it.each([
@@ -434,7 +446,7 @@ describe('test Alert', () => {
       expect(getByRole('heading')).toHaveTextContent('#846');
       expect(getByRole('heading')).toHaveTextContent('Font parsing');
       expect(getByText('Try again.')).toBeInTheDocument();
-      expect(mockGetHelpCenterURL).toHaveBeenCalledWith(846, { keyRef: ['current_device'] });
+      expect(mockGetHelpCenterURL).toHaveBeenCalledWith(846, { key: 'common' });
     });
 
     it('keeps the context and severity alongside the number and describes the failure', () => {
@@ -463,7 +475,7 @@ describe('test Alert', () => {
       expect(baseElement.querySelector('.message')).toHaveTextContent(/^Failed\.$/);
       expect(baseElement.querySelector('code')).toHaveTextContent('#805 <svg> & text');
       expect(baseElement.querySelector('code svg')).toBeNull();
-      expect(mockGetHelpCenterURL).toHaveBeenCalledWith(830, { keyRef: ['current_device'] });
+      expect(mockGetHelpCenterURL).toHaveBeenCalledWith(830, { key: 'common' });
     });
 
     it('aligns an unnumbered camera timeout with the caption without inventing a code', () => {
@@ -535,6 +547,226 @@ describe('test Alert', () => {
       expect(queryByRole('button', { name: guideName })).not.toBeInTheDocument();
       expect(queryByRole('button', { name: 'Learn More' })).not.toBeInTheDocument();
     });
+  });
+
+  describe('live incident', () => {
+    const { alert, initialize, message, monitor, recent_errors: recent, support } = i18n.lang;
+    const device = { model: 'fbb2', source: 'lan' } as IDeviceInfo;
+    const resume = { label: monitor.resume, onClick: mockOnYes };
+    const paused: IAlert = {
+      buttons: [{ isDismiss: true, label: alert.cancel }, resume],
+      device,
+      machineStatus: 48,
+      message: monitor.HARDWARE_ERROR_BACK_OPENED,
+    };
+
+    it('emphasizes the #900 checks without changing the wording or the title', () => {
+      const text = monitor.HARDWARE_ERROR_PUMP_ERROR;
+      const { baseElement, getByRole } = render(<Alert data={{ ...paused, message: text }} />);
+
+      expect(getByRole('heading')).toHaveAccessibleName(text.split('.')[0]);
+      expect(baseElement.querySelector('.message')?.textContent).toBe(text.slice(text.indexOf('.') + 1).trim());
+      expect(Array.from(baseElement.querySelectorAll('.message strong'), (node) => node.textContent)).toEqual([
+        'Check for water around the machine',
+        'Confirm normal flow',
+      ]);
+    });
+
+    it('preserves the #801 guide link and leaves matching diagnostic text unstyled', () => {
+      const text = i18n.lang.device_selection.no_device;
+      const { baseElement, getByRole } = render(<Alert data={{ message: text + '\n&lt;Add Machine&gt;' }} />);
+
+      expect(getByRole('link', { name: 'connection guide' })).toHaveAttribute(
+        'href',
+        'https://support.flux3dp.com/hc/en-us/articles/360001683556',
+      );
+      expect(baseElement.querySelector('.message')).toHaveTextContent('<Add Machine>');
+      expect(Array.from(baseElement.querySelectorAll('.message strong'), (node) => node.textContent)).toEqual([
+        'connected to this network',
+        'Add Machine',
+      ]);
+    });
+
+    it('offers a deliberate Resume only alongside the correct machine’s guide', () => {
+      const { getByRole, getByText, queryByRole } = render(<Alert data={paused} />);
+
+      expect(getByRole('heading')).toHaveAccessibleName(monitor.HARDWARE_ERROR_BACK_OPENED.split('\n')[0]);
+      expect(getByText(recent.cover_hint!)).toBeInTheDocument();
+      expect(getByText(recent.close_paused!)).toBeInTheDocument();
+      expect(getByText(i18n.lang.machine_status[48])).toBeInTheDocument();
+      expect(queryByRole('img', { name: 'QR · #920' })).toBeNull();
+      expect(getByRole('button', { name: i18n.lang.topbar.menu.help_center })).toBeInTheDocument();
+      expect(mockGetHelpCenterURL).toHaveBeenCalledWith(920, { key: 'fbb2' });
+      expect(getByRole('button', { name: recent.cover_guide! })).toBeInTheDocument();
+
+      const button = getByRole('button', { name: monitor.resume });
+
+      expect(button).not.toHaveFocus();
+      expect(mockOnYes).not.toHaveBeenCalled();
+      fireEvent.click(button);
+      expect(mockOnYes).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the camera context and an extra diagnostic with its original code', () => {
+      const { getByRole } = render(
+        <Alert
+          data={{
+            caption: message.preview.camera_preview,
+            message: message.camera.ws_closed_unexpectedly + '\n&lt;closed&gt;',
+          }}
+        />,
+      );
+
+      expect(getByRole('heading')).toHaveTextContent(message.preview.camera_preview);
+      expect(getByRole('heading')).toHaveTextContent('#844');
+      expect(getByRole('dialog')).toHaveAccessibleDescription(/<closed>/);
+    });
+
+    it.each([50, 256, 512, undefined])('hides Resume guidance for status %s', (machineStatus) => {
+      const { queryByText } = render(<Alert data={{ ...paused, machineStatus }} />);
+
+      expect(queryByText(recent.resume_hint)).toBeNull();
+    });
+
+    it('keeps the cartridge instruction without a Resume hint on an OK-only pause', () => {
+      const { getByRole, queryByText } = render(
+        <Alert
+          data={{
+            ...paused,
+            buttons: [{ label: alert.ok }],
+            message: [paused.message, monitor.USER_OPERATION_REMOVE_CARTRIDGE].join('\n\n'),
+          }}
+        />,
+      );
+
+      expect(getByRole('dialog')).toHaveAccessibleDescription(
+        expect.stringContaining(monitor.USER_OPERATION_REMOVE_CARTRIDGE),
+      );
+      expect(queryByText(recent.resume_hint)).toBeNull();
+    });
+
+    it('finishes #900 on a normal flow test and a clear panel without a new job or a support form', async () => {
+      render(<Alert data={{ ...paused, message: monitor.HARDWARE_ERROR_PUMP_ERROR }} />);
+      fireEvent.click(screen.getByRole('button', { name: recent.actions![900] }));
+
+      const first = await screen.findByRole('heading', { level: 3 });
+      const guide = within(first.closest<HTMLElement>('[role="dialog"]')!);
+      const choose = (name: RegExp) => fireEvent.click(guide.getByRole('button', { name }));
+
+      choose(/tank needs checking/i);
+      choose(/pump visible/i);
+      choose(/^Dry$/);
+      choose(/at least 80%/i);
+      choose(/cloudy or dirty/i);
+      choose(/changed, clear/i);
+      choose(/at least 3 L/i);
+      choose(/no warning on the panel/i);
+      expect(guide.getByRole('heading', { level: 3 })).toHaveTextContent('The warning is no longer showing');
+      expect(guide.queryByText(recent.guide_ui!.contact)).toBeNull();
+      fireEvent.click(guide.getByText(alert.close));
+      expect(await screen.findByRole('button', { name: monitor.resume })).toBeEnabled();
+      expect(mockOnYes).not.toHaveBeenCalled();
+    });
+
+    it('allows deferring a tank inspection without stopping or resuming the job', async () => {
+      render(<Alert data={{ ...paused, message: monitor.HARDWARE_ERROR_PUMP_ERROR }} />);
+      fireEvent.click(screen.getByRole('button', { name: recent.actions![900] }));
+
+      const first = await screen.findByRole('heading', { level: 3 });
+      const guide = within(first.closest<HTMLElement>('[role="dialog"]')!);
+
+      expect(first).toHaveTextContent(/leak/i);
+      fireEvent.click(guide.getByRole('button', { name: /tank needs checking/i }));
+      fireEvent.click(guide.getByRole('button', { name: recent.guide_ui!.check_later }));
+      expect(await screen.findByRole('button', { name: monitor.resume })).toBeEnabled();
+      expect(mockOnYes).not.toHaveBeenCalled();
+      expect(mockPopFromStack).not.toHaveBeenCalled();
+    });
+
+    it.each([/can’t see clearly/i, /flames, burning material/i])(
+      'keeps Resume unavailable when a fire check ends in %s',
+      async (answer) => {
+        render(<Alert data={{ ...paused, message: monitor.HARDWARE_ERROR_FIRE_DETECTED }} />);
+        expect(screen.getByRole('heading')).toHaveTextContent(/flame sensor/i);
+        fireEvent.click(screen.getByRole('button', { name: recent.fire_guide! }));
+
+        const first = await screen.findByRole('heading', { level: 3 });
+        const guide = within(first.closest<HTMLElement>('[role="dialog"]')!);
+
+        fireEvent.click(guide.getByRole('button', { name: answer }));
+        expect(guide.queryByText(recent.guide_ui!.contact)).toBeNull();
+        fireEvent.click(guide.getByText(alert.close));
+        expect(await screen.findByRole('button', { name: recent.fire_guide! })).toBeEnabled();
+        expect(screen.queryByRole('button', { name: monitor.resume })).toBeNull();
+        expect(mockOnYes).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([false, true])(
+      'puts the fire check first even if the device lists the cover first (%s)',
+      async (reverse) => {
+        const causes = [monitor.HARDWARE_ERROR_FIRE_DETECTED, paused.message];
+
+        if (reverse) causes.reverse();
+
+        render(<Alert data={{ ...paused, message: causes.join('\n\n') }} />);
+
+        expect(screen.getByRole('heading')).toHaveTextContent('#912');
+        expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/#920/);
+        expect(screen.queryByRole('button', { name: monitor.resume })).toBeNull();
+        expect(screen.queryByRole('button', { name: recent.guide + ' #920' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: recent.guide + ' #912' }));
+
+        const first = await screen.findByRole('heading', { level: 3 });
+        const guide = within(first.closest<HTMLElement>('[role="dialog"]')!);
+
+        fireEvent.click(guide.getByRole('button', { name: /no (?:sign|fire|flame)/i }));
+        fireEvent.click(guide.getByRole('button', { name: 'Close' }));
+        expect(await screen.findByRole('button', { name: recent.guide + ' #920' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: monitor.resume })).toBeEnabled();
+        expect(mockOnYes).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['lan', 'h2h'])('selects the #805 checks and resources for %s', (source) => {
+      const { getAllByRole, queryByText } = render(
+        <Alert data={{ device: { ...device, source }, message: message.connectionTimeout }} />,
+      );
+      const steps = initialize.connect_machine_ip.help;
+      const checks = getAllByRole('listitem').map((item) => item.textContent);
+      const update = queryByText(recent.advice!.network_update);
+      const guide = queryByText(i18n.lang.connection_issue_guide.alert_link);
+
+      for (const item of getAllByRole('listitem')) expect(item.querySelector('strong')).toBeInTheDocument();
+
+      if (source === 'h2h') {
+        expect(update).toBeNull();
+        expect(checks).toEqual([steps.machine_on, steps.usb_cable, steps.usb_other_port]);
+        expect(guide).toBeNull();
+        expect(mockGetHelpCenterURL).not.toHaveBeenCalled();
+      } else {
+        expect(update).toBeInTheDocument();
+        expect(checks).toEqual([steps.machine_on, steps.same_network, steps.ip_matches]);
+        expect(guide).toBeInTheDocument();
+        expect(mockGetHelpCenterURL).toHaveBeenCalledWith(805, { key: 'fbb2' });
+      }
+    });
+
+    it.each(['start_unknown', 'start_rejected', 'upload_unconfirmed'] as const)(
+      'shows the #830 outcome for %s',
+      (receiptKind) => {
+        const text = support.receipt[receiptKind];
+        const { baseElement, getByRole } = render(<Alert data={{ message: text, receiptKind }} />);
+
+        expect(getByRole('heading')).toHaveAccessibleName(text.split('.')[0]);
+        expect(baseElement.querySelector('.receipt')).toHaveTextContent(
+          receiptKind === 'upload_unconfirmed' ? recent.unconfirmed : recent.uploaded,
+        );
+        expect(baseElement.querySelector('.receipt')).toHaveTextContent(recent[receiptKind]);
+        expect(baseElement.querySelector('.message')).toHaveTextContent(text.slice(text.indexOf('.') + 1).trim());
+        expect(baseElement.querySelector('.message strong')).toBeInTheDocument();
+      },
+    );
   });
 
   describe('closing', () => {

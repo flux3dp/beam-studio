@@ -5,6 +5,8 @@ import type { MessageInstance } from 'antd/es/message/interface';
 import { MessageLevel } from '@core/app/actions/message-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
 import { formatSupportMessage } from '@core/helpers/error/formatSupportMessage';
+import { saveEvent } from '@core/helpers/error/recentErrors';
+import { captureEvent } from '@core/helpers/error/supportEvent';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
 import type { AlertButton, IAlert } from '@core/interfaces/IAlert';
@@ -237,6 +239,12 @@ export const AlertProgressContextProvider = ({
   const openMessage = useCallback(
     (args: IMessage) => {
       const { level } = args;
+
+      if (level === MessageLevel.WARNING || level === MessageLevel.ERROR) {
+        const event = captureEvent({ message: args.content }, i18n.lang);
+
+        if (event) saveEvent(event);
+      }
 
       switch (level) {
         case MessageLevel.SUCCESS:

@@ -13,6 +13,7 @@ const allowedMenuActions = new Set<string>([
   'ANTI_ALIASING',
   'AUTO_ALIGN',
   'BUG_REPORT',
+  'RECENT_ERRORS',
   'CHANGE_LOGS',
   'COPY',
   'CUT',

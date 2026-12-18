@@ -209,7 +209,7 @@ describe('test handlePreviewSetupError', () => {
 
     const alert = mockPopUpError.mock.calls[0][0];
 
-    expect(alert.message).toMatch(/^#803 Failed to start preview mode/);
+    expect(alert.message).toMatch(/^#803 Camera Preview couldn’t start/);
     expect(alert.message).not.toContain('busy');
 
     const { container } = render(<>{alert.children}</>);

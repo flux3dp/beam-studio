@@ -1,0 +1,270 @@
+.guide {
+  :global(.ant-modal-content) {
+    max-height: calc(100dvh - 32px);
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    border-radius: 16px;
+    @media (max-width: 480px) {
+      padding: 16px;
+    }
+  }
+  :global(.ant-modal-header) {
+    padding-right: 32px;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+  }
+  :global(.ant-modal-body) {
+    min-height: 0;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+  section {
+    padding: 0 3px 12px;
+  }
+  .step,
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    button {
+      padding-inline: 4px;
+    }
+  }
+  .step {
+    justify-content: space-between;
+  }
+  h3 {
+    margin: 6px 0 10px;
+    color: inherit;
+    font-size: 22px;
+    line-height: 1.32;
+    outline: none;
+  }
+  p {
+    margin: 0 0 12px;
+    font-size: 16px;
+    line-height: 1.5;
+    white-space: pre-line;
+    strong {
+      color: inherit;
+      font-weight: 650;
+    }
+  }
+  .media {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    figure {
+      flex: 1 1 145px;
+      margin: 0;
+      text-align: center;
+    }
+    img {
+      max-height: clamp(150px, 24dvh, 244px);
+      object-fit: contain;
+      border-radius: 6px;
+    }
+    figcaption {
+      margin-top: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+  }
+  .panelIcon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    color: white;
+    background: #444;
+    font-size: 36px;
+    width: 52px;
+    height: 40px;
+    border-radius: 6px;
+  }
+  .comparison {
+    display: grid;
+    grid-template-columns: min(32%, 110px) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
+    figure {
+      margin: 0;
+      display: grid;
+      align-items: center;
+      justify-items: center;
+    }
+    img {
+      object-fit: contain;
+      border-radius: 6px;
+      max-height: 100px;
+    }
+  }
+  .zoom:global(.ant-image-mask) {
+    inset: auto 4px 4px auto;
+    background: rgb(0 0 0 / 64%);
+    width: 25px;
+    height: 25px;
+    font-size: 17px;
+    border-radius: 50%;
+    opacity: 1;
+  }
+  .clue {
+    display: block;
+    margin-top: 1px;
+    font-size: 14px;
+    color: color-mix(in srgb, currentColor 78%, transparent);
+    line-height: 1.35;
+  }
+  .question {
+    margin-top: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .tutorial:global(.ant-btn) {
+    color: var(--ant-color-link, #145cb3);
+    padding: 0;
+    font-size: inherit;
+    height: auto;
+    white-space: normal;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .play:global(.ant-btn) {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    border-color: #c9dbf3;
+    background: #f2f7ff;
+    color: #154f9f;
+    height: auto;
+    min-height: 42px;
+    padding: 10px 14px;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.45;
+    font-weight: 500;
+    :global(.anticon) {
+      font-size: 20px;
+    }
+  }
+  .movie {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+  }
+  .record {
+    margin-top: 12px;
+    summary {
+      cursor: pointer;
+      padding-block: 4px;
+      color: var(--ant-color-primary, #1769c1);
+    }
+  }
+  .fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0;
+    border: 0;
+    padding: 0;
+    legend {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      border: 0;
+    }
+    label {
+      flex: 1 1 120px;
+    }
+    input {
+      font-size: 16px;
+    }
+    [role='alert'] {
+      flex-basis: 100%;
+      color: #c43123;
+    }
+  }
+  button {
+    height: auto;
+    min-height: 36px;
+    white-space: normal;
+    max-width: 100%;
+  }
+  .review {
+    white-space: pre-wrap;
+    padding: 12px;
+    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border-radius: 10px;
+  }
+  .choices {
+    margin: 16px 0 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    button {
+      min-height: 44px;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 15px;
+      justify-content: flex-start;
+      text-align: start;
+    }
+  }
+  small {
+    font-size: 14px;
+    line-height: 1.5;
+    display: block;
+    margin: 12px 0;
+  }
+  .controls {
+    border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    padding: 14px 0 0;
+    button {
+      padding-inline: 10px;
+    }
+    button:global(.ant-btn-default) {
+      margin-left: auto;
+    }
+  }
+}
+
+// Both four-panel FLUX examples show the relevant readings in the last panel.
+// Keep the original available in Image preview for users looking for navigation.
+.media .sensor {
+  :global(.ant-image) {
+    overflow: hidden;
+    width: min(100%, 228px);
+    height: 200px;
+    border-radius: 10px;
+    background: #f3f4f6;
+  }
+  :global(.ant-image) img {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-49%);
+    width: 400%;
+    max-width: none;
+    max-height: none;
+    height: auto;
+  }
+}
+
+// Show the original arrow and status bar. Image preview keeps the entire panel.
+.media .topBar {
+  :global(.ant-image) {
+    width: min(100%, 375px);
+    height: 72px;
+    overflow: hidden;
+    border-radius: 6px;
+  }
+  :global(.ant-image) img {
+    width: 100%;
+    height: auto;
+    max-height: none;
+  }
+}

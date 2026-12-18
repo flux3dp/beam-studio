@@ -3,6 +3,7 @@ import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import DeviceErrorHandler from '@core/helpers/device-error-handler';
 import i18n from '@core/helpers/i18n';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 export const TASK_PAUSED_ALERT_ID = 'device-task-paused';
 
@@ -27,6 +28,9 @@ export const toErrorList = (error: unknown): string[] => {
 export const isResumablePause = (stId: number, error: string[]): boolean =>
   resumablePauseStates.includes(stId) && error.length > 0;
 
+export const hasFireWarning = (error: string[]): boolean =>
+  error.includes('FIRE_DETECTED') || error.includes('HARDWARE_ERROR_FIRE_DETECTED');
+
 const AIR_ASSIST_WARNING = ['HARDWARE_ERROR', 'AIR_ASSIST_OUT_OF_RANGE'];
 
 /** The player paused before starting only because the task's air assist is below 50%. */
@@ -50,7 +54,7 @@ const splitErrorGroups = (error: string[]): string[][] => {
 
   error.forEach((key) => {
     if (ERROR_HEADERS.includes(key)) groups.push([key]);
-    else if (groups.length === 0) groups.push(['HARDWARE_ERROR', key]);
+    else if (groups.length === 0) groups.push(['', key]);
     else groups.at(-1)!.push(key);
   });
 
@@ -58,7 +62,8 @@ const splitErrorGroups = (error: string[]): string[][] => {
 };
 
 /** Messages for one category: the longest known key from each detail on, e.g. a sub key plus detail. */
-const translateErrorGroup = ([main, ...details]: string[]): string[] => {
+const translateErrorGroup = ([header, ...details]: string[]): string[] => {
+  const main = header || 'HARDWARE_ERROR';
   const { monitor } = i18n.lang;
   const messages: string[] = [];
 
@@ -74,13 +79,19 @@ const translateErrorGroup = ([main, ...details]: string[]): string[] => {
     // firmware may report the same detail under another category, as DeviceErrorHandler does
     message ??= monitor[`HARDWARE_ERROR_${details[i]}` as MonitorKey] as string | undefined;
 
+    if ((!header && /^[A-Z_]+$/.test(details[i])) || details[i].startsWith('HARDWARE_ERROR_')) {
+      const direct = monitor[details[i] as MonitorKey];
+
+      if (typeof direct === 'string') message ??= direct;
+    }
+
     if (message) messages.push(message);
 
     i = message ? next : i + 1;
   }
 
   // nothing known in this category: fall back to what the monitor would show for it
-  return messages.length > 0 ? messages : [DeviceErrorHandler.translate([main, ...details])];
+  return messages.length > 0 ? messages : [DeviceErrorHandler.translate(header ? [header, ...details] : details)];
 };
 
 /**
@@ -93,20 +104,42 @@ export const translateTaskError = (error: string[]): string => {
 
   const { generic_error: genericError, monitor } = i18n.lang;
 
-  if (genericError[error[0] as keyof typeof genericError] || monitor[error.join('_') as MonitorKey]) {
+  // Leave command responses and unknown codes to the regular translator, without
+  // inventing a category for the raw text shown to the operator.
+  const taskError = error.some(
+    (key) =>
+      ERROR_HEADERS.includes(key) ||
+      key.startsWith('HARDWARE_ERROR_') ||
+      Object.hasOwn(monitor, `HARDWARE_ERROR_${key}`),
+  );
+
+  if (
+    !taskError ||
+    monitor[error.join('_') as MonitorKey] ||
+    (genericError[error[0] as keyof typeof genericError] && !hasFireWarning(error))
+  ) {
     return DeviceErrorHandler.translate(error);
   }
 
   const groups = splitErrorGroups(error).filter((group, _, all) => group.length > 1 || all.length === 1);
 
-  return [...new Set(groups.flatMap(translateErrorGroup))].join('\n\n');
+  const messages = [...new Set(groups.flatMap(translateErrorGroup))];
+  // The heading, guide and history all take the first cause. Lead with possible fire,
+  // then numbered warnings before unnumbered panel instructions. Keep the firmware order within each.
+  const priority = (text: string) => {
+    if (text === monitor.HARDWARE_ERROR_FIRE_DETECTED) return 0;
+
+    return /^#\d+/.test(text) ? 1 : 2;
+  };
+
+  return messages.sort((a, b) => priority(a) - priority(b)).join('\n\n');
 };
 
 export interface TaskPausePrompt {
   /** Close the prompt, e.g. the task was resumed from the machine panel. */
   close: () => void;
   /** Show (or keep showing) the prompt for the pause error the machine reports. */
-  show: (error: string[]) => void;
+  show: (error: string[], status?: number) => void;
 }
 
 /**
@@ -116,32 +149,35 @@ export interface TaskPausePrompt {
  * warning alone is resumed without asking, unless the same pause already asked (see `show`).
  */
 export const createTaskPausePrompt = ({
+  device,
   onResume,
   onStop,
 }: {
+  device?: IDeviceInfo;
   onResume: () => Promise<unknown>;
   onStop: () => Promise<unknown>;
 }): TaskPausePrompt => {
-  let shownErrorId: null | string = null;
-  let actionAt = 0;
+  let shown: null | { active: boolean; id: string } = null;
+  let lastAction: undefined | { at: number; id: string };
   // Whether this pause has already asked the user; reset once the task is no longer paused.
   let hasAsked = false;
 
   const dismiss = () => {
-    if (shownErrorId === null) return;
+    if (!shown) return;
 
-    shownErrorId = null;
+    shown = null;
     Alert.popById(TASK_PAUSED_ALERT_ID);
   };
 
   const close = () => {
     dismiss();
     hasAsked = false;
+    lastAction = undefined;
   };
 
-  const runAction = (action: () => Promise<unknown>) => async () => {
-    shownErrorId = null;
-    actionAt = Date.now();
+  const runAction = async (id: string, action: () => Promise<unknown>) => {
+    shown = null;
+    lastAction = { at: Date.now(), id };
 
     try {
       await action();
@@ -150,37 +186,59 @@ export const createTaskPausePrompt = ({
     }
   };
 
-  const show = (error: string[]) => {
-    const errorId = error.join('_');
+  const show = (error: string[], status: number = PAUSED) => {
+    if (!isResumablePause(status, error)) {
+      close();
 
-    if (errorId === shownErrorId || Date.now() - actionAt < ACTION_GRACE_MS) return;
+      return;
+    }
+
+    const id = JSON.stringify([status, ...error]);
+
+    // Suppress only a stale poll of the same pause. A different warning needs immediate attention.
+    if (id === shown?.id || (lastAction?.id === id && Date.now() - lastAction.at < ACTION_GRACE_MS)) return;
+
+    lastAction = undefined;
 
     // Software IGNORE_AIR_ASSIST_WARNING for firmware that does not read the metadata yet: the
     // calibration tasks run with air assist off on purpose, so resume the pause without asking.
     // Only when it is the sole error from the start of the pause; air assist plus e.g. an open door
     // asks, and keeps asking after the firmware clears the door error: the user resumes by hand.
     if (isAirAssistWarningOnly(error) && !hasAsked) {
-      runAction(onResume)();
+      void runAction(id, onResume);
 
       return;
     }
 
     dismiss();
-    shownErrorId = errorId;
+
+    const prompt = { active: true, id };
+    const whenCurrent = (action: () => Promise<unknown>) => () => {
+      if (shown === prompt && prompt.active) return runAction(id, action);
+    };
+
+    shown = prompt;
     hasAsked = true;
 
     const { monitor: tMonitor } = i18n.lang;
 
     Alert.popUp({
       buttonLabels: [tMonitor.stop, tMonitor.resume],
-      callbacks: [runAction(onStop), runAction(onResume)],
+      callbacks: [whenCurrent(onStop), whenCurrent(onResume)],
+      device,
       id: TASK_PAUSED_ALERT_ID,
+      machineStatus: status,
       message: translateTaskError(error),
       // Dismissed with Esc: keep the task paused and stop asking about this error; the machine panel
       // can still resume or stop it, and a new error asks again.
-      onClose: () => {},
+      onClose: () => {
+        prompt.active = false;
+      },
       primaryButtonIndex: 1,
-      type: error[0] === 'USER_OPERATION' ? AlertConstants.SHOW_POPUP_INSTRUCTION : AlertConstants.SHOW_POPUP_ERROR,
+      type:
+        error[0] === 'USER_OPERATION' && !hasFireWarning(error)
+          ? AlertConstants.SHOW_POPUP_INSTRUCTION
+          : AlertConstants.SHOW_POPUP_ERROR,
     });
   };
 

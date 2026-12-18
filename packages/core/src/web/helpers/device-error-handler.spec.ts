@@ -26,6 +26,7 @@ describe('DeviceErrorHandler.translate', () => {
 
   test('known keys', () => {
     expect(translate(['HARDWARE_ERROR', 'DOOR_OPENED'])).toBe('Close the door');
+    expect(translate('DOOR_OPENED')).toBe('Close the door');
     expect(translate('HARDWARE_ERROR_DOOR_OPENED')).toBe('Close the door');
     expect(translate(['USER_OPERATION', 'CHANGE_TOOLHEAD', 'HEADTYPE_X'])).toBe('Change the module');
   });

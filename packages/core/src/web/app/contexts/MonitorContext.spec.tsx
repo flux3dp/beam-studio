@@ -43,7 +43,6 @@ jest.mock('@core/helpers/device/promark/apply-lens-profile', () => ({
   getJobLens: jest.fn(),
 }));
 jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({ setStatus: jest.fn() }));
-jest.mock('@core/helpers/device-error-handler', () => ({ escapeHtml: (s: string) => s }));
 
 const mockConsent = jest.fn((alert: unknown, _options: unknown) => alert);
 
@@ -54,8 +53,12 @@ jest.mock('@core/helpers/output-error', () => ({}));
 jest.mock('@core/helpers/version-checker', () => () => ({ meetRequirement: () => false }));
 
 const mockPopUp = jest.fn();
+const mockPopById = jest.fn();
+const mockCheckId = jest.fn(() => false);
 
 jest.mock('@core/app/actions/alert-caller', () => ({
+  checkIdExist: () => mockCheckId(),
+  popById: (id: string) => mockPopById(id),
   popUp: (...args: any[]) => mockPopUp(...args),
 }));
 
@@ -73,6 +76,7 @@ const mockStop = jest.fn();
 const mockGo = jest.fn();
 const mockGoFromFile = jest.fn();
 const mockRestart = jest.fn();
+const mockQuit = jest.fn();
 const mockResume = jest.fn();
 const mockDeleteFile = jest.fn();
 const mockFileInfo = jest.fn();
@@ -106,6 +110,7 @@ jest.mock('@core/helpers/device-master', () => ({
   ls: async (path: string) =>
     path ? { directories: [], files: ['A.fc', 'B.fc'] } : { directories: ['SD'], files: [] },
   pause: () => mockPause(),
+  quit: () => mockQuit(),
   reconnect: () => mockReconnect(),
   restart: (...args: any[]) => mockRestart(...args),
   resume: (...args: any[]) => mockResume(...args),
@@ -323,9 +328,9 @@ describe('test MonitorContextProvider onPlay', () => {
   } as any;
   const fileInfo = ['A.fc', { TIME_COST: 60 }, new Blob(['img'])];
 
-  const createPlayProvider = (state: Record<string, unknown>, variableText = false) => {
+  const createPlayProvider = (state: Record<string, unknown>, variableText = false, model = 'fbm1') => {
     const provider = new MonitorContextProvider({
-      device: { model: 'fbm1', name: 'machine', serial: 'S1', uuid: 'uuid', version: '4.0.0' },
+      device: { model, name: 'machine', serial: 'S1', uuid: 'uuid', version: '4.0.0' },
       mode: Mode.PREVIEW,
       previewTask,
       vtElemHandler: variableText ? { extract: jest.fn(), revert: jest.fn() } : undefined,
@@ -350,6 +355,178 @@ describe('test MonitorContextProvider onPlay', () => {
     mockConnection = { control: {}, info: { serial: 'S1', uuid: 'uuid' } };
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  describe('reported machine errors', () => {
+    const { ALARM, FATAL, PAUSED, PAUSED_FROM_STARTING, PAUSING_FROM_RUNNING, PAUSING_FROM_STARTING, RUNNING } =
+      DeviceConstants.status;
+    const cause = ['HARDWARE_ERROR', 'BACK_OPENED'];
+    const report = (stId: number, session = 1, error = cause) => ({ error, session, st_id: stId }) as IReport;
+    const monitor = () => createPlayProvider({ mode: Mode.WORKING, report: report(RUNNING) });
+
+    it.each([PAUSED, PAUSED_FROM_RUNNING, PAUSED_FROM_STARTING])(
+      'requires a fresh Resume for each pause (%i)',
+      async (status) => {
+        const provider = monitor();
+
+        await provider.processReport(report(status));
+        await provider.processReport(report(status));
+        expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+        const alert = mockPopUp.mock.calls[0][0];
+
+        expect(alert).toMatchObject({
+          buttons: [
+            { autoFocus: true, isDismiss: true, label: i18n.lang.alert.cancel },
+            { label: i18n.lang.monitor.resume },
+          ],
+          device: provider.props.device,
+          id: cause.join('_'),
+          machineStatus: status,
+          message: expect.stringMatching(/^#920 /),
+        });
+        expect(alert.buttons[1].autoFocus).toBeFalsy();
+        expect(mockResume).not.toHaveBeenCalled();
+        await alert.buttons[1].onClick();
+        await provider.processReport(report(status));
+        expect(mockPopUp).toHaveBeenCalledTimes(2);
+        await alert.buttons[1].onClick();
+        expect(mockResume).toHaveBeenCalledTimes(1);
+        await mockPopUp.mock.calls[1][0].buttons[1].onClick();
+        expect(mockResume).toHaveBeenCalledTimes(2);
+        expect(mockGo).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([ALARM, FATAL, PAUSING_FROM_RUNNING, PAUSING_FROM_STARTING])(
+      'replaces a pause with status %i without Resume',
+      async (status) => {
+        const provider = monitor();
+
+        await provider.processReport(report(PAUSED));
+        mockCheckId.mockReturnValueOnce(true);
+        await provider.processReport(report(status));
+        mockCheckId.mockReset().mockReturnValue(false);
+        expect(mockPopById).toHaveBeenCalledWith(cause.join('_'));
+
+        const alert = mockPopUp.mock.calls[1][0];
+
+        expect(alert.machineStatus).toBe(status);
+        expect(alert.buttons).toBeUndefined();
+        expect(alert.onRetry).toBeUndefined();
+        await mockPopUp.mock.calls[0][0].buttons[1].onClick();
+        expect(mockResume).not.toHaveBeenCalled();
+
+        if ([ALARM, FATAL].includes(status)) {
+          expect(alert.buttonLabels).toEqual([i18n.lang.alert.abort]);
+          await alert.callbacks[0]();
+          expect(mockStop).toHaveBeenCalledTimes(1);
+        }
+      },
+    );
+
+    it('rejects stale actions after a new session, a changed connection or a cleared warning', async () => {
+      const provider = monitor();
+
+      await provider.processReport(report(PAUSED));
+      await provider.processReport(report(PAUSED, 2));
+      await mockPopUp.mock.calls[0][0].buttons[1].onClick();
+      await provider.processReport(report(RUNNING, 2));
+      await provider.processReport(report(PAUSED, 2));
+      await mockPopUp.mock.calls[1][0].buttons[1].onClick();
+      mockConnection.control = {};
+      await mockPopUp.mock.calls[2][0].buttons[1].onClick();
+      expect(mockResume).not.toHaveBeenCalled();
+    });
+
+    describe('BeamGo actions after another panel may have handled the error', () => {
+      const { ABORTED } = DeviceConstants.status;
+      const tilt = ['HARDWARE_ERROR', 'TILT'];
+      const beamGo = () => createPlayProvider({ mode: Mode.WORKING, report: report(RUNNING) }, false, 'fbg1');
+
+      it.each([
+        { error: tilt, resume: true, status: PAUSED },
+        { error: [], resume: false, status: PAUSED },
+        { error: cause, resume: false, status: PAUSED },
+        { error: tilt, resume: false, status: RUNNING },
+      ])('checks the current pause before resuming ($status, $error)', async ({ error, resume, status }) => {
+        const provider = beamGo();
+
+        await provider.processReport({ ...report(PAUSED, 1, tilt), session: undefined });
+
+        const alert = mockPopUp.mock.calls[0][0];
+
+        expect(alert.message).toBe(i18n.lang.monitor.HARDWARE_ERROR_TILT);
+        mockGetReport.mockResolvedValueOnce({ error, st_id: status });
+        await alert.buttons[1].onClick();
+        expect(mockGetReport).toHaveBeenCalledTimes(1);
+        expect(mockResume).toHaveBeenCalledTimes(resume ? 1 : 0);
+      });
+
+      it('ignores a check that completed on a replaced connection', async () => {
+        const provider = beamGo();
+
+        await provider.processReport(report(PAUSED));
+        mockGetReport.mockImplementationOnce(async () => {
+          mockConnection.control = {};
+
+          return report(PAUSED);
+        });
+        await mockPopUp.mock.calls[0][0].buttons[1].onClick();
+        expect(mockResume).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        { quit: false, rerunnable: true, status: RUNNING },
+        { quit: true, rerunnable: false, status: ABORTED },
+        { quit: true, rerunnable: true, status: ABORTED },
+      ])(
+        'retries only a rerunnable abort without resending ($status, $rerunnable)',
+        async ({ quit, rerunnable, status }) => {
+          const provider = beamGo();
+          const play = jest.spyOn(provider, 'onPlay').mockResolvedValue(null);
+
+          await provider.processReport(report(ABORTED, 1, tilt));
+          mockGetReport.mockResolvedValueOnce({ ...report(status, 1, tilt), rerunnable });
+          await mockPopUp.mock.calls[0][0].onRetry();
+          expect(mockQuit).toHaveBeenCalledTimes(quit ? 1 : 0);
+
+          if (quit && rerunnable) expect(play).toHaveBeenCalledWith(false, false);
+          else expect(play).not.toHaveBeenCalled();
+        },
+      );
+    });
+
+    it('leads with fire even after a panel instruction and retains every code and the original ID', async () => {
+      const provider = monitor();
+      const errors = ['USER_OPERATION', 'ROTARY_PAUSE', ...cause, 'FIRE_DETECTED', 'HOMING_PULLOFF_FAILED'];
+
+      await provider.processReport(report(PAUSED, 1, errors));
+
+      const alert = mockPopUp.mock.calls[0][0];
+
+      expect(alert.id).toBe(errors.join('_'));
+      expect(alert.message.match(/#\d+/g)).toEqual(['#912', '#920', '#904']);
+      expect(alert.type).toBe(AlertConstants.SHOW_POPUP_ERROR);
+      expect(mockResume).not.toHaveBeenCalled();
+    });
+
+    it('keeps generic report controls, escapes unknown tokens and handles bare firmware details', async () => {
+      const provider = monitor();
+
+      await provider.processReport(report(PAUSED, 1, ['<unknown>']));
+      expect(mockPopUp.mock.calls[0][0].message).toContain('(&lt;unknown&gt;)');
+      await provider.processReport(report(PAUSED, 1, ['HOMING_APPROACH_FAILED']));
+      expect(mockPopUp.mock.calls[1][0]).toMatchObject({
+        buttonLabels: [i18n.lang.monitor.resume, i18n.lang.monitor.bug_report, i18n.lang.alert.cancel],
+        id: 'HOMING_APPROACH_FAILED',
+        message: expect.stringMatching(/^#904 /),
+      });
+      expect(mockConsent).toHaveBeenCalledTimes(2);
+      await provider.processReport(report(PAUSED, 1, ['USER_OPERATION', 'REMOVE_CARTRIDGE']));
+      expect(mockPopUp.mock.calls[2][0].buttons).toBeUndefined();
+      expect(mockResume).not.toHaveBeenCalled();
+    });
   });
 
   it('starts the canvas job with DeviceMaster.go when no machine file is previewed', async () => {

@@ -1,11 +1,19 @@
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import i18n from '@core/helpers/i18n';
 
 import deviceMaster from './device-master';
-import i18n from './i18n';
 
 export type Key = 'bap' | 'common' | WorkAreaModel;
+
+const networkGuides = {
+  ado1: 7685514782607,
+  fbb1b: 360001683556,
+  fbm1: 360001683556,
+  fhexa1: 360001683556,
+  fhx2rf: 14800383585679,
+};
 
 // Note: HELP_CENTER_ARTICLES is just a constant map for error code to article id, not guaranteed to be displayed in corresponding situations
 // Please check the codebase for the actual logic of showing help center links
@@ -26,8 +34,8 @@ export const HELP_CENTER_ARTICLES: Record<number, Partial<Record<Key, number>>> 
     common: 360001809776,
   },
   803: {
-    ado1: 9547633525135,
     common: 360001791895,
+    fpm1: 13025728183055,
   },
   804: {
     common: 360001792035,
@@ -141,6 +149,9 @@ export const HELP_CENTER_ARTICLES: Record<number, Partial<Record<Key, number>>> 
   851: {
     common: 11300854461711,
   },
+  // Network disconnects have connection guides instead of numbered articles.
+  891: networkGuides,
+  892: networkGuides,
   900: {
     fbb1b: 360001360535,
     fbb2: 10814825395983,
@@ -181,9 +192,11 @@ export const HELP_CENTER_ARTICLES: Record<number, Partial<Record<Key, number>>> 
     fhx2rf: 14811500990863,
   },
   905: {
+    fbb1b: 4402861746063,
     fbm1: 4402854459791,
   },
   910: {
+    ado1: 7679047146639,
     fbb2: 10814887892623,
     fbm2: 14166909036687,
     fhexa1: 4410621416975,
@@ -204,11 +217,18 @@ export const HELP_CENTER_ARTICLES: Record<number, Partial<Record<Key, number>>> 
     fhexa1: 4410621485967,
     fhx2rf: 14811443232655,
   },
+  // The Ador installation guide covers the rotary cable and settings.
+  914: {
+    ado1: 9368607417743,
+  },
+  915: { ado1: 7661411379087 },
   916: {
     ado1: 7679047146639,
     fbb2: 10814855241359,
     fhx2rf: 14811473453327,
   },
+  917: { ado1: 7661411379087 },
+  918: { ado1: 7661411379087 },
   919: {
     ado1: 8378644511375,
     fbm2: 14169552019087,
@@ -219,12 +239,12 @@ export const HELP_CENTER_ARTICLES: Record<number, Partial<Record<Key, number>>> 
     fhx2rf: 14811427426703,
   },
   921: {
+    ado1: 7661428999823,
     fbb2: 11765374880399,
     fbm2: 13025888432015,
     fhx2rf: 14811426753551,
   },
   922: {
-    common: 11765461025679, // Use fbb2 as default
     fbb2: 11765461025679,
     fhx2rf: 14811454916367,
   },
@@ -256,8 +276,16 @@ export const HELP_CENTER_ARTICLES: Record<number, Partial<Record<Key, number>>> 
   931: {
     fbm2: 14290352974735,
   },
+  932: {
+    fhx2rf: 18599177431439,
+  },
   934: {
     common: 17250746251791,
+  },
+  // Maintenance instructions, not a numbered troubleshooting article.
+  940: {
+    fbb2: 12883199791887,
+    fhx2rf: 14811471765903,
   },
 };
 
@@ -267,16 +295,14 @@ const MISSING_TRANSLATIONS = {
   'en-us': new Set([
     // BB2 #923
     11898806284815,
-    // NX #934
-    17250746251791,
     // BM2 printer related
     14169552019087, 14066410187151, 13787396460815, 14066695305999, 14289852209423, 14290352974735,
   ]),
   'zh-tw': new Set([
     // BB2 #923
     11898806284815,
-    // NX #934
-    17250746251791,
+    // Beambox and Beambox Pro #905
+    4402861746063,
     // RF #903
     16749863551247,
   ]),
@@ -321,7 +347,7 @@ export const resolveArticle = (
   if (!articles) return undefined;
 
   for (const key of keys) {
-    const articleId = articles[key];
+    const articleId = articles[key] ?? (key === 'fbb1p' ? articles.fbb1b : undefined);
 
     if (articleId && !MISSING_TRANSLATIONS[langKey]?.has(articleId)) return articleId;
   }

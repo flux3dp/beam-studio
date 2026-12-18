@@ -92,6 +92,7 @@ const machineGuides: Guide[] = [
 
 const TabHelpCenter = () => {
   const {
+    recent_errors: recent,
     topbar: { menu: tMenu },
     welcome_page: { help_center: t },
   } = useI18n();
@@ -133,6 +134,16 @@ const TabHelpCenter = () => {
           </ThemedButton>
           <ThemedButton onClick={() => browser.open(`${helpCenterUrl}/requests/new`)} theme="outline">
             {t.submit_request}
+          </ThemedButton>
+          <ThemedButton
+            onClick={async () => {
+              const { showRecentErrors } = await import('@core/app/components/dialogs/RecentErrors/open');
+
+              showRecentErrors();
+            }}
+            theme="outline"
+          >
+            {recent.title}
           </ThemedButton>
         </div>
       </div>

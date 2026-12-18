@@ -988,6 +988,7 @@ class MenuManager extends EventEmitter {
       { click: openExternal(r.link.help_center), id: 'HELP_CENTER', label: r.help_center },
       { click: callback, id: 'CONNECTION_ISSUE_GUIDE', label: i18n.lang.connection_issue_guide.alert_link },
       { click: callback, id: 'MAINTENANCE_CHECKLIST', label: r.maintenance_checklist },
+      { click: callback, id: 'RECENT_ERRORS', label: i18n.lang.recent_errors.title },
       separator,
       // Contact and community
       { click: callback, id: 'BUG_REPORT', label: r.bug_report || 'Bug Report' },
