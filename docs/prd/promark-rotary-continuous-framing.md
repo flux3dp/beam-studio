@@ -193,7 +193,8 @@ Swiftray websocket，`/devices/<port>` 的 action：
   - 停止請求還沒回覆時這一輪剛好完成，前端（由前端補送下一輪的情況）會再送一輪。改成停止請求在途時不補送，只繼續輪詢。
   - 第一次停止還沒回覆就再按一次，第二次仍帶 `finishRoundWithinMs`。改成第二次直接立刻切斷；第一次晚到的回覆不再改動任何狀態，等立刻切斷確認後才返回。
   - Swiftray：發起預覽的連線斷掉（分頁關閉、重新整理、renderer 異常結束）後，循環的紅光沒有人能停。`SwiftrayServer` 記下發起的 socket 與該次工作（`framing_socket_`、`framing_job_`），斷線時只在「斷的是發起者，且進行中的仍是同一個工作」時停止。非旋轉軸的外框原本就會循環，同樣受這個處理保護。BeamGo 的外框走 `beamgo::Manager`，不在這次範圍。
-- 另案追蹤（review P1-1，`main` 上既有）：Monitor 卸載後，`MonitorControl` 已排定的操作仍可能在 500 ms 後送出工作。等待本輪結束會把這個時間窗拉長。
+- review P1-1 處理了這個 PR 拉長的那一段：Monitor 在「停止紅光 → 等 500 ms → 送出工作」之間被關閉時，`MonitorControl` 不再送出工作。只有振鏡機型會從 Monitor 走紅光，它們的工作分頁不會被重新掛載（`Monitor.tsx` 的 `taskMode` 對振鏡機型固定為 WORKING），所以卸載就等於 Monitor 已關閉。Monitor 的分頁切換不會卸載內容（antd Tabs 預設保留非作用中的分頁）；B 系列的工作分頁會在機器離開 IDLE 時因 key 改變而重新掛載，但那發生在 `onPlay` 已經呼叫之後，不受這個檢查影響。
+- 另案追蹤（`main` 上既有，所有機型）：`MonitorContext.onPlay` 本身開始之後（設定原點、上傳、`DeviceMaster.go`）才關閉 Monitor，工作仍會送出。要不要在 `go()` 前以 `isClosed` 擋下，等於決定「上傳途中關閉 Monitor 是否取消工作」，影響所有機型，不在這個 PR 處理。
 - Review 提出但沒有處理：`setFinishFramingRound` 的檢查與設定之間有極短的競爭窗口（恰好在一輪邊界重新勾選）；`finish_framing_round_` 在工作結束後要到下一個工作開始才重設，期間工作以外送進控制器的指令會被丟棄（目前沒有這樣的流程）。
 
 ## 13. Test plan
