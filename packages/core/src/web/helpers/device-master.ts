@@ -813,10 +813,16 @@ class DeviceMaster {
     return res;
   }
 
-  async stopFraming() {
+  async stopFraming(opts?: { finishRoundWithinMs?: number }) {
     const controlSocket = (await this.getControl()) as unknown as SwiftrayControl;
 
-    return controlSocket.addTask(controlSocket.stopFraming);
+    return controlSocket.addTask(controlSocket.stopFraming, opts);
+  }
+
+  async setFramingLoop(loop: boolean) {
+    const controlSocket = (await this.getControl()) as unknown as SwiftrayControl;
+
+    return controlSocket.addTask(controlSocket.setFramingLoop, loop);
   }
 
   // Calibration and Machine test functions

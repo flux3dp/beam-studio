@@ -127,6 +127,8 @@ export default IControlSocket;
 export type TPromarkFramingOpt = { framingPower?: number } & (
   | {
       // Bounding box
+      /** with rotaryInfo: repeat the round until stopped (a Swiftray that does so answers `loop: true`) */
+      loop?: boolean;
       points: Array<[number, number]>;
       rotaryInfo: null | RotaryInfo;
     }

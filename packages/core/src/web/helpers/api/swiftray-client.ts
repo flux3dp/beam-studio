@@ -734,14 +734,27 @@ class SwiftrayClient extends EventEmitter {
   public async startFraming(
     opt?: TPromarkFramingOpt,
     lens?: { correction: Record<string, number | string>; scanahead: Record<string, number> },
-  ): Promise<{ error?: string; success: boolean }> {
+  ): Promise<{ error?: string; loop?: boolean; success: boolean }> {
     const { width } = getWorkarea(this.port.startsWith('beamgo/') ? 'fbg1' : 'fpm1');
 
     return this.deviceCommand('startFraming', { ...opt, lens, width });
   }
 
-  public async stopFraming(): Promise<void> {
-    return this.deviceCommand('stopFraming');
+  /**
+   * @param opts finishRoundWithinMs: a rotary red light round with at most this long to go is left to
+   * finish (the answer then has `finishing: true` and the job completes by itself); otherwise, and on
+   * a Swiftray that does not know the option, the red light is stopped right away.
+   */
+  public async stopFraming(opts?: { finishRoundWithinMs?: number }): Promise<{ finishing?: boolean }> {
+    return this.deviceCommand('stopFraming', opts);
+  }
+
+  /**
+   * Turns repeating of the rotary red light job in progress on or off. `loop` in the answer says
+   * whether Swiftray repeats it now; it is missing from a Swiftray that does not know the action.
+   */
+  public async setFramingLoop(loop: boolean): Promise<{ loop?: boolean }> {
+    return this.deviceCommand('setFramingLoop', { loop });
   }
 
   public async kick(): Promise<void> {

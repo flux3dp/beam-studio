@@ -37,7 +37,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import { convertVariableText, hasVariableText } from '@core/helpers/variableText';
 import versionChecker from '@core/helpers/version-checker';
-import type { IDeviceInfo } from '@core/interfaces/IDevice';
+import type { IDeviceInfo, IReport } from '@core/interfaces/IDevice';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { applyLensProfile, getJobLens } from './promark/apply-lens-profile';
@@ -326,6 +326,13 @@ const getAreaCheckTask = async (
   }
 };
 
+// Promark rotary red light
+const ROTARY_POLL_MS = 300;
+/** a "completed" report this soon after a start is taken for the previous round's */
+const ROTARY_ROUND_SETTLE_MS = 1500;
+/** a stop waits for the round when it has at most this long to go (Swiftray knows how long that is) */
+const ROTARY_FINISH_ROUND_MS = 2000;
+
 class FramingTaskManager extends EventEmitter {
   private device: IDeviceInfo;
   private messageKey: string;
@@ -360,6 +367,21 @@ class FramingTaskManager extends EventEmitter {
   private initialized = false;
   private withVT = false;
   private shouldCheckDoor = false;
+  // Promark rotary red light. Swiftray repeats the round by itself when asked to (it answers
+  // `loop: true`); one that does not runs a single round per request, and the next is sent from here.
+  private rotaryRound: null | { seenRunning: boolean; startedAt: number } = null;
+  /** a stop was asked for near the end of a round and waits for the round to complete */
+  private finishingRound = false;
+  /** a stop of the rotary red light was asked of Swiftray and has not been answered yet */
+  private stoppingRound = false;
+  /** the request that cuts the red light right away, while it is on its way */
+  private cuttingRun: null | Promise<void> = null;
+  /** whether a completed round is followed by another; may change while a round runs */
+  private rotaryLoop = false;
+  /** Swiftray repeats the job in progress by itself */
+  private swiftrayLoops = false;
+  private rotaryPollTimer: null | ReturnType<typeof setTimeout> = null;
+  private rotaryRoundEndWaiters: Array<() => void> = [];
 
   constructor(device: IDeviceInfo, messageKey = 'framing-task') {
     super();
@@ -406,7 +428,149 @@ class FramingTaskManager extends EventEmitter {
   };
 
   private onSwiftrayDisconnected = (): void => {
+    this.clearRotaryLoop();
     this.changeWorkingStatus(false);
+  };
+
+  /** Drops the rotary round chain and lets a stop that was waiting for the round go on. */
+  private clearRotaryLoop = (): void => {
+    if (this.rotaryPollTimer) clearTimeout(this.rotaryPollTimer);
+
+    this.rotaryPollTimer = null;
+    this.rotaryRound = null;
+
+    if (this.finishingRound) this.closeMessage();
+
+    this.finishingRound = false;
+
+    const waiters = this.rotaryRoundEndWaiters;
+
+    this.rotaryRoundEndWaiters = [];
+    waiters.forEach((resolve) => resolve());
+  };
+
+  private endRotaryLoop = (): void => {
+    this.closeMessage();
+    this.clearRotaryLoop();
+    swiftrayClient.off('disconnected', this.onSwiftrayDisconnected);
+    this.changeWorkingStatus(false);
+  };
+
+  /**
+   * Watches the rotary red light job that was just started, until it is over. A Swiftray that
+   * repeats the round by itself keeps the job running until it is stopped or told to end with its
+   * round. With one that does not, the job is over after one round and the next is sent from here,
+   * unless repeating is off or the run was aborted.
+   */
+  private watchRotaryRound = (startRound: () => Promise<void>): void => {
+    const round = { seenRunning: false, startedAt: Date.now() };
+    const isCurrent = () => this.isWorking && this.rotaryRound === round;
+    const schedule = () => {
+      this.rotaryPollTimer = setTimeout(tick, ROTARY_POLL_MS);
+    };
+    const tick = async () => {
+      if (!isCurrent()) return;
+
+      let report: IReport;
+
+      try {
+        report = await deviceMaster.getReport();
+      } catch (error) {
+        console.error('Failed to get the report of the rotary red light run', error);
+
+        if (isCurrent()) schedule();
+
+        return;
+      }
+
+      if (!isCurrent()) return;
+
+      if (report.st_id === deviceConstants.status.RUNNING && !round.seenRunning) {
+        round.seenRunning = true;
+
+        // the first round may take a while to start, the calculating message stays until it runs
+        if (!this.finishingRound) this.closeMessage();
+      }
+
+      const elapsed = Date.now() - round.startedAt;
+
+      // Right after a start the report may still be the previous round's "completed"; it counts
+      // once this round was seen running, or after a while for a round shorter than the polling.
+      if (!monitorStatus.isAbortedOrCompleted(report) || (!round.seenRunning && elapsed < ROTARY_ROUND_SETTLE_MS)) {
+        schedule();
+
+        return;
+      }
+
+      // A stop is on its way to Swiftray: no round is sent after it. Its answer either ends the
+      // watching or leaves this round to be seen completed on a later tick.
+      if (this.stoppingRound) {
+        schedule();
+
+        return;
+      }
+
+      if (
+        report.st_id !== deviceConstants.status.COMPLETED ||
+        this.finishingRound ||
+        !this.rotaryLoop ||
+        this.swiftrayLoops
+      ) {
+        this.endRotaryLoop();
+
+        return;
+      }
+
+      try {
+        await startRound();
+      } catch (error) {
+        console.error('Failed to start the next rotary red light round', error);
+
+        if (isCurrent()) this.endRotaryLoop();
+
+        return;
+      }
+
+      if (!isCurrent()) {
+        // stopped while the request was on its way, so the stop came before this round existed
+        if (!this.isWorking) await deviceMaster.stopFraming();
+
+        return;
+      }
+
+      this.watchRotaryRound(startRound);
+    };
+
+    this.rotaryRound = round;
+    schedule();
+  };
+
+  /**
+   * Turns repeating of the Promark rotary red light on or off, also while it runs: turned on, the
+   * round in progress is followed by another; turned off, the round in progress is the last one.
+   */
+  public setLoop = (loop: boolean): void => {
+    this.rotaryLoop = loop;
+
+    // Not once a stop was asked for, answered or not: turning repeating back on there would take
+    // the ending away from Swiftray, and the stop would wait for a job that goes on.
+    if (this.isWorking && this.rotaryRound && !this.finishingRound && !this.stoppingRound) {
+      void this.syncRotaryLoop();
+    }
+  };
+
+  /** Tells Swiftray about repeating changed in mid run, and learns whether it does the repeating. */
+  private syncRotaryLoop = async (): Promise<void> => {
+    const loop = this.rotaryLoop;
+
+    try {
+      const res = await deviceMaster.setFramingLoop(loop);
+
+      // `loop` is missing from a Swiftray that runs one round per request: the next is sent from here
+      if (this.rotaryLoop === loop) this.swiftrayLoops = res?.loop === true;
+    } catch (error) {
+      console.error('Failed to change repeating of the rotary red light', error);
+    }
   };
 
   public startPromarkFraming = async (
@@ -431,6 +595,10 @@ class FramingTaskManager extends EventEmitter {
     }
 
     this.changeWorkingStatus(true);
+    // nothing of an earlier rotary run may decide how this one is stopped
+    this.rotaryRound = null;
+    this.finishingRound = false;
+    this.swiftrayLoops = false;
 
     const deviceStatus = await checkDeviceStatus(this.device);
 
@@ -461,27 +629,47 @@ class FramingTaskManager extends EventEmitter {
     }
 
     if (this.interrupted) {
+      this.closeMessage();
+
       return false;
     }
 
     // The same lens goes along with the start: Swiftray applies it in the request that starts the red
     // light, so a lens another tab writes after the one above cannot end up under this run.
     const lens = this.isPromark ? getJobLens(this.device, { redDot: true }) : undefined;
+    // only the Promark turns a rotary under the red light
+    const withRotary = this.isPromark && Boolean(this.rotaryInfo) && !noRotation;
 
-    try {
+    const startRun = async () => {
       if (taskCode) {
         await deviceMaster.startFraming({ taskCode, ...(this.isPromark ? {} : { framingPower }) }, lens);
-      } else {
-        this.showMessage(i18n.lang.framing.calculating_task, 0);
+      } else if (!withRotary) {
         await deviceMaster.startFraming(
           {
             points: this.isPromark ? [this.taskPoints[0], this.taskPoints[2]] : this.taskPoints,
-            rotaryInfo: this.isPromark && !noRotation ? this.rotaryInfo : null,
+            rotaryInfo: null,
             ...(this.isPromark ? {} : { framingPower }),
           },
           lens,
         );
+      } else {
+        const loop = this.rotaryLoop;
+        const res = await deviceMaster.startFraming(
+          { loop, points: [this.taskPoints[0], this.taskPoints[2]], rotaryInfo: this.rotaryInfo },
+          lens,
+        );
+
+        this.swiftrayLoops = res?.loop === true;
+
+        // changed while the request was on its way: the job was started with the old choice
+        if (this.rotaryLoop !== loop && this.isWorking) void this.syncRotaryLoop();
       }
+    };
+
+    try {
+      if (!taskCode) this.showMessage(i18n.lang.framing.calculating_task, 0);
+
+      await startRun();
     } catch (error) {
       if (run !== this.run) return false;
 
@@ -502,30 +690,26 @@ class FramingTaskManager extends EventEmitter {
       return false;
     }
 
-    if (this.rotaryInfo && !noRotation) {
-      let initializing = true;
-      // No loop, need check finish status
-      const timer = setInterval(async () => {
-        if (this.isWorking) {
-          const report = await deviceMaster.getReport();
+    if (run !== this.run || !this.isWorking || this.interrupted) {
+      // Stopped while the start was on its way: that stop may have reached Swiftray before the job
+      // existed, so it is sent again, and no round is watched.
+      this.closeMessage();
 
-          // RotateFraming may take more time to start, show calculating message util it is running (max 5s)
-          if (initializing && report.st_id === deviceConstants.status.RUNNING) {
-            initializing = false;
-            this.closeMessage();
-          }
+      try {
+        await deviceMaster.stopFraming();
+      } catch (error) {
+        console.error('Failed to stop the red light that was started during a stop', error);
+      }
 
-          if (monitorStatus.isAbortedOrCompleted(report)) {
-            this.closeMessage();
-            this.changeWorkingStatus(false);
-            clearInterval(timer);
-          }
-        } else {
-          clearInterval(timer);
-        }
-      }, 1000);
+      return false;
+    }
 
-      setTimeout(() => this.closeMessage(), 5000);
+    if (withRotary) {
+      this.watchRotaryRound(startRun);
+      // max 5s of calculating message, in case the run is never reported as running
+      setTimeout(() => {
+        if (!this.finishingRound) this.closeMessage();
+      }, 5000);
     } else {
       setTimeout(() => this.closeMessage(), 1000);
     }
@@ -533,19 +717,91 @@ class FramingTaskManager extends EventEmitter {
     return true;
   };
 
+  /**
+   * Stops the red light. For a rotary run Swiftray decides: a round that is about to end is left to
+   * end, so the axis is back where it started and the job completes by itself; one with longer to go
+   * is cut right away, which leaves the axis where it was (the next run then starts from there).
+   * Asking again while it waits for the round cuts it right away.
+   */
   public stopPromarkFraming = async (): Promise<void> => {
-    swiftrayClient.off('disconnected', this.onSwiftrayDisconnected);
-
     if (!this.isWorking) {
+      swiftrayClient.off('disconnected', this.onSwiftrayDisconnected);
+
       return;
     }
 
-    // before the awaits: a start still waiting on the machine must see it and not begin after the stop
+    let stopped = false;
+
+    // Asked again before the first stop was answered: that one goes on to cut right away below.
+    if (this.rotaryRound && !this.finishingRound && !this.stoppingRound) {
+      const { run } = this;
+      let finishing = false;
+
+      this.stoppingRound = true;
+
+      try {
+        const res = await deviceMaster.stopFraming({ finishRoundWithinMs: ROTARY_FINISH_ROUND_MS });
+
+        stopped = true;
+        // not on a Swiftray that does not know the option: it has stopped the red light
+        finishing = res?.finishing === true;
+      } catch (error) {
+        console.error('Failed to stop the rotary red light', error);
+      } finally {
+        this.stoppingRound = false;
+      }
+
+      // Cut by a second stop in the meantime: whatever this one was answered no longer counts, and
+      // the state may already belong to a later start. Only wait for that cut to be confirmed.
+      if (run !== this.run) {
+        await this.waitForCut();
+
+        return;
+      }
+
+      if (finishing && this.isWorking && this.rotaryRound) {
+        this.finishingRound = true;
+        this.showMessage(i18n.lang.framing.finishing_round, 0);
+        await new Promise<void>((resolve) => this.rotaryRoundEndWaiters.push(resolve));
+        this.interrupted = true;
+        // woken by a second stop rather than by the round ending: back only once that one is through
+        await this.waitForCut();
+
+        return;
+      }
+    }
+
+    swiftrayClient.off('disconnected', this.onSwiftrayDisconnected);
+    this.clearRotaryLoop();
+    // before the request: a start still waiting on the machine must see it and not begin after the stop
     this.interrupted = true;
     this.run += 1;
+
     // BeamGo: Swiftray stops and clears only a red-light run, never a job another tab has started since
-    await deviceMaster.stopFraming();
+    if (!stopped) {
+      const cut = (async () => {
+        await deviceMaster.stopFraming();
+      })();
+
+      this.cuttingRun = cut;
+
+      try {
+        await cut;
+      } finally {
+        if (this.cuttingRun === cut) this.cuttingRun = null;
+      }
+    }
+
     this.changeWorkingStatus(false);
+  };
+
+  /** Waits for a cut of the red light that is on its way; its failure is the business of who asked for it. */
+  private waitForCut = async (): Promise<void> => {
+    try {
+      await this.cuttingRun;
+    } catch {
+      // reported to the caller that asked for the cut
+    }
   };
 
   /**
@@ -1061,6 +1317,9 @@ class FramingTaskManager extends EventEmitter {
 
     this.interrupted = false;
     this.isProcessing = true;
+    // Before the preparation below: the checkbox may be changed while it runs (setLoop), and that
+    // later choice is the one to start with.
+    this.rotaryLoop = opts.loop ?? false;
     this.showMessage(i18n.lang.framing.calculating_task, 0);
 
     let isEmpty = false;

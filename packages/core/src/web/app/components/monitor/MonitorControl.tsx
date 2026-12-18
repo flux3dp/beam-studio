@@ -35,6 +35,15 @@ const MonitorControl = ({
   const buttonShape = isMobile ? 'round' : 'default';
   const { mode, onPause, onPlay, onStop, report, totalTaskTime } = use(MonitorContext);
   const onPlayingTimer = useRef<NodeJS.Timeout | null>(null);
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   const triggerOnPlay = async () => {
     setIsOnPlaying(true);
@@ -43,6 +52,11 @@ const MonitorControl = ({
     if (isFraming) {
       await handleFramingStop();
       await new Promise((resolve) => setTimeout(resolve, 500));
+
+      // The Monitor was closed while the red light was being stopped (which may wait for its round
+      // to finish): a job must not start with nothing on screen to watch or stop it. Only a galvo
+      // machine frames from here, and its task tab is never remounted, so gone means closed.
+      if (!isMounted.current) return;
     }
 
     await onPlay(isPromark);

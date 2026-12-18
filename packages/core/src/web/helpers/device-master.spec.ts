@@ -435,6 +435,30 @@ describe('deviceMaster.go / restart with the lens of the job', () => {
     });
   });
 
+  test('stopFraming and setFramingLoop go through the control queue with their arguments', async () => {
+    const framingControl = {
+      addTask: jest.fn().mockResolvedValue({ finishing: true, success: true }),
+      setFramingLoop: jest.fn(),
+      stopFraming: jest.fn(),
+    };
+
+    jest.spyOn(deviceMaster, 'getControl').mockResolvedValue(framingControl as unknown as Control);
+
+    await expect(deviceMaster.stopFraming({ finishRoundWithinMs: 2000 })).resolves.toEqual({
+      finishing: true,
+      success: true,
+    });
+    expect(framingControl.addTask).toHaveBeenLastCalledWith(framingControl.stopFraming, { finishRoundWithinMs: 2000 });
+
+    // a plain stop stays a plain stop
+    await deviceMaster.stopFraming();
+    expect(framingControl.addTask).toHaveBeenLastCalledWith(framingControl.stopFraming, undefined);
+
+    framingControl.addTask.mockResolvedValue({ loop: false, success: true });
+    await expect(deviceMaster.setFramingLoop(false)).resolves.toEqual({ loop: false, success: true });
+    expect(framingControl.addTask).toHaveBeenLastCalledWith(framingControl.setFramingLoop, false);
+  });
+
   test('restart without a lens is unchanged', async () => {
     const control = makeControl({ error: 'START_FAILED', success: false });
 
