@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Slipp en fil her, importer med %(image)s (I), eller legg til en form fra %(elements)s (E).',
     },
+    image_information: {
+      canvas_size: 'Størrelse på lerretet',
+      histogram: 'Lysstyrkehistogram',
+      low: 'Bildeoppløsningen kan være for lav',
+      meets: 'Oppfyller lagets DPI',
+      pixels: 'Pikselmål',
+      resolution: 'Bildeoppløsning',
+      source: 'Originalfil',
+      title: 'Bildeinformasjon',
+    },
     image_trace_panel: {
       back: 'Tilbake',
       brightness: 'Lysstyrke',

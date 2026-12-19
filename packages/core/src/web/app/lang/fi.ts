@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Pudota tiedosto tähän, tuo työkalulla %(image)s (I) tai lisää muoto kohdasta %(elements)s (E).',
     },
+    image_information: {
+      canvas_size: 'Koko piirtoalueella',
+      histogram: 'Kirkkaushistogrammi',
+      low: 'Kuvan tarkkuus voi olla liian alhainen',
+      meets: 'Täyttää tason DPI-vaatimuksen',
+      pixels: 'Mitat pikseleinä',
+      resolution: 'Kuvan tarkkuus',
+      source: 'Alkuperäinen tiedosto',
+      title: 'Kuvan tiedot',
+    },
     image_trace_panel: {
       back: 'Takaisin',
       brightness: 'Kirkkaus',

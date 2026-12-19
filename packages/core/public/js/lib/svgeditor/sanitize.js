@@ -328,6 +328,7 @@
       'data-pnc-hidden',
     ],
     image: [
+      'data-original-path',
       'data-no-bg',
       'data-ratiofixed',
       'data-shading',
@@ -841,6 +842,7 @@
       'lengthAdjust',
     ],
     use: [
+      'data-original-path',
       'data-bitmap',
       'data-shading',
       'data-threshold',

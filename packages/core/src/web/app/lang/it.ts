@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Trascina qui un file, importalo con %(image)s (I) oppure aggiungi una forma da %(elements)s (E).',
     },
+    image_information: {
+      canvas_size: 'Dimensioni sulla tela',
+      histogram: 'Istogramma della luminosità',
+      low: 'La risoluzione dell’immagine potrebbe essere insufficiente',
+      meets: 'DPI del livello raggiunti',
+      pixels: 'Dimensioni in pixel',
+      resolution: 'Risoluzione immagine',
+      source: 'File originale',
+      title: 'Informazioni sull’immagine',
+    },
     image_trace_panel: {
       back: 'Indietro',
       brightness: 'Luminosità',

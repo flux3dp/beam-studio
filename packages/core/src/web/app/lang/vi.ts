@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Thả tệp vào đây, nhập bằng %(image)s (I), hoặc thêm hình dạng từ %(elements)s (E).',
     },
+    image_information: {
+      canvas_size: 'Kích thước trên vùng vẽ',
+      histogram: 'Biểu đồ độ sáng',
+      low: 'Độ phân giải ảnh có thể quá thấp',
+      meets: 'Đáp ứng DPI của lớp',
+      pixels: 'Kích thước pixel',
+      resolution: 'Độ phân giải ảnh',
+      source: 'Tệp gốc',
+      title: 'Thông tin ảnh',
+    },
     image_trace_panel: {
       back: 'Quay lại',
       brightness: 'Độ sáng',

@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Ziehen Sie eine Datei hierher, importieren Sie mit %(image)s (I) oder fügen Sie eine Form aus %(elements)s (E) hinzu.',
     },
+    image_information: {
+      canvas_size: 'Größe auf der Arbeitsfläche',
+      histogram: 'Helligkeitshistogramm',
+      low: 'Die Bildauflösung ist möglicherweise zu niedrig',
+      meets: 'Ebenen-DPI erreicht',
+      pixels: 'Pixelmaße',
+      resolution: 'Bildauflösung',
+      source: 'Originaldatei',
+      title: 'Bildinformationen',
+    },
     image_trace_panel: {
       back: 'Zurück',
       brightness: 'Helligkeit',

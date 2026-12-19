@@ -429,6 +429,16 @@ export interface ILang {
     empty_canvas: {
       hint: string;
     };
+    image_information: {
+      canvas_size: string;
+      histogram: string;
+      low: string;
+      meets: string;
+      pixels: string;
+      resolution: string;
+      source: string;
+      title: string;
+    };
     image_trace_panel: {
       back: string;
       brightness: string;

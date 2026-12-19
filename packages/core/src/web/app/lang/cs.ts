@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Přetáhněte sem soubor, importujte jej pomocí „%(image)s“ (I) nebo přidejte tvar z „%(elements)s“ (E).',
     },
+    image_information: {
+      canvas_size: 'Velikost na plátně',
+      histogram: 'Histogram jasu',
+      low: 'Rozlišení obrázku může být příliš nízké',
+      meets: 'Splňuje DPI vrstvy',
+      pixels: 'Rozměry v pixelech',
+      resolution: 'Rozlišení obrázku',
+      source: 'Původní soubor',
+      title: 'Informace o obrázku',
+    },
     image_trace_panel: {
       back: 'Zpět',
       brightness: 'Jas',

@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: "Deixa anar un fitxer aquí, importa'l amb %(image)s (I) o afegeix una forma des de %(elements)s (E).",
     },
+    image_information: {
+      canvas_size: 'Mida al llenç',
+      histogram: 'Histograma de brillantor',
+      low: 'La resolució de la imatge podria ser insuficient',
+      meets: 'Compleix els DPI de la capa',
+      pixels: 'Dimensions en píxels',
+      resolution: 'Resolució de la imatge',
+      source: 'Fitxer original',
+      title: 'Informació de la imatge',
+    },
     image_trace_panel: {
       back: 'Enrere',
       brightness: 'Brillantor',

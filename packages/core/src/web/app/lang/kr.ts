@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: '여기에 파일을 끌어다 놓거나, %(image)s(I)로 가져오거나, %(elements)s(E)에서 도형을 추가하세요.',
     },
+    image_information: {
+      canvas_size: '캔버스의 크기',
+      histogram: '밝기 히스토그램',
+      low: '이미지 해상도가 부족할 수 있습니다',
+      meets: '레이어 DPI 충족',
+      pixels: '픽셀 크기',
+      resolution: '이미지 해상도',
+      source: '원본 파일',
+      title: '이미지 정보',
+    },
     image_trace_panel: {
       back: '뒤로',
       brightness: '밝기',

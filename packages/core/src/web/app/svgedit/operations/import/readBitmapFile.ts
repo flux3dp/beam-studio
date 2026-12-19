@@ -3,6 +3,7 @@ import history from '@core/app/svgedit/history/history';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { displaySize } from '@core/helpers/image/displaySize';
 import { blobToDataUrl } from '@core/helpers/image/originalColors';
+import { originalPath } from '@core/helpers/image/originalPath';
 import imageData from '@core/helpers/image-data';
 import { reportImageEditError } from '@core/helpers/image-edit-panel/useImageEditTask';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -127,8 +128,10 @@ const readBitmapFile = async (
   // The decoder already applied EXIF. Only the SVG frame shrinks, never the original pixels.
   const { naturalHeight: height, naturalWidth: width } = img;
   const scale = fit ? Math.min(1, fit.width / width, fit.height / height) : 1;
+  const path = originalPath(file);
   const newImage = svgCanvas.addSvgElementFromJson({
     attr: {
+      ...(path && { 'data-original-path': path }),
       'data-ratiofixed': true,
       'data-shading': true,
       'data-threshold': 254,

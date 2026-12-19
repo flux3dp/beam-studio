@@ -24,7 +24,7 @@ export function histogramPath(rgba: Uint8ClampedArray): string {
   return path;
 }
 
-export default function useCurveHistogram(src: string) {
+export default function useCurveHistogram(src: string, maxSide = Infinity) {
   const [histogram, setHistogram] = useState('');
 
   useEffect(() => {
@@ -43,14 +43,16 @@ export default function useCurveHistogram(src: string) {
 
       const canvas = document.createElement('canvas');
 
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
+      const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
 
       const ctx = canvas.getContext('2d');
 
       if (!ctx) return;
 
-      ctx.drawImage(image, 0, 0);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       setHistogram(histogramPath(ctx.getImageData(0, 0, canvas.width, canvas.height).data));
     };
 
@@ -60,7 +62,7 @@ export default function useCurveHistogram(src: string) {
     return () => {
       current = false;
     };
-  }, [src]);
+  }, [maxSide, src]);
 
   return histogram;
 }

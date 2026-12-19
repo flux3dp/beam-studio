@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Letakkan file di sini, impor dengan %(image)s (I), atau tambahkan bentuk dari %(elements)s (E).',
     },
+    image_information: {
+      canvas_size: 'Ukuran di kanvas',
+      histogram: 'Histogram kecerahan',
+      low: 'Resolusi gambar mungkin terlalu rendah',
+      meets: 'Memenuhi DPI lapisan',
+      pixels: 'Dimensi piksel',
+      resolution: 'Resolusi gambar',
+      source: 'File asli',
+      title: 'Informasi gambar',
+    },
     image_trace_panel: {
       back: 'Kembali',
       brightness: 'Kecerahan',

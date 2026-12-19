@@ -167,6 +167,7 @@ const literalAttributes = new Set([
   'name',
   'href',
   'data-object-name',
+  'data-original-path',
   'data-origin-symbol',
   'data-image-symbol',
   'data-ref',
@@ -1495,7 +1496,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     }
 
     const serialize = (scene: Element): string => {
-      const output = this.svgToString(scene, 0, unit, fixTopExpansion, canvasId);
+      const output = this.svgToString(scene, 0, unit, fixTopExpansion, canvasId, opts.includeFileNotes);
 
       logMemory('svgCanvasToString: serialized', output.length);
 
@@ -1541,7 +1542,14 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   //
   // Returns:
   // String with the given element as an SVG tag
-  this.svgToString = function (elem, indent, unit: Units = 'pt', fixTopExpansion = false, canvasId?: string) {
+  this.svgToString = function (
+    elem,
+    indent,
+    unit: Units = 'pt',
+    fixTopExpansion = false,
+    canvasId?: string,
+    includeFileMetadata = false,
+  ) {
     const out: string[] = [];
     const toXml = svgedit.utilities.toXml;
     const unitRe = new RegExp('^-?[\\d\\.]+' + unit + '$');
@@ -1638,6 +1646,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
         for (let i = attrs.length - 1; i >= 0; i--) {
           attr = attrs.item(i);
+
+          // Native paths travel with editable projects, never the exported artwork or job.
+          if (attr.localName === 'data-original-path' && !includeFileMetadata) continue;
 
           let attrVal = toXml(attr.localName === 'style' ? serializedStyle(attr.value) : attr.value);
 
@@ -1738,7 +1749,16 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
               if (!isTextRun) out.push('\n');
 
-              out.push(this.svgToString(child, isTextRun ? 0 : indent, undefined, fixTopExpansion, canvasId));
+              out.push(
+                this.svgToString(
+                  child,
+                  isTextRun ? 0 : indent,
+                  undefined,
+                  fixTopExpansion,
+                  canvasId,
+                  includeFileMetadata,
+                ),
+              );
               break;
             case 3: // text node
               const str = isTextRun ? child.nodeValue : child.nodeValue.replace(/^\s+|\s+$/g, '');

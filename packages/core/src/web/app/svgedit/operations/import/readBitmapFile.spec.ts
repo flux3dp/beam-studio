@@ -1,3 +1,7 @@
+const mockPath = jest.fn();
+
+jest.mock('@core/implementations/fileSystem', () => ({ getPathForFile: (...args: unknown[]) => mockPath(...args) }));
+
 const mockWorker = jest.fn();
 const mockBlobToDataUrl = jest.fn();
 
@@ -103,6 +107,21 @@ describe('readBitmapFile', () => {
     expect(mockAddSvgElementFromJson).not.toHaveBeenCalled();
     expect(mockSelectOnly).not.toHaveBeenCalled();
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  it('records a native path when supplied and a browser filename otherwise, leaving anonymous blobs alone', async () => {
+    const path = '/Users/測試/photos & art/a.png';
+
+    mockPath.mockReturnValueOnce(path);
+    await readBitmapFile(new File(['photo'], 'a.png'));
+    await readBitmapFile(new File(['photo'], 'browser.png'));
+    await readBitmapFile(new Blob(['anonymous']));
+    expect(mockAddSvgElementFromJson.mock.calls.map(([{ attr }]) => attr['data-original-path'])).toEqual([
+      path,
+      'browser.png',
+      undefined,
+    ]);
+    expect(mockPath).toHaveBeenCalledTimes(2);
   });
 
   test('a failed image decode settles and releases the source before creating a layer', async () => {

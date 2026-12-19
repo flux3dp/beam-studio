@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Αφήστε ένα αρχείο εδώ, κάντε εισαγωγή με %(image)s (I) ή προσθέστε ένα σχήμα από %(elements)s (E).',
     },
+    image_information: {
+      canvas_size: 'Μέγεθος στον καμβά',
+      histogram: 'Ιστόγραμμα φωτεινότητας',
+      low: 'Η ανάλυση εικόνας ενδέχεται να είναι χαμηλή',
+      meets: 'Καλύπτει τα DPI του επιπέδου',
+      pixels: 'Διαστάσεις σε pixel',
+      resolution: 'Ανάλυση εικόνας',
+      source: 'Αρχικό αρχείο',
+      title: 'Πληροφορίες εικόνας',
+    },
     image_trace_panel: {
       back: 'Πίσω',
       brightness: 'Φωτεινότητα',

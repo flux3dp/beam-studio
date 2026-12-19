@@ -56,6 +56,7 @@ import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import i18n from '@core/helpers/i18n';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import { originalPath } from '@core/helpers/image/originalPath';
 import ImageData from '@core/helpers/image-data';
 import isWeb from '@core/helpers/is-web';
 import { shouldStartSpacePan } from '@core/app/actions/beambox/spacePan';
@@ -843,6 +844,15 @@ const svgEditor = (window['svgEditor'] = (function () {
                   if (target !== imageElem) selectionManager.selectOnly([target as SVGElement], true);
 
                   let cmd;
+
+                  const path = originalPath(file);
+
+                  svgCanvas.undoMgr.beginUndoableChange('data-original-path', [target]);
+                  if (path) target.setAttribute('data-original-path', path);
+                  else target.removeAttribute('data-original-path');
+                  cmd = svgCanvas.undoMgr.finishUndoableChange();
+
+                  if (!cmd.isEmpty()) batchCmd.addSubCommand(cmd);
 
                   svgCanvas.undoMgr.beginUndoableChange('origImage', [target]);
                   target.setAttribute('origImage', src);

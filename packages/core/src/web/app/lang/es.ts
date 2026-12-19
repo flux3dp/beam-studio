@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Suelte un archivo aquí, impórtelo con %(image)s (I) o añada una forma desde %(elements)s (E).',
     },
+    image_information: {
+      canvas_size: 'Tamaño en el lienzo',
+      histogram: 'Histograma de brillo',
+      low: 'La resolución de imagen podría ser insuficiente',
+      meets: 'Cumple los DPI de la capa',
+      pixels: 'Dimensiones en píxeles',
+      resolution: 'Resolución de imagen',
+      source: 'Archivo original',
+      title: 'Información de la imagen',
+    },
     image_trace_panel: {
       back: 'Volver',
       brightness: 'Brillo',

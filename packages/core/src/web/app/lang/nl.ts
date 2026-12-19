@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Sleep een bestand hierheen, importeer met %(image)s (I) of voeg een vorm toe vanuit %(elements)s (E).',
     },
+    image_information: {
+      canvas_size: 'Formaat op canvas',
+      histogram: 'Helderheidshistogram',
+      low: 'De beeldresolutie is mogelijk te laag',
+      meets: 'Voldoet aan de laag-DPI',
+      pixels: 'Pixelafmetingen',
+      resolution: 'Beeldresolutie',
+      source: 'Origineel bestand',
+      title: 'Afbeeldingsinformatie',
+    },
     image_trace_panel: {
       back: 'Terug',
       brightness: 'Helderheid',

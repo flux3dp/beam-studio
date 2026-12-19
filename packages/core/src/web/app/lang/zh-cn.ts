@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: '将文件拖到这里、用“%(image)s”（I）导入文件，或从“%(elements)s”（E）添加图形。',
     },
+    image_information: {
+      canvas_size: '画布上的尺寸',
+      histogram: '亮度直方图',
+      low: '图片分辨率可能不足',
+      meets: '符合图层 DPI',
+      pixels: '像素尺寸',
+      resolution: '图片分辨率',
+      source: '原始文件',
+      title: '图片信息',
+    },
     image_trace_panel: {
       back: '上一步',
       brightness: '曝光',

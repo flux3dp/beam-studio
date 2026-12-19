@@ -26,6 +26,7 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import { ObjectPanelContext } from '../../contexts/ObjectPanelContext';
 import ObjectPanelController from '../../contexts/ObjectPanelController';
 
+import ImageInformation from './ImageInformation';
 import styles from './ImageOptions.module.scss';
 
 // Canvas dimensions truncate. Preserve a whole pixel after a round trip through a locked ratio.
@@ -182,8 +183,14 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
     [elem],
   );
 
+  const fullColor = elem.getAttribute('data-fullcolor') === '1';
   const content = useMemo(() => {
+    const information = <ImageInformation elem={elem} key="information" />;
+
+    if (fullColor) return [information];
+
     const blocks = [
+      information,
       <GradientBlock
         changeAttribute={changeAttribute}
         generateImageData={generateImageData}
@@ -214,6 +221,7 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
     return blocks;
   }, [
     changeAttribute,
+    fullColor,
     generateImageData,
     isGradient,
     isPromark,

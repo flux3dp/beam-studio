@@ -77,6 +77,16 @@ describe('ImageOptions', () => {
     expect(queryByTestId('depth-block')).not.toBeInTheDocument();
   });
 
+  test('full colour retains image information without enabling grayscale controls', () => {
+    document.body.innerHTML = '<svg><image data-fullcolor="1" /></svg>';
+
+    const { getByTestId, queryByTestId } = render(<ImageOptions elem={document.querySelector('image')!} />);
+
+    expect(getByTestId('image-resolution')).toBeInTheDocument();
+    expect(queryByTestId('gradient-block')).not.toBeInTheDocument();
+    expect(queryByTestId('threshold-block')).not.toBeInTheDocument();
+  });
+
   test('keeps depth engraving for a regular Promark bitmap', () => {
     document.body.innerHTML = '<image id="photo" data-shading="true" />';
 

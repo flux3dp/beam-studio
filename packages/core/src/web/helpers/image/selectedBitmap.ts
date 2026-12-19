@@ -14,6 +14,7 @@ import isWeb from '@core/helpers/is-web';
 import dialog from '@core/implementations/dialog';
 
 import { isBitmapProcessing } from './bitmapProcessing';
+import { originalPath } from './originalPath';
 
 const fileName = 'image.png';
 const maxPixels = 1e8;
@@ -185,7 +186,7 @@ export const replaceImageToFit = async (elem: SVGElement, pick: () => Promise<Bl
     const url = URL.createObjectURL(original);
 
     try {
-      const changes: Record<string, string | undefined> = { origImage: url };
+      const changes: Record<string, string | undefined> = { 'data-original-path': originalPath(file), origImage: url };
 
       // The padding already compensates for an anisotropic frame transform.
       if (Math.abs(scaleX - scaleY) > 1e-8 && !isBitmapUse(elem)) changes.preserveAspectRatio = 'none';

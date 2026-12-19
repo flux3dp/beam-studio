@@ -174,9 +174,7 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
           <InFillBlock elems={[elem]} key="fill" variant="text" />
         ) : null,
       ])
-      .with(P.union('image', 'img'), () =>
-        elem.getAttribute('data-fullcolor') === '1' ? [] : [<ImageOptions elem={elem} key="image" />],
-      )
+      .with(P.union('image', 'img'), () => [<ImageOptions elem={elem} key="image" />])
       .with('g', () => {
         // the content of an instance is edited through its definition (docs/prd/symbol.md §5.5); the
         // parts of a multi-layer instance come as a temporary group

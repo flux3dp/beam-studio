@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'ここにファイルをドロップするか、「%(image)s」（I）でインポートするか、「%(elements)s」（E）から図形を追加します。',
     },
+    image_information: {
+      canvas_size: 'キャンバス上のサイズ',
+      histogram: '輝度ヒストグラム',
+      low: '画像の解像度が不足している可能性があります',
+      meets: 'レイヤーの DPI を満たしています',
+      pixels: 'ピクセル寸法',
+      resolution: '画像の解像度',
+      source: '元のファイル',
+      title: '画像情報',
+    },
     image_trace_panel: {
       back: '戻る',
       brightness: '輝度',

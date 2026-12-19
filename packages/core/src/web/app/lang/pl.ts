@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'Upuść tutaj plik, zaimportuj go za pomocą „%(image)s” (I) lub dodaj kształt z „%(elements)s” (E).',
     },
+    image_information: {
+      canvas_size: 'Rozmiar na płótnie',
+      histogram: 'Histogram jasności',
+      low: 'Rozdzielczość obrazu może być za niska',
+      meets: 'Spełnia wymagania DPI warstwy',
+      pixels: 'Wymiary w pikselach',
+      resolution: 'Rozdzielczość obrazu',
+      source: 'Plik źródłowy',
+      title: 'Informacje o obrazie',
+    },
     image_trace_panel: {
       back: 'Wróć',
       brightness: 'Jasność',

@@ -427,6 +427,16 @@ const lang: ILang = {
     empty_canvas: {
       hint: 'วางไฟล์ที่นี่ นำเข้าด้วย %(image)s (I) หรือเพิ่มรูปทรงจาก %(elements)s (E)',
     },
+    image_information: {
+      canvas_size: 'ขนาดบนผืนผ้าใบ',
+      histogram: 'ฮิสโตแกรมความสว่าง',
+      low: 'ความละเอียดภาพอาจต่ำเกินไป',
+      meets: 'ตรงตาม DPI ของเลเยอร์',
+      pixels: 'ขนาดพิกเซล',
+      resolution: 'ความละเอียดภาพ',
+      source: 'ไฟล์ต้นฉบับ',
+      title: 'ข้อมูลภาพ',
+    },
     image_trace_panel: {
       back: 'กลับ',
       brightness: 'ความสว่าง',

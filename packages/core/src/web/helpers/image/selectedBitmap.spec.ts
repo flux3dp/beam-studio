@@ -134,6 +134,12 @@ test('fit centres the oriented pixels on a transparent surface and commits both 
   expect(mockPop).toHaveBeenCalledTimes(1);
 });
 
+test('replaces the original filename in the same undo step as the fitted image', async () => {
+  image.setAttribute('data-original-path', '/old/image.png');
+  await replaceImageToFit(image, async () => new File([png], 'new.png'));
+  expect(mockCommand.mock.calls[0][2]).toHaveProperty('data-original-path', 'new.png');
+});
+
 test('a landscape replacement in a portrait frame leaves equal top and bottom padding', async () => {
   image.setAttribute('width', '200');
   mockDecode.mockResolvedValueOnce({ ...mockBitmap, height: 100 });
