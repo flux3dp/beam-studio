@@ -262,3 +262,27 @@ it('ignores empty polygon fills and butt caps while retaining line strokes and r
     ),
   ).toMatchObject({ colors: 3 });
 });
+
+it('omits uncertain estimates for a nested viewport unless overflow is visible', async () => {
+  const nested = '<svg width="20" height="20"><rect x="31" width="5" height="5" fill="red"/></svg>';
+  const clipped = await analyzeSvg(drawing(nested + rect), false);
+
+  expect(clipped.colors).toBeUndefined();
+  expect(clipped.layers).toBeUndefined();
+  expect(clipped.source).toContain('x="31"');
+  expect(await analyzeSvg(drawing(nested.replace('<svg ', '<svg overflow="visible" ') + rect), false)).toMatchObject({
+    colors: 2,
+  });
+});
+
+it.each(['fill-opacity', 'stroke-opacity', 'stroke-width'])(
+  'omits estimates when a child text run restores %s',
+  async (property) => {
+    const paint = property === 'fill-opacity' ? 'fill="red"' : 'fill="none" stroke="blue"';
+    const body = `<text ${paint} ${property}="0"><tspan ${property}="1">F</tspan></text>`;
+    const result = await analyzeSvg(drawing(body + rect), false);
+
+    expect(result.colors).toBeUndefined();
+    expect(result.layers).toBeUndefined();
+  },
+);

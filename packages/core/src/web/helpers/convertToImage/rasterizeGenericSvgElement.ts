@@ -11,32 +11,104 @@ import { createAndFinalizeImage } from './createAndFinalizeImage';
 import { getPngUrlFromSvg } from './getPngUrlFromSvg';
 import type { BBox, ConvertSvgToImageParams, ConvertToImageResult } from './types';
 
-// Keep all reads ahead of insertion. Browser getBBox includes descendants'
-// transforms, but omits the element's own transform and painted stroke.
-function strokePadding(element: SVGGraphicsElement) {
-  const style = getComputedStyle(element);
+function reference(element: SVGElement, value: string) {
+  const id = /^url\(['"]?#([^'")]+)['"]?\)$/.exec(value)?.[1];
 
-  if (style.stroke === 'none' || style.display === 'none' || style.visibility === 'hidden') return 0;
-
-  const half = Number.parseFloat(style.strokeWidth) / 2;
-
-  if (!Number.isFinite(half) || half <= 0) return 0;
-
-  if (style.strokeLinejoin === 'miter' && element.matches('path,polygon,polyline')) {
-    return half * Math.max(1, Number(style.strokeMiterlimit));
-  }
-
-  return style.strokeLinecap === 'square' ? Math.SQRT2 * half : half;
+  return id ? (element.ownerDocument.getElementById(id) as unknown as SVGElement) : null;
 }
 
+function paintPadding(element: SVGGraphicsElement) {
+  const style = getComputedStyle(element);
+
+  if (style.display === 'none' || style.visibility === 'hidden') return 0;
+
+  const width = Number.parseFloat(style.strokeWidth) || 0;
+  let padding = 0;
+
+  if (style.stroke !== 'none' && width > 0 && !element.matches('g,svg')) {
+    const miter = style.strokeLinejoin === 'miter' && element.matches('path,polygon,polyline');
+
+    padding =
+      (width / 2) *
+      (miter ? Math.max(1, Number(style.strokeMiterlimit)) : style.strokeLinecap === 'square' ? Math.SQRT2 : 1);
+  }
+
+  // A rotated marker can project in any direction about its reference point.
+  for (const value of [style.markerStart, style.markerMid, style.markerEnd]) {
+    if (!value || value === 'none') continue;
+
+    const marker = reference(element, value) as null | SVGMarkerElement;
+
+    if (marker?.localName !== 'marker') continue;
+
+    const w = marker.markerWidth.baseVal.value;
+    const h = marker.markerHeight.baseVal.value;
+    const view = marker.viewBox.baseVal;
+    const x = (marker.refX.baseVal.value - view.x) * (view.width ? w / view.width : 1);
+    const y = (marker.refY.baseVal.value - view.y) * (view.height ? h / view.height : 1);
+    const factor = marker.getAttribute('markerUnits') === 'userSpaceOnUse' ? 1 : width;
+
+    padding = Math.max(
+      padding,
+      factor * Math.hypot(Math.max(Math.abs(x), Math.abs(w - x)), Math.max(Math.abs(y), Math.abs(h - y))),
+    );
+  }
+
+  if (style.filter && style.filter !== 'none') {
+    const filter = reference(element, style.filter) as null | SVGFilterElement;
+
+    if (filter?.localName === 'filter') {
+      const box = element.getBBox();
+      const relative = filter.getAttribute('filterUnits') !== 'userSpaceOnUse';
+      const length = (v: SVGLength, size: number) =>
+        relative ? (size * v.valueInSpecifiedUnits) / (v.unitType === 2 ? 100 : 1) : v.value;
+      const left = length(filter.x.baseVal, box.width) - (relative ? 0 : box.x);
+      const top = length(filter.y.baseVal, box.height) - (relative ? 0 : box.y);
+
+      padding = Math.max(
+        padding,
+        -left,
+        -top,
+        left + length(filter.width.baseVal, box.width) - box.width,
+        top + length(filter.height.baseVal, box.height) - box.height,
+      );
+    }
+  }
+
+  return padding;
+}
+
+// getBBox excludes paint. Read the selected subtree once at conversion time,
+// mapping stroke, marker and filter extents into the output coordinate frame.
 function rasterBounds(source: SVGGraphicsElement): BBox {
   const box = source.getBBox();
   const { a, b, c, d, e, f } = renderedLocalMatrix(source);
-  let padding = strokePadding(source);
+  const padding = paintPadding(source);
+  let dx = padding * Math.max(1, Math.hypot(a, c));
+  let dy = padding * Math.max(1, Math.hypot(b, d));
 
   if (source.localName === 'g') {
-    for (const child of source.querySelectorAll<SVGGraphicsElement>('[stroke],[stroke-width],[style*="stroke"]')) {
-      if (!child.closest('defs')) padding = Math.max(padding, strokePadding(child));
+    let inverse: DOMMatrix | undefined;
+
+    for (const child of source.querySelectorAll<SVGGraphicsElement>(
+      'g,path,rect,ellipse,circle,line,polygon,polyline,image,svg',
+    )) {
+      if (child.closest('defs,marker,mask,clipPath,pattern,symbol')) continue;
+
+      const extent = paintPadding(child);
+
+      if (!extent) continue;
+
+      inverse ??= (source.parentNode as SVGGraphicsElement).getScreenCTM()?.inverse();
+
+      const ctm = child.getScreenCTM();
+
+      if (!ctm || !inverse) continue;
+
+      const local = inverse.multiply(ctm);
+
+      dx = Math.max(dx, extent * Math.max(1, Math.hypot(local.a, local.c)));
+      dy = Math.max(dy, extent * Math.max(1, Math.hypot(local.b, local.d)));
     }
   }
 
@@ -44,8 +116,6 @@ function rasterBounds(source: SVGGraphicsElement): BBox {
   const height = Math.abs(b * box.width) + Math.abs(d * box.height);
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
-  const dx = padding * Math.max(1, Math.abs(a) + Math.abs(c));
-  const dy = padding * Math.max(1, Math.abs(b) + Math.abs(d));
 
   return {
     height: height + 2 * dy,
@@ -79,7 +149,24 @@ function rasterScene(source: SVGGraphicsElement, box: BBox, observer: MutationOb
 
   if (defs.childElementCount) wrapper.appendChild(defs);
 
-  wrapper.appendChild(source.cloneNode(true));
+  // Relative lengths must use the original viewport, independent of
+  // the crop bounds. A nested viewport adds no additional raster buffer.
+  const viewport = source.viewportElement as null | SVGSVGElement;
+  const view = viewport?.viewBox?.baseVal;
+  const width = view?.width || viewport?.width?.baseVal.value;
+  const height = view?.height || viewport?.height?.baseVal.value;
+
+  if (width && height) {
+    const frame = document.createElementNS(NS.SVG, 'svg');
+
+    frame.setAttribute('width', String(width));
+    frame.setAttribute('height', String(height));
+    frame.setAttribute('overflow', 'visible');
+    frame.appendChild(source.cloneNode(true));
+    wrapper.appendChild(frame);
+  } else {
+    wrapper.appendChild(source.cloneNode(true));
+  }
 
   return wrapper;
 }

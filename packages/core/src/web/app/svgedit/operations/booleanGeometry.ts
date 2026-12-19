@@ -96,6 +96,12 @@ function needsRenderedTransform(el: SVGElement) {
 export function paperOperand(el: SVGElement) {
   let operand = withCorners(el);
 
+  if (el.localName === 'path' && el.style.getPropertyValue('d')) {
+    operand = el.cloneNode(true) as SVGElement;
+    operand.setAttribute('d', shapePath(el));
+    operand.style.removeProperty('d');
+  }
+
   if (needsRenderedTransform(el)) {
     const { a, b, c, d, e, f } = renderedLocalMatrix(el);
 

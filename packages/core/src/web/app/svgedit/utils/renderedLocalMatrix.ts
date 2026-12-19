@@ -1,6 +1,36 @@
 export const hasRenderedTransform = (element: SVGElement) =>
   element.hasAttribute('transform-origin') || Boolean(element.style.transform || element.style.transformOrigin);
 
+// Position and size expressed as CSS override the same SVG attributes. Keep
+// such elements in their own coordinate system while moving or ungrouping.
+export const hasInlineGeometry = (element: SVGElement) => {
+  if (!element.hasAttribute('style')) return false;
+
+  const { style } = element;
+
+  return Boolean(style.width || style.height || style.getPropertyValue('x') || style.getPropertyValue('y'));
+};
+
+// Transfer the rendered frame to an SVG transform exactly once. An inline
+// transform would override it, and an explicit pivot would offset it again.
+export function placementAttributes(element: SVGElement, prefix: string, { a, b, c, d, e, f }: DOMMatrix) {
+  const attrs: Record<string, null | string> = {
+    transform: `${prefix} matrix(${a} ${b} ${c} ${d} ${e} ${f})`,
+    'transform-origin': null,
+  };
+
+  if (element.style.transform || element.style.transformOrigin) {
+    const style = document.createElement('span').style;
+
+    style.cssText = element.style.cssText;
+    style.removeProperty('transform');
+    style.removeProperty('transform-origin');
+    attrs.style = style.cssText || null;
+  }
+
+  return attrs;
+}
+
 // SVGTransformList omits CSS transforms, motion paths and the transform
 // reference point. Cancel the parent mapping to get the node's local matrix,
 // independent of canvas zoom. Call only when a rendered transform is needed.

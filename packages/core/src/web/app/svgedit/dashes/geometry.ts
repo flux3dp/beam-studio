@@ -32,7 +32,13 @@ export function shapePath(elem: Element): string {
   };
   const { tagName } = elem;
 
-  if (tagName === 'path') return elem.getAttribute('d') || '';
+  if (tagName === 'path') {
+    const path = inline?.getPropertyValue('d');
+
+    if (!path) return elem.getAttribute('d') || '';
+
+    return /^path\(\s*(["'])([Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.+,\s-]+)\1\s*\)$/.exec(path)?.[2] ?? '';
+  }
 
   if (tagName === 'line') return `M${n('x1')} ${n('y1')}L${n('x2')} ${n('y2')}`;
 

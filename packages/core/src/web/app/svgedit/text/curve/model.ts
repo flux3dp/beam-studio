@@ -1,6 +1,7 @@
 import { SVGPathData } from 'svg-pathdata';
 
 import NS from '@core/app/constants/namespaces';
+import { hasRenderedTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 
 export interface Curve {
   d: string;
@@ -76,6 +77,17 @@ export function matrixToCanvas(node: Element | null): DOMMatrix {
     const list = (current as SVGGraphicsElement).transform?.baseVal;
 
     if (!list) continue;
+
+    // The transform list contains neither CSS transforms nor a custom origin.
+    // Keep detached guide geometry and ordinary SVG lists free of layout reads.
+    if (current.isConnected && hasRenderedTransform(current as SVGElement)) {
+      try {
+        result.preMultiplySelf(renderedLocalMatrix(current as SVGElement));
+        continue;
+      } catch {
+        // Detached or singular frames can only supply their SVG transform list.
+      }
+    }
 
     for (let i = list.numberOfItems - 1; i >= 0; i--) result.preMultiplySelf(list.getItem(i).matrix);
   }

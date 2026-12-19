@@ -152,6 +152,7 @@
     feMerge: [],
     feMergeNode: ['in'],
     feBlend: ['in2', 'mode'],
+    feComponentTransfer: [],
     feFlood: ['flood-color', 'flood-opacity', 'style'],
     foreignObject: [
       'class',
@@ -964,7 +965,11 @@
   });
 
   // Filters route intermediate results by name, without external hrefs.
+  $.each(['feFuncR', 'feFuncG', 'feFuncB', 'feFuncA'], function (_, tag) {
+    svgWhiteList_[tag] = ['id', 'type', 'tableValues', 'slope', 'intercept', 'amplitude', 'exponent', 'offset'];
+  });
   var filterPrimitives = [
+    'feComponentTransfer',
     'feOffset', 'feGaussianBlur', 'feDropShadow', 'feColorMatrix', 'feMorphology',
     'feComposite', 'feMerge', 'feBlend', 'feFlood'
   ];
@@ -979,7 +984,7 @@
     // supported child. Dropping the condition can activate a hidden branch.
     if (atts.indexOf('requiredFeatures') >= 0) atts.push('requiredExtensions');
 
-    if (atts.indexOf('transform') >= 0) atts.push('transform-origin', 'visibility');
+    if (atts.indexOf('transform') >= 0) atts.push('transform-origin', 'visibility', 'color');
 
     var attNS = {};
     $.each(atts, function (i, att) {
@@ -1045,7 +1050,8 @@
     var translate = style.translate;
     var rotate = style.rotate;
     var scale = style.scale;
-    var matrix = canTransform && !translate && !rotate && !scale && !node.hasAttribute('transform-origin') && inlineTransform(style);
+    var motion = style.getPropertyValue('offset-path');
+    var matrix = canTransform && !motion && !translate && !rotate && !scale && !node.hasAttribute('transform-origin') && inlineTransform(style);
     var names = [];
     for (var i = 0; i < style.length; i++) {
       var name = style.item(i);
@@ -1084,8 +1090,27 @@
     var transform = canTransform && !matrix && style.transform;
     var box = style.transformBox;
     var origin = style.transformOrigin;
+    // Keep CSS-only declarations through their parsed properties. A motion
+    // path must be literal geometry, never a URL or an unresolved expression.
+    var distance = style.getPropertyValue('offset-distance');
+    var direction = style.getPropertyValue('offset-rotate');
+    var textCase = style.getPropertyValue('text-transform');
+    var features = style.getPropertyValue('font-feature-settings');
     node.removeAttribute('style');
+    if (Object.hasOwn(allowed, 'font-family')) {
+      if (/^(?:uppercase|lowercase|capitalize|none)$/.test(textCase)) node.style.setProperty('text-transform', textCase);
+      if (/^(?:normal|["'][\w ]{4}["'](?:\s+(?:on|off|\d+))?(?:,\s*["'][\w ]{4}["'](?:\s+(?:on|off|\d+))?)*)$/.test(features)) {
+        node.style.setProperty('font-feature-settings', features);
+      }
+    }
     if (Object.hasOwn(allowed, 'transform')) {
+      if (/^path\(\s*(["'])[Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.+,\s-]+\1\s*\)$/.test(motion)) {
+        node.style.setProperty('offset-path', motion);
+        if (/^[-+.\de]+(?:%|px)?$/i.test(distance)) node.style.setProperty('offset-distance', distance);
+        if (/^(?:auto|reverse|(?:(?:auto|reverse) )?[-+.\de]+(?:deg|grad|rad|turn))$/i.test(direction)) {
+          node.style.setProperty('offset-rotate', direction);
+        }
+      }
       if (translate && /^[-+.\de% px]+$/i.test(translate)) node.style.translate = translate;
       if (rotate && /^[-+.\de]+(?:deg|grad|rad|turn)$/i.test(rotate)) node.style.rotate = rotate;
       if (scale && /^[-+.\de% ]+$/i.test(scale)) node.style.scale = scale;
@@ -1147,6 +1172,12 @@
     var i;
     // if this element is supported, sanitize it
     if (typeof allowedAttrs !== 'undefined') {
+      // SVG 2 gives plain href precedence. The editor stores local use
+      // targets in the xlink namespace, which also passes the checks below.
+      if (node.nodeName === 'use' && node.hasAttribute('href')) {
+        var localUse = node.getAttribute('href').trim();
+        if (/^#[^\s#]+$/.test(localUse)) node.setAttributeNS(NS.XLINK, 'xlink:href', localUse);
+      }
       var seAttrs = [];
       i = node.attributes.length;
       while (i--) {

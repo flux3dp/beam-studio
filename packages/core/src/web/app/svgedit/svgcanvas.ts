@@ -123,7 +123,7 @@ import selectionManager from './selection';
 import { copyForBackgroundSave } from './selection/tempGroupFreeScene';
 import selector from './selector';
 import { symbolTextAttrs } from './symbolDef/constants';
-import { isSymbolDef } from './symbolDef/getters';
+import { isSymbolDef, isSymbolInstance } from './symbolDef/getters';
 import textActions from './text/textactions';
 import textEdit from './text/textedit';
 import { getStartTransform, recalculateDimensions, setStartTransform } from './transform/recalculate';
@@ -134,7 +134,12 @@ import findDefs from './utils/findDef';
 import { getBBox, getBBoxFromElements } from './utils/getBBox';
 import getMouseTargetSearchRegion from './utils/getMouseTargetSearchRegion';
 import { copyPreparedPath } from './utils/preparedPath';
-import { renderedLocalMatrix } from './utils/renderedLocalMatrix';
+import {
+  hasInlineGeometry,
+  hasRenderedTransform,
+  placementAttributes,
+  renderedLocalMatrix,
+} from './utils/renderedLocalMatrix';
 import { serializedStyle } from './utils/serializedStyle';
 import { attributesFor, cornerAttribute, readCorners } from './vertexCorners/model';
 import { fitCornerBounds } from './vertexCorners/resize';
@@ -497,11 +502,20 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
           if (cmdType === MoveElementCommand.type()) {
             // Layer state rebuild is handled by the central layerManager.resync() after undo/redo
-            elems.forEach((elem) => {
-              if (!elem.classList.contains('layer')) {
-                updateElementColor(elem);
-              }
-            });
+            // Conversion only reparents the original artwork inside its existing layer.
+            // Retinting it here would overwrite stroke widths and fill opacity on undo.
+            const sameLayer =
+              cmd.newParent instanceof Element &&
+              isSymbolInstance(cmd.newParent) &&
+              cmd.newParent.parentNode === cmd.oldParent;
+
+            if (!sameLayer) {
+              elems.forEach((elem) => {
+                if (!elem.classList.contains('layer')) {
+                  updateElementColor(elem);
+                }
+              });
+            }
           } else if (cmdType === InsertElementCommand.type() || cmdType === RemoveElementCommand.type()) {
             if (cmdType === InsertElementCommand.type()) {
               if (isApply) {
@@ -2699,6 +2713,20 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const batchCmd = new history.BatchCommand('Push group properties');
 
     const groupPaint = Object.entries(declaredPaint(g));
+    const groupMatrix =
+      cssTransform || glist.numberOfItems ? `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})` : null;
+    let childFrames: Map<SVGElement, DOMMatrix> | undefined;
+
+    // Resolve styled child frames before any writes. Alternating measurements
+    // with transform changes would force layout for every affected child.
+    if (groupMatrix) {
+      for (const child of g.children as HTMLCollectionOf<SVGElement>) {
+        if (!(child instanceof SVGGraphicsElement) || !hasRenderedTransform(child)) continue;
+
+        childFrames ??= new Map();
+        childFrames.set(child, renderedLocalMatrix(child));
+      }
+    }
 
     var i = 0;
     var gangle = svgedit.utilities.getRotationAngle(g);
@@ -2786,9 +2814,13 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         continue;
       }
 
-      if (cssTransform) {
-        const matrix = `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`;
-        const move = changeAttribute(elem, { transform: `${matrix} ${elem.getAttribute('transform') ?? ''}`.trim() });
+      const childFrame = childFrames?.get(elem);
+
+      if (groupMatrix && (childFrame || cssTransform || hasInlineGeometry(elem))) {
+        const attrs = childFrame
+          ? placementAttributes(elem, groupMatrix, childFrame)
+          : { transform: `${groupMatrix} ${elem.getAttribute('transform') ?? ''}`.trim() };
+        const move = changeAttribute(elem, attrs);
 
         if (move) batchCmd.addSubCommand(move);
       } else if (glist.numberOfItems) {

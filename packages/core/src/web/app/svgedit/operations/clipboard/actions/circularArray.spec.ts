@@ -179,6 +179,43 @@ describe('generateSelectedElementCircularArray', () => {
     expect(first[3]).toBe(false);
   });
 
+  test('applies each orbit before the styled frame, measuring only the first copy', async () => {
+    const parent = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const copies = [createElem(), createElem()];
+    const frame = { a: 1, b: 0, c: 0, d: 1, e: 200, f: 140 } as DOMMatrix;
+    const measure = jest.fn(() => frame);
+
+    parent.getScreenCTM = () => ({ inverse: () => ({ multiply: () => frame }) }) as DOMMatrix;
+    for (const copy of copies) {
+      parent.append(copy);
+      copy.setAttribute('style', 'transform:translate(200px,140px);fill:red');
+      copy.setAttribute('transform-origin', '800 900');
+      copy.getScreenCTM = measure;
+
+      const cmd = new BatchCommand();
+
+      cmd.addSubCommand(new InsertElementCommand(copy));
+      mockPasteElements.mockResolvedValueOnce({ cmd, elems: [copy] });
+    }
+
+    const command = await generateSelectedElementCircularArray(
+      { ...params, angles: [90, 180], rotateCopies: true },
+      { addToHistory: false },
+    );
+
+    expect(measure).toHaveBeenCalledTimes(1);
+    expect(copies[0]).toHaveAttribute('transform', 'rotate(90 0 0) matrix(1 0 0 1 200 140)');
+    expect(copies[1]).toHaveAttribute('transform', 'rotate(180 0 0) matrix(1 0 0 1 200 140)');
+    expect(copies[0]).not.toHaveAttribute('transform-origin');
+    expect(copies[0].style.fill).toBe('red');
+    expect(copies[0].style.transform).toBe('');
+    command!.unapply();
+    expect(copies[0]).toHaveAttribute('transform-origin', '800 900');
+    expect(copies[0].style.transform).toContain('translate');
+    command!.apply();
+    expect(copies[0]).not.toHaveAttribute('transform-origin');
+  });
+
   test('orbits the visible center even when replacing an off-center rotation', async () => {
     mockGetRotationAngle.mockReturnValue(30);
     // The rotated center is (90,20), the local center is (110,0).

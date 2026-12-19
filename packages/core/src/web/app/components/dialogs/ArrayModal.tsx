@@ -19,7 +19,7 @@ import currentFileManager from '@core/app/svgedit/currentFileManager';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { generateSelectedElementArray } from '@core/app/svgedit/operations/clipboard';
 import { generateSelectedElementCircularArray } from '@core/app/svgedit/operations/clipboard/actions/circularArray';
-import type { Point, Rect } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
+import type { CircularOutline, Point, Rect } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
 import {
   CIRCULAR_ARRAY_MAX_COUNT,
   CIRCULAR_ARRAY_MIN_COUNT,
@@ -31,6 +31,7 @@ import {
 } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
 import selectionManager from '@core/app/svgedit/selection';
 import { getBBox, getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
+import { hasRenderedTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import workareaManager from '@core/app/svgedit/workarea';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
@@ -75,8 +76,8 @@ interface SelectionInfo {
   /** Number of selected top-level objects (a multi-selection counts each object, a group once) */
   count: number;
   height: number;
-  /** Per object, the corners of its own box after its transform, in canvas px (for the circular size line) */
-  shapes: Point[][];
+  /** Per-object outline in canvas px for the circular size line. */
+  shapes: CircularOutline[];
   width: number;
   x: number;
   y: number;
@@ -123,21 +124,38 @@ const getOutlinePoints = (elem: SVGGraphicsElement): Point[] => {
   return getRectCorners(getBBox(elem, { ignoreTransform: true }));
 };
 
-const getTransformedCorners = (elem: SVGGraphicsElement): Point[] => {
-  const corners = getOutlinePoints(elem);
+const getTransformedOutline = (elem: SVGGraphicsElement): CircularOutline => {
   const items = elem.transform?.baseVal;
+  let matrix: DOMMatrix | undefined;
 
-  if (!items?.numberOfItems) return corners;
+  if (hasRenderedTransform(elem)) {
+    matrix = renderedLocalMatrix(elem);
+  } else if (items?.numberOfItems) {
+    matrix = new DOMMatrix();
 
-  let matrix = new DOMMatrix();
+    for (let i = 0; i < items.numberOfItems; i++) matrix = matrix.multiply(items.getItem(i).matrix);
+  }
 
-  for (let i = 0; i < items.numberOfItems; i++) matrix = matrix.multiply(items.getItem(i).matrix);
+  if (elem.localName === 'circle' || elem.localName === 'ellipse') {
+    const { height, width, x, y } = getBBox(elem, { ignoreTransform: true });
+    const rx = width / 2;
+    const ry = height / 2;
+    const { a, b, c, d, e, f } = matrix ?? new DOMMatrix();
 
-  return corners.map(({ x, y }) => {
-    const point = new DOMPoint(x, y).matrixTransform(matrix);
+    return {
+      center: { x: a * (x + rx) + c * (y + ry) + e, y: b * (x + rx) + d * (y + ry) + f },
+      u: { x: a * rx, y: b * rx },
+      v: { x: c * ry, y: d * ry },
+    };
+  }
 
-    return { x: point.x, y: point.y };
-  });
+  const corners = getOutlinePoints(elem);
+
+  if (!matrix) return corners;
+
+  const { a, b, c, d, e, f } = matrix;
+
+  return corners.map(({ x, y }) => ({ x: a * x + c * y + e, y: b * x + d * y + f }));
 };
 
 /** Union bbox of the selection in canvas coordinates, transforms and rotation included */
@@ -151,10 +169,10 @@ const measureSelection = (): SelectionInfo => {
     if (!elems.length) return { count: 0, shapes: [], ...unmeasured };
 
     const bbox = getBBoxFromElements(elems, { ignoreRotation: false, useShapeBounds: true });
-    let shapes: Point[][];
+    let shapes: CircularOutline[];
 
     try {
-      shapes = elems.map(getTransformedCorners);
+      shapes = elems.map(getTransformedOutline);
     } catch (error) {
       console.error('Failed to measure the selected objects for the circular array', error);
       shapes = [getRectCorners(bbox)];

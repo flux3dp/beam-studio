@@ -585,4 +585,74 @@ describe('object panel geometry', () => {
       });
     });
   });
+
+  it('uses the grid pitch for rectangles positioned with inline SVG geometry', () => {
+    select('<rect id="piece" x="500" y="700" width="600" height="400" style="x:700px;y:840px"/>');
+    cy.get('#array').click();
+    cy.findByTestId('column').clear().type('2').blur();
+    cy.findByTestId('row').clear().type('1').blur();
+    cy.findByTestId('dx').clear().type('100').blur();
+    cy.get('button[aria-describedby="array-status"]').should('be.enabled').click();
+    cy.findByTestId('column').should('not.exist');
+    cy.get('g[data-tempgroup="true"] > rect').should((items) => {
+      expect(items).to.have.length(2);
+      const root = items[0].ownerDocument.querySelector<SVGSVGElement>('#svgcontent')!;
+      const scale = root.getScreenCTM()!.a;
+      const left = items[0].getBoundingClientRect().left;
+      const right = items[1].getBoundingClientRect().left;
+
+      expect(Math.abs(right - left) / scale).to.be.closeTo(1000, 1);
+    });
+  });
+
+  it('writes a shared anchor coordinate in the translated canvas frame', () => {
+    select('<path id="piece" style="transform:translate(200px,100px)" d="M500 1100L500 700L1100 700L1100 1100"/>');
+    cy.get('#edit_path').click();
+    cy.get('#pathpointgrip_1').click();
+    cy.get('#pathpointgrip_2').click({ shiftKey: true });
+    cy.get('#path-node-y').type('{selectall}60{enter}');
+    cy.get('#piece').should((items) => {
+      const path = items[0] as unknown as SVGPathElement;
+      const layer = path.closest('g.layer') as SVGGElement;
+      const matrix = layer.getScreenCTM()!.inverse().multiply(path.getScreenCTM()!);
+      const box = path.getBBox();
+
+      expect(new DOMPoint(box.x, box.y).matrixTransform(matrix).y).to.be.closeTo(600, 0.1);
+    });
+  });
+
+  it('keeps inherited and explicit visibility separate through ungroup and undo', () => {
+    select(
+      '<g id="assembly" visibility="hidden"><rect id="piece" x="500" y="700" width="600" height="400"/>' +
+        '<rect id="other" x="1200" y="700" width="200" height="250" visibility="visible"/></g>',
+    );
+    cy.get('#ungroup').click();
+    cy.get('#piece').should('have.css', 'visibility', 'hidden');
+    cy.get('#other').should('have.css', 'visibility', 'visible');
+    undo();
+    cy.get('#assembly #piece').should('not.have.attr', 'visibility');
+    cy.get('#assembly #other').should('have.attr', 'visibility', 'visible');
+  });
+
+  it('preserves inline translation and size when distributing the group transform', () => {
+    select(
+      '<g id="assembly" transform="rotate(10 800 900) scale(1.2)">' +
+        '<rect id="piece" x="500" y="700" width="600" height="400" style="transform:translate(200px,50px)"/>' +
+        '<rect id="other" x="1200" y="700" width="200" height="250" style="width:420px"/></g>',
+    );
+    cy.get('#piece, #other').then((items) => {
+      const before = new Map(Array.from(items, (item) => [item.id, item.getBoundingClientRect()] as const));
+      cy.get('#ungroup').click();
+      cy.get('#assembly').should('not.exist');
+      cy.get('#piece, #other').should((members) => {
+        expect(members).to.have.length(2);
+        members.each((_, member) => {
+          const box = member.getBoundingClientRect();
+
+          for (const key of ['left', 'top', 'width', 'height'] as const)
+            expect(box[key]).to.be.closeTo(before.get(member.id)![key], 0.05);
+        });
+      });
+    });
+  });
 });

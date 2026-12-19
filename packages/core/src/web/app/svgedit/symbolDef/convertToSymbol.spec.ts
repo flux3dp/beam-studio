@@ -30,9 +30,11 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
 
 const mockGetSelectedElements = jest.fn();
 const mockSelectOnly = jest.fn();
+const mockMultiSelect = jest.fn();
 
 jest.mock('@core/app/svgedit/selection', () => ({
   getSelectedElements: (...args: any[]) => mockGetSelectedElements(...args),
+  multiSelect: (...args: any[]) => mockMultiSelect(...args),
   selectOnly: (...args: any[]) => mockSelectOnly(...args),
 }));
 
@@ -85,6 +87,7 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
     }),
 }));
 
+import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
 
 import {
@@ -268,6 +271,31 @@ describe('convertToSymbol', () => {
       expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
       expect(mockSelectInstanceParts).toHaveBeenCalledWith(parts);
       expect(mockCall).toHaveBeenCalledWith('changed', parts);
+    });
+
+    test('undo reselects all originals and redo selects the instance without recoloring the same layer', async () => {
+      const originals = [byId('r1'), byId('r2')];
+
+      originals[0].setAttribute('stroke-width', '35');
+      originals[1].setAttribute('fill-opacity', '0.25');
+      mockGetSelectedElements.mockReturnValue(originals);
+      mockGetPromptValue.mockResolvedValue('Plate');
+
+      await convertSelectedToSymbol();
+
+      const [command] = mockAddCommandToHistory.mock.calls[0];
+      const part = document.querySelector('[data-symbol-instance]');
+
+      expect(updateElementColor).not.toHaveBeenCalled();
+      expect(part?.firstElementChild).toHaveAttribute('stroke-width', '35');
+      command.unapply();
+      expect(mockMultiSelect).toHaveBeenCalledWith(originals);
+      expect(originals[1]).toHaveAttribute('fill-opacity', '0.25');
+      expect(part).not.toBeInTheDocument();
+      command.apply();
+      expect(mockSelectInstanceParts).toHaveBeenCalledTimes(2);
+      expect(mockSelectInstanceParts).toHaveBeenLastCalledWith([part]);
+      expect(part).toBeInTheDocument();
     });
 
     test('an empty name falls back to the default name', async () => {

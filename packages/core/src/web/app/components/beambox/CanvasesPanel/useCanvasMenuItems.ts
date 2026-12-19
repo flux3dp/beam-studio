@@ -14,6 +14,7 @@ import type { CanvasRecord } from '@core/app/svgedit/canvases/constants';
 import { isLaserOutputLayer } from '@core/app/svgedit/commonLine/eligibility';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
+import { useIsSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import useI18n from '@core/helpers/useI18n';
 
@@ -35,6 +36,7 @@ const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasR
   const mobile = useIsMobile();
   const innerEngraving = useInnerEngravingActive();
   const editing = useCanvasStore((state) => state.mode === CanvasMode.Draw);
+  const editingSymbol = useIsSymbolEditing();
   const workshopOpen = useRequest((state) => Boolean(state.tool));
   const showTools = editing && !mobile && !innerEngraving;
 
@@ -66,16 +68,26 @@ const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasR
       }
 
       return [
-        { key: 'rename', label: lang.rename, onClick: () => onRename(canvas.id) },
-        { key: 'duplicate', label: lang.duplicate, onClick: () => duplicateCanvasWithFeedback(canvas.id) },
+        { disabled: editingSymbol, key: 'rename', label: lang.rename, onClick: () => onRename(canvas.id) },
+        {
+          disabled: editingSymbol,
+          key: 'duplicate',
+          label: lang.duplicate,
+          onClick: () => duplicateCanvasWithFeedback(canvas.id),
+        },
         ...(!compactScreen && canvas.id !== activeId
           ? [{ key: 'compare', label: lang.compare.action, onClick: () => showCanvasComparison(canvas.id) }]
           : []),
         { type: 'divider' },
         ...tools,
-        { disabled: index <= 0, key: 'move-up', label: lang.move_up, onClick: () => moveCanvas(canvas.id, index - 1) },
         {
-          disabled: index >= canvases.length - 1,
+          disabled: editingSymbol || index <= 0,
+          key: 'move-up',
+          label: lang.move_up,
+          onClick: () => moveCanvas(canvas.id, index - 1),
+        },
+        {
+          disabled: editingSymbol || index >= canvases.length - 1,
           key: 'move-down',
           label: lang.move_down,
           onClick: () => moveCanvas(canvas.id, index + 1),
@@ -83,7 +95,7 @@ const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasR
         { type: 'divider' },
         {
           danger: true,
-          disabled: canvases.length <= 1,
+          disabled: editingSymbol || canvases.length <= 1,
           key: 'delete',
           label: lang.delete,
           onClick: async () => {
@@ -94,7 +106,7 @@ const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasR
         },
       ];
     },
-    [activeId, canvases, compactScreen, lang, onDeleted, onRename, showTools, workshopOpen],
+    [activeId, canvases, compactScreen, editingSymbol, lang, onDeleted, onRename, showTools, workshopOpen],
   );
 };
 

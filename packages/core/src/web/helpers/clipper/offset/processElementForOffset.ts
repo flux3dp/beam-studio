@@ -2,6 +2,7 @@ import { SVGPathData } from 'svg-pathdata';
 import { match } from 'ts-pattern';
 
 import { getTransformList } from '@core/app/svgedit/transform/transformlist';
+import { hasRenderedTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 
 import type ClipperBase from '../clipper';
@@ -53,7 +54,11 @@ export async function processElementForOffset(
     // Offset distances are in canvas units. Apply the entire transform before
     // flattening, including off-center rotations and any nonuniform scaling.
     const transforms = getTransformList(elem as SVGGraphicsElement);
-    const matrix = transforms?.numberOfItems ? svgedit.math.transformListToTransform(transforms).matrix : null;
+    const matrix = hasRenderedTransform(elem)
+      ? renderedLocalMatrix(elem)
+      : transforms?.numberOfItems
+        ? svgedit.math.transformListToTransform(transforms).matrix
+        : null;
     const path = prepareOffsetPath(dPath, matrix);
 
     const paths = ClipperLib.dPathToPointPathsAndScale(path, { angle: 0 }, SCALE_FACTOR) as Path[];

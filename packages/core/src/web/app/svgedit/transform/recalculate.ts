@@ -112,10 +112,19 @@ const remapTspanChildren = (
     const child = children.item(c) as Element;
 
     if (child.tagName === 'tspan') {
-      const tspanChanges: Record<string, any> = {
-        x: child.getAttribute('x') || 0,
-        y: child.getAttribute('y') || 0,
-      };
+      // Missing positions continue the previous glyph run. Assigning a zero
+      // would restart an inline word at the SVG origin.
+      const x = child.getAttribute('x');
+      const y = child.getAttribute('y');
+
+      if (x === null && y === null) continue;
+
+      const tspanChanges: Record<string, string> = {};
+
+      if (x !== null) tspanChanges.x = x;
+
+      if (y !== null) tspanChanges.y = y;
+
       const orig = { ...tspanChanges };
 
       remapElement(child, tspanChanges, matrix);

@@ -39,6 +39,22 @@ describe('DXF layer and block resolution', () => {
     expect(outputLayers.Black.rgbCode).toBe('#000000');
   });
 
+  it('retains first occurrence order across text, numeric layer names and repeated geometry', () => {
+    const label = [0, 'TEXT', 8, 'Note', 10, 0, 20, 0, 40, 2, 1, 'A'];
+    const { layerNames, svg } = convert([
+      ...line('Score'),
+      ...label,
+      ...line('12'),
+      ...line('Cut'),
+      ...line('Score', 5),
+    ]);
+
+    expect(layerNames).toEqual(['Score', 'Note', '12', 'Cut']);
+    expect(svg).toMatch(
+      /<title>Score<\/title>[\s\S]*<title>Note<\/title>[\s\S]*<title>12<\/title>[\s\S]*<title>Cut<\/title>/,
+    );
+  });
+
   it('inherits INSERT layer only for layer 0 and resolves BYBLOCK per instance', () => {
     const blocks = [
       [0, 'SECTION', 2, 'BLOCKS', 0, 'BLOCK', 2, 'Plate', 10, 0, 20, 0],

@@ -88,6 +88,14 @@ describe('test importSymbolSources', () => {
     }
   });
 
+  test('unnamed symbols use the leaf filename for both the tile and the stored definition', async () => {
+    const count = await importSymbolSources([{ data: toBuffer(makeFile('  ')), name: 'folder/Badge.BSYM' }]);
+
+    expect(count).toBe(1);
+    expect(mockPut.mock.calls[0][0].name).toBe('Badge 2');
+    expect(symbolFile.parseSymbolFile(mockPut.mock.calls[0][0].content)?.name).toBe('Badge 2');
+  });
+
   test('imports symbol files and suffixes taken names', async () => {
     const count = await importSymbolSources([
       { data: toBuffer(makeFile('Badge')), name: 'a.bsym' },

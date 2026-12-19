@@ -1,4 +1,5 @@
 import { GROUP_ANGLES_ATTR, GROUP_IDS_ATTR, rotateWholeGroups } from '@core/app/svgedit/group/crossLayerGroup';
+import changeAttribute from '@core/app/svgedit/history/changeAttribute';
 import type { BatchCommand } from '@core/app/svgedit/history/history';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -6,6 +7,11 @@ import { moveElements } from '@core/app/svgedit/operations/move';
 import { syncStlTransformsFromRects } from '@core/app/svgedit/stl/clipboard';
 import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
+import {
+  hasRenderedTransform,
+  placementAttributes,
+  renderedLocalMatrix,
+} from '@core/app/svgedit/utils/renderedLocalMatrix';
 
 import { shiftVtOffsets } from '../helpers/shiftVtOffsets';
 import type { Point } from '../utils/circularArray';
@@ -51,6 +57,8 @@ export const generateSelectedElementCircularArray = async (
   const total = angles.length;
   const batchCmd = new history.BatchCommand('Circular array');
   const cache = await prepareSelectedCopy();
+  // Every copy uses the same clipboard snapshot in the same order.
+  let frames: Map<number, DOMMatrix> | undefined;
 
   if (!cache?.isCurrent()) return null;
 
@@ -81,12 +89,43 @@ export const generateSelectedElementCircularArray = async (
         let dx: number[];
         let dy: number[];
 
+        let movable = elems;
+
         if (rotateCopies) {
+          // An explicit origin or CSS transform cannot be separated into a
+          // pivot and translation. Compose the orbit with the rendered frame.
+          if (i === 0) {
+            elems.forEach((element, index) => {
+              const copy = element as SVGElement;
+
+              if (!hasRenderedTransform(copy)) return;
+
+              frames ??= new Map();
+              frames.set(index, renderedLocalMatrix(copy));
+            });
+          }
+
+          if (frames) {
+            const orbit = `rotate(${normalizeAngle(angle)} ${center.x} ${center.y})`;
+
+            movable = elems.filter((element, index) => {
+              const matrix = frames!.get(index);
+
+              if (!matrix) return true;
+
+              const command = changeAttribute(element, placementAttributes(element as SVGElement, orbit, matrix));
+
+              if (command) batchCmd.addSubCommand(command);
+
+              return false;
+            });
+          }
+
           // An imported rotation can pivot outside the object's box. Orbit the
           // visible center, then account for setRotationAngle recentering it.
-          const targets = elems.map((elem) => rotatePoint(getPivot(elem as SVGElement, false), center, angle));
+          const targets = movable.map((elem) => rotatePoint(getPivot(elem as SVGElement, false), center, angle));
 
-          elems.forEach((elem) => {
+          movable.forEach((elem) => {
             const value = normalizeAngle(getRotationAngle(elem as SVGElement) + angle);
 
             setRotationAngle(elem as SVGElement, value, { parentCmd: batchCmd });
@@ -100,7 +139,7 @@ export const generateSelectedElementCircularArray = async (
             );
           });
 
-          const pivots = elems.map((elem) => getPivot(elem as SVGElement));
+          const pivots = movable.map((elem) => getPivot(elem as SVGElement));
 
           dx = targets.map((target, j) => target.x - pivots[j].x);
           dy = targets.map((target, j) => target.y - pivots[j].y);
@@ -111,7 +150,7 @@ export const generateSelectedElementCircularArray = async (
           dy = Array(elems.length).fill(target.y - selectionCenter.y);
         }
 
-        const moveCmd = moveElements(dx, dy, elems, false, true);
+        const moveCmd = movable.length ? moveElements(dx, dy, movable, false, true) : null;
 
         if (moveCmd && !moveCmd.isEmpty()) batchCmd.addSubCommand(moveCmd);
 

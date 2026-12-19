@@ -87,7 +87,7 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
         const x = changes.x.split(' ').map((e: string) => Number.parseFloat(e) + t_new.e);
 
         changes.x = x.join(' ');
-      } else {
+      } else if (changes.x != null) {
         changes.x = Number.parseFloat(changes.x) + t_new.e;
       }
 
@@ -95,7 +95,7 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
         const y = changes.y.split(' ').map((e: string) => Number.parseFloat(e) + t_new.f);
 
         changes.y = y.join(' ');
-      } else {
+      } else if (changes.y != null) {
         changes.y = Number.parseFloat(changes.y) + t_new.f;
       }
     } else {

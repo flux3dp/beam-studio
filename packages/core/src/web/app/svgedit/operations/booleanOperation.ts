@@ -104,7 +104,7 @@ export const doBooleanOperation = (
       'fill-opacity': fillOpacity,
       id: svgCanvas.getNextId(),
       opacity: base.style.opacity || base.getAttribute('opacity'),
-      stroke: '#000',
+      stroke: elements.every((el) => (el.style.stroke || el.getAttribute('stroke')) === 'none') ? 'none' : '#000',
     },
     curStyles: false,
     element: 'path',

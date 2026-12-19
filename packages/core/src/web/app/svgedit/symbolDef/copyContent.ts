@@ -20,20 +20,29 @@ const withDescendants = (elem: Element): Element[] => [elem, ...Array.from(elem.
  *
  * @param extraIds other ids to rewrite in the same pass (the defs a symbol file brings along)
  */
-export const copyWithNewIds = (elem: Element, extraIds?: Map<string, string>): Element => {
-  const copy = svgCanvas.getCurrentDrawing().copyElem(elem) as Element;
-  const originals = withDescendants(elem);
-  const copies = withDescendants(copy);
+export const copyWithNewIds = (elem: Element, extraIds?: Map<string, string>): Element =>
+  copySiblingsWithNewIds([elem], extraIds)[0];
+
+// References may point forward or backward across siblings. Allocate the
+// whole layer's ids before rewriting links once, including auxiliary defs.
+export const copySiblingsWithNewIds = (elements: Element[], extraIds?: Map<string, string>): Element[] => {
+  const drawing = svgCanvas.getCurrentDrawing();
   const idMap = new Map(extraIds);
+  const copies = elements.map((elem) => {
+    const copy = drawing.copyElem(elem) as Element;
+    const originals = withDescendants(elem);
+    const children = withDescendants(copy);
 
-  // copyElem keeps the element structure, so the two lists pair up
-  if (originals.length === copies.length) {
-    originals.forEach((original, index) => {
-      if (original.id && copies[index].id) idMap.set(original.id, copies[index].id);
-    });
-  }
+    if (originals.length === children.length) {
+      originals.forEach((original, index) => {
+        if (original.id && children[index].id) idMap.set(original.id, children[index].id);
+      });
+    }
 
-  if (idMap.size) replaceReferences(copy, idMap);
+    return copy;
+  });
 
-  return copy;
+  if (idMap.size) copies.forEach((copy) => replaceReferences(copy, idMap));
+
+  return copies;
 };

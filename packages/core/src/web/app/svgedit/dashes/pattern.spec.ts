@@ -30,3 +30,16 @@ it('prefers an inline pattern and offset to stale attributes', () => {
   line.setAttribute('style', 'stroke-dasharray:20px 10px;stroke-dashoffset:7px');
   expect(commonDashes([line])).toEqual({ [dashArray]: '20 10', [dashOffset]: '7' });
 });
+
+it('compares physically calibrated dash periods and offsets before joining geometry', () => {
+  const source = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  const other = source.cloneNode() as SVGRectElement;
+
+  source.setAttribute('pathLength', '100');
+  source.setAttribute(dashArray, '2 1');
+  source.setAttribute(dashOffset, '0.5');
+  Object.defineProperty(source, 'getTotalLength', { value: () => 2000 });
+  other.setAttribute(dashArray, '40 20');
+  other.setAttribute(dashOffset, '10');
+  expect(commonDashes([source, other])).toEqual({ [dashArray]: '40 20', [dashOffset]: '10' });
+});

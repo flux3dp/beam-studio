@@ -131,6 +131,49 @@ test('individual offsets move text, spans and bitmap instances without layout', 
   expect(use).toHaveAttribute('width', '9');
 });
 
+test.each(['clip-path="url(#window)"', 'style="clip-path:url(#window)"', 'style="width:30px;x:22px"'])(
+  'keeps a local frame for %s during translation and undo',
+  (attrs) => {
+    const svg = document.querySelector('svg')!;
+
+    svg.innerHTML = '<rect x="10" y="5" width="30" height="10" ' + attrs + ' />';
+
+    const rect = svg.querySelector('rect')!;
+    const original = rect.outerHTML;
+    const command = moveElements([-14], [-7], [rect], false, true)!;
+
+    expect(rect).toHaveAttribute('x', '10');
+    expect(rect).toHaveAttribute('transform', 'translate(-14 -7)');
+    command.unapply(undefined);
+    expect(rect.outerHTML).toBe(original);
+    expect(measure).not.toHaveBeenCalled();
+  },
+);
+
+test('inline text keeps inherited axes and relative positioning after a translation', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML =
+    '<text x="50" y="70">Hello <tspan font-weight="bold">Earth</tspan>!<tspan x="50" dy="1em">Again</tspan></text>';
+
+  const text = svg.querySelector('text')!;
+  const [word, line] = Array.from(text.children);
+
+  for (const node of [text, word, line]) attachList(node);
+
+  const original = text.outerHTML;
+  const command = moveElements([-10], [-12], [text], false, true)!;
+
+  expect(word).not.toHaveAttribute('x');
+  expect(word).not.toHaveAttribute('y');
+  expect(line).toHaveAttribute('x', '40');
+  expect(line).not.toHaveAttribute('y');
+  expect(line).toHaveAttribute('dy', '1em');
+  command.unapply(undefined);
+  expect(text.outerHTML).toBe(original);
+  expect(measure).not.toHaveBeenCalled();
+});
+
 test('a text path keeps its position on its guide instead of absorbing a child translation', () => {
   const svg = document.querySelector('svg')!;
 

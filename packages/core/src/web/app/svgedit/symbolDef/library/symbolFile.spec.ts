@@ -84,6 +84,18 @@ describe('test symbolFile', () => {
     expect(parsed.extraDefs.map((elem) => elem.id)).toEqual(['clip']);
   });
 
+  test('checks the embedded symbol version and keeps reading legacy definitions', () => {
+    expect(parseSymbolFile(file.replace('data-symbol-version="1"', 'data-symbol-version="2"'))).toBeNull();
+    expect(parseSymbolFile(file.replace('data-symbol-version="1"', ''))?.name).toBe('Badge');
+  });
+
+  test('metadata in nested groups cannot replace visible artwork', () => {
+    const replace = (content: string) => file.replace('<rect width="10" height="10" />', content);
+
+    expect(parseSymbolFile(replace('<g><g><title>Empty</title></g></g>'))).toBeNull();
+    expect(parseSymbolFile(replace('<g><g><title>Full</title><rect /></g></g>'))?.name).toBe('Badge');
+  });
+
   test('parseSymbolFile refuses a definition without a layer group', () => {
     const damaged = file.replace('<g data-symbol-layer="Cut">', '<g>');
 

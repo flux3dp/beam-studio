@@ -3,6 +3,7 @@ import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/handleHistoryActionOptions';
+import type { Layer } from '@core/app/svgedit/layer/layer';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { releaseUseReferences } from '@core/app/svgedit/operations/releaseUseReferences';
 import selectionManager from '@core/app/svgedit/selection';
@@ -99,24 +100,27 @@ export const deleteLayers = async (layerNames: string[]): Promise<DeleteLayersRe
   return { cmd: isAdded ? batchCmd : null, deletedNames };
 };
 
+// A symbol can use a layer with no artwork currently on the canvas. Such a
+// layer must keep its settings both when reusing it and when cleaning up.
+export const isUnusedImportLayer = (layer: Layer): boolean => {
+  const group = layer.getGroup();
+  const definitions: ReadonlyArray<string> = CanvasElements.defElems;
+
+  return (
+    canImportIntoLayer(group) &&
+    Array.from(group.childNodes).every((node) => definitions.includes((node as Element).tagName)) &&
+    hasInitialLayerSettings(group) &&
+    !isSymbolEditing() &&
+    !getSymbolDefsOnLayers([layer.getName()]).length
+  );
+};
+
 export const removeDefaultLayerIfEmpty = ({ parentCmd }: { parentCmd?: IBatchCommand } = {}): ICommand | null => {
   // the canvas being edited's "Layer 1", as a new document or a new canvas starts with
   const defaultLayer = layerManager.getLayerByDisplayName(i18n.lang.beambox.right_panel.layer_panel.layer1);
-  const layer = defaultLayer?.getGroup();
-  const layerCount = layerManager.getNumLayers();
 
-  // while a symbol is edited the canvas content is set aside, so the layer only looks empty; and a
-  // symbol definition may have content on the layer without an instance on the canvas
-  if (!defaultLayer || isSymbolEditing() || getSymbolDefsOnLayers([defaultLayer.getName()]).length) return null;
-
-  if (layer && layerCount > 1) {
-    const definitions: ReadonlyArray<string> = CanvasElements.defElems;
-    const childNodes = Array.from(layer.childNodes);
-    const isEmpty = childNodes.every((node) => definitions.includes((node as Element).tagName));
-
-    if (isEmpty && canImportIntoLayer(layer) && hasInitialLayerSettings(layer)) {
-      return deleteLayerByName(defaultLayer.getName(), { parentCmd });
-    }
+  if (defaultLayer && layerManager.getNumLayers() > 1 && isUnusedImportLayer(defaultLayer)) {
+    return deleteLayerByName(defaultLayer.getName(), { parentCmd });
   }
 
   return null;

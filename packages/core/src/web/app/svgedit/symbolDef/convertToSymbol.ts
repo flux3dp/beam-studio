@@ -9,7 +9,6 @@ import { moveElements } from '@core/app/svgedit/operations/move';
 import selectionManager from '@core/app/svgedit/selection';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
-import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -19,7 +18,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { SYMBOL_FORMAT_VERSION, SymbolAttr } from './constants';
 import { getConvertBlockReason } from './convertCheck';
 import type { ConvertBlockReason } from './convertCheck';
-import { copyWithNewIds } from './copyContent';
+import { copySiblingsWithNewIds } from './copyContent';
 import { selectInstanceParts } from './fileSymbols';
 import { getSymbolDefs, getSymbolName } from './getters';
 import { createInstanceGroup, getPlacementTransform, linkInstanceParts, removeGroupIds } from './instance';
@@ -76,6 +75,7 @@ export const convertElementsToSymbol = (
   const defId = uuid();
   const instanceId = uuid();
   const def = document.createElementNS(NS.SVG, 'symbol') as SVGSymbolElement;
+  const selected = new Set(elems);
   const layerElems = new Set(elems.map((elem) => getObjectLayer(elem as SVGElement)!.elem));
   // in the stacking order of the layers, as the instance parts are
   const layers = Array.from(document.querySelectorAll<SVGGElement>('#svgcontent > g.layer')).filter((layer) =>
@@ -83,7 +83,7 @@ export const convertElementsToSymbol = (
   );
   const parts = layers.map((layer) => {
     // keep the document order of the elements, so the stacking inside the symbol does not change
-    const ordered = Array.from(layer.children).filter((child) => elems.includes(child));
+    const ordered = Array.from(layer.children).filter((child) => selected.has(child));
     const last = ordered[ordered.length - 1];
     const part = createInstanceGroup({ defId, instanceId, transform: getPlacementTransform(cx, cy) });
 
@@ -112,7 +112,7 @@ export const convertElementsToSymbol = (
     const defLayerGroup = document.createElementNS(NS.SVG, 'g');
 
     defLayerGroup.setAttribute(SymbolAttr.defLayer, layer.querySelector(':scope > title')?.textContent ?? '');
-    ordered.forEach((elem) => defLayerGroup.appendChild(copyWithNewIds(elem)));
+    defLayerGroup.append(...copySiblingsWithNewIds(ordered));
     def.appendChild(defLayerGroup);
 
     return part;
@@ -126,7 +126,6 @@ export const convertElementsToSymbol = (
   def.setAttribute('overflow', 'visible');
   findDefs().appendChild(def);
   batchCmd.addSubCommand(new history.InsertElementCommand(def));
-  parts.forEach((part) => updateElementColor(part));
 
   return { cmd: batchCmd, def, instance: parts[0], parts };
 };
@@ -174,6 +173,13 @@ export const convertSelectedToSymbol = async (): Promise<void> => {
   const res = convertElementsToSymbol(elems, name);
 
   if (!res) return;
+
+  // The history handler clears selection while applying each subcommand.
+  // Restore it only after the complete batch has put the originals back.
+  res.cmd.onAfter = () => {
+    if (res.def.isConnected) selectInstanceParts(res.parts);
+    else selectionManager.multiSelect(elems as SVGElement[]);
+  };
 
   undoManager.addCommandToHistory(res.cmd);
   selectInstanceParts(res.parts);

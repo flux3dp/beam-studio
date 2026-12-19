@@ -65,16 +65,35 @@ export function hasComplexPath(element: Element): boolean {
   return false;
 }
 
+// Output geometry has a new perimeter. Resolve the input's pathLength
+// only for calibrated dashes so the new path keeps the same physical pitch.
+function physicalPattern(element: Element) {
+  const values = readPattern(element);
+
+  if (!values.length) return null;
+
+  const length = Number(element.getAttribute('pathLength'));
+  const scale = length > 0 ? (element as SVGGeometryElement).getTotalLength() / length : 1;
+  const phase = readDashOffset(element) * scale;
+
+  if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(phase)) return null;
+
+  return { pattern: values.map((value) => value * scale).join(' '), phase };
+}
+
 export function commonDashes(elements: Element[]): Record<string, string> {
   if (!elements.length) return {};
 
-  const pattern = readPattern(elements[0]).join(' ');
-  const phase = readDashOffset(elements[0]);
+  const first = physicalPattern(elements[0]);
 
-  if (!pattern || !Number.isFinite(phase)) return {};
+  if (!first) return {};
+
+  const { pattern, phase } = first;
 
   for (const element of elements.slice(1)) {
-    if (readPattern(element).join(' ') !== pattern || readDashOffset(element) !== phase) return {};
+    const other = physicalPattern(element);
+
+    if (other?.pattern !== pattern || other.phase !== phase) return {};
   }
 
   return phase ? { [dashArray]: pattern, [dashOffset]: String(phase) } : { [dashArray]: pattern };

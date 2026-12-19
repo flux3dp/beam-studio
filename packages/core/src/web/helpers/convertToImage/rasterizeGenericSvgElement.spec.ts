@@ -122,3 +122,41 @@ it('discards a stale conversion after an edit while decoding', async () => {
   await expect(rasterizeGenericSvgElement({ svgElement })).resolves.toBeUndefined();
   expect(finish).not.toHaveBeenCalled();
 });
+
+it('uses the drawing viewport for relative widths and the object bounds for raster memory', async () => {
+  const svgElement = mount('<rect x="10%" width="8%"/>');
+
+  Object.defineProperty(svgElement, 'viewportElement', {
+    value: { viewBox: { baseVal: { height: 3750, width: 4000 } } },
+  });
+  await rasterizeGenericSvgElement({ svgElement });
+
+  const [wrapper] = draw.mock.calls[0];
+
+  expect(wrapper.getAttribute('width')).toBe('280');
+  expect(wrapper.querySelector('svg')?.getAttribute('width')).toBe('4000');
+  expect(wrapper.querySelector('rect')?.getAttribute('x')).toBe('10%');
+});
+
+it('includes transformed child paint in the enclosing group raster', async () => {
+  const svgElement = mount('<g><rect stroke="red" stroke-width="24"/></g>');
+  const local = { ...identity, a: 3, d: 3 };
+
+  Object.defineProperty(svgElement.parentNode, 'getScreenCTM', {
+    value: () => ({ inverse: () => ({ multiply: () => local }) }),
+  });
+  Object.defineProperty(svgElement.firstElementChild, 'getScreenCTM', { value: () => local });
+  await rasterizeGenericSvgElement({ svgElement });
+  expect(draw.mock.calls[0][0].getAttribute('viewBox')).toBe('294 344 352 282');
+});
+
+it('composites embedded PNGs with their vector siblings in one operation', async () => {
+  const svgElement = mount('<g opacity=".5"><rect/><image/></g>');
+  const recurse = jest.fn();
+
+  Object.defineProperty(svgElement.lastElementChild, 'href', { value: { baseVal: 'data:image/png;base64,AA==' } });
+  await convertGroupToImage({ isToSelect: true, svgElement }, recurse);
+  expect(recurse).not.toHaveBeenCalled();
+  expect(draw.mock.calls[0][0].querySelector('g image')).toBeTruthy();
+  expect(finish).toHaveBeenCalledTimes(1);
+});

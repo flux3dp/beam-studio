@@ -2145,7 +2145,11 @@
     const skip = type => { skippedCounts[type] = (skippedCounts[type] ?? 0) + 1; };
     const exclude = type => { excludedCounts[type] = (excludedCounts[type] ?? 0) + 1; };
     const labels = [];
+    // Integer-like names sort ahead of other keys on an object. Capture the
+    // drawing order here, before separating labels from geometry.
+    const layerOrder = new Set();
     var entities = (0, _denormalise2.default)(parsed, skip, exclude).filter(entity => {
+      if (entity.string === undefined || includeText) layerOrder.add(entity.layer);
       if (entity.string === undefined) return true;
       const label = layoutText(entity, scale);
       if (!label) skip(entity.type);
@@ -2210,7 +2214,10 @@
     }
 
     let groupContents = [];
-    for (var i in outputLayers) {
+    const layerNames = [];
+    for (const i of layerOrder) {
+      if (!outputLayers[i]) continue;
+      layerNames.push(i);
       let layer = outputLayers[i];
       let rgbCode = '#' + getLayerColor(layer.entity).map(x => x.toString(16).padStart(2,'0')).join('').toUpperCase();
       if (rgbCode == '#FFFFFF') {
@@ -2227,7 +2234,7 @@
     svgString += ' viewBox="' + -1 + ' ' + -1 + ' ' + (bbox.width + 1) + ' ' + (bbox.height + 1) + '"';
     svgString += ' width="' + (bbox.width + 2) + '" height="' + (bbox.height + 2) + '">' + groupContents.join('') + '</svg>';
     return {
-      svg: _prettyData.pd.xml(svgString), outputLayers, bbox, geometry, textCount: labels.length,
+      svg: _prettyData.pd.xml(svgString), outputLayers, layerNames, bbox, geometry, textCount: labels.length,
       skipped: Object.keys(skippedCounts), skippedCounts, excludedCounts
     };
   };

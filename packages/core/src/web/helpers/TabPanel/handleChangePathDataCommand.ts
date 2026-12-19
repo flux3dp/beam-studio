@@ -36,6 +36,14 @@ export function handleChangePathDataCommand({
   element.setAttribute('d', svgedit.utilities.convertPath(element));
 
   const command = new history.ChangeElementCommand(element, changes);
+  const transform = element.getAttribute('transform');
+
+  // Tab gaps edit only the contour. Prevent history from relocating an
+  // imported rotation pivot to the center of the altered geometry.
+  if (transform) {
+    command.oldValues.transform = transform;
+    command.newValues.transform = transform;
+  }
 
   if (subCommand) batchCommand.addSubCommand(subCommand);
 

@@ -86,7 +86,7 @@ export function solidOutline(elem: SVGPathElement): boolean {
   const alpha = style.strokeOpacity || elem.getAttribute('stroke-opacity') || '1';
 
   if (
-    fill !== 'none' ||
+    (!isTransparentPaint(fill) && style.fillOpacity !== '0') ||
     stroke?.startsWith('url(') ||
     isTransparentPaint(stroke) ||
     Number.parseFloat(width) <= 0 ||

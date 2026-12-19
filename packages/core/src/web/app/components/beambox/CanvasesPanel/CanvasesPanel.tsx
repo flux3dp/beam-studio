@@ -7,6 +7,7 @@ import { Tooltip } from 'antd';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { useIsSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import useI18n from '@core/helpers/useI18n';
 
@@ -27,6 +28,7 @@ export interface CanvasesPanelProps {
 const CanvasesPanel = ({ compact = false, onActivated }: CanvasesPanelProps): ReactNode => {
   const lang = useI18n().beambox.right_panel.canvas_panel;
   const isEditing = useCanvasStore((state) => state.mode === CanvasMode.Draw);
+  const editingSymbol = useIsSymbolEditing();
   const isInnerEngraving = useInnerEngravingActive();
 
   return (
@@ -48,7 +50,7 @@ const CanvasesPanel = ({ compact = false, onActivated }: CanvasesPanelProps): Re
           <button
             aria-label={lang.add_canvas}
             className={styles.add}
-            disabled={!isEditing || isInnerEngraving}
+            disabled={!isEditing || isInnerEngraving || editingSymbol}
             onClick={() => {
               if (addCanvasWithFeedback()) onActivated?.();
             }}

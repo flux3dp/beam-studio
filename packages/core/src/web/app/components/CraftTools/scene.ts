@@ -64,7 +64,9 @@ function read(node: SVGGraphicsElement, group: SVGGElement, selected: boolean, l
       '[data-lock="true"],.lock,[data-imageborder],[data-stl],[data-bitmap-instance],[data-text-guide],[mask],[data-text-guide-frame],[data-vt-type],g:not(.layer)[clip-path]',
     ) ||
     node.hasAttribute('clip-path') ||
-    (style.strokeDasharray && style.strokeDasharray !== 'none')
+    (style.strokeDasharray &&
+      style.strokeDasharray !== 'none' &&
+      style.strokeDasharray.split(/[\s,]+/).some((length) => Number.parseFloat(length) !== 0))
   ) {
     return null;
   }
@@ -73,8 +75,8 @@ function read(node: SVGGraphicsElement, group: SVGGElement, selected: boolean, l
     const css = parent === node ? style : getComputedStyle(parent);
 
     if (
-      parent.getAttribute('visibility') === 'hidden' ||
-      (parent as SVGElement).style.visibility === 'hidden' ||
+      // A descendant can override visibility, but not an ancestor's display or opacity.
+      (parent === node && (style.visibility === 'hidden' || style.visibility === 'collapse')) ||
       css.display === 'none' ||
       css.opacity === '0' ||
       (css.clipPath && css.clipPath !== 'none') ||

@@ -160,6 +160,10 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
     }
 
     if (tag === 'svg' || tag === 'g' || tag === 'a' || (instance && tag === 'symbol')) {
+      // A nested SVG clips to its viewport by default. Counting the clipped
+      // artwork would require layout, which the detached preview avoids.
+      if (tag === 'svg' && depth > 0 && node.getAttribute('overflow') !== 'visible') mixed = true;
+
       // Only the outermost named group creates a part. Repeated labels get distinct suffixes.
       const part = !layer && tag === 'g' && namedGroup(node) ? ++nextLayer : layer;
 
@@ -226,6 +230,14 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
     // The divider suppresses literal hex white on shapes, before normalizing other color spellings.
     if (tag === 'line' || (path === 'line' && !stroke) || (!text && /^#f{3}(?:f{3})?$/.test(fill))) fill = '';
 
+    // Runs can restore paint even on a transparent parent. Check before
+    // dropping an unpainted label, without measuring individual glyphs.
+    if (text && node.querySelector('[fill], [stroke], [fill-opacity], [stroke-opacity], [stroke-width]')) {
+      knownColors = false;
+
+      if (!fill && !stroke) mixed = true;
+    }
+
     if (!fill && !stroke) {
       if (!text) unpainted.add(node);
 
@@ -238,8 +250,6 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
     if (text) {
       // Editable labels keep their fill and are assigned once, by stroke when present.
       if (!stroke) color(fill);
-
-      if (node.querySelector('tspan[fill], tspan[stroke]')) knownColors = false;
 
       return;
     }

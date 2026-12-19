@@ -41,6 +41,7 @@ const paintAttributes = [
   'stroke-miterlimit',
   'stroke-dasharray',
   'stroke-dashoffset',
+  'visibility',
 ];
 
 // Resolve declarations on the source once. Do not force a style or layout flush per child.

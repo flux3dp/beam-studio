@@ -18,11 +18,16 @@ export const convertGroupToImage = async (
 ): Promise<ConvertToImageResult> => {
   // Rasterize ordinary vector groups as one scene. Splitting them into
   // independent images loses inherited paint, clipping and group opacity.
-  // Temporary selections and mixed media require their existing handlers.
+  // Embedded bitmaps can be composited in the same pass, preserving
+  // group opacity, clips, and the rotation pivot. Keep specialized handlers
+  // for editable text, linked resources and temporary selections.
   if (
     isToSelect &&
     svgElement.getAttribute('data-tempgroup') !== 'true' &&
-    !svgElement.querySelector('text,image,use,foreignObject,[data-imageborder="true"]')
+    !svgElement.querySelector('text,use,foreignObject,[data-imageborder="true"]') &&
+    Array.from(svgElement.querySelectorAll('image')).every((image) =>
+      /^data:image\/(?:png|jpeg|webp|gif);/i.test(image.href?.baseVal ?? ''),
+    )
   ) {
     return rasterizeGenericSvgElement({ isToSelect, parentCmd, svgElement });
   }

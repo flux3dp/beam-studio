@@ -5,9 +5,11 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import changeAttribute from '../history/changeAttribute';
 import undoManager from '../history/undoManager';
 import selectionManager from '../selection';
 import { recalculateDimensions, setStartTransform } from '../transform/recalculate';
+import { hasInlineGeometry } from '../utils/renderedLocalMatrix';
 
 // TODO: decouple with svgcanvas
 
@@ -74,6 +76,22 @@ export function moveElements(
         }
         style.setProperty('transform', transform, style.getPropertyPriority('transform'));
         batchCmd.addSubCommand(new history.ChangeElementCommand(selected, { style: original }));
+        continue;
+      }
+
+      // A user-space clip must move in the same coordinate system as its
+      // owner. Baking a translation into the owner's x/y leaves the clip behind.
+      if (
+        selected.hasAttribute('clip-path') ||
+        (style && (style.clipPath || hasInlineGeometry(selected as SVGElement)))
+      ) {
+        if (!x && !y) continue;
+
+        const transform = `translate(${x} ${y}) ${selected.getAttribute('transform') ?? ''}`.trim();
+        const command = changeAttribute(selected, { transform });
+
+        if (command) batchCmd.addSubCommand(command);
+
         continue;
       }
 

@@ -37,9 +37,9 @@ const LibrarySymbols = (): React.JSX.Element => {
     setEntries(list.sort((a, b) => a.name.localeCompare(b.name)));
   }, []);
   const shown = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
+    const keyword = search.trim().normalize().toLowerCase();
 
-    return keyword ? entries.filter(({ name }) => name.toLowerCase().includes(keyword)) : entries;
+    return keyword ? entries.filter(({ name }) => name.normalize().toLowerCase().includes(keyword)) : entries;
   }, [entries, search]);
   const ids = useMemo(() => shown.map(({ id }) => id), [shown]);
   const { onItemClick, selectAll, selected } = useMultiSelect(ids);

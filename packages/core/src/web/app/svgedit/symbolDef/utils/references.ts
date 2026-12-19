@@ -3,7 +3,7 @@ import NS from '@core/app/constants/namespaces';
 export const HREF_ATTRS = ['href', 'xlink:href'];
 
 /** attributes of imported SVG symbols that hold a bare id (svgcanvas importSvgString, symbolMaker) */
-const ID_ATTRS = ['data-origin-symbol', 'data-image-symbol'];
+const ID_ATTRS = ['data-origin-symbol', 'data-image-symbol', 'data-text-guide'];
 const URL_REF = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g;
 
 const forEachReference = (elem: Element, callback: (node: Element, name: string, id: string) => void): void => {

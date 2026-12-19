@@ -5,6 +5,7 @@ import { LINKTYPE_CORNER, LINKTYPE_SMOOTH, LINKTYPE_SYMMETRIC } from '@core/app/
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import type TextEdit from '@core/app/svgedit/text/textedit';
+import { hasRenderedTransform } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { cornerAttribute, readCorners, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 import { type CornerModel, editSource, nodeEditPath, splitArc } from '@core/app/svgedit/vertexCorners/utils/geometry';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -1188,9 +1189,11 @@ export default class Path implements ISVGPath {
     // Both are in the same local coordinate system.
     const curve = elem.parentElement?.matches('g[data-textpath-g][transform]');
 
-    if (curve || elem.hasAttribute('transform') || svgedit.utilities.getRotationAngle(elem)) {
+    const rendered = curve || hasRenderedTransform(elem);
+
+    if (rendered || elem.hasAttribute('transform') || svgedit.utilities.getRotationAngle(elem)) {
       // Legacy text-on-path groups expose their painted path for direct node editing.
-      const matrix: SVGMatrix = curve ? matrixToCanvas(elem) : svgedit.math.getMatrix(elem);
+      const matrix: SVGMatrix = rendered ? matrixToCanvas(elem) : svgedit.math.getMatrix(elem);
 
       this.matrix = matrix;
       this.imatrix = matrix.inverse();

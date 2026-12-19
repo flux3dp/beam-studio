@@ -7,6 +7,7 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
+import layerManager from '@core/app/svgedit/layer/layerManager';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -64,23 +65,27 @@ export const insertSymbolFile = async (content: string): Promise<boolean> => {
     return false;
   }
 
-  const added = await addSymbolFileToDocument(parsed);
+  const added = await addSymbolFileToDocument(parsed, { forPlacement: true });
 
   if (!added) return false;
 
   const placed = insertSymbolInstance(added.defId);
+
+  if (!placed) {
+    // Placement can still become unavailable while a replacement is pending.
+    added.cmd.unapply(undefined);
+    layerManager.resync();
+
+    return false;
+  }
+
   const batchCmd = new history.BatchCommand('Insert Symbol');
 
   batchCmd.addSubCommand(added.cmd);
-
-  if (placed) batchCmd.addSubCommand(placed.cmd);
-
+  batchCmd.addSubCommand(placed.cmd);
   undoManager.addCommandToHistory(batchCmd);
-
-  if (placed) {
-    selectInstanceParts(placed.parts);
-    svgCanvas?.call('changed', placed.parts);
-  }
+  selectInstanceParts(placed.parts);
+  svgCanvas?.call('changed', placed.parts);
 
   return true;
 };
@@ -282,7 +287,20 @@ export const importSymbolSources = async (sources: ImportSource[]): Promise<numb
       continue;
     }
 
-    const name = getUniqueName(parsed.name, (candidate) => used.has(candidate));
+    const baseName =
+      parsed.name.trim() ||
+      fileName
+        .split(/[\\/]/)
+        .pop()!
+        .replace(/\.bsym$/i, '')
+        .trim();
+
+    if (!baseName) {
+      failed.push(fileName);
+      continue;
+    }
+
+    const name = getUniqueName(baseName, (candidate) => used.has(candidate));
 
     used.add(name);
     await symbolLibrary.put({

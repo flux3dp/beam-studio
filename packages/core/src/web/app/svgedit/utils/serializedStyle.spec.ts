@@ -244,3 +244,22 @@ it('preserves spaces, contiguous runs and length calibration without adding whit
   expect(text.querySelector('textPath')?.getAttribute('textLength')).toBe('700');
   expect(open('<text>\n  <tspan>A</tspan>\n  <tspan>B</tspan>\n</text>').textContent).toBe('AB');
 });
+
+it('retains currentColor and alpha transfer functions without expanding reference permissions', () => {
+  const group = open(
+    '<g><rect color="white" fill="currentColor"/><filter><feComponentTransfer in="SourceAlpha">' +
+      '<feFuncA type="linear" slope="0.4" onclick="bad()"/></feComponentTransfer></filter></g>',
+  );
+
+  expect(group.querySelector('rect')?.getAttribute('color')).toBe('white');
+  expect(group.querySelector('feComponentTransfer')?.getAttribute('in')).toBe('SourceAlpha');
+  expect(group.querySelector('feFuncA')?.getAttribute('slope')).toBe('0.4');
+  expect(group.querySelector('feFuncA')?.hasAttribute('onclick')).toBe(false);
+});
+
+it('keeps text casing but rejects externally referenced motion paths', () => {
+  const text = open('<text style="text-transform:uppercase;offset-path:url(https://invalid.test/p)">abc</text>');
+
+  expect((text as SVGElement).style.textTransform).toBe('uppercase');
+  expect(text.outerHTML).not.toContain('invalid.test');
+});

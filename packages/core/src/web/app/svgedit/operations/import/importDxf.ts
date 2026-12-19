@@ -15,7 +15,9 @@ import workareaManager from '@core/app/svgedit/workarea';
 import alertConfig from '@core/helpers/api/alert-config';
 import { escapeHtml } from '@core/helpers/device-error-handler';
 import i18n from '@core/helpers/i18n';
-import { removeDefaultLayerIfEmpty } from '@core/helpers/layer/deleteLayer';
+import changeLayersColor from '@core/helpers/layer/changeLayersColor';
+import { isUnusedImportLayer, removeDefaultLayerIfEmpty } from '@core/helpers/layer/deleteLayer';
+import { canImportIntoLayer } from '@core/helpers/layer/importLayer';
 import { createLayer } from '@core/helpers/layer/layer-helper';
 import requirejsHelper from '@core/helpers/requirejs-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -36,6 +38,7 @@ interface DxfOutput {
   bbox: DxfDrawingSize;
   excludedCounts?: Record<string, number>;
   geometry?: DxfDrawingSize;
+  layerNames?: string[];
   outputLayers: Record<string, { paths: string[]; rgbCode: string }>;
   skippedCounts?: Record<string, number>;
   textCount?: number;
@@ -217,7 +220,7 @@ const importDxf = async (
 
   const { bbox, outputLayers, skippedCounts } = converted;
   const skipped = escapeHtml(describeCounts(skippedCounts));
-  const layerNames = Object.keys(outputLayers);
+  const layerNames = converted.layerNames ?? Object.keys(outputLayers);
 
   if (!layerNames.length) return noArtwork(converted);
 
@@ -265,9 +268,15 @@ const importDxf = async (
     // a DXF layer goes to the layer showing its name on the canvas being edited, or a new one
     const existingLayer = layerManager.getLayerByDisplayName(layerName);
 
-    if (existingLayer) {
-      layerManager.setCurrentLayer(existingLayer.getName());
-      importedLayers.push(existingLayer.getName());
+    if (existingLayer && canImportIntoLayer(existingLayer.getGroup())) {
+      const name = existingLayer.getName();
+
+      if (layerName === i18n.lang.beambox.right_panel.layer_panel.layer1 && isUnusedImportLayer(existingLayer)) {
+        batchCmd.addSubCommand(changeLayersColor([name], layer.rgbCode));
+      }
+
+      layerManager.setCurrentLayer(name);
+      importedLayers.push(name);
     } else {
       const { name } = createLayer(layerName, {
         hexCode: layer.rgbCode,

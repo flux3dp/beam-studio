@@ -588,7 +588,7 @@ const path = require('path');
     }
 
     if (elem.hasAttribute('style')) {
-      for (const prop of ['transform', 'transform-origin', 'transform-box', 'translate', 'rotate', 'scale']) {
+      for (const prop of ['transform', 'transform-origin', 'transform-box', 'translate', 'rotate', 'scale', 'clip-path']) {
         const value = elem.style.getPropertyValue(prop);
         if (value) path.style.setProperty(prop, value, elem.style.getPropertyPriority(prop));
       }

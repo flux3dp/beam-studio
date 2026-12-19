@@ -18,7 +18,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { ensureSymbolLayer, symbolLayerKey } from './canvasLayers';
 import { SymbolAttr } from './constants';
-import { copyWithNewIds } from './copyContent';
+import { copySiblingsWithNewIds } from './copyContent';
 import { getDefLayerGroups } from './getters';
 import updateCopyColor from './updateCopyColor';
 import { getInstanceVtOffset, offsetFields } from './vtOffset';
@@ -53,9 +53,19 @@ export const removeGroupIds = (root: Element, batchCmd?: IBatchCommand): void =>
  * Copies of the definition content of one layer, with fresh ids. The variable text offsets of the
  * copies are the definition offsets plus the instance offset (docs/prd/symbol.md §5.8).
  */
-export const copyDefLayerContent = (defLayerGroup: Element, instanceVtOffset = 0): Element[] =>
-  Array.from(defLayerGroup.children).map((child) => {
-    const copy = copyWithNewIds(child);
+export const copyDefLayerContent = (defLayerGroup: Element, instanceVtOffset = 0): Element[] => {
+  const paint = Array.from(defLayerGroup.attributes).filter(({ name }) =>
+    /^(?:fill(?:-opacity|-rule)?|stroke(?:-width|-opacity|-linecap|-linejoin|-dasharray|-dashoffset|-miterlimit)?|color)$/.test(
+      name,
+    ),
+  );
+
+  const copies = copySiblingsWithNewIds(Array.from(defLayerGroup.children)).map((copy) => {
+    // The layer container itself is not inserted. Pass only inherited paint
+    // on to its roots, preserving explicit overrides in each subtree.
+    for (const { name, value } of paint) {
+      if (!copy.hasAttribute(name)) copy.setAttribute(name, value);
+    }
 
     if (instanceVtOffset) {
       const vtElems = Array.from(copy.querySelectorAll(offsetFields));
@@ -69,6 +79,26 @@ export const copyDefLayerContent = (defLayerGroup: Element, instanceVtOffset = 0
 
     return copy;
   });
+
+  const transform = defLayerGroup.getAttribute('transform');
+
+  if (!transform || !copies.length) return copies;
+
+  // Preserve the layer coordinate system when the layer container is
+  // replaced by an instance with its own placement transform.
+  const frame = document.createElementNS(NS.SVG, 'g');
+
+  frame.id = svgCanvas.getNextId();
+  frame.setAttribute('transform', transform);
+
+  const origin = defLayerGroup.getAttribute('transform-origin');
+
+  if (origin) frame.setAttribute('transform-origin', origin);
+
+  frame.append(...copies);
+
+  return [frame];
+};
 
 /** The definition layer group an instance group on `layerName` is built from */
 export const getDefLayerGroup = (def: Element, layerName: null | string | undefined): null | SVGGElement => {
