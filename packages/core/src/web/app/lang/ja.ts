@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: '選択範囲に保護されたアートワークが含まれています。代わりにアイコンをお気に入りに追加してください。',
     reason_text: 'まずテキストを複製し、そのコピーをパスに変換してください。',
     reason_too_large: '選択範囲が 1 MiB を超えています。選択範囲を小さくしてください。',
+    reason_unsupported: 'クリッピング、マスク、フィルターのないシンプルなベクター図形を選択してください。',
     remove: '削除',
     remove_confirm: '「%s」をマイアセットから削除しますか？',
     remove_failed: 'この項目を削除できませんでした。',

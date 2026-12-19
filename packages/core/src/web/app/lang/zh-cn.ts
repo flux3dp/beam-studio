@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: '所选内容包含受保护的图稿。请改为在“收藏”中保存该图标。',
     reason_text: '请先复制文字，再将副本转换为路径。',
     reason_too_large: '所选内容超过 1 MiB，请缩小选择范围。',
+    reason_unsupported: '请选择没有裁剪、蒙版或滤镜的简单矢量图形。',
     remove: '移除',
     remove_confirm: '要从“我的素材”中移除“%s”吗？',
     remove_failed: '无法移除此项目。',

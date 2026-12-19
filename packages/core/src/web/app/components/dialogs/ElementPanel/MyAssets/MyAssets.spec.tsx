@@ -340,7 +340,7 @@ describe('My Assets: saved artwork', () => {
   test.each([
     ['text', 'Convert a copy of your text to paths first.'],
     ['layer', 'Choose vector shapes from one laser layer.'],
-    ['unsupported', 'Choose vector shapes from one laser layer.'],
+    ['unsupported', 'Choose simple vector shapes without clipping, masks or filters.'],
     ['protected', 'This selection contains protected artwork. Save the icon in Favorites instead.'],
   ])('a %s selection cannot be saved and says why', (issue, reason) => {
     mockCheckSelection.mockReturnValue(issue);

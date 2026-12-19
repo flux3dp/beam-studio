@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: '선택 항목에 보호된 아트워크가 포함되어 있습니다. 대신 아이콘을 즐겨찾기에 추가하세요.',
     reason_text: '먼저 텍스트를 복제한 후 사본을 경로로 변환하세요.',
     reason_too_large: '선택 항목이 1 MiB를 초과합니다. 더 작게 선택하세요.',
+    reason_unsupported: '클리핑, 마스크 또는 필터가 없는 단순한 벡터 도형을 선택하세요.',
     remove: '삭제',
     remove_confirm: '내 에셋에서 “%s”을(를) 삭제하시겠습니까?',
     remove_failed: '이 항목을 삭제할 수 없습니다.',

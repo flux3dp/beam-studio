@@ -1,3 +1,6 @@
+export const hasRenderedTransform = (element: SVGElement) =>
+  element.hasAttribute('transform-origin') || Boolean(element.style.transform || element.style.transformOrigin);
+
 // SVGTransformList omits CSS transforms, motion paths and the transform
 // reference point. Cancel the parent mapping to get the node's local matrix,
 // independent of canvas zoom. Call only when a rendered transform is needed.

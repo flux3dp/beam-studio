@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 
 import { theme } from 'antd';
 import classNames from 'classnames';
@@ -66,6 +66,11 @@ const SettingUnitInput = ({
   const noteId = `${id}-note`;
   const unitOptions = { decimal: precision, isInch, unit };
 
+  // Changing the machine or units invalidates the previous range message.
+  useEffect(() => {
+    setNote(null);
+  }, [isInch, min, max, precision, unit]);
+
   const handleOutOfRange = useCallback(
     ({ kind, limit }: OutOfRangeInfo) => {
       const t = lang.unit_input;
@@ -85,7 +90,7 @@ const SettingUnitInput = ({
           .exhaustive(),
       );
 
-      if (kind !== 'invalid') useApplyGuardStore.getState().reportCorrection();
+      useApplyGuardStore.getState().reportCorrection();
     },
     [lang, fieldLabel, precision, isInch, unit, max, min],
   );

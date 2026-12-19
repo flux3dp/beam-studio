@@ -12,6 +12,7 @@ export interface IImageDataResult {
   canvas: HTMLCanvasElement;
   data: ImageData;
   imageBinary: Uint8ClampedArray;
+  naturalSize?: { height: number; width: number };
   pngBase64: string;
   size: {
     height: number;

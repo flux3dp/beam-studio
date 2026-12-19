@@ -1056,6 +1056,19 @@ test('re-entering through the text path group restores the group once and leaves
 });
 
 describe('Pen endpoint gestures', () => {
+  const translation = (e: number): DOMMatrix =>
+    ({
+      a: 1,
+      b: 0,
+      c: 0,
+      d: 1,
+      e,
+      f: 0,
+      inverse: () => translation(-e),
+      multiply: (m: DOMMatrix) => translation(e + m.e),
+      transformPoint: ({ x, y }: { x: number; y: number }) => ({ x: x + e, y }),
+    }) as DOMMatrix;
+
   test.each([
     [10, 100, 'M140 10L100 10L10 10L50 10'],
     [10, 140, 'M100 10L140 10L10 10L50 10'],
@@ -1241,18 +1254,6 @@ describe('Pen endpoint gestures', () => {
   test('maps transformed artwork into the survivor’s local coordinates, keeping its transform', () => {
     const line = addPath('M10 10H50');
     const other = addPath('M20 10H60', 'second');
-    const translation = (e: number): DOMMatrix =>
-      ({
-        a: 1,
-        b: 0,
-        c: 0,
-        d: 1,
-        e,
-        f: 0,
-        inverse: () => translation(-e),
-        multiply: (m: DOMMatrix) => translation(e + m.e),
-        transformPoint: ({ x, y }: { x: number; y: number }) => ({ x: x + e, y }),
-      }) as DOMMatrix;
     const mockMatrix = jest
       .spyOn(curveModel, 'matrixToCanvas')
       .mockImplementation((elem) => translation(elem === line ? 100 : 200));
@@ -1373,6 +1374,40 @@ describe('Pen endpoint gestures', () => {
     actions.finishPath();
     expect(original.getAttribute('d')).toBe('M10 10L50 10L100 50');
     expect(mockAddHistory).toHaveBeenCalledTimes(1);
+  });
+
+  test('updates cached Pen targets when an outline becomes fully transparent', () => {
+    const line = addPath('M10 10H50');
+
+    setMouseMode('path');
+    expect(actions.penTarget(50, 10)?.element).toBe(line);
+    line.setAttribute('opacity', '0');
+    expect(actions.penTarget(50, 10)).toBeNull();
+    line.style.opacity = '0.2';
+    expect(actions.penTarget(50, 10)?.element).toBe(line);
+    line.style.opacity = '0';
+    expect(actions.penTarget(50, 10)).toBeNull();
+  });
+
+  test('extends a styled endpoint in local coordinates after cancelling viewport translation', () => {
+    const line = addPath('M10 10H50');
+    const parentMatrix = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(translation(0));
+
+    line.style.transform = 'translateX(100px)';
+    line.getScreenCTM = () => translation(130);
+    getLayer().getScreenCTM = () => translation(30);
+    try {
+      setMouseMode('path');
+      expect(actions.penTarget(50, 10)).toBeNull();
+      expect(actions.penTarget(150, 10)?.element).toBe(line);
+      drawPoint(150, 10);
+      drawPoint(180, 60);
+      actions.finishPath();
+      expect(line.getAttribute('d')).toBe('M10 10L50 10L80 60');
+      expect(line.style.transform).toBe('translateX(100px)');
+    } finally {
+      parentMatrix.mockRestore();
+    }
   });
 
   test('the Pen cannot extend a path protected by the editor lock class', () => {

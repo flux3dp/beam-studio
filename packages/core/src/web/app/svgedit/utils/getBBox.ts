@@ -7,6 +7,8 @@ import { curveBounds } from '../text/curve/bounds';
 import { isFitText } from '../text/textedit';
 import { getTransformList } from '../transform/transformlist';
 
+import { hasRenderedTransform, renderedLocalMatrix } from './renderedLocalMatrix';
+
 /**
  * When an element is not attached to the rendered DOM, native getBBox() returns zeros.
  * This helper detects that case and temporarily inserts a clone into #svgroot to measure.
@@ -251,10 +253,14 @@ export const pathBounds = (d: string, { a, b, c, d: sy, e, f }: SVGMatrix, offse
 };
 
 // A rotated group's empty corners (or those of a rotated line inside
-// a selection) are not part of the artwork. Project the immediate members
-// once, using their native local frames without parsing paths or editing text.
-export function groupBounds(group: SVGGElement, parent: SVGMatrix, withStroke = false) {
-  const inherited = withStroke ? getStrokeOffsetForBBox(group) : 0;
+// a selection) are not part of the artwork. Descend only while axes mix,
+// using native frames without parsing paths or editing text.
+export function groupBounds(
+  group: SVGGElement,
+  parent: SVGMatrix,
+  withStroke = false,
+  inherited = withStroke ? getStrokeOffsetForBBox(group) : 0,
+): null | Pick<DOMRect, 'height' | 'width' | 'x' | 'y'> {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -279,7 +285,13 @@ export function groupBounds(group: SVGGElement, parent: SVGMatrix, withStroke = 
     let bounds;
     let pad = withStroke ? getStrokeOffsetForBBox(child, inherited) : 0;
 
-    if (child.tagName === 'line') {
+    if (child.tagName === 'g' && (matrix.b || matrix.c)) {
+      bounds = groupBounds(child as SVGGElement, matrix, withStroke, pad);
+
+      if (!bounds) continue;
+
+      pad = 0;
+    } else if (child.tagName === 'line') {
       bounds = lineBounds(
         child as SVGLineElement,
         matrix,
@@ -387,8 +399,20 @@ export const getBBox = (
         }
       }
 
+      // Include CSS placement when fitting a selection in the viewport.
+      let rendered = false;
+
+      if (!ignoreRotation && withStroke && hasRenderedTransform(elem)) {
+        try {
+          matrix = renderedLocalMatrix(elem);
+          rendered = true;
+        } catch {
+          // Detached elements only have the attribute list available.
+        }
+      }
+
       // Ignore only the editor rotation. A leading translation still places the frame.
-      for (let i = tlist.numberOfItems - 1; i >= 0; i--) {
+      for (let i = tlist.numberOfItems - 1; !rendered && i >= 0; i--) {
         if (i === lastRotationIdx) continue;
 
         matrix = tlist.getItem(i).matrix.multiply(matrix);

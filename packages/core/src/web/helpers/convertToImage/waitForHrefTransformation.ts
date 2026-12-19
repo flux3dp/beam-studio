@@ -1,45 +1,37 @@
-/**
- * Waits for all SVGImageElements' href attributes to be transformed
- * from blob URLs to base64 data URLs. It does this by observing attribute
- * mutations, which is far more reliable than a timeout.
- *
- * @param elements An array of SVGImageElement objects to observe.
- * @returns A Promise that resolves when all hrefs are confirmed to be base64.
- */
-export const waitForHrefTransformation = (elements: SVGImageElement[]): Promise<Array<true>> => {
-  const transformationPromises = elements.map(
-    (el) =>
-      new Promise<true>((resolve, reject) => {
-        // Check if the transformation is already complete.
-        if (el.href.baseVal.startsWith('data:image')) {
-          return resolve(true);
-        }
+// Mixed selections can include images whose blob display is still being
+// converted. Share one observer and one deadline, releasing both on exit.
+export const waitForHrefTransformation = async (elements: SVGImageElement[]): Promise<void> => {
+  const pending = new Set(elements.filter((image) => !image.href.baseVal.startsWith('data:image')));
 
-        // If not, set up an observer to wait for the change.
-        const observer = new MutationObserver((mutationsList) => {
-          for (const mutation of mutationsList) {
-            // We only care about changes to the 'href' attribute.
-            if (mutation.type === 'attributes' && mutation.attributeName === 'href') {
-              if (el.href.baseVal.startsWith('data:image')) {
-                observer.disconnect(); // Clean up the observer
-                resolve(true);
+  if (!pending.size) return;
 
-                return;
-              }
-            }
-          }
-        });
+  await new Promise<void>((resolve, reject) => {
+    const finish = (error?: Error) => {
+      observer.disconnect();
+      clearTimeout(timer);
 
-        // Start observing the element for attribute changes.
-        observer.observe(el, { attributes: true });
+      if (error) reject(error);
+      else resolve();
+    };
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.attributeName !== 'href') continue;
 
-        // Optional: Add a timeout to prevent waiting forever if something goes wrong.
-        setTimeout(() => {
-          observer.disconnect();
-          reject(new Error(`Timeout waiting for href transformation on element ${el.id}`));
-        }, 5000); // 5-second timeout
-      }),
-  );
+        const image = record.target as SVGImageElement;
 
-  return Promise.all(transformationPromises);
+        if (image.href.baseVal === 'data:,') return finish(new Error('Invalid empty image'));
+
+        if (image.href.baseVal.startsWith('data:image')) pending.delete(image);
+      }
+
+      if (!pending.size) finish();
+    });
+    const timer = setTimeout(() => finish(new Error('Timeout waiting for image conversion')), 5000);
+
+    for (const image of pending) {
+      if (image.href.baseVal === 'data:,') return finish(new Error('Invalid empty image'));
+
+      observer.observe(image, { attributes: true });
+    }
+  });
 };

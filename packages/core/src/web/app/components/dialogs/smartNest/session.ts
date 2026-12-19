@@ -158,6 +158,24 @@ const apply = (
       for (const move of placements) {
         for (const index of pieces[move.id].members) {
           const elem = elems[index] as SVGElement;
+          const { localMatrix } = geometry[index];
+
+          if (localMatrix) {
+            // Apply the solver's rigid motion to the same frame used for sampling.
+            // An inline x/y would otherwise override the editor's rewritten attributes.
+            const { a, b, c, d, e, f } = new DOMMatrix()
+              .translate(move.x, move.y)
+              .rotate(move.rotation)
+              .multiply(localMatrix);
+
+            elem.removeAttribute('transform-origin');
+
+            if (elem.style.transformOrigin) elem.style.removeProperty('transform-origin');
+
+            elem.setAttribute('transform', `matrix(${a} ${b} ${c} ${d} ${e} ${f})`);
+            continue;
+          }
+
           const origin = center(getBBox(elem));
           const target = transformPoint(origin, move);
 

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { useRequest } from '@core/app/components/CraftTools/store';
 import { showCanvasComparison } from '@core/app/components/dialogs/CanvasComparison';
@@ -135,6 +135,9 @@ describe('CanvasesPanel', () => {
 
     fireEvent.keyDown(back, { key: 'ArrowUp' });
     fireEvent.keyDown(back, { altKey: true, key: 'ArrowUp' });
+    expect(fireEvent.keyDown(back, { key: 'Backspace' })).toBe(false);
+    expect(fireEvent.keyDown(back, { key: 'Delete' })).toBe(false);
+    expect(fireEvent.keyDown(screen.getByRole('button', { name: 'New Canvas' }), { key: 'Delete' })).toBe(false);
     expect(onKeyDown).not.toHaveBeenCalled();
     fireEvent.keyDown(back, { key: 'Tab' });
     expect(onKeyDown).toHaveBeenCalledTimes(1);
@@ -257,6 +260,34 @@ describe('CanvasesPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Actions for “Front”' }));
     await screen.findByRole('menuitem', { name: 'Duplicate Canvas' });
     expect(screen.queryByRole('menuitem', { name: 'Compare with Current Canvas' })).not.toBeInTheDocument();
+  });
+
+  test('opening focuses the current canvas and Escape after rename returns to the chip', async () => {
+    useScreenStore.setState({ isMobile: false });
+    useCanvasChooserStore.setState({ isOpen: false });
+    mockRenameCanvas.mockReturnValueOnce(null);
+    render(<ActiveCanvasChip />);
+
+    const chip = screen.getByRole('button', { name: 'Choose canvas: Back' });
+
+    act(() => chip.focus());
+    fireEvent.click(chip);
+
+    const row = await screen.findByRole('button', { current: true });
+
+    await waitFor(() => expect(row).toHaveFocus());
+    fireEvent.keyDown(row, { key: 'F2' });
+
+    const name = screen.getByRole('textbox', { name: 'Rename Canvas' });
+
+    expect(fireEvent.keyDown(name, { key: 'Backspace' })).toBe(true);
+    fireEvent.change(name, { target: { value: 'Rear' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    expect(mockRenameCanvas).toHaveBeenCalledWith('c-back', 'Rear');
+    expect(row).toHaveFocus();
+    fireEvent.keyDown(row, { key: 'Escape' });
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+    expect(chip).toHaveFocus();
   });
 
   test('Escape on the open chooser dismisses it without clearing the canvas selection', () => {

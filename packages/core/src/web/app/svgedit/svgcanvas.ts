@@ -70,6 +70,7 @@ import { getAttributes } from '@core/helpers/element/attribute';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
 import { getImagesWithSource } from '@core/helpers/image/getImagesWithSource';
+import { CopiedReferences } from '@core/helpers/layer/copiedReferences';
 import { initLayerConfig } from '@core/helpers/layer/layer-config-helper';
 import * as LayerHelper from '@core/helpers/layer/layer-helper';
 import logMemory from '@core/helpers/log-memory';
@@ -100,7 +101,7 @@ import { MouseInteraction } from './interaction/mouse';
 import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
 import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, toDisplayLayerName } from './layer/layerNames';
-import { placeSubpath, subpathAttributes } from './operations/decomposePath';
+import { drawingSubpaths, placeSubpath, subpathAttributes } from './operations/decomposePath';
 import {
   copyPathMetadata,
   declaredOpacity,
@@ -401,6 +402,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // import from svgutils.js
   svgedit.utilities.init({
     copyPreparedPath,
+    createCopiedReferences: () => new CopiedReferences(),
     getDOMContainer: function () {
       return container;
     },
@@ -2618,7 +2620,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       }
 
       const dAbs: string = svgedit.utilities.convertPath(elem);
-      const subPaths = dAbs.split('M').filter((d) => d.length);
+      const subPaths = drawingSubpaths(dAbs);
 
       if (subPaths.length < 2 || !elem.parentNode) return;
 

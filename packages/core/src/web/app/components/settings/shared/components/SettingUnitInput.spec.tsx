@@ -105,6 +105,18 @@ describe('test SettingUnitInput', () => {
     expect(getByRole('status')).toBeEmptyDOMElement();
   });
 
+  test('drops stale corrections when the machine changes the supported range', () => {
+    const field = (max: number) => <SettingUnitInput max={max} min={0} onChange={mockOnChange} value={1} />;
+    const { getByRole, rerender } = render(field(400));
+    const input = getByRole('spinbutton');
+
+    fireEvent.change(input, { target: { value: '500' } });
+    fireEvent.blur(input);
+    expect(getByRole('status')).toHaveTextContent('400');
+    rerender(field(300));
+    expect(getByRole('status')).toBeEmptyDOMElement();
+  });
+
   test('says a value that is not a number left the field unchanged', () => {
     const { getByRole } = render(
       <SettingUnitInput fieldLabel="Autosave Interval" max={60} min={1} onChange={mockOnChange} value={5} />,
@@ -115,7 +127,7 @@ describe('test SettingUnitInput', () => {
     fireEvent.blur(input);
     expect(mockOnChange).not.toHaveBeenCalled();
     expect(getByRole('status')).toHaveTextContent('Autosave Interval unchanged. Enter a number.');
-    expect(mockReportCorrection).not.toHaveBeenCalled();
+    expect(mockReportCorrection).toHaveBeenCalledTimes(1);
   });
 
   test('says nothing for a value within the range', () => {

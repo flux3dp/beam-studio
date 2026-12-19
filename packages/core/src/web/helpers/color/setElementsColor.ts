@@ -37,7 +37,7 @@ const setElementsColor = (
   elements: Element[],
   color: string,
   isFullColor = false,
-  { preserveStrokeWidth = false } = {},
+  { preserveFillOpacity = false, preserveStrokeWidth = false } = {},
 ): Promise<void> => {
   const descendants: Array<Element | typeof endByColorSymbol | typeof endByLayerSymbol> = [...elements];
   let svgByColor = 0;
@@ -83,7 +83,8 @@ const setElementsColor = (
             !isWireFrame
           ) {
             elem.setAttribute('fill', color);
-            elem.setAttribute('fill-opacity', '1');
+
+            if (!preserveFillOpacity || !attrFillOpacity) elem.setAttribute('fill-opacity', '1');
           } else if (['#fff', '#ffffff', 'transparent'].includes(attrFill)) {
             elem.setAttribute('fill', 'none');
             elem.setAttribute('fill-opacity', '0');

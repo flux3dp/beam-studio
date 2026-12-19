@@ -102,7 +102,7 @@ describe('insertArtwork', () => {
     expect(copy.querySelector('path')!.getAttribute('transform')).toBe('rotate(15 175 90)');
     expect(copy.querySelector('path')!.getAttribute('fill-rule')).toBe('evenodd');
     // the destination layer colours it
-    expect(mockUpdateElementColor).toHaveBeenCalledWith(copy, { preserveStrokeWidth: true });
+    expect(mockUpdateElementColor).toHaveBeenCalledWith(copy, { preserveFillOpacity: true, preserveStrokeWidth: true });
     expect(mockInsertElementCommand).toHaveBeenCalledWith(copy);
     expect(mockPlaceNewContent).toHaveBeenCalledWith([copy], expect.anything(), placement);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);

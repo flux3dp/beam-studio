@@ -1,5 +1,6 @@
 import { dpmm } from '@core/app/actions/beambox/constant';
 import { isLayerOnCanvas } from '@core/app/svgedit/canvases/scope';
+import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 
 export interface Point {
   x: number;
@@ -51,12 +52,10 @@ function visible(element: Element) {
   }
 
   if (element.matches('line, rect')) {
-    const invisible = (paint: null | string) =>
-      paint === 'none' || paint === 'transparent' || /^rgba\(.+,\s*0\)$/.test(paint ?? '');
     const fill = style.fill || element.getAttribute('fill');
     const filled =
       element.localName === 'rect' &&
-      !invisible(fill) &&
+      !isTransparentPaint(fill) &&
       Number.parseFloat(style.fillOpacity || element.getAttribute('fill-opacity') || '1') > 0;
 
     if (filled) return true;
@@ -64,7 +63,7 @@ function visible(element: Element) {
     const stroke = style.stroke || element.getAttribute('stroke');
 
     if (
-      invisible(stroke) ||
+      isTransparentPaint(stroke) ||
       Number.parseFloat(style.strokeOpacity || element.getAttribute('stroke-opacity') || '1') === 0 ||
       Number.parseFloat(style.strokeWidth || element.getAttribute('stroke-width') || '1') === 0
     ) {
@@ -101,14 +100,27 @@ export function collectAnchors(content: SVGSVGElement, matrix: Matrix): Point[] 
 
         if (!samePoint(a, b)) anchors.push(a, b);
       } else {
-        const { height, rx, ry, width, x, y } = shape;
+        const { rx, ry, style } = shape;
+        const effectiveX = shape.hasAttribute('rx') ? rx : ry;
+        const effectiveY = shape.hasAttribute('ry') ? ry : rx;
 
-        if (rx.baseVal.value || ry.baseVal.value || width.baseVal.value <= 0 || height.baseVal.value <= 0) continue;
+        // One omitted radius inherits the other. An explicit zero on either
+        // axis makes a square corner, even when the other radius is positive.
+        if (effectiveX.baseVal.value && effectiveY.baseVal.value) continue;
 
-        const left = x.baseVal.value;
-        const top = y.baseVal.value;
-        const right = left + width.baseVal.value;
-        const bottom = top + height.baseVal.value;
+        const frame =
+          style.width || style.height || style.getPropertyValue('x') || style.getPropertyValue('y')
+            ? shape.getBBox()
+            : null;
+        const width = frame?.width ?? shape.width.baseVal.value;
+        const height = frame?.height ?? shape.height.baseVal.value;
+
+        if (width <= 0 || height <= 0) continue;
+
+        const left = frame?.x ?? shape.x.baseVal.value;
+        const top = frame?.y ?? shape.y.baseVal.value;
+        const right = left + width;
+        const bottom = top + height;
         const a = toDocument(left, top);
         const b = toDocument(right, top);
         const c = toDocument(left, bottom);

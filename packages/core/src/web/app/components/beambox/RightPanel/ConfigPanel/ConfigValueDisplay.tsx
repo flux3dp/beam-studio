@@ -120,6 +120,7 @@ const ConfigValueDisplay = ({
         <UnitInput
           aria-describedby={[unit ? unitId : undefined, describedBy].filter(Boolean).join(' ') || undefined}
           aria-label={ariaLabel}
+          cancelOnEscape
           className={styles.input}
           containerClassName={styles['panel-item']}
           controls={false}

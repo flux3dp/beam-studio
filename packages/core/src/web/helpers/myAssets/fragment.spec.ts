@@ -83,6 +83,8 @@ describe('saved artwork fragment', () => {
     ['a use of an imported file', '<use href="#svg_9"/>', 'unsupported'],
     ['a gradient fill', '<rect width="10" height="10" fill="url(#gradient)"/>', 'unsupported'],
     ['a filter', '<path d="M0 0L1 1" filter="url(#blur)"/>', 'unsupported'],
+    ['inset clip', '<rect width="20" height="10" style="clip-path:inset(20% 10%) fill-box"/>', 'unsupported'],
+    ['filter on nested object', '<g><circle r="2" style="filter:blur(2px)"/></g>', 'unsupported'],
     ['a clip path', '<path d="M0 0L1 1" clip-path="url(#clip)"/>', 'unsupported'],
     ['a mask', '<path d="M0 0L1 1" mask="url(#m)"/>', 'unsupported'],
     ['an event handler', '<path d="M0 0L1 1" onclick="alert(1)"/>', 'unsupported'],

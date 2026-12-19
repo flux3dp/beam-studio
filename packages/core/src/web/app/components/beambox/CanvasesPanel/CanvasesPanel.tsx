@@ -30,7 +30,19 @@ const CanvasesPanel = ({ compact = false, onActivated }: CanvasesPanelProps): Re
   const isInnerEngraving = useInnerEngravingActive();
 
   return (
-    <div aria-label={lang.canvases} className={compact ? styles.compact : styles.panel} role="region">
+    <div
+      aria-label={lang.canvases}
+      className={compact ? styles.compact : styles.panel}
+      onKeyDown={(event) => {
+        // Only the explicit menu action deletes a canvas. Backspace and Delete
+        // on its controls must never remove the drawing's current selection.
+        if ((event.key === 'Backspace' || event.key === 'Delete') && event.target instanceof HTMLButtonElement) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
+      role="region"
+    >
       <div className={styles.toolbar}>
         <Tooltip title={lang.add_canvas}>
           <button

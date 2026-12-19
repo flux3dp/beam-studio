@@ -1,3 +1,5 @@
+import { CopiedReferences } from '@core/helpers/layer/copiedReferences';
+
 import { prepareDividedPaths } from '../operations/import/vectorImport/preparePaths';
 import { remapElement } from '../transform/coords';
 import { cornerSelection } from '../vertexCorners/model';
@@ -29,10 +31,32 @@ beforeAll(() => {
   edit.units.init({ getRoundDigits: () => 5 });
   edit.utilities.init({
     copyPreparedPath,
+    createCopiedReferences: () => new CopiedReferences(),
     getDOMContainer: () => document.body,
     getDOMDocument: () => document,
     getSVGRoot: () => document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
   });
+});
+
+test('clipboard copies retain mixed text and update only internal links', () => {
+  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+  group.innerHTML =
+    '<text>A<tspan>B</tspan>C</text><text clip-path="url(#cut)" filter="url(#external)"><textPath href="#line">D</textPath></text>' +
+    '<defs><clipPath id="cut"><circle r="10"/></clipPath><path d="M0 0 L10 20" id="line"/></defs>';
+
+  let id = 0;
+
+  for (const copy of [edit.utilities.copyElem, edit.utilities.copyElemData]) {
+    const clone = copy(group, () => 'copy-' + id++);
+
+    expect(clone.firstChild.textContent).toBe('ABC');
+    expect(clone.querySelector('textPath').getAttribute('href')).toBe('#' + clone.querySelector('path').id);
+    expect(clone.querySelector('[clip-path]').getAttribute('clip-path')).toBe(
+      'url(#' + clone.querySelector('clipPath').id + ')',
+    );
+    expect(clone.querySelector('[filter]').getAttribute('filter')).toBe('url(#external)');
+  }
 });
 
 test('matches both convertPath passes near half steps, including a move after Z', async () => {

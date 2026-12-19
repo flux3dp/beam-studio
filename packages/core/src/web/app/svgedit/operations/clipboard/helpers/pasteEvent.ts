@@ -1,6 +1,6 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
-import { InsertElementCommand } from '@core/app/svgedit/history/history';
+import { BatchCommand, InsertElementCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { importDxfFromText, looksLikeDxfText } from '@core/app/svgedit/operations/import/importDxfFromClipboard';
@@ -29,8 +29,7 @@ const decodeImage = (src: string) =>
     }).catch(reject);
   });
 
-const pasteHtmlImage = async (src: string, svgCanvas: PasteCanvas, handleFile: HandleFile) => {
-  const isCurrent = captureDestination();
+const prepareHtmlImage = async (src: string, handleFile: HandleFile, isCurrent: () => boolean) => {
   const group = layerManager.getCurrentLayerElement();
 
   if (!isCurrent() || group?.getAttribute('data-lock') === 'true' || group?.getAttribute('display') === 'none') return;
@@ -59,28 +58,12 @@ const pasteHtmlImage = async (src: string, svgCanvas: PasteCanvas, handleFile: H
 
     if (!isCurrent()) return;
 
-    const image = svgCanvas.addSvgElementFromJson({
-      attr: {
-        'data-ratiofixed': true,
-        'data-shading': true,
-        'data-threshold': 254,
-        height: result.canvas.height,
-        id: svgCanvas.getNextId(),
-        origImage: temporaryUrl,
-        preserveAspectRatio: 'none',
-        style: 'pointer-events:inherit',
-        width: result.canvas.width,
-        x: 0,
-        'xlink:href': result.pngBase64,
-        y: 0,
-      },
-      element: 'image',
-    });
+    const { height, width } = result.naturalSize ?? result.canvas;
+    const prepared = { height, origImage: temporaryUrl, preview: result.pngBase64, width };
 
     temporaryUrl = undefined;
-    undoManager.addCommandToHistory(new InsertElementCommand(image));
-    svgCanvas.updateElementColor(image);
-    svgCanvas.call('changed', [image]);
+
+    return prepared;
   } catch {
     if (isCurrent()) {
       alertCaller.popUp({
@@ -128,9 +111,72 @@ export const pasteClipboardData = async (
     }
 
     if (clipboardData.types.includes('text/html')) {
-      const src = clipboardData.getData('text/html').match(/<img\b[^>]*?\ssrc="([^"]+)"/i)?.[1];
+      // Parse without starting downloads for unrelated markup. Only embedded
+      // clipboard images may follow the first URL.
+      const markup = document.createElement('template');
 
-      if (src) return pasteHtmlImage(src, svgCanvas, handleFile);
+      markup.innerHTML = clipboardData.getData('text/html');
+
+      const sources = Array.from(markup.content.querySelectorAll('img[src]'), (node) => node.getAttribute('src')!)
+        .filter(Boolean)
+        .filter((src, index) => index === 0 || /^data:image\//i.test(src));
+
+      if (sources.length) {
+        const isCurrent = captureDestination();
+        const prepared: Array<{ height: number; origImage: string; preview: string; width: number }> = [];
+
+        // Keep one decoder live at a time. Only attach the images once the
+        // entire paste can be committed to the original layer synchronously.
+        for (const src of sources) {
+          if (!isCurrent()) break;
+
+          const image = await prepareHtmlImage(src, handleFile, isCurrent);
+
+          if (image) prepared.push(image);
+        }
+
+        if (!isCurrent()) {
+          for (const image of prepared) URL.revokeObjectURL(image.origImage);
+
+          return;
+        }
+
+        if (!prepared.length) return;
+
+        const inserted: SVGElement[] = [];
+        const batch = new BatchCommand('Paste images');
+        let offset = 0;
+
+        for (const { height, origImage, preview, width } of prepared) {
+          const image = svgCanvas.addSvgElementFromJson({
+            attr: {
+              'data-ratiofixed': true,
+              'data-shading': true,
+              'data-threshold': 254,
+              height,
+              id: svgCanvas.getNextId(),
+              origImage,
+              preserveAspectRatio: 'none',
+              style: 'pointer-events:inherit',
+              width,
+              x: offset,
+              'xlink:href': preview,
+              y: 0,
+            },
+            element: 'image',
+          });
+
+          inserted.push(image);
+          batch.addSubCommand(new InsertElementCommand(image));
+          svgCanvas.updateElementColor(image);
+          offset += width;
+        }
+
+        undoManager.addCommandToHistory(batch);
+        svgCanvas.call('changed', inserted);
+
+        return;
+      }
     }
 
     if (bx) {

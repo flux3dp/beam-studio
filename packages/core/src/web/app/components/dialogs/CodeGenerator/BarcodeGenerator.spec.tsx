@@ -164,3 +164,31 @@ test.each([
   expect(screen.getByDisplayValue('20')).toHaveAttribute('aria-valuemax', '20');
   for (const caption of captions) expect(caption.getAttribute('style')).toContain('20px');
 });
+
+test.each([
+  ['pharmacode', '45.2'],
+  ['pharmacode', '45x'],
+  ['CODE128', 'CAFÉ'],
+  ['CODE128B', 'É'],
+])('rejects unsupported literal %s content %s without leaving a stale preview', (format, value) => {
+  const onArtworkSizeChange = jest.fn();
+  const options = { ...defaultOptions, format };
+  const generator = (text: string) => (
+    <BarcodeGenerator
+      isInvert={false}
+      onArtworkSizeChange={onArtworkSizeChange}
+      options={options}
+      setIsInvert={jest.fn()}
+      setText={jest.fn()}
+      text={text}
+    />
+  );
+  const { container, rerender } = render(generator('45'));
+
+  expect(container.querySelector('#barcode g rect')).not.toBeNull();
+  rerender(generator(value));
+  expect(onArtworkSizeChange).toHaveBeenLastCalledWith(null);
+  expect(container.querySelector('#barcode g rect')).toBeNull();
+  rerender(generator('45'));
+  expect(onArtworkSizeChange).toHaveBeenLastCalledWith(expect.objectContaining({ height: 50 }));
+});

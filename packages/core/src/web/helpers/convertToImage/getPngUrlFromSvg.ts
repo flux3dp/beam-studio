@@ -1,37 +1,65 @@
 const MAX_CANVAS_SIDE = 16384;
+const MAX_PIXELS = 4096 ** 2;
+
+// Round only the sampling grid. The output image keeps its fractional SVG
+// dimensions, even when a small detail needs a single pixel or a large job
+// reaches the canvas budget.
+export function rasterSize(width: number, height: number, scale: number) {
+  if (![width, height, scale].every((value) => Number.isFinite(value) && value > 0)) {
+    throw new RangeError('Invalid SVG raster dimensions');
+  }
+
+  const density = Math.min(scale, MAX_CANVAS_SIDE / Math.max(width, height), Math.sqrt(MAX_PIXELS / (width * height)));
+  const pixelWidth = Math.max(1, Math.round(width * density));
+
+  return {
+    height: Math.min(Math.floor(MAX_PIXELS / pixelWidth), Math.max(1, Math.round(height * density))),
+    width: pixelWidth,
+  };
+}
 
 export const getPngUrlFromSvg = async (
-  svgElement: SVGGraphicsElement,
-  { img, scale = 1 }: { img?: HTMLImageElement; scale?: number } = {},
+  svgElement: SVGSVGElement,
+  { monochrome = false, scale = 1 }: { monochrome?: boolean; scale?: number } = {},
 ): Promise<string> => {
-  const svgString = new XMLSerializer().serializeToString(svgElement);
-  const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgString)}`;
-  const pngUrl = await new Promise<string>((resolve, reject) => {
-    const image = img ?? new Image();
-    const canvas = document.createElement('canvas');
+  const { height, width } = rasterSize(
+    Number(svgElement.getAttribute('width')),
+    Number(svgElement.getAttribute('height')),
+    scale,
+  );
+  const image = new Image();
+  const canvas = document.createElement('canvas');
+  const svg = new XMLSerializer().serializeToString(svgElement);
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+
+  canvas.width = width;
+  canvas.height = height;
+
+  try {
     const ctx = canvas.getContext('2d');
 
-    image.onload = () => {
-      if (ctx) {
-        // browsers blank the canvas past ~16384px per side; clamp instead of failing silently
-        const safeScale = Math.min(scale, MAX_CANVAS_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+    if (!ctx) throw new Error('Failed to get 2D context from canvas.');
 
-        canvas.width = Math.round(image.naturalWidth * safeScale);
-        canvas.height = Math.round(image.naturalHeight * safeScale);
+    image.src = url;
+    await image.decode();
+    ctx.drawImage(image, 0, 0, width, height);
 
-        console.log(canvas.width, canvas.height);
-        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        // Export the canvas content as a PNG data URL
-        resolve(canvas.toDataURL('image/png'));
-      } else {
-        reject(new Error('Failed to get 2D context from canvas.'));
-      }
-    };
-    image.onerror = () => {
-      reject(new Error('Failed to load the combined SVG for rasterization.'));
-    };
-    image.src = svgUrl;
-  });
+    // Tint the composited alpha once. Replacing individual fills and strokes
+    // would also repaint masks, add outlines and change transparent areas.
+    if (monochrome) {
+      ctx.globalCompositeOperation = 'source-in';
+      ctx.fillStyle = 'black';
+      ctx.fillRect(0, 0, width, height);
+    }
 
-  return pngUrl;
+    const png = canvas.toDataURL('image/png');
+
+    if (!png.startsWith('data:image/png')) throw new Error('Failed to encode SVG raster');
+
+    return png;
+  } finally {
+    URL.revokeObjectURL(url);
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 };

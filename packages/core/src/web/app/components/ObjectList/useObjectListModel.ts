@@ -188,6 +188,15 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
   );
 
   const revealSelection = useCallback(() => {
+    // A selection made outside the list supersedes the last list click.
+    // Preserve a range anchor only while it belongs to that selection.
+    const store = useObjectListStore.getState();
+    const anchor = selectedKeys.size === 1 ? selectedKeys.values().next().value : store.anchorKey;
+
+    if (store.anchorKey !== anchor || (anchor && !selectedKeys.has(anchor))) {
+      store.setAnchorKey(anchor && selectedKeys.has(anchor) ? anchor : null);
+    }
+
     if (selectedKeys.size === 0) return;
 
     const layerKeys = new Set<string>();
@@ -201,7 +210,7 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
         first ??= entry.key;
       });
     });
-    useObjectListStore.getState().expand(layerKeys);
+    store.expand(layerKeys);
 
     if (first) setReveal((previous) => ({ key: first!, nonce: (previous?.nonce ?? 0) + 1 }));
   }, [projection, selectedKeys]);

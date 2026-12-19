@@ -115,6 +115,24 @@ test('an unpainted rectangle does not offer invisible measurement corners', () =
   expect(collectAnchors(svg, matrix)).toHaveLength(4);
 });
 
+test('inline dimensions supply the square corners when one radius is explicitly zero', () => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+  svg.innerHTML = '<g data-tempgroup="true"><rect style="width:50px" rx="0" ry="5" fill="black"/></g>';
+
+  const rect = svg.querySelector('rect')!;
+
+  Object.assign(rect, {
+    getBBox: () => ({ height: 30, width: 50, x: 20, y: 10 }),
+    getScreenCTM: () => matrix,
+    rx: { baseVal: { value: 0 } },
+    ry: { baseVal: { value: 5 } },
+  });
+  expect(collectAnchors(svg, matrix)).toContainEqual({ x: 70, y: 40 });
+  rect.removeAttribute('rx');
+  expect(collectAnchors(svg, matrix)).toEqual([]);
+});
+
 test('half a hundredth on the ruler rounds consistently for both directions', () => {
   const first = { snapped: true, x: 0, y: 0 };
   const second = { ...first, x: 13.35 };

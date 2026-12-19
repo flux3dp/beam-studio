@@ -449,4 +449,61 @@ describe('object panel geometry', () => {
       expect((items[0] as unknown as SVGPathElement).getBBox().x).to.equal(500);
     });
   });
+
+  it('prevents scaling a vertical path along its collapsed axis only', () => {
+    select('<path id="piece" d="M500 700V1100"/>');
+    cy.get('#w_size').should('be.disabled');
+    cy.get('#h_size').should('be.enabled');
+  });
+
+  it('fits a selection at its inline translated position', () => {
+    select('<rect id="piece" x="500" y="700" width="600" height="400" style="transform:translate(2000px,150px)"/>');
+    cy.get('button[aria-label="Zoom to Selection"]').click();
+    cy.get('#piece').should((items) => {
+      const frame = items[0].getBoundingClientRect();
+      const viewport = items[0].ownerDocument.querySelector('#workarea-container')!.getBoundingClientRect();
+
+      expect(frame.left).to.be.greaterThan(viewport.left);
+      expect(frame.right).to.be.lessThan(viewport.right);
+    });
+  });
+
+  it('aligns a nested rectangle after opposite rotations cancel out', () => {
+    select(
+      '<g transform="rotate(30 800 900)"><g>' +
+        '<rect id="piece" x="500" y="700" width="600" height="400" transform="rotate(-30 800 900)"/></g></g>',
+    );
+    cy.get('#left_align').click();
+    cy.get('#piece').should((items) => {
+      const rect = items[0] as unknown as SVGRectElement;
+      const layer = rect.closest('g.layer') as SVGGElement;
+      const matrix = layer.getScreenCTM()!.inverse().multiply(rect.getScreenCTM()!);
+      const corner = new DOMPoint(rect.x.baseVal.value, rect.y.baseVal.value);
+
+      expect(corner.matrixTransform(matrix).x).to.be.closeTo(0, 1);
+    });
+  });
+
+  it('rotates an inline translation in place and restores its CSS on undo', () => {
+    select('<rect id="piece" x="500" y="700" width="600" height="400" style="transform:translate(200px,200px)"/>');
+    const check = (angle: number) =>
+      cy.get('#piece').should((items) => {
+        const rect = items[0] as unknown as SVGRectElement;
+        const layer = rect.closest('g.layer') as SVGGElement;
+        const matrix = layer.getScreenCTM()!.inverse().multiply(rect.getScreenCTM()!);
+        const center = new DOMPoint(800, 900).matrixTransform(matrix);
+
+        expect(center.x).to.be.closeTo(1000, 0.01);
+        expect(center.y).to.be.closeTo(1100, 0.01);
+        expect((Math.atan2(matrix.b, matrix.a) * 180) / Math.PI).to.be.closeTo(angle, 0.01);
+      });
+
+    edit('rotate', '30');
+    check(30);
+    undo();
+    cy.get('#piece').should('have.attr', 'style').and('include', 'translate');
+    check(0);
+    redo();
+    check(30);
+  });
 });

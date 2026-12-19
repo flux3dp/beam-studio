@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Vùng chọn có hình vẽ được bảo vệ. Hãy lưu biểu tượng vào Yêu thích.',
     reason_text: 'Hãy chuyển một bản sao của văn bản thành đường dẫn trước.',
     reason_too_large: 'Vùng chọn vượt quá 1 MiB. Hãy chọn ít đối tượng hơn.',
+    reason_unsupported: 'Chọn các hình vectơ đơn giản không có vùng cắt, mặt nạ hoặc bộ lọc.',
     remove: 'Xóa',
     remove_confirm: 'Xóa “%s” khỏi Tài nguyên của tôi?',
     remove_failed: 'Không thể xóa mục này.',

@@ -1,3 +1,6 @@
+// convertPath expands implicit lines and normalizes all commands to absolute coordinates.
+export const drawingSubpaths = (absolute: string) => absolute.split('M').filter((part) => /[LHVCSQTA]/i.test(part));
+
 // The original stays intact for undo and for paths that cannot be split.
 // Each contour retains the source coordinate system, including its exact pivot.
 export const subpathAttributes = (source: SVGElement) => {
@@ -12,6 +15,7 @@ export const subpathAttributes = (source: SVGElement) => {
 
   for (const key of [
     'opacity',
+    'transform-origin',
     'stroke-dasharray',
     'stroke-dashoffset',
     'stroke-linecap',

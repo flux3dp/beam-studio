@@ -36,6 +36,7 @@ describe('grayscale image orientation', () => {
     const context = canvas.getContext('2d');
 
     expect(size).toEqual({ height, width });
+    expect(onComplete.mock.calls[0][0].naturalSize).toEqual({ height, width });
     expect([canvas.width, canvas.height]).toEqual([width, height]);
     expect(context.drawImage).toHaveBeenCalledWith(image, 0, 0, width, height);
     expect(context.rotate).not.toHaveBeenCalled();

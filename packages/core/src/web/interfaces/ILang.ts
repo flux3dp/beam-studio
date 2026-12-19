@@ -4003,6 +4003,7 @@ export interface ILang {
     reason_protected: string;
     reason_text: string;
     reason_too_large: string;
+    reason_unsupported: string;
     remove: string;
     remove_confirm: string;
     remove_failed: string;

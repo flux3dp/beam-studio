@@ -59,7 +59,7 @@ const getIssueText = (issue: SelectionIssue, lang: ILang['my_assets']): string =
     protected: lang.reason_protected,
     text: lang.reason_text,
     too_large: lang.reason_too_large,
-    unsupported: lang.reason_layer,
+    unsupported: lang.reason_unsupported,
   })[issue];
 
 /**

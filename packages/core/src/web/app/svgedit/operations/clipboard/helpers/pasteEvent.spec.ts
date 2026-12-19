@@ -201,6 +201,38 @@ describe('canvas paste event', () => {
     expect(mockLayer.childElementCount).toBe(1);
   });
 
+  it('uses the natural frame and pastes embedded images as one undoable edit', async () => {
+    jest
+      .mocked(imageData)
+      .mockImplementationOnce(async (_source, opts) =>
+        opts.onComplete!({ ...decoded, naturalSize: { height: 300, width: 3000 } }),
+      );
+    await paste({ 'text/html': html['text/html'] + "<img src='data:image/png;base64,QQ=='>" });
+    expect(svgCanvas.addSvgElementFromJson).toHaveBeenCalledTimes(2);
+    expect(svgCanvas.addSvgElementFromJson.mock.calls[0][0].attr).toMatchObject({ height: 300, width: 3000 });
+    expect(svgCanvas.addSvgElementFromJson.mock.calls[1][0].attr).toMatchObject({ x: 3000 });
+    expect(undoManager.addCommandToHistory).toHaveBeenCalledTimes(1);
+
+    const cmd = jest.mocked(undoManager.addCommandToHistory).mock.calls[0][0];
+
+    cmd.unapply(undefined);
+    expect(mockLayer.childElementCount).toBe(0);
+    cmd.apply(undefined);
+    expect(mockLayer.childElementCount).toBe(2);
+  });
+
+  it('releases an unfinished multi-image paste on a document switch', async () => {
+    jest.mocked(imageData).mockImplementationOnce(async (_source, opts) => opts.onComplete!(decoded));
+    jest.mocked(imageData).mockImplementationOnce(async (_source, opts) => {
+      notifyDocumentReplaced();
+      await opts.onComplete!(decoded);
+    });
+    await paste({ 'text/html': html['text/html'].repeat(2) });
+    expect(svgCanvas.addSvgElementFromJson).not.toHaveBeenCalled();
+    expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps HTML photos on the 3D file route', async () => {
     jest.mocked(isInnerEngravingActive).mockReturnValue(true);
     await paste(html);

@@ -29,8 +29,7 @@ const BeamoSettings = ({ unitInputProps }: Props): React.JSX.Element => {
   const lang = useI18n();
   const { token } = theme.useToken();
   const { getPreference, setPreference } = useSettingStore();
-  const selectedModel = getPreference('model');
-  const workarea = getWorkarea(selectedModel);
+  const workarea = getWorkarea('fbm1');
   const onDiodeOneWayEngravingChanged = (e: boolean) => {
     if (e === false) {
       alert.popUp({ message: lang.settings.diode_two_way_warning });

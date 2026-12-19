@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Deze selectie bevat beschermde ontwerpen. Sla het pictogram in plaats daarvan op in Favorieten.',
     reason_text: 'Zet eerst een kopie van uw tekst om naar paden.',
     reason_too_large: 'Deze selectie is groter dan 1 MiB. Maak een kleinere selectie.',
+    reason_unsupported: 'Kies eenvoudige vectorvormen zonder uitsneden, maskers of filters.',
     remove: 'Verwijderen',
     remove_confirm: '“%s” uit Mijn items verwijderen?',
     remove_failed: 'Kan dit item niet verwijderen.',

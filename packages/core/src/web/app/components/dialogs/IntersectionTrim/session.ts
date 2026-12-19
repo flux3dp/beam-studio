@@ -4,6 +4,7 @@ import { BatchCommand, InsertElementCommand } from '@core/app/svgedit/history/hi
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
+import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import { getSVGCanvas } from '@core/helpers/svg-editor-helper';
 
@@ -33,6 +34,18 @@ function editable(element: SVGElement, style = getComputedStyle(element)) {
 
     if (!paint || paint === 'none') continue;
 
+    // All zero lengths paint a continuous stroke. Browsers serialize the
+    // computed list with CSS units, even for unitless SVG attributes.
+    if (
+      key === 'stroke-dasharray' &&
+      paint
+        .trim()
+        .split(/[\s,]+/)
+        .every((part) => Number.parseFloat(part) === 0)
+    ) {
+      continue;
+    }
+
     if (key === 'clip-path' && element.matches('g.layer') && paint.replaceAll('"', '') === 'url(#scene_mask)') continue;
 
     return false;
@@ -57,16 +70,10 @@ function plainLine(element: SVGElement) {
   )
     .trim()
     .toLowerCase();
-  const channels = stroke
-    .match(/^rgba?\((.+)\)$/)?.[1]
-    .trim()
-    .split(/[\s,/]+/);
 
   return (
     (fill === 'none' || (!fill && element.localName === 'line')) &&
-    !['none', 'transparent'].includes(stroke) &&
-    !/^#(?:[\da-f]{3}0|[\da-f]{6}00)$/.test(stroke) &&
-    !(channels?.length === 4 && Number.parseFloat(channels[3]) === 0) &&
+    !isTransparentPaint(stroke) &&
     !stroke.includes('url(') &&
     !element.style.getPropertyValue('d') &&
     editable(element, style)

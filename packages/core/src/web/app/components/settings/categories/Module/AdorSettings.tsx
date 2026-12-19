@@ -88,7 +88,7 @@ const AdorSettings = ({ unitInputProps }: Props): React.JSX.Element => {
           max={20}
           min={0}
           onChange={(val) => setPreference('low_power', val)}
-          precision={0}
+          precision={1}
           unit="%"
           value={getPreference('low_power')}
         />

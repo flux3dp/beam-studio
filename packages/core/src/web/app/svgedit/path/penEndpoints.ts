@@ -4,6 +4,7 @@ import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
+import { hasRenderedTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { cornerAttribute, shapeModel, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 import {
   type Corner,
@@ -26,6 +27,7 @@ const editable = (element: SVGPathElement) =>
   !element.closest(
     '.lock, [data-lock="true"], [display="none"], [visibility="hidden"], [visibility="collapse"], [data-group-ids], [data-text-guide]',
   ) &&
+  Number.parseFloat(element.style.opacity || element.getAttribute('opacity') || '1') !== 0 &&
   element.style.display !== 'none' &&
   !['collapse', 'hidden'].includes(element.style.visibility);
 
@@ -37,7 +39,16 @@ const readInfo = (element: Element, attribute: string): Record<number, number> =
   }
 };
 
-const matrixFor = (element: SVGPathElement) => (element.hasAttribute('transform') ? matrixToCanvas(element) : null);
+// null is the common untransformed case. An unavailable matrix cannot be edited safely.
+const matrixFor = (element: SVGPathElement) => {
+  if (!hasRenderedTransform(element)) return element.hasAttribute('transform') ? matrixToCanvas(element) : null;
+
+  try {
+    return matrixToCanvas(element.parentElement).multiply(renderedLocalMatrix(element));
+  } catch {
+    return undefined;
+  }
+};
 
 function readContours(element: SVGPathElement, model: CornerModel, mapping?: DOMMatrix | null): Contour[] {
   const source = mapping ? transformSource(model.source, mapping) : model.source;
@@ -85,7 +96,7 @@ export function endpointsOf(element: SVGPathElement): PenEndpoint[] {
     const result: PenEndpoint[] = [];
     let index = 0;
 
-    if (matrix && !Number.isFinite(matrix.inverse().a)) return [];
+    if (matrix === undefined || (matrix && !Number.isFinite(matrix.inverse().a))) return [];
 
     readContours(element, model).forEach(({ closed, points }, contour) => {
       if (!closed && points.length > 1) {
@@ -181,8 +192,10 @@ export function findPenTarget(
         'data-text-guide',
         'data-vertex-corners',
         'display',
+        'opacity',
         'style',
         'transform',
+        'transform-origin',
         'visibility',
       ],
       childList: true,
@@ -297,7 +310,11 @@ export function commitPenExtension(
   if (!editable(element) || (end && !editable(end.element))) return null;
 
   const model = shapeModel(element);
-  const inverse = matrixFor(element)?.inverse();
+  const matrix = matrixFor(element);
+
+  if (matrix === undefined) return null;
+
+  const inverse = matrix?.inverse();
 
   if (!model || (inverse && !Number.isFinite(inverse.a))) return null;
 
@@ -343,7 +360,7 @@ export function commitPenExtension(
       const otherModel = shapeModel(other);
       const transform = matrixFor(other);
 
-      if (!otherModel) return null;
+      if (!otherModel || transform === undefined) return null;
 
       targets = readContours(
         other,

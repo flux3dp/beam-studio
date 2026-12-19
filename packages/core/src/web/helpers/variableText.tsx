@@ -1,11 +1,11 @@
 import React from 'react';
 
-import JsBarcode from 'jsbarcode';
 import type { Root } from 'react-dom/client';
 import { createRoot } from 'react-dom/client';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import { measureArtwork, renderBarcode } from '@core/app/components/dialogs/CodeGenerator/barcodeArtwork';
 import type { BarcodeProps, BarcodeRef } from '@core/app/components/dialogs/CodeGenerator/BarcodePreview';
 import QRCodePreview from '@core/app/components/dialogs/CodeGenerator/QRCodePreview';
 import type { QRcodeProps, QRcodeRef } from '@core/app/components/dialogs/CodeGenerator/QRCodePreview';
@@ -157,9 +157,16 @@ const updateContent = async (
         if (isQrCode) {
           root.render(<QRCodePreview key={elem.id} {...(props as QRcodeProps)} ref={refCallback} value={value} />);
         } else {
-          JsBarcode(barcodeSvg, value, (props as BarcodeProps).options);
+          const { options } = props as BarcodeProps;
+          const viewport = renderBarcode(barcodeSvg, value, options);
+
+          if (options?.displayValue && elem.getAttribute('data-invert') === 'true') {
+            measureArtwork(barcodeSvg, viewport, true, true);
+          }
+
           resolve(barcodeSvg);
-          resolved = true;
+
+          return;
         }
 
         setTimeout(() => {

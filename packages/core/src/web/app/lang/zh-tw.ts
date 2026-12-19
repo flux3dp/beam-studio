@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: '選取範圍含受保護的圖稿。請在圖示上使用收藏功能。',
     reason_text: '請先複製文字，再將副本轉換為路徑。',
     reason_too_large: '選取物件超過 1 MiB，請縮小選取範圍。',
+    reason_unsupported: '請選取沒有裁切、遮罩或濾鏡的簡單向量圖形。',
     remove: '移除',
     remove_confirm: '要從「我的素材」移除「%s」嗎？',
     remove_failed: '無法移除此項目。',

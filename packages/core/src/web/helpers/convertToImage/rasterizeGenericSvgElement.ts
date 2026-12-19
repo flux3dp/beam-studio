@@ -1,102 +1,133 @@
 import { dpmm } from '@core/app/actions/beambox/constant';
+import NS from '@core/app/constants/namespaces';
 import history from '@core/app/svgedit/history/history';
-import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
-import workareaManager from '@core/app/svgedit/workarea';
+import { getReferencedIds } from '@core/app/svgedit/symbolDef/utils/references';
+import { renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 
 import { getLayerDpmm } from '../layer/layer-config-helper';
 import { getObjectLayer } from '../layer/layer-helper';
 
 import { createAndFinalizeImage } from './createAndFinalizeImage';
 import { getPngUrlFromSvg } from './getPngUrlFromSvg';
-import type { ConvertSvgToImageParams, ConvertToImageResult } from './types';
+import type { BBox, ConvertSvgToImageParams, ConvertToImageResult } from './types';
 
-const getStrokeWidth = () => {
-  const { zoomRatio } = workareaManager;
+// Keep all reads ahead of insertion. Browser getBBox includes descendants'
+// transforms, but omits the element's own transform and painted stroke.
+function strokePadding(element: SVGGraphicsElement) {
+  const style = getComputedStyle(element);
 
-  return Math.max(0.85 / zoomRatio + 0.85, 1.5);
-};
+  if (style.stroke === 'none' || style.display === 'none' || style.visibility === 'hidden') return 0;
 
-/** Prepares a clone of the SVG element for rasterization. */
-const prepareElementForRaster = (svgElement: SVGGraphicsElement) => {
-  const cloned = svgElement.cloneNode(true) as SVGGraphicsElement;
+  const half = Number.parseFloat(style.strokeWidth) / 2;
 
-  setRotationAngle(cloned, 0, { addToHistory: false });
+  if (!Number.isFinite(half) || half <= 0) return 0;
 
-  const isFilled = !['none', null].includes(svgElement.getAttribute('fill'));
-  const isFullColor = getObjectLayer(svgElement)?.elem.getAttribute('data-fullcolor') === '1';
-  const strokeOffset = isFilled ? 0 : getStrokeWidth();
-
-  if (!isFullColor) {
-    cloned.setAttribute('fill', '#000');
-    cloned.setAttribute('stroke', '#000');
+  if (style.strokeLinejoin === 'miter' && element.matches('path,polygon,polyline')) {
+    return half * Math.max(1, Number(style.strokeMiterlimit));
   }
 
-  if (!isFilled) {
-    cloned.setAttribute('fill', 'none');
-    cloned.setAttribute('stroke-width', String(strokeOffset));
+  return style.strokeLinecap === 'square' ? Math.SQRT2 * half : half;
+}
+
+function rasterBounds(source: SVGGraphicsElement): BBox {
+  const box = source.getBBox();
+  const { a, b, c, d, e, f } = renderedLocalMatrix(source);
+  let padding = strokePadding(source);
+
+  if (source.localName === 'g') {
+    for (const child of source.querySelectorAll<SVGGraphicsElement>('[stroke],[stroke-width],[style*="stroke"]')) {
+      if (!child.closest('defs')) padding = Math.max(padding, strokePadding(child));
+    }
   }
 
-  return { cloned, strokeOffset };
-};
+  const width = Math.abs(a * box.width) + Math.abs(c * box.height);
+  const height = Math.abs(b * box.width) + Math.abs(d * box.height);
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const dx = padding * Math.max(1, Math.abs(a) + Math.abs(c));
+  const dy = padding * Math.max(1, Math.abs(b) + Math.abs(d));
 
-/** Creates an SVG wrapper with the correct dimensions and viewBox. */
-const createSvgWrapper = (
-  { height, width, x, y }: Record<'height' | 'width' | 'x' | 'y', number>,
-  element: SVGGraphicsElement,
-) => {
-  const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  return {
+    height: height + 2 * dy,
+    width: width + 2 * dx,
+    x: a * cx + c * cy + e - width / 2 - dx,
+    y: b * cx + d * cy + f - height / 2 - dy,
+  };
+}
 
-  wrapper.setAttribute('display', 'block');
-  wrapper.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  wrapper.setAttribute('width', String(Math.abs(width)));
-  wrapper.setAttribute('height', String(Math.abs(height)));
+// References outside the selected subtree are absent from the serialized
+// clone. Walk local links once, including nested masks and clip paths.
+function rasterScene(source: SVGGraphicsElement, box: BBox, observer: MutationObserver) {
+  const wrapper = document.createElementNS(NS.SVG, 'svg');
+  const defs = document.createElementNS(NS.SVG, 'defs');
+  const ids = new Set(getReferencedIds(source));
 
-  let viewBoxX = x;
-  let viewBoxY = y;
+  for (const id of ids) {
+    const target = source.ownerDocument.getElementById(id);
 
-  if (width < 0) viewBoxX = x + width;
+    if (!target || source.contains(target) || !target.closest('defs')) continue;
 
-  if (height < 0) viewBoxY = y + height;
+    observer.observe(target, { attributes: true, characterData: true, childList: true, subtree: true });
+    defs.appendChild(target.cloneNode(true));
+    for (const dependency of getReferencedIds(target)) ids.add(dependency);
+  }
 
-  wrapper.setAttribute('viewBox', `${viewBoxX} ${viewBoxY} ${Math.abs(width)} ${Math.abs(height)}`);
-  wrapper.appendChild(element);
+  wrapper.setAttribute('width', String(box.width));
+  wrapper.setAttribute('height', String(box.height));
+  wrapper.setAttribute('viewBox', `${box.x} ${box.y} ${box.width} ${box.height}`);
+  wrapper.setAttribute('preserveAspectRatio', 'none');
+
+  if (defs.childElementCount) wrapper.appendChild(defs);
+
+  wrapper.appendChild(source.cloneNode(true));
 
   return wrapper;
-};
+}
 
-/**
- * A generic function to rasterize an SVG element (shapes, text) into an image.
- */
 export async function rasterizeGenericSvgElement({
   isToSelect = true,
-  parentCmd = new history.BatchCommand('Convert Generic Svg to Image'),
+  parentCmd = new history.BatchCommand('Convert SVG to Image'),
   svgElement,
 }: ConvertSvgToImageParams): Promise<ConvertToImageResult> {
+  const parent = svgElement.parentNode;
+  let stale = false;
+  const observer = new MutationObserver(() => {
+    stale = true;
+  });
+
   try {
-    // 1. Get initial state and prepare the element
-    const angle = getRotationAngle(svgElement);
-    const { cloned, strokeOffset } = prepareElementForRaster(svgElement);
+    if (!svgElement.isConnected) return undefined;
 
-    // 2. Calculate final dimensions
-    const bbox = svgElement.getBBox();
-    const initialDimensions = {
-      height: bbox.height + strokeOffset,
-      width: bbox.width + strokeOffset,
-      x: bbox.x - strokeOffset / 2,
-      y: bbox.y - strokeOffset / 2,
-    };
+    const dimensions = rasterBounds(svgElement);
 
-    // 3. Create wrapper, rasterize, and finalize
-    const wrapper = createSvgWrapper(initialDimensions, cloned);
-    const img = new Image();
-    const scale = getLayerDpmm(getObjectLayer(svgElement)?.elem) / dpmm;
-    const href = await getPngUrlFromSvg(wrapper, { img, scale });
-    const dimensions = { height: img.height, width: img.width, x: initialDimensions.x, y: initialDimensions.y };
+    if (!(dimensions.width > 0 && dimensions.height > 0)) return undefined;
 
-    return await createAndFinalizeImage({ angle, dimensions, href }, { isToSelect, parentCmd, svgElement });
+    observer.observe(svgElement, { attributes: true, characterData: true, childList: true, subtree: true });
+
+    const layer = getObjectLayer(svgElement)?.elem;
+    const scale = getLayerDpmm(layer) / dpmm;
+    const monochrome = layer?.getAttribute('data-fullcolor') !== '1';
+    const wrapper = rasterScene(svgElement, dimensions, observer);
+    const href = await getPngUrlFromSvg(wrapper, { monochrome, scale });
+
+    if (
+      stale ||
+      observer.takeRecords().length ||
+      !svgElement.isConnected ||
+      svgElement.parentNode !== parent ||
+      getObjectLayer(svgElement)?.elem !== layer ||
+      getLayerDpmm(layer) / dpmm !== scale ||
+      (layer?.getAttribute('data-fullcolor') !== '1') !== monochrome
+    ) {
+      return undefined;
+    }
+
+    return await createAndFinalizeImage({ dimensions, href, rasterized: true }, { isToSelect, parentCmd, svgElement });
   } catch (error) {
     console.error('Failed during SVG rasterization:', error);
 
     return undefined;
+  } finally {
+    observer.disconnect();
   }
 }

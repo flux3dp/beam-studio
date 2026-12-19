@@ -78,3 +78,17 @@ it('preserves explicit widths on every child when returning the selection to its
   expect(document.querySelector('rect')!.getAttribute('stroke-width')).toBe('10');
   expect(document.querySelector('line')!.getAttribute('stroke-width')).toBe('5');
 });
+
+it('tints saved artwork without overwriting explicit or inherited fill opacity', async () => {
+  const root = group('<g fill-opacity="0.35"><rect/><rect fill-opacity="0.7"/><rect fill-opacity="0"/></g>');
+  const [inherited, explicit, clear] = root.querySelectorAll('rect');
+
+  await setElementsColor([root], 'red', false, { preserveFillOpacity: true });
+
+  expect(inherited.getAttribute('fill')).toBe('red');
+  expect(inherited.hasAttribute('fill-opacity')).toBe(false);
+  expect(root.getAttribute('fill-opacity')).toBe('0.35');
+  expect(explicit.getAttribute('fill')).toBe('red');
+  expect(explicit.getAttribute('fill-opacity')).toBe('0.7');
+  expect(clear.getAttribute('fill-opacity')).toBe('0');
+});

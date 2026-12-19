@@ -166,7 +166,9 @@ const makeLayer = (svgContent: Element, name: string, color: string, objects = 1
 
 /** Front: "Cut" in blue with one object. Back: a new canvas, active. */
 const setUp = (): { back: string; svgContent: SVGSVGElement } => {
-  document.body.innerHTML = '';
+  // After a move, the colour bar checks for symbol definitions before
+  // deleting an empty layer. The workarea hosts those beside the SVG root.
+  document.body.innerHTML = '<div id="svgcanvas"></div>';
 
   const svgRoot = document.createElementNS(NS, 'svg');
   const svgContent = document.createElementNS(NS, 'svg') as SVGSVGElement;
@@ -174,7 +176,7 @@ const setUp = (): { back: string; svgContent: SVGSVGElement } => {
   svgRoot.id = 'svgroot';
   svgContent.id = 'svgcontent';
   svgRoot.appendChild(svgContent);
-  document.body.appendChild(svgRoot);
+  document.getElementById('svgcanvas')!.appendChild(svgRoot);
   makeLayer(svgContent, 'Cut', BLUE);
   mockStack.length = 0;
   mockPointer = 0;

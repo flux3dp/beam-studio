@@ -3,10 +3,10 @@ import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 import classNames from 'classnames';
 import type { Options } from 'jsbarcode';
-import JsBarcode from 'jsbarcode';
 
 import useI18n from '@core/helpers/useI18n';
 
+import { type ArtworkSize, measureArtwork, renderBarcode } from './barcodeArtwork';
 import styles from './BarcodePreview.module.scss';
 import ZoomToolbar from './ZoomToolbar';
 
@@ -59,29 +59,7 @@ export const defaultOptions: Options = {
   width: 2,
 };
 
-export interface ArtworkSize {
-  height: number;
-  width: number;
-}
-
-// JsBarcode's first rectangle is the quiet-zone background. Ordinary imports
-// keep only the groups, including any translations between EAN guard bars.
-function measureArtwork(element: Element, viewport: ArtworkSize, inverted: boolean): ArtworkSize {
-  if (inverted || !(element instanceof SVGSVGElement) || !element.getBBox) return viewport;
-
-  const background = element.firstElementChild;
-
-  if (background?.tagName !== 'rect') return viewport;
-
-  background.remove();
-  try {
-    const { height, width } = element.getBBox();
-
-    return width > 0 && height > 0 ? { height, width } : viewport;
-  } finally {
-    element.prepend(background);
-  }
-}
+export type { ArtworkSize } from './barcodeArtwork';
 
 export interface BarcodeProps {
   className?: string;
@@ -122,11 +100,8 @@ const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<Barcode
 
     if (containerRef.current) {
       try {
-        JsBarcode(containerRef.current, value, options);
-
         const element = containerRef.current as Element;
-        const width = Number.parseFloat(element.getAttribute('width') ?? '');
-        const height = Number.parseFloat(element.getAttribute('height') ?? '');
+        const { height, width } = renderBarcode(element, value, options);
 
         // JsBarcode adds fontSize + textMargin to the height. A negative
         // contribution consumes the quiet zone and can clip inverted bars.
@@ -147,8 +122,13 @@ const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<Barcode
         }
 
         setError(null);
-        onRenderRef.current?.(measureArtwork(element, { height, width }, inverted));
+        element.classList.remove(styles.hidden);
+
+        const size = measureArtwork(element, { height, width }, inverted, Boolean(options.displayValue));
+
+        onRenderRef.current?.(size);
       } catch {
+        (containerRef.current as Element).replaceChildren();
         setError(t.invalid_value);
         onRenderRef.current?.(null);
       }

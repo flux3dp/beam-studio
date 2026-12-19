@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import React from 'react';
+import React, { useRef } from 'react';
 
 import Icon, { DownOutlined } from '@ant-design/icons';
 import { Drawer, Popover } from 'antd';
@@ -56,7 +56,18 @@ const ActiveCanvasChip = (): ReactNode => {
   const name = useCanvasesStore((state) => state.canvases.find(({ id }) => id === state.activeCanvasId)?.name);
   const isOpen = useCanvasChooserStore((state) => state.isOpen);
 
+  const chipRef = useRef<HTMLButtonElement>(null);
+  const chooserRef = useRef<HTMLDivElement>(null);
+
   if (!isEditing || !name) return null;
+
+  const dismiss = (event: React.KeyboardEvent) => {
+    if (!isOpen || event.key !== 'Escape' || !event.currentTarget.contains(event.target as Node)) return;
+
+    event.stopPropagation();
+    close();
+    chipRef.current?.focus();
+  };
 
   const chip = (
     <button
@@ -67,12 +78,8 @@ const ActiveCanvasChip = (): ReactNode => {
       data-canvas-obstacle
       id="active-canvas-chip"
       onClick={isMobile ? openCanvasChooser : undefined}
-      onKeyDown={(event) => {
-        if (!isOpen || event.key !== 'Escape') return;
-
-        event.stopPropagation();
-        close();
-      }}
+      onKeyDown={dismiss}
+      ref={chipRef}
       type="button"
     >
       <Icon aria-hidden className={styles.icon} component={TabBarIcons.Canvases} />
@@ -85,9 +92,19 @@ const ActiveCanvasChip = (): ReactNode => {
 
   return (
     <Popover
+      afterOpenChange={(open) => {
+        // Don't move focus if the user has already left the chip or begun a rename.
+        if (open && document.activeElement === chipRef.current) {
+          chooserRef.current?.querySelector<HTMLButtonElement>('button[aria-current="true"]')?.focus();
+        }
+      }}
       arrow={false}
       classNames={{ body: styles['popover-body'] }}
-      content={<CanvasesPanel compact onActivated={close} />}
+      content={
+        <div aria-label={lang.canvases} onKeyDown={dismiss} ref={chooserRef} role="dialog">
+          <CanvasesPanel compact onActivated={close} />
+        </div>
+      }
       onOpenChange={(open) => useCanvasChooserStore.setState({ isOpen: open })}
       open={isOpen}
       placement="topLeft"

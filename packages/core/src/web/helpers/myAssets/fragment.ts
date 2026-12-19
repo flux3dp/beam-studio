@@ -90,6 +90,11 @@ const isValidAttribute = (tag: string, name: string, value: string): boolean => 
 // take precedence over presentation attributes, but no CSS enters storage.
 function copyInlineStyle(source: SVGElement, target: SVGElement) {
   const { style, tagName } = source;
+
+  // Effects cannot be represented by a stored fragment, even when CSS
+  // uses a self-contained shape such as inset() rather than a URL.
+  if ((style.clipPath && style.clipPath !== 'none') || (style.filter && style.filter !== 'none')) return false;
+
   const transform =
     source.hasAttribute('transform-origin') ||
     source.hasAttribute('transform-box') ||

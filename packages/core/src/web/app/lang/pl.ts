@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'To zaznaczenie zawiera chronioną grafikę. Zamiast tego dodaj ikonę do ulubionych.',
     reason_text: 'Najpierw przekonwertuj kopię tekstu na ścieżki.',
     reason_too_large: 'To zaznaczenie przekracza 1 MiB. Zaznacz mniej obiektów.',
+    reason_unsupported: 'Wybierz proste kształty wektorowe bez przycinania, masek i filtrów.',
     remove: 'Usuń',
     remove_confirm: 'Usunąć „%s” z Moich zasobów?',
     remove_failed: 'Nie udało się usunąć tego elementu.',

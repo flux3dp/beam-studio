@@ -781,17 +781,17 @@ const path = require('path');
    * @param {function()} getNextId - function the get the next unique ID.
    * @returns {Element}
    */
-  svgedit.utilities.copyElem = function (el, getNextId) {
-    // manually create a copy of the element
-    var new_el = document.createElementNS(el.namespaceURI, el.nodeName);
-    $.each(el.attributes, function (i, attr) {
-      if (attr.localName != '-moz-math-font-style') {
-        new_el.setAttributeNS(attr.namespaceURI, attr.nodeName, attr.value);
-      }
-    });
+  svgedit.utilities.copyElem = function (el, getNextId, parentRefs) {
+    var refs = parentRefs || (el.childElementCount ? editorContext_?.createCopiedReferences?.() : undefined);
+    // Copy attributes (including namespaces) in the DOM. Rebuild children
+    // below so references and prepared paths get fresh identities.
+    var new_el = document.importNode(el, false);
+    new_el.removeAttribute('-moz-math-font-style');
     // set the copied element's new id
+    var previousId = new_el.id;
     new_el.removeAttribute('id');
     new_el.id = getNextId();
+    refs?.record(previousId, new_el);
 
     // Opera's "d" value needs to be reset for Opera/Win/non-EN
     // Also needed for webkit (else does not keep curved segments on clone)
@@ -806,24 +806,25 @@ const path = require('path');
     }
 
     // now create copies of all children
-    $.each(el.childNodes, function (i, child) {
+    for (var child = el.firstChild; child; child = child.nextSibling) {
       switch (child.nodeType) {
         case 1: // element node
-          new_el.appendChild(svgedit.utilities.copyElem(child, getNextId));
+          new_el.appendChild(svgedit.utilities.copyElem(child, getNextId, refs));
           break;
         case 3: // text node
-          new_el.textContent = child.nodeValue;
+          new_el.appendChild(document.createTextNode(child.nodeValue));
           break;
         default:
           break;
       }
-    });
+    }
 
     if ($(el).data('gsvg')) {
       $(new_el).data('gsvg', new_el.firstChild);
     } else if (new_el.tagName == 'image') {
       svgedit.utilities.preventClickDefault(new_el);
     }
+    if (!parentRefs) refs?.resolve();
     return new_el;
   };
 
@@ -833,45 +834,48 @@ const path = require('path');
    * @param {function()} getNextId - function the get the next unique ID.
    * @returns {Element}
    */
-  svgedit.utilities.copyElemData = function (elData, getNextId) {
+  svgedit.utilities.copyElemData = function (elData, getNextId, parentRefs) {
+    var refs = parentRefs || (elData.childNodes?.length ? editorContext_?.createCopiedReferences?.() : undefined);
     // manually create a copy of the element
     var new_el = document.createElementNS(
       elData.namespaceURI,
       elData.nodeName === 'STYLE' ? elData.nodeName?.toLowerCase() : elData.nodeName,
     );
 
-    $.each(elData.attributes, function (i, attr) {
+    // The serialized record already contains every attribute. Register
+    // local links here instead of reading all attributes back from the DOM.
+    var nextId = getNextId();
+    for (var i = 0; i < elData.attributes.length; i++) {
+      var attr = elData.attributes[i];
+      if (attr.nodeName === 'id') {
+        refs?.recordId(attr.value, nextId);
+        continue;
+      }
       new_el.setAttributeNS(attr.namespaceURI, attr.nodeName, attr.value);
-    });
-    // set the copied element's new id
-    new_el.removeAttribute('id');
-    new_el.id = getNextId();
-
-    // Opera's "d" value needs to be reset for Opera/Win/non-EN
-    // Also needed for webkit (else does not keep curved segments on clone)
-    if (svgedit.browser.isWebkit() && elData.nodeName == 'path') {
-      // new_el.setAttribute('d', elData.d);
+      refs?.recordLink(attr.nodeName, attr.value, new_el);
     }
+    new_el.id = nextId;
 
-    // now create copies of all children
-    $.each(elData.childNodes, function (i, childData) {
+    for (var j = 0; j < elData.childNodes.length; j++) {
+      var childData = elData.childNodes[j];
       switch (childData.nodeType) {
         case 1: // element node
-          new_el.appendChild(svgedit.utilities.copyElemData(childData, getNextId));
+          new_el.appendChild(svgedit.utilities.copyElemData(childData, getNextId, refs));
           break;
         case 3: // text node
-          new_el.textContent = childData.nodeValue;
+          new_el.appendChild(document.createTextNode(childData.nodeValue));
           break;
         default:
           break;
       }
-    });
+    }
 
     if (elData.dataGSVG) {
       $(new_el).data('gsvg', new_el.firstChild);
     } else if (new_el.tagName == 'image') {
       svgedit.utilities.preventClickDefault(new_el);
     }
+    if (!parentRefs) refs?.resolve();
     return new_el;
   };
 

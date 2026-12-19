@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Diese Auswahl enthält geschützte Grafiken. Speichern Sie das Symbol stattdessen in den Favoriten.',
     reason_text: 'Wandeln Sie zuerst eine Kopie Ihres Textes in Pfade um.',
     reason_too_large: 'Diese Auswahl ist größer als 1 MiB. Wählen Sie weniger Objekte aus.',
+    reason_unsupported: 'Wählen Sie einfache Vektorformen ohne Beschneidung, Masken oder Filter.',
     remove: 'Entfernen',
     remove_confirm: '„%s“ aus „Meine Assets“ entfernen?',
     remove_failed: 'Dieses Element konnte nicht entfernt werden.',

@@ -4117,6 +4117,7 @@ const lang: ILang = {
     reason_protected: 'Esta selección contiene ilustraciones protegidas. Guarde el icono en Favoritos.',
     reason_text: 'Primero convierta una copia de su texto en trazados.',
     reason_too_large: 'Esta selección supera 1 MiB. Elija una selección más pequeña.',
+    reason_unsupported: 'Elige formas vectoriales sencillas sin recortes, máscaras ni filtros.',
     remove: 'Quitar',
     remove_confirm: '¿Quitar «%s» de Mis recursos?',
     remove_failed: 'No se pudo quitar este elemento.',

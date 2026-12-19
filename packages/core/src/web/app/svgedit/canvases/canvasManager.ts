@@ -378,7 +378,15 @@ function finishGeneratedCanvas(populate: () => boolean, batch: IBatchCommand, pr
 }
 
 /** Layer attributes the eye, lock and look of a duplicate copy along with its parameters */
-const COPIED_LAYER_ATTRIBUTES = ['display', 'data-lock', 'data-fullcolor', 'opacity'];
+const COPIED_LAYER_ATTRIBUTES = [
+  'display',
+  'data-lock',
+  'data-fullcolor',
+  'opacity',
+  'transform',
+  'transform-origin',
+  'transform-box',
+];
 
 /**
  * Duplicate a canvas after itself and show the copy: every layer (empty, hidden and locked ones too)

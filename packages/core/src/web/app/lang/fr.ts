@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Cette sélection contient une création protégée. Ajoutez plutôt l’icône aux Favoris.',
     reason_text: 'Convertissez d’abord une copie de votre texte en tracés.',
     reason_too_large: 'Cette sélection dépasse 1 Mio. Choisissez une sélection plus petite.',
+    reason_unsupported: 'Sélectionnez des formes vectorielles simples sans découpage, masque ni filtre.',
     remove: 'Supprimer',
     remove_confirm: 'Supprimer « %s » de Mes ressources ?',
     remove_failed: 'Impossible de supprimer cet élément.',

@@ -153,6 +153,7 @@ export const imageData = async (
         canvas,
         data: imageData,
         imageBinary,
+        naturalSize: { height: img.naturalHeight, width: img.naturalWidth },
         pngBase64,
         size,
       });

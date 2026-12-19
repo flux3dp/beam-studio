@@ -61,7 +61,7 @@ export const insertArtwork = (record: ArtworkRecord, placement?: PlaceNewContent
   layer.appendChild(copy);
 
   try {
-    updateElementColor(copy, { preserveStrokeWidth: true });
+    updateElementColor(copy, { preserveFillOpacity: true, preserveStrokeWidth: true });
 
     const batchCmd = new history.BatchCommand('Insert Saved Artwork');
 

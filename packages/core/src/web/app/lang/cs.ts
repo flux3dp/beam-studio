@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Výběr obsahuje chráněnou kresbu. Ikonu raději uložte do oblíbených.',
     reason_text: 'Nejprve převeďte kopii textu na cesty.',
     reason_too_large: 'Výběr přesahuje 1 MiB. Zvolte menší výběr.',
+    reason_unsupported: 'Vyberte jednoduché vektorové tvary bez ořezu, masek a filtrů.',
     remove: 'Odstranit',
     remove_confirm: 'Odstranit „%s“ z Mých prvků?',
     remove_failed: 'Tuto položku se nepodařilo odstranit.',

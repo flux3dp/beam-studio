@@ -214,6 +214,8 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
   const startRotationPreview = useCallback(() => {
     // Angle alone cannot restore an imported pivot or the order of its transforms.
     const transform = elem?.getAttribute('transform');
+    const style = elem?.style.transform && elem.getAttribute('style');
+    const origin = style && elem?.getAttribute('transform-origin');
     const response = { dimensionValues: {} as DimensionValues };
 
     getDimensionValues(response);
@@ -225,6 +227,10 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       if (transform) elem.setAttribute('transform', transform);
       else elem.removeAttribute('transform');
+
+      if (style) elem.setAttribute('style', style);
+
+      if (origin) elem.setAttribute('transform-origin', origin);
 
       updateDimensionValues({
         rotation,
@@ -418,6 +424,13 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
   const { dimensionValues } = response;
   const disabledSizeKeys = getDisabledSizeKeys();
+
+  // A scale along a collapsed path axis cannot create an extent.
+  if (elem?.tagName === 'path') {
+    if (dimensionValues.width === 0) disabledSizeKeys.add('w');
+
+    if (dimensionValues.height === 0) disabledSizeKeys.add('h');
+  }
 
   const renderBlock = (type: string): React.ReactNode => {
     if (isPositionKey(type)) {

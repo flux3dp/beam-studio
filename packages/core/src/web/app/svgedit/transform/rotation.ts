@@ -3,8 +3,10 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { changeAttribute } from '../history/changeAttribute';
 import { handleHistoryActionOptions } from '../history/utils/handleHistoryActionOptions';
 import { getBBox } from '../utils/getBBox';
+import { renderedLocalMatrix } from '../utils/renderedLocalMatrix';
 
 import { getTransformList } from './transformlist';
 
@@ -48,6 +50,39 @@ export const setRotationAngle = (
   const tlist = getTransformList(elem as SVGGraphicsElement);
 
   if (!tlist) return;
+
+  // CSS transform takes precedence over the SVG attribute. Preserve its full
+  // placement as a matrix beneath the editable rotation in one history step.
+  if (elem.style?.transform) {
+    if (!value) return;
+
+    let matrix;
+
+    try {
+      matrix = renderedLocalMatrix(elem);
+    } catch {
+      return;
+    }
+
+    const { a, b, c, d, e, f } = matrix;
+    const x = a * cx + c * cy + e;
+    const y = b * cx + d * cy + f;
+    const style = document.createElement('span').style;
+
+    style.cssText = elem.style.cssText;
+    style.removeProperty('transform');
+    style.removeProperty('transform-origin');
+
+    const cmd = changeAttribute(elem, {
+      style: style.cssText || null,
+      transform: `rotate(${value} ${x} ${y}) matrix(${a} ${b} ${c} ${d} ${e} ${f})`,
+      'transform-origin': null,
+    });
+
+    handleHistoryActionOptions(cmd, { addToHistory, parentCmd });
+
+    return;
+  }
 
   // Replace the same rotation that getRotationAngle reports, even after a translation.
   for (let i = 0; i < tlist.numberOfItems; i++) {

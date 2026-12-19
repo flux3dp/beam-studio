@@ -6,7 +6,7 @@ const defaultColor = '#000';
 
 const updateElementColor = (
   elem: Element,
-  options?: { grayscalePrepared?: boolean; preserveStrokeWidth?: boolean },
+  options?: { grayscalePrepared?: boolean; preserveFillOpacity?: boolean; preserveStrokeWidth?: boolean },
 ): void => {
   const layer = getObjectLayer(elem as SVGElement)?.elem;
   const isFullColor = layer?.getAttribute('data-fullcolor') === '1';

@@ -16,9 +16,13 @@ const mockGetPreference = jest.fn();
 jest.mock('../../shared/hooks/useSettingStore', () => ({
   useSettingStore: () => ({ getPreference: mockGetPreference, setPreference: jest.fn() }),
 }));
-jest.mock('../../shared/components/SettingUnitInput', () => ({ 'aria-describedby': describedBy, id }: any) => (
-  <input aria-describedby={describedBy} id={id} readOnly />
-));
+jest.mock(
+  '../../shared/components/SettingUnitInput',
+  () =>
+    ({ 'aria-describedby': describedBy, id, max, precision }: any) => (
+      <input aria-describedby={describedBy} data-precision={precision} id={id} max={max} readOnly />
+    ),
+);
 
 import AdorSettings from './AdorSettings';
 import Beamo2Settings from './Beamo2Settings';
@@ -33,6 +37,15 @@ describe('Machines & Modules scope notes', () => {
     jest.clearAllMocks();
     mockIsWeb.mockReturnValue(false);
     mockGetPreference.mockImplementation((key: string) => (key === 'model' ? 'fbm1' : 0));
+  });
+
+  test('beamo offsets are bounded by the beamo bed even with a larger default model', () => {
+    mockGetPreference.mockImplementation((key: string) => (key === 'model' ? 'fbb1b' : 0));
+
+    const { container } = render(<BeamoSettings unitInputProps={{}} />);
+
+    expect(container.querySelector('#set_diode_offset-x')).toHaveAttribute('max', '300');
+    expect(container.querySelector('#set_diode_offset-y')).toHaveAttribute('max', '210');
   });
 
   test('beamo groups the three switches under a new-document caption', () => {
@@ -76,6 +89,7 @@ describe('Machines & Modules scope notes', () => {
       expect(container.querySelector(`[id="${id}-x"]`)).toHaveAccessibleDescription(text);
       expect(container.querySelector(`[id="${id}-y"]`)).toHaveAccessibleDescription(text);
     });
+    expect(container.querySelector('#low-power')).toHaveAttribute('data-precision', '1');
     expect(container.querySelector('#low-power')).not.toHaveAttribute('aria-describedby');
   });
 
