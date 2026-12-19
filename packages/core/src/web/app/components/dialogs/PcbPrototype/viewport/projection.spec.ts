@@ -31,6 +31,12 @@ describe('PCB viewport', () => {
     const edges = [rectangle({ x: 0, y: 0 }, { x: 10, y: 5 })];
 
     expect(pick(p, holes, edges, 1)).toEqual({ feature: 'hole', hole: 0, x: 7, y: 2 });
+
+    const inside = { x: 7, y: 1.7 };
+
+    expect(pick(inside, holes, [], 0.1)).toEqual({ feature: 'free', ...inside });
+    expect(pick(inside, holes, [], 0.1, true)).toMatchObject({ feature: 'hole', hole: 0 });
+    expect(pick(p, holes, [], 0.1, true)).toEqual({ feature: 'free', ...p });
     expect(pick(p, [], edges, 2)).toEqual({ feature: 'edge', x: 7, y: 0 });
     expect(pick(p, holes, edges, 0.5)).toEqual({ feature: 'free', ...p });
   });

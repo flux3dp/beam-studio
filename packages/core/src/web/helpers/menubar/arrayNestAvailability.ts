@@ -15,7 +15,7 @@ export const getActionsPanelType = (elem?: Element | null, typeOverride?: null |
     .with(P.union('image', 'img'), (): ActionsPanelType => 'image')
     .with('text', (): ActionsPanelType => 'text')
     .with('path', (): ActionsPanelType => 'path')
-    .with(P.union('rect', 'ellipse', 'polygon', 'line'), (): ActionsPanelType => 'shape')
+    .with(P.union('rect', 'ellipse', 'circle', 'polygon', 'line'), (): ActionsPanelType => 'shape')
     .with('use', (): ActionsPanelType => 'use')
     .with('g', (): ActionsPanelType => {
       if (elem?.getAttribute('data-tempgroup') === 'true') return 'multi';

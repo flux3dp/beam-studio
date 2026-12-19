@@ -11,6 +11,7 @@ import { readBeamArtwork } from '@core/helpers/beam-file-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { prepareProjectLayers } from '../projectLayerPresentation';
 import { stripActivity } from '../vectorImport/staticArtwork';
 
 let svgCanvas: ISVGCanvas;
@@ -169,6 +170,7 @@ export const readBeamDesigns = async (file: File): Promise<BeamDesign[]> => {
   const wireframes = root.querySelectorAll('use[data-wireframe="true"]');
   const dpi = root.getAttribute('data-engrave_dpi');
 
+  prepareProjectLayers(root);
   svgCanvas.prepareSvg(project);
   wireframes.forEach((use) => use.setAttribute('data-wireframe', 'true'));
   originals.forEach((source, image) => image.setAttribute('origImage', source));
@@ -222,6 +224,21 @@ export const readBeamDesigns = async (file: File): Promise<BeamDesign[]> => {
       for (const child of Array.from(layer.children)) {
         if (child.localName !== 'title' && !drawable.has(child.localName)) child.remove();
       }
+
+      // A custom clip belongs to this design. Carry it through placement and id
+      // remapping with the artwork, independently of the target layer's bed clip.
+      const clip = layer.getAttribute('clip-path')?.replaceAll(/["']/g, '').trim();
+
+      if (clip && /^url\(#[^()\s]+\)$/.test(clip) && clip !== 'url(#scene_mask)') {
+        const group = project.createElementNS(NS.SVG, 'g');
+
+        group.setAttribute('clip-path', clip);
+        for (const child of artworkOf(layer)) group.appendChild(child);
+
+        layer.appendChild(group);
+      }
+
+      layer.removeAttribute('clip-path');
 
       const transform = layer.getAttribute('transform');
 

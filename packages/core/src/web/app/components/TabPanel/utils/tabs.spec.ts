@@ -45,6 +45,30 @@ test('keeps all cuts even when the bridge is wider than the cut', () => {
   expect(result.bounds.height).toBeCloseTo(275);
 });
 
+test('a short final cut is retained when it follows a complete bridge', () => {
+  const source = 'M0 0H800V400H0Z';
+
+  setup(source);
+
+  const result = cutPathByGap({ gap: 100, source, width: 5 });
+
+  expect(result.children).toHaveLength(23);
+  expect(result.length).toBeCloseTo(2285);
+});
+
+test('a partial bridge at closure cannot widen the first tab', () => {
+  const source = 'M0 0H651V400H0Z';
+
+  setup(source);
+
+  const result = cutPathByGap({ gap: 100, source, width: 5 });
+
+  expect(result.children).toHaveLength(20);
+  expect(result.length).toBeCloseTo(2002);
+  expect((result.firstChild as paper.Path).firstSegment.point.x).toBeCloseTo(5);
+  expect((result.lastChild as paper.Path).lastSegment.point.y).toBeCloseTo(0);
+});
+
 test('reapplying a layout starts from the saved baseline and keeps a horizontal path in place', () => {
   const source = 'M110 220H520';
 

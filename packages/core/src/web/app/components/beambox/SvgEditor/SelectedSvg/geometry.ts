@@ -3,6 +3,7 @@ import { SVGPathData as SVG } from 'svg-pathdata';
 
 import NS from '@core/app/constants/namespaces';
 import { elementMatrix, readPaths, shapePath } from '@core/app/svgedit/dashes/geometry';
+import { renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 
 const geometry: Record<string, string[]> = {
   circle: ['cx', 'cy', 'r'],
@@ -19,28 +20,35 @@ export function check(condition: unknown): asserts condition {
 }
 
 // Rebuild geometry from a small allowlist. Never copy editor metadata, IDs, references or children.
-function copyGeometry(source: SVGElement) {
+function copyGeometry(source: SVGElement, css: CSSStyleDeclaration) {
   const copy = document.createElementNS(NS.SVG, source.localName);
 
   for (const key of geometry[source.localName]) {
-    const raw = source.getAttribute(key)?.trim();
+    // SVG geometry properties participate in the CSS cascade. Keep the
+    // effective value, never the rule, selector or original class.
+    const resolved = css.getPropertyValue(key).trim();
+    const raw = resolved || source.getAttribute(key)?.trim();
 
-    if (raw == null) continue;
+    if (raw == null || ((key === 'rx' || key === 'ry') && raw === 'auto')) continue;
 
     if (key === 'd') {
-      check(raw.length <= 250_000);
-      copy.setAttribute(key, new SVG(raw).encode());
+      const path = shapePath(source, css);
+
+      check(path && path.length <= 250_000);
+      copy.setAttribute(key, new SVG(path).encode());
     } else if (key === 'points') {
       const points = raw.split(/[\s,]+/).map(Number);
 
       check(points.length >= 4 && points.length % 2 === 0 && points.every(Number.isFinite));
       copy.setAttribute(key, points.join(' '));
     } else {
-      check(/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(raw) && Number.isFinite(Number(raw)));
+      const length = raw.replace(/px$/, '');
 
-      if (['r', 'rx', 'ry'].includes(key)) check(Number(raw) >= 0);
+      check(/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(length) && Number.isFinite(Number(length)));
 
-      copy.setAttribute(key, String(Number(raw)));
+      if (['r', 'rx', 'ry'].includes(key)) check(Number(length) >= 0);
+
+      copy.setAttribute(key, String(Number(length)));
     }
   }
 
@@ -58,8 +66,7 @@ const paint = (color: string) => {
   return value === 'transparent' ? 'none' : value;
 };
 
-function copyStyle(source: SVGElement, copy: SVGElement, scale: number) {
-  const css = getComputedStyle(source);
+function copyStyle(source: SVGElement, copy: SVGElement, scale: number, css: CSSStyleDeclaration) {
   const value = (key: string, fallback: string) => css.getPropertyValue(key) || source.getAttribute(key) || fallback;
   const fill = source.localName === 'line' ? 'none' : paint(value('fill', 'black'));
   // The workarea stylesheet paints all temporary group members blue with
@@ -114,10 +121,73 @@ function copyStyle(source: SVGElement, copy: SVGElement, scale: number) {
   return { cap, join, miter, width };
 }
 
-// Only painted subpaths contribute to a fill-only page. Keep the original
-// geometry in the exported SVG, and work on absolute coordinates for bounds.
-function fillContours(data: SVG, evenOdd: boolean) {
-  const paths = new Map<number | string, typeof data.commands>();
+// Identify the same polygon even if one contour starts at another
+// vertex or follows its edges backwards. Curves keep their original encoding.
+function contourKey(commands: SVG['commands']) {
+  const vertices: string[] = [];
+
+  for (const cmd of commands) {
+    if (cmd.type !== SVG.MOVE_TO && cmd.type !== SVG.LINE_TO) return { key: SVG.encode(commands), sign: 1 };
+
+    vertices.push(cmd.x + ',' + cmd.y);
+  }
+
+  if (vertices.at(-1) === vertices[0]) vertices.pop();
+
+  const first = vertices.reduce((best, vertex, i) => (vertex < vertices[best] ? i : best), 0);
+  const rotated = vertices.slice(first).concat(vertices.slice(0, first));
+  const forward = rotated.join(' ');
+  const reverse = [rotated[0], ...rotated.slice(1).reverse()].join(' ');
+
+  return forward <= reverse ? { key: forward, sign: 1 } : { key: reverse, sign: -1 };
+}
+
+// Test collinearity rather than signed area, which also vanishes for
+// some self-intersecting but painted rings. A nonzero line can be stroked.
+function hasExtent(commands: SVG['commands'], length: number, stroked: boolean) {
+  const origin = commands[0];
+
+  if (origin.type !== SVG.MOVE_TO) return true;
+
+  let dx = 0;
+  let dy = 0;
+
+  const extendsContour = (px: number, py: number) => {
+    const x = px - origin.x;
+    const y = py - origin.y;
+
+    if (x === 0 && y === 0) return false;
+
+    if (stroked || x * dy !== y * dx) return true;
+
+    if (!dx && !dy) {
+      dx = x;
+      dy = y;
+    }
+
+    return false;
+  };
+
+  for (let i = 1; i < length; i++) {
+    const cmd = commands[i];
+
+    // A Bezier lies on the line if its endpoints and all controls do.
+    if (cmd.type !== SVG.LINE_TO && cmd.type !== SVG.QUAD_TO && cmd.type !== SVG.CURVE_TO) return true;
+
+    if (cmd.type !== SVG.LINE_TO && extendsContour(cmd.x1, cmd.y1)) return true;
+
+    if (cmd.type === SVG.CURVE_TO && extendsContour(cmd.x2, cmd.y2)) return true;
+
+    if (extendsContour(cmd.x, cmd.y)) return true;
+  }
+
+  return false;
+}
+
+// Measure only painted contours. Keep every original command in the exported SVG.
+function paintedContours(data: SVG, cap: null | string, evenOdd: boolean, dots: paper.Point[]) {
+  const strokes: SVG['commands'] = [];
+  const fills = new Map<string, { commands: SVG['commands']; winding: number }>();
   let start = 0;
 
   for (let i = 1; i <= data.commands.length; i++) {
@@ -129,47 +199,90 @@ function fillContours(data: SVG, evenOdd: boolean) {
 
     const length = commands.length - Number(commands.at(-1)?.type === SVG.CLOSE_PATH);
 
-    if (length < 2 || (length === 2 && commands[1].type === SVG.LINE_TO)) continue;
+    if (length < 2) continue;
 
-    // Two identical subpaths toggle even-odd fill twice.
-    const key = evenOdd ? SVG.encode(commands) : i;
+    // Moves without segments have neither caps nor joins.
+    if (cap) {
+      if (!hasExtent(commands, length, true)) {
+        if (cap === 'butt') continue;
 
-    if (paths.has(key)) paths.delete(key);
-    else paths.set(key, commands);
+        const move = commands[0];
+
+        if (move.type === SVG.MOVE_TO) dots.push(new paper.Point(move.x, move.y));
+      }
+
+      strokes.push(...commands);
+      continue;
+    }
+
+    if (!hasExtent(commands, length, false)) continue;
+
+    const { key, sign } = contourKey(commands.slice(0, length));
+    const previous = fills.get(key);
+    const winding = (previous?.winding ?? 0) + sign;
+
+    if (!winding || (evenOdd && previous)) fills.delete(key);
+    else fills.set(key, { commands, winding });
   }
 
-  check(paths.size);
+  const contours = cap ? strokes : Array.from(fills.values(), (entry) => entry.commands).flat();
 
-  return new SVG(Array.from(paths.values()).flat());
+  check(contours.length);
+
+  return new SVG(contours);
 }
 
-export function prepareShape(source: SVGElement, parent: paper.Matrix) {
-  const copy = copyGeometry(source);
-  const matrix = elementMatrix(source, parent);
+export function selectionMatrix(source: SVGElement, parent: paper.Matrix, css: CSSStyleDeclaration) {
+  const individual = [css.scale, css.rotate, css.translate, css.offsetPath].some((value) => value && value !== 'none');
+
+  // A stylesheet can replace or cancel the SVG transform list.
+  if (!individual && (!css.transformBox || css.transformBox === 'view-box')) {
+    if (css.transform === 'none') return parent.clone();
+
+    if (!css.transform) return elementMatrix(source, parent);
+  }
+
+  const { a, b, c, d, e, f } = renderedLocalMatrix(source);
+
+  return parent.clone().append(new paper.Matrix(a, b, c, d, e, f));
+}
+
+export function prepareShape(source: SVGElement, parent: paper.Matrix, css: CSSStyleDeclaration) {
+  const copy = copyGeometry(source, css);
+  const matrix = selectionMatrix(source, parent, css);
   const { a, b, c, d, tx, ty } = matrix;
 
   check(matrix.isInvertible());
 
   const scale = Math.abs(a * c + b * d) < 1e-8 && Math.abs(a * a + b * b - c * c - d * d) < 1e-8 ? Math.hypot(a, b) : 0;
-  const { cap, join, miter, width } = copyStyle(source, copy, scale);
+  const { cap, join, miter, width } = copyStyle(source, copy, scale, css);
   const path = shapePath(copy);
 
   check(path);
 
+  const dots: paper.Point[] = [];
   let data = new SVG(path).toAbs().normalizeHVZ(false);
 
   check(data.commands[0]?.type === SVG.MOVE_TO && data.commands.length <= 10_000);
 
-  if (!width && copy.localName === 'path') data = fillContours(data, copy.getAttribute('fill-rule') === 'evenodd');
+  if (copy.localName === 'path') {
+    data = paintedContours(
+      data.normalizeST(),
+      width > 0 ? cap : null,
+      copy.getAttribute('fill-rule') === 'evenodd',
+      dots,
+    );
+  }
 
+  const measured = data.encode();
   const bounds = data.matrix(a, b, c, d, tx, ty).getBounds();
   let { maxX, maxY, minX, minY } = bounds;
 
-  check(maxX > minX || maxY > minY);
+  check(maxX > minX || maxY > minY || dots.length);
 
   if (!width && copy.matches('path,polygon,polyline')) {
     // A diagonal segment can have a nonempty bounding box but no painted area.
-    const outline = readPaths(path);
+    const outline = readPaths(measured);
 
     if (!outline.area) {
       // Equal contours of opposite winding can cancel in the signed sum even
@@ -201,7 +314,7 @@ export function prepareShape(source: SVGElement, parent: paper.Matrix) {
       // Do not let it approximate SVG arcs with cubics or distort a non-uniform pen.
       check(scale > 0 && !/a/i.test(path));
 
-      const outline = readPaths(path);
+      const outline = readPaths(measured);
 
       outline.transform(matrix);
       outline.strokeColor = new paper.Color('black');
@@ -216,6 +329,21 @@ export function prepareShape(source: SVGElement, parent: paper.Matrix) {
       maxX = box.right;
       minY = box.top;
       maxY = box.bottom;
+
+      // Paper cannot derive normals for a zero-length segment. SVG paints
+      // a centred cap in local coordinates even when there is no tangent.
+      if (dots.length) {
+        const radius = (width / 2) * (cap === 'square' ? Math.abs(a) + Math.abs(c) : scale);
+
+        for (const dot of dots) {
+          const { x, y } = matrix.transform(dot);
+
+          minX = Math.min(minX, x - radius);
+          maxX = Math.max(maxX, x + radius);
+          minY = Math.min(minY, y - radius);
+          maxY = Math.max(maxY, y + radius);
+        }
+      }
     }
   }
 

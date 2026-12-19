@@ -135,10 +135,17 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
       }),
     [workarea, hasModule, editingPresets, filter],
   );
-  const [selectedPreset, setSelectedPreset] = useState<null | Preset>(
+  const [selection, setSelectedPreset] = useState<null | Preset>(
     initPreset
       ? (displayList.find((p) => initPreset === p.name || initPreset === p.key) ?? displayList[0])
       : displayList[0],
+  );
+
+  // Filtering and importing may replace the list. Derive the current detail
+  // from visible rows so actions cannot target a hidden or unrelated preset.
+  const selectedPreset = useMemo(
+    () => (selection && displayList.includes(selection) ? selection : (displayList[0] ?? null)),
+    [selection, displayList],
   );
 
   useEffect(() => {
@@ -269,6 +276,17 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
 
     setSelectedPreset(displayList[displayIdx === 0 ? 1 : displayIdx - 1]);
     setEditingPresets(newPresets);
+    setEditingValues((current) => {
+      const name = selectedPreset.name;
+
+      if (!name || !Object.hasOwn(current, name)) return current;
+
+      const next = { ...current };
+
+      delete next[name];
+
+      return next;
+    });
   };
 
   const getCurrentPresets = useCallback(() => {
@@ -303,7 +321,7 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
       setCommittedCatalogue(serializeCatalogue(newPresets));
       setEditingValues({});
       setEditingPresets(newPresets);
-      setSelectedPreset(newPresets[0]);
+      setSelectedPreset(null);
     }
   }, []);
 
@@ -343,6 +361,30 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
     });
   }, [t, onClose]);
 
+  const askPresetName = (message?: string) =>
+    new Promise<string>((resolve) => {
+      dialogCaller.promptDialog({
+        caption: t.new_preset_name,
+        message,
+        onCancel: () => resolve(''),
+        onYes: (value) => {
+          const trimmed = value?.trim() ?? '';
+
+          if (!trimmed) return false;
+
+          if (editingPresets.some((p) => p.name === trimmed || p.key === trimmed)) {
+            alertCaller.popUpError({ message: tLaserPanel.existing_name });
+
+            return false;
+          }
+
+          resolve(trimmed);
+
+          return true;
+        },
+      });
+    });
+
   const handleAddPreset = async () => {
     let presetModule: LayerModuleType | null = LayerModule.LASER_UNIVERSAL;
 
@@ -368,27 +410,15 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
       if (!presetModule) return;
     }
 
-    const name = await new Promise<string>((resolve) => {
-      dialogCaller.promptDialog({
-        caption: t.new_preset_name,
-        onCancel: () => resolve(''),
-        onYes: (result) => resolve(result!),
-      });
-    });
+    const name = await askPresetName();
 
     if (!name) return;
-
-    if (editingPresets.find((p) => p.name === name || p.key === name)) {
-      alertCaller.popUpError({ message: tLaserPanel.existing_name });
-
-      return;
-    }
 
     const newPreset: Preset = {
       ...getDefaultConfig(),
       isDefault: false,
       module: presetModule,
-      name: name.trim(),
+      name,
     };
 
     // should this use getConfigKeys to filter unneeded keys?
@@ -397,6 +427,10 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
     if (printingModules.has(presetModule)) {
       newPreset.halftone = moduleBaseConfig[presetModule]?.halftone ?? baseConfig.halftone;
       newPreset.speed = moduleBaseConfig[presetModule]?.printingSpeed ?? baseConfig.printingSpeed;
+    }
+
+    if (filter !== Filter.ALL && (filter === Filter.PRINT) !== printingModules.has(presetModule)) {
+      setFilter(Filter.ALL);
     }
 
     setEditingPresets([...editingPresets, newPreset]);
@@ -408,28 +442,7 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
 
     // the values shown: the built-in for the current model and the module variant picked in the Select
     const source = displayPreset as Preset;
-    const name = await new Promise<string>((resolve) => {
-      dialogCaller.promptDialog({
-        caption: t.new_preset_name,
-        message: source.dpiOverrides ? t.copy_fixed_values : undefined,
-        onCancel: () => resolve(''),
-        onYes: (value) => {
-          const trimmed = value?.trim() ?? '';
-
-          if (!trimmed) return false;
-
-          if (editingPresets.some((p) => p.name === trimmed || p.key === trimmed)) {
-            alertCaller.popUpError({ message: tLaserPanel.existing_name });
-
-            return false;
-          }
-
-          resolve(trimmed);
-
-          return true;
-        },
-      });
-    });
+    const name = await askPresetName(source.dpiOverrides ? t.copy_fixed_values : undefined);
 
     if (!name) return;
 
@@ -563,6 +576,7 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
                 handleChange={handleChange}
                 isInch={isInch}
                 lengthUnit={lengthUnit}
+                maxRepeat={workareaObj.maxRepeat}
                 maxSpeed={workareaObj.maxSpeed}
                 minSpeed={workareaObj.minSpeed}
                 preset={displayPreset}

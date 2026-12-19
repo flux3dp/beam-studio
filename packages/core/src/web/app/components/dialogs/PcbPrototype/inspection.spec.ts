@@ -18,6 +18,7 @@ it('aggregates PTH assignments without discarding the per-hole evidence', () => 
 
   expect(result.drills.issues).toHaveLength(8);
   expect(groupChecks(result).filter((i) => i.step === 'holes')).toMatchObject([{ group: true, hole: 0 }]);
+  expect(groupChecks(result).find((i) => i.step === 'holes')?.holeIndices).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   expect(groupChecks(result).find((i) => i.step === 'holes')?.points).toHaveLength(8);
 });
 

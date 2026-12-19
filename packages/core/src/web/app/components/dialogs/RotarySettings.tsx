@@ -264,12 +264,14 @@ const RotarySettings = ({ initData, onClose, onDraft }: Props): React.JSX.Elemen
                   disabled={chuckOptionDisabled || ring}
                   id="object_diameter"
                   isInch={isInch}
-                  min={0}
+                  max={10000}
+                  min={0.01}
                   onChange={(val) => {
                     if (val) {
                       setDiaMeter(val);
                     }
                   }}
+                  outOfRange="reject"
                   precision={isInch ? 4 : 2}
                   value={diameter}
                 />
@@ -285,12 +287,14 @@ const RotarySettings = ({ initData, onClose, onDraft }: Props): React.JSX.Elemen
                   disabled={chuckOptionDisabled || ring}
                   id="circumference"
                   isInch={isInch}
-                  min={0}
+                  max={10000 * Math.PI}
+                  min={0.01 * Math.PI}
                   onChange={(val) => {
                     if (val) {
                       setDiaMeter(val / Math.PI);
                     }
                   }}
+                  outOfRange="reject"
                   precision={isInch ? 6 : 4}
                   value={diameter * Math.PI}
                 />

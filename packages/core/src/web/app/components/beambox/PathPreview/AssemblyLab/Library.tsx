@@ -73,28 +73,46 @@ export function Library({ colors, names, onAdd, parts }: LibraryProps) {
   const canvases = useCanvasesStore((state) => state.canvases);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string[]>([]);
-  const list = useMemo(() => {
-    const search = query.trim().toLocaleLowerCase();
+  const search = query.trim().toLocaleLowerCase();
+  const expanded = useMemo(() => new Set(open), [open]);
+  const { byCanvas, members } = useMemo(() => {
+    const byCanvas = new Map<string, Part[]>();
+    const members = new Map<string, Part[]>();
 
+    for (const part of parts) {
+      const items = byCanvas.get(part.canvasId) ?? [];
+
+      items.push(part);
+      byCanvas.set(part.canvasId, items);
+
+      if (part.parentId) {
+        const children = members.get(part.parentId) ?? [];
+
+        children.push(part);
+        members.set(part.parentId, children);
+      }
+    }
+
+    return { byCanvas, members };
+  }, [parts]);
+  const list = useMemo(() => {
     return canvases
       .map((canvas) => {
-        const items = parts.filter(
-          (p) =>
-            p.canvasId === canvas.id &&
-            (!search || [names.get(p.id), p.name, canvas.name, size(p)].join(' ').toLocaleLowerCase().includes(search)),
-        );
-        const rows = items.flatMap((p) => {
-          if (search) return [p];
+        const items = byCanvas.get(canvas.id) ?? [];
+        const rows = search
+          ? items.filter((p) =>
+              [names.get(p.id), p.name, canvas.name, size(p)].join(' ').toLocaleLowerCase().includes(search),
+            )
+          : items.flatMap((p) => {
+              if (p.parentId) return [];
 
-          if (p.parentId) return [];
-
-          return p.group && open.includes(p.id) ? [p, ...items.filter((child) => child.parentId === p.id)] : [p];
-        });
+              return p.group && expanded.has(p.id) ? [p, ...(members.get(p.id) ?? [])] : [p];
+            });
 
         return { canvas, rows };
       })
       .filter((group) => group.rows.length);
-  }, [canvases, names, open, parts, query]);
+  }, [canvases, names, expanded, byCanvas, members, search]);
 
   return (
     <aside aria-label={lang.parts} className={styles.library}>
@@ -142,17 +160,17 @@ export function Library({ colors, names, onAdd, parts }: LibraryProps) {
                   </div>
                   <PlusOutlined />
                 </button>
-                {part.group && !query && (
+                {part.group && !search && (
                   <button
-                    aria-expanded={open.includes(part.id)}
+                    aria-expanded={expanded.has(part.id)}
                     className={styles.unfold}
                     onClick={() =>
-                      setOpen(open.includes(part.id) ? open.filter((id) => id !== part.id) : [...open, part.id])
+                      setOpen(expanded.has(part.id) ? open.filter((id) => id !== part.id) : [...open, part.id])
                     }
                     type="button"
                   >
                     <DownOutlined />
-                    {lang.group} · {parts.filter((p) => p.parentId === part.id).length}
+                    {lang.group} · {members.get(part.id)?.length ?? 0}
                   </button>
                 )}
               </div>

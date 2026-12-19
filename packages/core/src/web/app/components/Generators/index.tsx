@@ -1,9 +1,10 @@
-import React, { memo } from 'react';
+import React, { memo, use } from 'react';
 
 import { CloseOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { DrawerExit } from '@core/app/widgets/drawerExit';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import useI18n from '@core/helpers/useI18n';
@@ -18,13 +19,18 @@ const Generators = memo(() => {
     generators: t,
   } = useI18n();
   const { setDrawerMode } = useCanvasStore();
+  const waitForExit = use(DrawerExit);
   const workarea = useWorkarea();
   const isInnerEngraving = useInnerEngravingActive();
   const generators = getGenerators({ isInnerEngraving, isMobile: false, workarea });
 
-  const handleItemClick = (onClick: () => void) => {
+  const handleItemClick = async (onClick: () => void) => {
+    // Register before closing so the drawer restores focus before the dialog takes it.
+    const closed = waitForExit?.();
+
     setDrawerMode('none');
-    onClick();
+
+    if (!closed || (await closed)) onClick();
   };
 
   return (

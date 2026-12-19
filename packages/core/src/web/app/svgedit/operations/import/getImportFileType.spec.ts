@@ -31,6 +31,11 @@ describe('test getImportFileType', () => {
     expect(getImportFileType(file(name, type))).toBe(expected);
   });
 
+  test('offers both supported JPEG suffixes in the import picker', () => {
+    expect(getImportAccept().split(',')).toEqual(expect.arrayContaining(['.jpeg', '.jpg']));
+    expect(getImportFileType(file('photo.jpeg', 'image/jpeg'))).toBe('bitmap');
+  });
+
   test('uses the path where the name has no extension', () => {
     expect(getImportFileType(file('vector'), '/Users/me/Artwork.SvG')).toBe('svg');
     expect(getImportFileType(file('vector'), '/Users/me/Artwork.DXF')).toBe('dxf');

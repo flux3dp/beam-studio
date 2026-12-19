@@ -222,7 +222,8 @@ exports[`test RotarySettings promark rotary settings 1`] = `
                           <input
                             disabled=""
                             id="object_diameter"
-                            min="0"
+                            max="10000"
+                            min="0.01"
                           />
                         </div>
                       </div>
@@ -252,7 +253,8 @@ exports[`test RotarySettings promark rotary settings 1`] = `
                           <input
                             disabled=""
                             id="circumference"
-                            min="0"
+                            max="31415.926535897932"
+                            min="0.031415926535897934"
                             value="NaN"
                           />
                         </div>
@@ -731,7 +733,8 @@ exports[`test RotarySettings should render correctly 1`] = `
                           <input
                             disabled=""
                             id="object_diameter"
-                            min="0"
+                            max="10000"
+                            min="0.01"
                           />
                         </div>
                       </div>
@@ -761,7 +764,8 @@ exports[`test RotarySettings should render correctly 1`] = `
                           <input
                             disabled=""
                             id="circumference"
-                            min="0"
+                            max="31415.926535897932"
+                            min="0.031415926535897934"
                             value="NaN"
                           />
                         </div>

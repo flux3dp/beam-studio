@@ -130,6 +130,9 @@ const fit = (crop: CustomCrop): CustomCrop => {
   return { ...crop, accepted: false, box, invalid: false, rounded };
 };
 
+export const setCropLocked = (crop: CustomCrop, locked: boolean): CustomCrop =>
+  fit({ ...crop, ratio: locked ? crop.requested.width / crop.requested.height : null });
+
 export const resizeCrop = (crop: CustomCrop, axis: Axis, value: number): CustomCrop => {
   const { ratio } = crop;
   const requested = { ...crop.requested, [axis]: value };

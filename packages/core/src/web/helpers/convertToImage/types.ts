@@ -5,7 +5,9 @@ export type ConvertSvgToImageParams = {
   parentCmd?: IBatchCommand;
   svgElement: SVGGElement;
 };
-export type ConvertToImageResult = undefined | { imageElements: SVGImageElement[]; svgElements: SVGGElement[] };
+export type ConvertToImageResult =
+  | undefined
+  | { imageElements: SVGImageElement[]; rasterized?: boolean; svgElements: SVGGElement[] };
 
 export type BBox = { height: number; width: number; x: number; y: number };
 export type CreateImageParams = {
@@ -13,6 +15,7 @@ export type CreateImageParams = {
   attributes?: Record<string, number | string>;
   dimensions: { height: number; width: number; x: number; y: number };
   href: string;
+  rasterized?: boolean;
   transform?: string;
 };
 export type MainConverterFunc = (params: ConvertSvgToImageParams) => Promise<ConvertToImageResult>;

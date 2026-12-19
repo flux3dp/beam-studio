@@ -40,6 +40,40 @@ describe('local silhouette sources', () => {
     expect(outline).toMatchObject({ height, width });
   });
 
+  test('honors a nonuniform viewBox when importing the silhouette', () => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200px" height="100" viewBox="2 4 100 100" preserveAspectRatio="none"><rect x="2" y="4" width="100" height="100"/></svg>';
+
+    expect(outlineFromSvg(svg)).toMatchObject({ height: 100, width: 200 });
+    expect(outlineFromSvg(svg.replace('none', 'xMidYMid meet'))).toMatchObject({ height: 100, width: 100 });
+  });
+
+  test.each(['opacity="0"', 'style="opacity: 0"'])('ignores transparent groups with %s', (attr) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"><g ${attr}><rect width="200" height="100"/></g><circle r="20"/></svg>`;
+
+    expect(outlineFromSvg(svg)).toMatchObject({ height: 40, width: 40 });
+  });
+
+  test.each(['href', 'xlink:href'])(
+    'includes local instances addressed by %s in the largest-contour comparison',
+    (attr) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <defs><rect id="frame" width="200" height="100"/></defs>
+      <use ${attr}="#frame" x="5"/>
+      <circle r="20"/>
+    </svg>`;
+
+      expect(outlineFromSvg(svg)).toMatchObject({ height: 100, width: 200 });
+      expect(outlineFromSvg(svg.replace('#frame', 'other.svg#frame'))).toMatchObject({ height: 40, width: 40 });
+    },
+  );
+
+  test('bounds cyclic SVG use references', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><use id="loop" href="#loop"/></svg>';
+
+    expect(outlineFromSvg(svg)).toBeNull();
+  });
+
   test('lists temporary selection members by visible logical layer without changing selection', () => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 
@@ -80,7 +114,7 @@ describe('local silhouette sources', () => {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 
     g.innerHTML =
-      '<ellipse id="second" rx="20" ry="10"/><g><rect id="first" width="10" height="20"/></g><image/><path display="none" d="M0 0Z"/>';
+      '<ellipse id="second" rx="20" ry="10"/><g><rect id="first" data-object-name="Window" width="10" height="20"/></g><image/><path display="none" d="M0 0Z"/>';
 
     const original = g.outerHTML;
     const group = g.querySelector('g')!;
@@ -97,10 +131,31 @@ describe('local silhouette sources', () => {
     };
     const rows = canvasObjects([{ ...layer, isVisible: () => false }, layer], [group]);
 
-    expect(rows.map((row) => row.name)).toEqual(['first', 'second']);
+    expect(rows.map((row) => row.name)).toEqual(['Window', 'second']);
     expect(rows[0]).toMatchObject({ layer: 'My layer', selected: true });
     expect(rows[0].read()!.width).toBeCloseTo(20);
     expect(rows[0].read()!.height).toBeCloseTo(10);
     expect(g.outerHTML).toBe(original);
+  });
+});
+
+describe('largest visible contour in a standalone drawing', () => {
+  const frame = (shape: string) =>
+    outlineFromSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">${shape}<circle r="25"/></svg>`);
+  const panel = '<rect width="120" height="60" visibility="visible"/>';
+
+  test.each(['style="transform:rotate(90deg)"', 'clip-path="url(#cut)"', 'x="10%"'])(
+    'does not silently pick another contour for unresolved %s',
+    (attr) => {
+      expect(frame(`<rect width="180" height="60" ${attr}/>`)).toBeNull();
+    },
+  );
+
+  test('honors inherited visibility, switch fallback and nested viewport scaling', () => {
+    expect(frame(`<g visibility="hidden">${panel}<circle r="150"/></g>`)).toMatchObject({ width: 120 });
+    expect(frame(`<switch><circle requiredExtensions="urn:test" r="150"/>${panel}</switch>`)).toMatchObject({
+      width: 120,
+    });
+    expect(frame(`<svg width="20" height="10" viewBox="0 0 120 60">${panel}</svg>`)).toMatchObject({ width: 50 });
   });
 });

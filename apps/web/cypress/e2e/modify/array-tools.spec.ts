@@ -10,13 +10,13 @@ describe('array tools', () => {
     cy.get('svg#svgcontent').trigger('mouseup', { force: true });
     cy.showPanel('objects');
     cy.get('#array').click();
-    // Wait for modal to be ready, then use force: true to bypass race condition
-    // caused by canvas mousedown handler blurring active elements during preview generation
-    cy.findByTestId('column').should('be.visible');
-    cy.findByTestId('column').clear({ force: true }).type('2', { force: true }).blur();
-    cy.findByTestId('row').clear({ force: true }).type('2', { force: true }).blur();
-    cy.findByTestId('dx').clear({ force: true }).type('100', { force: true }).blur();
-    cy.findByTestId('dy').clear({ force: true }).type('150', { force: true }).blur();
+    // Rebuilding the bitmap preview must not blur a partially edited field.
+    cy.findByTestId('column').should('be.visible').clear().should('have.focus').and('have.value', '').type('2').blur();
+    cy.findByTestId('row').clear().should('have.focus').type('2').blur();
+    cy.findByTestId('dx').clear().should('have.focus').type('100').blur();
+    cy.findByTestId('dy').clear().should('have.focus').type('150').blur();
+    cy.findByTestId('column').should('have.value', '2');
+    cy.findByTestId('row').should('have.value', '2');
     cy.get('button[aria-describedby="array-status"]').should('be.enabled').click();
     // Wait for modal to close
     cy.findByTestId('column').should('not.exist');

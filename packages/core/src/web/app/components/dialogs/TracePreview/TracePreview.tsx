@@ -32,25 +32,36 @@ const TracePreview = ({ alpha, centerline = false, onClose, target }: TracePrevi
   );
   const [keep, setKeep] = useState(false);
   const [fade, setFade] = useState(!alpha);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, updateZoom] = useState(1);
   const viewport = useRef<HTMLDivElement>(null);
-  const previousZoom = useRef(1);
+  const zoomTarget = useRef({ left: 0, top: 0 });
   const drag = useRef<null | { pointer: number; x: number; y: number }>(null);
   const { canvas, error, overlay, ready, retry, setError, trace } = useTrace(target, options, alpha?.image, centerline);
 
   useNewShortcutsScope();
 
-  // Keep the detail at the center of the scrollable viewport in view when zooming.
+  // Capture the center before a smaller surface clamps the old scroll position.
+  const setZoom = (next: number) => {
+    const view = viewport.current;
+
+    if (!view) return;
+
+    const ratio = next / zoom;
+
+    zoomTarget.current = {
+      left: (view.scrollLeft + view.clientWidth / 2) * ratio - view.clientWidth / 2,
+      top: (view.scrollTop + view.clientHeight / 2) * ratio - view.clientHeight / 2,
+    };
+    updateZoom(next);
+  };
+
   useLayoutEffect(() => {
     const view = viewport.current;
 
     if (!view) return;
 
-    const ratio = zoom / previousZoom.current;
-
-    view.scrollLeft = (view.scrollLeft + view.clientWidth / 2) * ratio - view.clientWidth / 2;
-    view.scrollTop = (view.scrollTop + view.clientHeight / 2) * ratio - view.clientHeight / 2;
-    previousZoom.current = zoom;
+    view.scrollLeft = zoomTarget.current.left;
+    view.scrollTop = zoomTarget.current.top;
   }, [zoom]);
 
   const apply = () => {
@@ -119,7 +130,16 @@ const TracePreview = ({ alpha, centerline = false, onClose, target }: TracePrevi
       );
     }
 
-    if (trace.d) return sprintf(centerline ? t.centerline_counts : t.counts, trace.contours, trace.segments);
+    if (trace.d) {
+      const total = centerline ? t.centerline_counts : t.counts;
+      const single = centerline ? t.centerline_counts_one : t.counts_one;
+
+      if (centerline && trace.segments === 1 && trace.contours === 1 && t.centerline_single_segment) {
+        return t.centerline_single_segment;
+      }
+
+      return sprintf(trace.contours === 1 && single ? single : total, trace.contours, trace.segments);
+    }
 
     return alpha ? t.outline_empty : centerline ? t.centerline_empty : t.empty;
   };

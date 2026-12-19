@@ -45,7 +45,12 @@ const InFillBlock = ({ elems, id = 'infill', label, variant = 'row' }: Props): R
     let isAnyFilled = false;
 
     for (const element of elements) {
-      isFillable = svgCanvas.isElemFillable(element);
+      const hiddenGuide =
+        element.localName === 'path' &&
+        element.getAttribute('display') === 'none' &&
+        !!element.closest('g[data-textpath-g]');
+
+      isFillable = !hiddenGuide && svgCanvas.isElemFillable(element);
 
       if (!isFillable) break;
 

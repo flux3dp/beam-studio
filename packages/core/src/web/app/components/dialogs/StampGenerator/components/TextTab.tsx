@@ -89,16 +89,23 @@ const TextTab = (): null | React.JSX.Element => {
     if (!isLabeled(slot)) return [];
 
     const enabled = texts[slot.id]?.enabled ?? false;
+    const label = t.slots[slot.labelKey!];
     const item = {
       children: <TextSlotFields showFont={!template.sharedFont} slot={slot} />,
-      collapsible: (enabled ? undefined : 'disabled') as 'disabled' | undefined,
+      collapsible: 'header' as const,
       extra: (
         <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-          <Switch checked={enabled} onChange={(checked) => updateText(slot.id, { enabled: checked })} size="small" />
+          <Switch
+            aria-label={label}
+            checked={enabled}
+            onChange={(checked) => updateText(slot.id, { enabled: checked })}
+            size="small"
+          />
         </div>
       ),
       key: slot.id,
-      label: t.slots[slot.labelKey!],
+      label,
+      showArrow: enabled,
     };
 
     return [item];
@@ -114,7 +121,7 @@ const TextTab = (): null | React.JSX.Element => {
       {sharedSlot && <FontSelect font={texts[sharedSlot.id].font} onChange={updateSharedFont} />}
       <Collapse
         accordion
-        activeKey={activeKey ? [activeKey] : []}
+        activeKey={activeKey && texts[activeKey]?.enabled ? [activeKey] : []}
         className={styles.slots}
         items={items}
         onChange={(keys) => setActiveKey(Array.isArray(keys) ? keys[0] : keys)}

@@ -45,6 +45,12 @@ export const BOLT_HEX_WIDTH = {
   M7: 11,
 };
 
+export function nutPocketWidth(diameter: number) {
+  const width = BOLT_HEX_WIDTH[`M${diameter}` as keyof typeof BOLT_HEX_WIDTH];
+
+  return width === undefined ? diameter + 4 : width + 0.5;
+}
+
 export const DEFAULT_STROKE_COLOR = {
   b: 0xff,
   g: 0x00,

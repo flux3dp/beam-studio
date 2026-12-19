@@ -3,9 +3,11 @@ import React, { memo, useEffect, useState } from 'react';
 import { Tooltip } from 'antd';
 
 import constant from '@core/app/actions/beambox/constant';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import { isClipped } from '@core/app/svgedit/text/curve/bounds';
 import { getFontSize, setFontSize } from '@core/app/svgedit/text/textedit';
 import useI18n from '@core/helpers/useI18n';
 
@@ -41,7 +43,7 @@ interface Props {
 }
 
 const FontSizeBlock = ({ onSizeChange, textElements }: Props): React.ReactNode => {
-  const t = useI18n().beambox.right_panel.object_panel.option_panel;
+  const { option_panel: t, text_curve } = useI18n().beambox.right_panel.object_panel;
   const isMobile = useIsMobile();
   const [state, setState] = useState(() => readValues(textElements));
 
@@ -80,6 +82,25 @@ const FontSizeBlock = ({ onSizeChange, textElements }: Props): React.ReactNode =
     const val = Math.max(MIN_FONT_SIZE, roundTo(mm * unitsPerMm, 6));
 
     setFontSize(val, textElements);
+
+    // Only check endpoints on commit. A text path clips at its ends, so
+    // checking every glyph or measuring during input is unnecessary.
+    const clipped = textElements.some((text) => {
+      if (!text.hasAttribute('data-textpath')) return false;
+
+      const count = text.getNumberOfChars();
+
+      return count > 0 && (isClipped(text.getExtentOfChar(0)) || isClipped(text.getExtentOfChar(count - 1)));
+    });
+
+    if (clipped) {
+      void MessageCaller.openMessage({
+        content: text_curve.short,
+        key: 'text-path-overflow',
+        level: MessageLevel.WARNING,
+      });
+    }
+
     setState({ hasMultiValue: false, value: val });
     onSizeChange?.();
   };

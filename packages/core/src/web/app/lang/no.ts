@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Utvalget inneholder beskyttet grafikk. Lagre heller ikonet i Favoritter.',
     reason_text: 'Konverter først en kopi av teksten til baner.',
     reason_too_large: 'Utvalget er større enn 1 MiB. Velg et mindre utvalg.',
+    reason_unsupported: 'Velg enkle vektorformer uten beskjæring, masker eller filtre.',
     remove: 'Fjern',
     remove_confirm: 'Vil du fjerne "%s" fra Mine elementer?',
     remove_failed: 'Kunne ikke fjerne dette elementet.',

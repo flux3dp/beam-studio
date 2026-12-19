@@ -114,3 +114,9 @@ it('retains independent instance colors through moves and editable files and rej
   delete moved.instances[1].color;
   expect(decode(save())?.assemblies[0]).toEqual(moved);
 });
+
+it.each([0, 360, -360, 720])('keeps the scene unchanged for a %i degree turn', (angle) => {
+  const assembly = connect(scene(), mate('b', 'a'));
+
+  expect(turn(assembly, assembly.instances[0], [1, 0, 0], angle)).toBe(assembly);
+});

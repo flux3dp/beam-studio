@@ -6,6 +6,7 @@ import { match } from 'ts-pattern';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
 import { redoShortcut } from '@core/app/constants/menuItems';
+import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
 import { usePaperCanvas } from '@core/helpers/hooks/paperjs/usePaperCanvas';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
@@ -46,6 +47,7 @@ function UnmemorizedTabPanel({ command, element, onClose }: Props): React.JSX.El
   const [fitScreenDimension, setFitScreenDimension] = useState({ scale: 1, x: 0, y: 0 });
   const divRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const toLocal = useRef<null | paper.Matrix>(null);
   const dragDeltaRef = useRef(new paper.Point(0, 0));
 
   const { handleWheel, handleZoom, handleZoomByScale, isDraggable, isDragging } = usePaperCanvas({
@@ -91,7 +93,21 @@ function UnmemorizedTabPanel({ command, element, onClose }: Props): React.JSX.El
 
     if (!d) return;
 
-    handleChangePathDataCommand({ d, element: element as SVGPathElement, originalD: pathData[0], subCommand: command });
+    let localD = d;
+
+    if (d !== pathData[0] && toLocal.current) {
+      const path = new paper.CompoundPath({ insert: false, pathData: d });
+
+      path.transform(toLocal.current);
+      localD = path.pathData;
+    }
+
+    handleChangePathDataCommand({
+      d: localD,
+      element: element as SVGPathElement,
+      originalD: pathData[0],
+      subCommand: command,
+    });
     handleOnClose(true);
   }, [command, element, handleOnClose, pathData]);
 
@@ -167,7 +183,7 @@ function UnmemorizedTabPanel({ command, element, onClose }: Props): React.JSX.El
   );
 
   useEffect(() => {
-    const inputPathData = element.getAttribute('d');
+    const inputPathData = shapePath(element);
 
     if (!inputPathData?.trim()) return;
 
@@ -179,6 +195,20 @@ function UnmemorizedTabPanel({ command, element, onClose }: Props): React.JSX.El
       paper.view.size.set(new paper.Size(clientWidth, clientHeight));
 
       const targetPath = new paper.CompoundPath(inputPathData);
+      const list = (element as SVGPathElement).transform?.baseVal;
+
+      // Work in physical drawing coordinates for both manual and automatic tabs.
+      // Leave the original transform on the SVG and invert only on commit.
+      if (list?.numberOfItems) {
+        const { a, b, c, d, e, f } = window.svgedit.math.transformListToTransform(list).matrix;
+        const transform = new paper.Matrix(a, b, c, d, e, f);
+
+        if (transform.isInvertible() && !transform.isIdentity()) {
+          targetPath.transform(transform);
+          toLocal.current = transform.inverted();
+        }
+      }
+
       const {
         bounds: { height, width },
       } = targetPath;

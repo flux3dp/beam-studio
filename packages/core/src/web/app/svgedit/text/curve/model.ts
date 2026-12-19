@@ -1,6 +1,7 @@
 import { SVGPathData } from 'svg-pathdata';
 
 import NS from '@core/app/constants/namespaces';
+import { hasRenderedTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 
 export interface Curve {
   d: string;
@@ -11,18 +12,35 @@ export interface Curve {
   wrap?: boolean;
 }
 
+function labelText(text: Element) {
+  if (!text.firstElementChild) return text.textContent;
+
+  let label = '';
+
+  for (const child of text.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE || child.nodeName === 'tspan') label += child.textContent;
+  }
+
+  return label;
+}
+
 export const supportsCurve = (text: Element) =>
   text.localName === 'text' &&
-  !!text.textContent?.trim() &&
+  !!labelText(text)?.trim() &&
   !text.matches('[data-textpath],[data-fit-text],[data-params-label],[data-verti="true"]') &&
   text.querySelectorAll('tspan').length <= 1;
 
 export function measureText(text: SVGTextElement) {
   const advance = text.getComputedTextLength();
   const { x, y } = text.getStartPositionOfChar(0);
+  // Text length is unsigned. For a right-to-left run the first character
+  // starts at the right end of the baseline.
+  const count = text.getNumberOfChars?.();
+  const end = count ? text.getEndPositionOfChar(count - 1).x : x + advance;
+  const cx = x + (end < x ? -advance : advance) / 2;
   const min = Math.max(1, Math.ceil(advance / Math.PI) / 10);
 
-  return { advance, cx: x + advance / 2, cy: y, diameter: Math.max(Math.ceil(advance / 10), min), min };
+  return { advance, cx, cy: y, diameter: Math.max(Math.ceil(advance / 10), min), min };
 }
 
 export function arcCurve(
@@ -40,7 +58,15 @@ export function arcCurve(
   // An SVG arc whose two endpoints coincide draws nothing. Split long arcs at the baseline.
   const middle = angle > Math.PI / 2 ? ` ${arc} ${cx} ${cy}` : '';
 
-  return { d: `M${cx - half} ${y}${middle} ${arc} ${cx + half} ${y}` };
+  const d = `M${cx - half} ${y}${middle} ${arc} ${cx + half} ${y}`;
+
+  // Like a picked closed guide, a full circle needs a second lap for labels
+  // crossing its seam. Use a leading anchor and center the initial run.
+  if (angle === Math.PI) {
+    return { d: d + 'Z', start: Math.max(0, (1 - advance / (2 * Math.PI * r)) * 50), wrap: true };
+  }
+
+  return { d };
 }
 
 // Use SVG transforms, not screen coordinates. Hidden layers have no reliable screen CTM.
@@ -51,6 +77,17 @@ export function matrixToCanvas(node: Element | null): DOMMatrix {
     const list = (current as SVGGraphicsElement).transform?.baseVal;
 
     if (!list) continue;
+
+    // The transform list contains neither CSS transforms nor a custom origin.
+    // Keep detached guide geometry and ordinary SVG lists free of layout reads.
+    if (current.isConnected && hasRenderedTransform(current as SVGElement)) {
+      try {
+        result.preMultiplySelf(renderedLocalMatrix(current as SVGElement));
+        continue;
+      } catch {
+        // Detached or singular frames can only supply their SVG transform list.
+      }
+    }
 
     for (let i = list.numberOfItems - 1; i >= 0; i--) result.preMultiplySelf(list.getItem(i).matrix);
   }
@@ -99,7 +136,19 @@ export function updateGuideFrame(group: SVGGElement, previous: null | string, cu
 export function pathCurve(path: SVGGeometryElement, parent: Element, data = path.getAttribute('d') ?? ''): Curve {
   const frame = parent.getAttribute(guideFrame);
   const canvas = frame ? matrixToCanvas(parent.parentElement).multiply(localTransform(frame)) : matrixToCanvas(parent);
-  const matrix = canvas.inverse().multiply(matrixToCanvas(path));
+  const { style } = path;
+  let source = matrixToCanvas(path);
+
+  // Individual CSS transforms are absent from transform.baseVal. Only ask for
+  // the rendered mapping on a styled guide, never while scanning candidates.
+  if (style.translate || style.rotate || style.scale || style.transform || path.hasAttribute('transform-origin')) {
+    const viewport = path.closest<SVGSVGElement>('#svgcontent')?.getScreenCTM();
+    const rendered = viewport && path.getScreenCTM();
+
+    if (rendered) source = viewport.inverse().multiply(rendered);
+  }
+
+  const matrix = canvas.inverse().multiply(source);
 
   if (matrix.isIdentity) return { d: data, source: path };
 
@@ -180,17 +229,44 @@ export function makeCurveGroup(text: SVGTextElement, curve: Curve, guideId: stri
 
   if (curve.source?.id) guide.setAttribute('data-text-guide', curve.source.id);
 
-  for (const key of ['x', 'y']) {
-    copy.setAttribute('data-orig' + key, text.getAttribute(key) || '0');
+  // The guide is already positioned using the first rendered glyph. Fold
+  // leading offsets into the straight-text position for later detachment.
+  for (const key of ['x', 'y'] as const) {
+    const offset = key === 'x' ? 'dx' : 'dy';
+    const delta = text.hasAttribute(offset) ? text[offset]?.baseVal[0]?.value : 0;
+    const original = delta ? String((text[key]?.baseVal[0]?.value || 0) + delta) : text.getAttribute(key) || '0';
+
+    copy.setAttribute('data-orig' + key, original);
     copy.removeAttribute(key);
+    copy.removeAttribute(offset);
   }
   copy.removeAttribute('transform');
   copy.setAttribute('data-textpath', '1');
+
+  const originalAnchor = text.getAttribute('text-anchor');
+
+  if (originalAnchor) copy.setAttribute('data-orig-anchor', originalAnchor);
+
   copy.setAttribute('text-anchor', curve.start === undefined ? 'middle' : 'start');
   label.setAttribute('startOffset', (curve.start ?? 50) / (curve.wrap ? 2 : 1) + '%');
   label.setAttribute('href', '#' + guideId);
   label.setAttribute('vector-effect', 'non-scaling-stroke');
-  label.textContent = text.textContent;
+
+  const content = labelText(text);
+  const span = text.querySelector('tspan');
+
+  if (span && span.textContent === content) {
+    for (const name of ['font-family', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'text-decoration']) {
+      const value = span.style.getPropertyValue(name) || span.getAttribute(name);
+
+      if (value) {
+        copy.style.removeProperty(name);
+        copy.setAttribute(name, value);
+      }
+    }
+  }
+
+  label.textContent = content;
   copy.append(label);
   group.append(guide, copy);
 

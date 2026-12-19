@@ -1,10 +1,11 @@
 import { Box2, Euler, Quaternion, Shape, Vector2 } from 'three';
 
 import type { Pose } from '@core/app/components/beambox/PathPreview/AssemblyLab/types';
-import { nutPocketDepth } from '@core/app/constants/boxgen-constants';
+import { nutPocketDepth, nutPocketWidth } from '@core/app/constants/boxgen-constants';
 import type { IController, IPlaneShape } from '@core/interfaces/IBoxgen';
 
 import type { BoxRole } from './boxKitData';
+import { toothCount } from './shapeHelper';
 
 interface Panel extends IPlaneShape {
   pose: Pose;
@@ -179,6 +180,26 @@ export function prismPanels(data: IController): Panel[] {
   return panels;
 }
 
+// The front/back panel has concave slots on adjacent edges. Compare the
+// nearest screw and nut rectangles in the same corner coordinate system.
+function crossingSlots(data: IController) {
+  const { depth, height, sheetThickness, teethLength, tSlotDiameter, tSlotLength } = data;
+  const nearest = (size: number) => size / 2 - (toothCount(size, sheetThickness, teethLength) - 1) * teethLength;
+  const x = nearest(depth);
+  const y = nearest(height);
+  const neck = tSlotLength - nutPocketDepth(tSlotDiameter);
+  const sections = [
+    { end: neck, radius: tSlotDiameter / 2, start: sheetThickness },
+    { end: tSlotLength, radius: nutPocketWidth(tSlotDiameter) / 2, start: neck },
+  ];
+
+  return sections.some((a) =>
+    sections.some(
+      (b) => x + a.radius >= b.start && x - a.radius <= b.end && y + b.radius >= a.start && y - b.radius <= a.end,
+    ),
+  );
+}
+
 export function prismWarning(
   data: IController,
   { canvasHeight, canvasWidth }: { canvasHeight: number; canvasWidth: number },
@@ -188,11 +209,21 @@ export function prismWarning(
       return 'tSlot_length_warning';
     }
 
+    if (data.joint === 't-slot') {
+      const shortest = Math.min(data.width, data.depth, data.height);
+
+      if (toothCount(shortest, data.sheetThickness, data.teethLength) < data.tSlotCount) {
+        return 'polygon_size_warning';
+      }
+    }
+
     // The front and back each have opposing side slots, plus opposing
     // vertical slots with a lid. A through-cut would split the panel.
     if (
       data.joint === 't-slot' &&
-      (data.tSlotLength * 2 >= data.depth || data.tSlotLength * (data.cover ? 2 : 1) >= data.height)
+      (data.tSlotLength * 2 >= data.depth ||
+        data.tSlotLength * (data.cover ? 2 : 1) >= data.height ||
+        crossingSlots(data))
     ) {
       return 'tSlot_overlap_warning';
     }

@@ -43,3 +43,24 @@ it('keeps an existing drawing separate and invalidates PCB review on a machine c
   cy.get('#pcb-prototype').should('not.exist');
   cy.get('#svgcontent path').should('not.exist');
 });
+
+it('undoes a continuous material edit and opens the selected drill file', () => {
+  cy.landingEditor();
+  cy.getMenuItem(['File'], 'New PCB Prototype').click();
+  cy.contains('button', 'Try sample board').click();
+  cy.contains('#pcb-prototype', '36 × 24 mm', { timeout: 20000 }).should('be.visible');
+  const material = () => cy.get('#pcb-prototype input[placeholder="Unspecified"]').first();
+
+  material().type('Double sided copper laminate 0.8 mm').blur();
+  cy.get('.ant-modal-header button[aria-label="Undo"]').click();
+  material().should('have.value', '');
+  cy.get('.ant-modal-header button[aria-label="Redo"]').click();
+  material().should('have.value', 'Double sided copper laminate 0.8 mm');
+
+  for (const file of ['Sensor-NPTH.drl', 'Sensor-PTH.drl']) {
+    cy.get('[data-step="files"]').click();
+    cy.get(`#pcb-prototype button[aria-label="${file}"]`).click();
+    cy.get('[data-step="holes"]').should('have.attr', 'aria-current', 'step');
+    cy.get('[aria-label="Source group"]').closest('.ant-select').siblings('small').should('have.text', file);
+  }
+});

@@ -39,6 +39,7 @@ const FontField = ({ id, includeBundled, issue, onChange, onRetry, value }: Font
   const t = useI18n().recipe_generator;
   const defaultFamily = useMemo(() => getDefaultFontRef().family, []);
   const bundled = useMemo(() => (includeBundled ? getBundledFonts() : []), [includeBundled]);
+  const bundledFamilies = useMemo(() => new Set(bundled.map((font) => font.family.toLowerCase())), [bundled]);
   const options = useMemo(
     () => [
       {
@@ -47,10 +48,10 @@ const FontField = ({ id, includeBundled, issue, onChange, onRetry, value }: Font
       },
       ...bundled.map(({ family }) => ({ label: family, value: family })),
       ...getFontFamilyOptions(fontFuncs.requestAvailableFontFamilies()).filter(
-        (option) => !bundled.some((f) => f.family.toLowerCase() === option.value.toLowerCase()),
+        (option) => !bundledFamilies.has(option.value.toLowerCase()),
       ),
     ],
-    [bundled, defaultFamily, t.font_default],
+    [bundled, bundledFamilies, defaultFamily, t.font_default],
   );
 
   const handleChange = (family: string) => {

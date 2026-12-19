@@ -11,3 +11,8 @@
     }
   }
 }
+
+.vertical {
+  display: inline-flex;
+  transform: rotate(90deg);
+}

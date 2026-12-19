@@ -64,7 +64,7 @@ export default function ModelSlicer({ onClose }: ModelSlicerProps) {
   const close = (event?: React.SyntheticEvent) => {
     if (importing.current || (event?.nativeEvent as KeyboardEvent | undefined)?.isComposing) return;
 
-    if (!dirty || !response || 'axis' in response) return onClose();
+    if (!dirty) return onClose();
 
     alertCaller.popUp({
       buttons: [
@@ -113,7 +113,9 @@ export default function ModelSlicer({ onClose }: ModelSlicerProps) {
           {...control}
           disabled={busy}
           inputMode="decimal"
-          onChange={(event) => update({ [key]: event.target.value })}
+          onChange={(event) =>
+            update(key === 'height' ? { height: event.target.value, scale: undefined } : { [key]: event.target.value })
+          }
           placeholder={placeholder}
           status={invalid.has(key) ? 'error' : undefined}
           suffix="mm"
@@ -162,7 +164,7 @@ export default function ModelSlicer({ onClose }: ModelSlicerProps) {
 
               event.target.value = '';
 
-              if (file) update({ file, height: '', holes: 'none', unit: null });
+              if (file) update({ file, height: '', holes: 'none', scale: undefined, unit: null });
             }}
             ref={input}
             type="file"
@@ -183,7 +185,7 @@ export default function ModelSlicer({ onClose }: ModelSlicerProps) {
                   {...control}
                   block
                   disabled={busy}
-                  onChange={(unit) => update({ unit: unit === 'mm' ? 'mm' : 'in' })}
+                  onChange={(unit) => update({ scale: undefined, unit: unit === 'mm' ? 'mm' : 'in' })}
                   options={['mm', 'in']}
                   value={form.unit ?? ''}
                 />
@@ -209,21 +211,20 @@ export default function ModelSlicer({ onClose }: ModelSlicerProps) {
           </div>
           {AXES.map((axis, i) => {
             const stats = comparison?.axes[axis];
+            const next = comparison && sourceHeight ? nextHeight(form, sourceHeight, comparison.dimensions[i]) : null;
+            const invalidHeight =
+              next?.height && (Number(next.height) < ranges.height[0] || Number(next.height) > ranges.height[1]);
 
             return (
               <button
                 aria-pressed={form.axis === axis}
-                disabled={busy}
+                disabled={busy || !next || Boolean(invalidHeight)}
                 key={axis}
-                onClick={() =>
-                  update({
-                    axis,
-                    height:
-                      sourceHeight && comparison
-                        ? nextHeight(form.height, sourceHeight, comparison.dimensions[i])
-                        : form.height,
-                  })
-                }
+                onClick={() => {
+                  if (!next || axis === form.axis) return;
+
+                  update({ axis, ...next });
+                }}
                 title={stats && 'error' in stats ? t.error[stats.error] : undefined}
                 type="button"
               >

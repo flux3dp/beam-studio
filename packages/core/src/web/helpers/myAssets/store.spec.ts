@@ -186,6 +186,14 @@ describe('My Assets store: saved artwork', () => {
     expect(readArtwork()[0].markup).toBe(markup);
   });
 
+  test('treats final and medial sigma alike for new and previously stored keys', () => {
+    const first = saveArtwork({ bounds, markup, name: 'ΟΣ' });
+
+    expect(isArtworkNameTaken('οσ')).toBe(true);
+    writeArtwork([{ ...first, nameKey: 'ος' }]);
+    expect(() => saveArtwork({ bounds, markup, name: 'οσ' })).toThrow(expect.objectContaining({ code: 'name_taken' }));
+  });
+
   test('checks the name against what another tab saved a moment ago', () => {
     // this tab has not seen the other tab's save
     writeArtwork([{ bounds, createdAt: 1, id: 'other', markup, name: 'Logo', nameKey: 'logo', version: 1 }]);
@@ -197,6 +205,8 @@ describe('My Assets store: saved artwork', () => {
 
   test.each([
     ['empty', '   ', false],
+    ['invisible formatting only', ' \u200B\u200D\uFE0F ', false],
+    ['emoji with joiners', '👩‍👧', true],
     ['60 Chinese characters', '印'.repeat(60), true],
     ['61 characters', 'a'.repeat(61), false],
     ['emoji counted as one each', '👍🏽'.repeat(60), true],

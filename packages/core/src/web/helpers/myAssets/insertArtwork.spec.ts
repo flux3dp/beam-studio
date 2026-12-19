@@ -10,6 +10,7 @@ jest.mock('@core/app/svgedit/history/history', () => ({
       mockBatchCommand(...args);
     }
   },
+  ChangeElementCommand: jest.fn(),
   InsertElementCommand: class {
     constructor(...args: any[]) {
       mockInsertElementCommand(...args);
@@ -84,6 +85,13 @@ describe('insertArtwork', () => {
     mockGetCurrentLayerElement.mockReturnValue(layer);
   });
 
+  test('resolves a group stroke before recolouring, including explicit opt-outs', () => {
+    const markup = `<g xmlns="${SVG}" stroke="red"><g><path d="M0 0H1"/><path d="M1 1H2" stroke="none"/></g></g>`;
+    const copy = insertArtwork({ ...seal, markup })!;
+
+    expect(Array.from(copy.querySelectorAll('path'), (elem) => elem.getAttribute('stroke'))).toEqual(['red', 'none']);
+  });
+
   test('places an independent copy with fresh ids on the current layer as one undo step, selected', () => {
     const placement = { coveredBy: null };
     const copy = insertArtwork(seal, placement)!;
@@ -95,11 +103,28 @@ describe('insertArtwork', () => {
     expect(copy.querySelector('path')!.getAttribute('transform')).toBe('rotate(15 175 90)');
     expect(copy.querySelector('path')!.getAttribute('fill-rule')).toBe('evenodd');
     // the destination layer colours it
-    expect(mockUpdateElementColor).toHaveBeenCalledWith(copy);
+    expect(mockUpdateElementColor).toHaveBeenCalledWith(copy, { preserveFillOpacity: true, preserveStrokeWidth: true });
     expect(mockInsertElementCommand).toHaveBeenCalledWith(copy);
     expect(mockPlaceNewContent).toHaveBeenCalledWith([copy], expect.anything(), placement);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockSelectOnly).toHaveBeenCalledWith([copy]);
+  });
+
+  test('compensates for the destination scale in the same undo step', () => {
+    layer.setAttribute('transform', 'scale(2)');
+
+    const inverse = () => ({ a: 0.5, b: 0, c: 0, d: 0.5, e: 0, f: 0 });
+    const frame = { a: 2, b: 0, c: 0, d: 2, e: 0, f: 0, inverse };
+
+    Object.assign(layer.parentElement!, { getScreenCTM: () => ({ inverse: () => ({ multiply: () => frame }) }) });
+    Object.assign(layer, { getScreenCTM: () => frame });
+    mockPlaceNewContent.mockImplementationOnce(([copy]) => copy.setAttribute('transform', 'translate(50 60)'));
+
+    const copy = insertArtwork(seal)!;
+
+    expect(copy).toHaveAttribute('transform', 'matrix(0.5 0 0 0.5 0 0) translate(50 60)');
+    expect(mockAddSubCommand).toHaveBeenCalledTimes(2);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 
   test('two inserts are two separate copies', () => {

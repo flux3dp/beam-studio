@@ -135,3 +135,60 @@ test('a cleared caption size never sends null to JsBarcode', () => {
   expect(input).toHaveValue('24');
   expect(onOptionsChange).not.toHaveBeenCalled();
 });
+
+test('rejects a positive-height inverted preview when caption spacing cuts into the bars', () => {
+  const onArtworkSizeChange = jest.fn();
+
+  renderGenerator({
+    isInvert: true,
+    onArtworkSizeChange,
+    options: { ...defaultOptions, displayValue: true, textMargin: -40 },
+    text: '123456',
+  });
+  expect(document.querySelector('#barcode')).toHaveAttribute('height', '30px');
+  expect(onArtworkSizeChange).toHaveBeenLastCalledWith(null);
+});
+
+test.each([
+  ['EAN13', '5901234123457'],
+  ['EAN8', '12345670'],
+  ['UPC', '123456789012'],
+])('shows the effective %s caption size when the bar width limits it', (format, text) => {
+  const { container } = renderGenerator({
+    options: { ...defaultOptions, displayValue: true, fontSize: 35, format, width: 2 },
+    text,
+  });
+  const captions = Array.from(container.querySelectorAll('#barcode text')).filter((el) => el.textContent);
+
+  expect(captions.length).toBeGreaterThan(0);
+  expect(screen.getByDisplayValue('20')).toHaveAttribute('aria-valuemax', '20');
+  for (const caption of captions) expect(caption.getAttribute('style')).toContain('20px');
+});
+
+test.each([
+  ['pharmacode', '45.2'],
+  ['pharmacode', '45x'],
+  ['CODE128', 'CAFÉ'],
+  ['CODE128B', 'É'],
+])('rejects unsupported literal %s content %s without leaving a stale preview', (format, value) => {
+  const onArtworkSizeChange = jest.fn();
+  const options = { ...defaultOptions, format };
+  const generator = (text: string) => (
+    <BarcodeGenerator
+      isInvert={false}
+      onArtworkSizeChange={onArtworkSizeChange}
+      options={options}
+      setIsInvert={jest.fn()}
+      setText={jest.fn()}
+      text={text}
+    />
+  );
+  const { container, rerender } = render(generator('45'));
+
+  expect(container.querySelector('#barcode g rect')).not.toBeNull();
+  rerender(generator(value));
+  expect(onArtworkSizeChange).toHaveBeenLastCalledWith(null);
+  expect(container.querySelector('#barcode g rect')).toBeNull();
+  rerender(generator('45'));
+  expect(onArtworkSizeChange).toHaveBeenLastCalledWith(expect.objectContaining({ height: 50 }));
+});

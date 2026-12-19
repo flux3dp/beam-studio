@@ -7,12 +7,27 @@ export const dashedShapeSelector = `:is(${dashShapes})[${dashArray}]:not([stroke
 export const dashed = [20, 10];
 export const dotted = [1, 10];
 
+// SVG user units and px are equivalent. Reject other units rather than dropping them.
+function lengthInPixels(raw: string) {
+  const value = /px$/i.test(raw) ? raw.slice(0, -2) : raw;
+
+  return value ? Number(value) : Number.NaN;
+}
+
+function dashValue(elem: Element, name: string) {
+  const inline = elem.hasAttribute('style') && (elem as SVGElement).style.getPropertyValue(name);
+
+  return (inline || elem.getAttribute(name))?.trim();
+}
+
+export const readDashOffset = (elem: Element) => lengthInPixels(dashValue(elem, dashOffset) || '0');
+
 export function readPattern(element: Element): number[] {
-  const raw = element.getAttribute(dashArray)?.trim();
+  const raw = dashValue(element, dashArray);
 
   if (!raw || raw === 'none') return [];
 
-  const values = raw.split(/[\s,]+/).map(Number);
+  const values = raw.split(/[\s,]+/).map(lengthInPixels);
 
   if (values.some((n) => !Number.isFinite(n) || n < 0) || !values.some(Boolean)) return [];
 
@@ -50,16 +65,41 @@ export function hasComplexPath(element: Element): boolean {
   return false;
 }
 
+// Output geometry has a new perimeter. Resolve the input's pathLength
+// only for calibrated dashes so the new path keeps the same physical pitch.
+export function physicalDashes(element: Element) {
+  const values = readPattern(element);
+
+  if (!values.length) return null;
+
+  const length = Number(element.getAttribute('pathLength'));
+  const scale = length > 0 ? (element as SVGGeometryElement).getTotalLength() / length : 1;
+  const phase = readDashOffset(element) * scale;
+
+  if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(phase)) return null;
+
+  return { pattern: scale === 1 ? values : values.map((value) => value * scale), phase };
+}
+
+function physicalPattern(element: Element) {
+  const physical = physicalDashes(element);
+
+  return physical && { pattern: physical.pattern.join(' '), phase: physical.phase };
+}
+
 export function commonDashes(elements: Element[]): Record<string, string> {
   if (!elements.length) return {};
 
-  const pattern = readPattern(elements[0]).join(' ');
-  const phase = Number(elements[0].getAttribute(dashOffset));
+  const first = physicalPattern(elements[0]);
 
-  if (!pattern || !Number.isFinite(phase)) return {};
+  if (!first) return {};
+
+  const { pattern, phase } = first;
 
   for (const element of elements.slice(1)) {
-    if (readPattern(element).join(' ') !== pattern || Number(element.getAttribute(dashOffset)) !== phase) return {};
+    const other = physicalPattern(element);
+
+    if (other?.pattern !== pattern || other.phase !== phase) return {};
   }
 
   return phase ? { [dashArray]: pattern, [dashOffset]: String(phase) } : { [dashArray]: pattern };

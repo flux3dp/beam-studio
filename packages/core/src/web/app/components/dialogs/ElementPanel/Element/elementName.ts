@@ -1,10 +1,10 @@
 import { sprintf } from 'sprintf-js';
 
-import { getBuiltinLocation } from '@core/app/constants/element-panel-constants';
+import { getBuiltinLocation, toLocaleLower } from '@core/app/constants/element-panel-constants';
 import type { ILang } from '@core/interfaces/ILang';
 
 /** Names of the native basic shapes, which are drawn rather than numbered */
-const getShapeName = (fileName: string, t: ILang): string | undefined => {
+const getShapeNames = (t: ILang): Record<string, string> => {
   const shapeNames = t.beambox.elements_panel.shape_names;
 
   return {
@@ -15,13 +15,24 @@ const getShapeName = (fileName: string, t: ILang): string | undefined => {
     'icon-square1': t.stamp_generator.categories.square,
     'icon-square2': shapeNames.rounded_square,
     'icon-triangle': shapeNames.triangle,
-  }[fileName];
+  };
+};
+
+/** Match the seven named native shapes without walking the numbered icon catalogue. */
+export const findShapePath = (query: string, t: ILang, locale: string): string | undefined => {
+  const key = toLocaleLower(query, locale);
+
+  for (const [fileName, name] of Object.entries(getShapeNames(t))) {
+    if (toLocaleLower(name.normalize('NFKC'), locale) === key) return `basic/${fileName}`;
+  }
+
+  return undefined;
 };
 
 /** Accessible name of a built-in icon: the shape name, or the sub-category and number, e.g. "Corner 3" */
 export const getElementName = (key: string, folder: string, fileName: string, t: ILang): string => {
   const lang = t.beambox.elements_panel;
-  const shapeName = getShapeName(fileName, t);
+  const shapeName = getShapeNames(t)[fileName];
 
   if (shapeName) return shapeName;
 

@@ -25,6 +25,25 @@ const tableSetting: TableSetting = {
 };
 
 describe('test TableSettingForm', () => {
+  it('keeps a fractional speed minimum visible and replaces fill settings in cut mode', () => {
+    const handleChange = jest.fn();
+    const setting = {
+      fillInterval: { ...tableSetting.strength },
+      ...tableSetting,
+      speed: { ...tableSetting.speed, min: 0.5, minValue: 0.5 },
+      strength: { ...tableSetting.strength, selected: 2 as const },
+    };
+
+    render(<TableSettingForm blockOption="cut" handleChange={handleChange} isInch={false} tableSetting={setting} />);
+    expect(screen.getByTestId('min-speed')).toHaveValue('0.5');
+
+    const updated = handleChange.mock.calls[0][0];
+
+    expect(updated.fillInterval.selected).toBe(2);
+    expect(updated.repeat.selected).toBe(0);
+    expect(updated.speed.selected).toBe(1);
+  });
+
   it.each([
     ['min-strength', '15.1', 'strength', 'minValue', 15],
     ['max-speed', '220.2', 'speed', 'maxValue', 220],

@@ -410,6 +410,7 @@ export default function Sample({
                 disabled={!ready}
                 onClick={() => {
                   select(-1);
+                  setReverse(false);
                   onReset();
                 }}
               >

@@ -55,9 +55,8 @@ import { bitmapScene, referencedBitmapImages } from '@core/app/svgedit/bitmapIns
 import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import { isEditableRootChild, isOutsideCanvasScene } from '@core/app/svgedit/canvases/scope';
 import { isCommonLineJobPath } from '@core/app/svgedit/commonLine/jobScene';
-import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
+import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { isSegmentedJobPath } from '@core/app/svgedit/dashes/jobScene';
-import { dashArray, readPattern } from '@core/app/svgedit/dashes/pattern';
 import { detachFileNotes, emptyNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import { isKerfJobPath } from '@core/app/svgedit/kerf/jobScene';
 import { prepareCutScene } from '@core/app/svgedit/prepareCutScene';
@@ -67,11 +66,13 @@ import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
 import { cancelWarp, finishWarp } from '@core/app/svgedit/warp/draft';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
 import { MATERIAL_ATTRIBUTE, serializeMaterial } from '@core/helpers/addOn/innerEngravingMaterial';
+import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getAttributes } from '@core/helpers/element/attribute';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
 import { getImagesWithSource } from '@core/helpers/image/getImagesWithSource';
+import { CopiedReferences } from '@core/helpers/layer/copiedReferences';
 import { initLayerConfig } from '@core/helpers/layer/layer-config-helper';
 import * as LayerHelper from '@core/helpers/layer/layer-helper';
 import logMemory from '@core/helpers/log-memory';
@@ -95,35 +96,54 @@ import {
   rotateWholeGroups,
   splitIntoUnits,
 } from './group/crossLayerGroup';
+import changeAttribute from './history/changeAttribute';
 import history from './history/history';
 import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
 import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
 import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, toDisplayLayerName } from './layer/layerNames';
-import { placeSubpath, subpathAttributes } from './operations/decomposePath';
-import { copyPathMetadata, groupLeaves, simplifyForHistory } from './operations/elementUtils';
+import { drawingSubpaths, placeSubpath, subpathAttributes } from './operations/decomposePath';
+import {
+  copyPathMetadata,
+  declaredOpacity,
+  declaredPaint,
+  groupLeaves,
+  simplifyForHistory,
+} from './operations/elementUtils';
 import setSvgContent from './operations/import/setSvgContent';
 import { prepareDividedPaths } from './operations/import/vectorImport/preparePaths';
+import { canFillShape, changeInfill, getPaint } from './operations/infill';
 import { makeSameSize } from './operations/makeSameSize';
 import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
 import { scaleFromPoint } from './operations/scaleFromPoint';
 import { stackSelection } from './operations/stackSelection';
+import { hasClosedContours } from './path/closedContours';
 import selectionManager from './selection';
 import { copyForBackgroundSave } from './selection/tempGroupFreeScene';
 import selector from './selector';
 import { symbolTextAttrs } from './symbolDef/constants';
-import { isSymbolDef } from './symbolDef/getters';
+import { isSymbolDef, isSymbolInstance } from './symbolDef/getters';
 import textActions from './text/textactions';
 import textEdit from './text/textedit';
 import { getStartTransform, recalculateDimensions, setStartTransform } from './transform/recalculate';
 import { getRotationAngle, setRotationAngle } from './transform/rotation';
+import { hasSizeTransform } from './transform/transformlist';
+import { definitionReferences } from './utils/definitionReferences';
 import findDefs from './utils/findDef';
 import { getBBox, getBBoxFromElements } from './utils/getBBox';
 import getMouseTargetSearchRegion from './utils/getMouseTargetSearchRegion';
 import { copyPreparedPath } from './utils/preparedPath';
-import { cornerAttribute, readCorners } from './vertexCorners/model';
+import {
+  hasInlineGeometry,
+  hasRenderedTransform,
+  placementAttributes,
+  renderedLocalMatrix,
+} from './utils/renderedLocalMatrix';
+import { serializedClass, serializedStyle } from './utils/serializedStyle';
+import { attributesFor, cornerAttribute, readCorners } from './vertexCorners/model';
+import { fitCornerBounds } from './vertexCorners/resize';
 import workareaManager from './workarea';
 
 let svgCanvas: ISVGCanvas;
@@ -389,6 +409,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // import from svgutils.js
   svgedit.utilities.init({
     copyPreparedPath,
+    createCopiedReferences: () => new CopiedReferences(),
     getDOMContainer: function () {
       return container;
     },
@@ -422,7 +443,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   canvas.getRefElem = svgedit.utilities.getRefElem;
   canvas.assignAttributes = svgedit.utilities.assignAttributes;
 
-  var cleanupElement = (this.cleanupElement = svgedit.utilities.cleanupElement);
+  this.cleanupElement = svgedit.utilities.cleanupElement;
 
   // Map of deleted reference elements
   const removedElements: Partial<Record<string, Element>> = {};
@@ -482,11 +503,20 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
           if (cmdType === MoveElementCommand.type()) {
             // Layer state rebuild is handled by the central layerManager.resync() after undo/redo
-            elems.forEach((elem) => {
-              if (!elem.classList.contains('layer')) {
-                updateElementColor(elem);
-              }
-            });
+            // Conversion only reparents the original artwork inside its existing layer.
+            // Retinting it here would overwrite stroke widths and fill opacity on undo.
+            const sameLayer =
+              cmd.newParent instanceof Element &&
+              isSymbolInstance(cmd.newParent) &&
+              cmd.newParent.parentNode === cmd.oldParent;
+
+            if (!sameLayer) {
+              elems.forEach((elem) => {
+                if (!elem.classList.contains('layer')) {
+                  updateElementColor(elem, { preserveFillOpacity: true, preserveStrokeWidth: true });
+                }
+              });
+            }
           } else if (cmdType === InsertElementCommand.type() || cmdType === RemoveElementCommand.type()) {
             if (cmdType === InsertElementCommand.type()) {
               if (isApply) {
@@ -544,7 +574,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
             for (let i = 0; i < textElems.length; i++) {
               const textElem = textElems[i];
-              const angle = getRotationAngle(textElem);
+              // Reflow history already restores the exact pivot. Re-centering a
+              // rotated label here would shift the first glyph on undo.
+              const angle = cmd.text === 'Change text metrics' ? 0 : getRotationAngle(textElem);
 
               if (angle !== 0) setRotationAngle(textElem, 0, { addToHistory: false });
 
@@ -975,7 +1007,13 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       pathActions.fixEnd(path);
     }
 
-    recalculateDimensions(path);
+    // Reducing a mixed list around a detached path's bounding box can move it
+    // outside the bed. The SVG already records the exact pivot and transform order.
+    const transform = path.getAttribute('transform');
+
+    if (transform?.includes('rotate(') && path.transform.baseVal.numberOfItems > 1) return;
+
+    if (transform || path.hasAttribute('data-textpath')) recalculateDimensions(path);
   };
 
   this.prepareSvg = function (newDoc) {
@@ -1316,42 +1354,13 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       return 0;
     }
 
-    //	if (!defs.firstChild) {return;}
-
-    var defelem_uses: string[] = [];
+    const references = definitionReferences(svgcontent);
     var numRemoved = 0;
-    var attrs = ['fill', 'stroke', 'filter', 'marker-start', 'marker-mid', 'marker-end'];
-    var alen = attrs.length;
-
-    var all_els = svgcontent.getElementsByTagNameNS(NS.SVG, '*');
-    var all_len = all_els.length;
-
-    var i;
-    var j;
-
-    for (i = 0; i < all_len; i++) {
-      var el = all_els[i];
-
-      for (j = 0; j < alen; j++) {
-        var ref = svgedit.utilities.getUrlFromAttr(el.getAttribute(attrs[j]));
-
-        if (ref) {
-          defelem_uses.push(ref.substr(1));
-        }
-      }
-
-      // gradients can refer to other gradients
-      var href = getHref(el);
-
-      if (href && href.indexOf('#') === 0) {
-        defelem_uses.push(href.substr(1));
-      }
-    }
 
     const isDefUsed = (node) => {
       const id = node.id;
 
-      if (id && defelem_uses.includes(id)) {
+      if (id && references.has(id)) {
         return true;
       }
 
@@ -1366,35 +1375,32 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       const originSymbol = node.getAttribute('data-origin-symbol');
 
-      if (originSymbol && defelem_uses.includes(originSymbol)) {
+      if (originSymbol && references.has(originSymbol)) {
         return true;
       }
 
       const imageSymbol = node.getAttribute('data-image-symbol');
 
-      if (imageSymbol && defelem_uses.includes(imageSymbol)) {
+      if (imageSymbol && references.has(imageSymbol)) {
         return true;
       }
 
       return false;
     };
 
-    // remove if both itself and all its children are unused.
+    // A reference can target any descendant of a definition. Test the
+    // subtree before removing anything, stopping at the first live target.
+    const usedInTree = (node: Element): boolean => {
+      if (isDefUsed(node)) return true;
+
+      for (let child = node.firstElementChild; child; child = child.nextElementSibling) {
+        if (usedInTree(child)) return true;
+      }
+
+      return false;
+    };
     const removeUnusedDef = (node) => {
-      let shouldIStay = false;
-      const children = node.childNodes;
-
-      if (isDefUsed(node)) {
-        shouldIStay = true;
-      } else if (children.length > 0) {
-        shouldIStay = Array.from(children)
-          .map((child) => removeUnusedDef(child))
-          .reduce((acc, cur) => acc && cur);
-      }
-
-      if (shouldIStay) {
-        return true;
-      }
+      if (usedInTree(node)) return true;
 
       // Good bye node
       removedElements[node.id] = node;
@@ -1542,8 +1548,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const minY = fixTopExpansion ? workareaManager.taskMinY : workareaManager.minY;
 
     if (elem) {
-      cleanupElement(elem);
-
+      // Serialization also runs on the live document. Even default paint
+      // values can override inherited styles, and rx=0 can cancel ry.
       const attrs = elem.attributes;
       let attr;
       const childs = elem.childNodes;
@@ -1633,22 +1639,18 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         for (let i = attrs.length - 1; i >= 0; i--) {
           attr = attrs.item(i);
 
-          let attrVal = toXml(attr.value);
+          let attrVal = toXml(attr.localName === 'style' ? serializedStyle(attr.value) : attr.value);
 
           // remove bogus attributes added by Gecko
           if (mozAttrs.includes(attr.localName)) {
             continue;
           }
 
-          if (attrVal) {
-            if (attr.localName === 'style' && attrVal.indexOf('pointer-events') === 0) {
-              continue;
-            }
+          if (attr.localName === 'class') attrVal = serializedClass(attrVal);
 
-            if (attr.localName === 'class' && attrVal.indexOf('se_') === 0) {
-              continue;
-            }
-
+          // Attribute selectors distinguish a present empty attribute from
+          // a missing one. Keep these values literal, including empty strings.
+          if (attrVal || attr.localName.startsWith('data-')) {
             // a job's or an export's scene is one plain scene: no canvas tags
             if (canvasId !== undefined && attr.localName === CANVAS_ID_ATTR) {
               continue;
@@ -1669,7 +1671,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
               attrVal = pathActions.convertPath(elem, true);
             }
 
-            if (!literalAttributes.has(attr.localName)) {
+            if (attrVal && !literalAttributes.has(attr.localName)) {
               if (!Number.isNaN(Number(attrVal))) {
                 attrVal = svgedit.units.shortFloat(attrVal);
               } else if (unitRe.test(attrVal)) {
@@ -1710,7 +1712,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
         const needFix = fixTopExpansion && minY < 0 && elem.nodeName === 'g' && elem.classList.contains('layer');
         let fixed = !needFix;
-        var bOneLine = false;
+        // SVG spaces between text runs are rendered. Do not indent inline children.
+        const isTextRun = nodeName === 'text' || nodeName === 'textPath' || nodeName === 'tspan';
+        let bOneLine = isTextRun;
 
         for (let i = 0; i < childs.length; i++) {
           const child = childs.item(i);
@@ -1732,12 +1736,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
                 }
               }
 
-              out.push('\n');
-              out.push(this.svgToString(childs.item(i), indent, undefined, fixTopExpansion, canvasId));
+              if (!isTextRun) out.push('\n');
+
+              out.push(this.svgToString(child, isTextRun ? 0 : indent, undefined, fixTopExpansion, canvasId));
               break;
             case 3: // text node
-              // to keep the spaces before a line
-              const str = elem.tagName === 'tspan' ? child.nodeValue : child.nodeValue.replace(/^\s+|\s+$/g, '');
+              const str = isTextRun ? child.nodeValue : child.nodeValue.replace(/^\s+|\s+$/g, '');
 
               if (str) {
                 // a job's or an export's scene is one canvas: its layers carry the names people see, not
@@ -1753,15 +1757,21 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
               break;
             case 4: // cdata node
-              out.push('\n');
-              out.push(new Array(indent + 1).join(' '));
+              if (!isTextRun) {
+                out.push('\n');
+                out.push(new Array(indent + 1).join(' '));
+              }
+
               out.push('<![CDATA[');
               out.push(child.nodeValue);
               out.push(']]>');
               break;
             case 8: // comment
-              out.push('\n');
-              out.push(new Array(indent + 1).join(' '));
+              if (!isTextRun) {
+                out.push('\n');
+                out.push(new Array(indent + 1).join(' '));
+              }
+
               out.push('<!--');
               out.push(child.data);
               out.push('-->');
@@ -2242,77 +2252,44 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     }
   };
 
+  const isDescription = (tag: string) => tag === 'title' || tag === 'desc' || tag === 'metadata';
+
   this.isElemFillable = (elem: Element) => {
     if (elem.tagName === 'g') {
-      const childNodes = elem.childNodes;
+      const children = elem.children;
 
-      for (let i = 0; i < childNodes.length; i++) {
-        if (!this.isElemFillable(childNodes[i])) {
-          return false;
-        }
+      let hasArtwork = false;
+
+      for (let i = 0; i < children.length; i++) {
+        if (isDescription(children[i].tagName)) continue;
+
+        if (!this.isElemFillable(children[i])) return false;
+
+        hasArtwork = true;
       }
 
-      return true;
+      return hasArtwork;
     }
 
-    if (!CanvasElements.fillableElems.includes(elem.tagName)) {
+    if (!canFillShape(elem)) {
       return false;
     }
 
     return elem.tagName === 'path' ? this.calcPathClosed(elem) : true;
   };
 
-  this.calcPathClosed = (pathElem: SVGPathElement) => {
-    const segList = pathElem.pathSegList._list || pathElem.pathSegList;
-    let [startX, startY, currentX, currentY, isDrawing, isClosed] = [0, 0, 0, 0, false, true];
-
-    for (let i = 0; i < segList.length; i++) {
-      const seg = segList[i];
-
-      switch (seg.pathSegType) {
-        case 1:
-          [currentX, currentY] = [startX, startY];
-          isDrawing = false;
-          break;
-        case 2:
-        case 3:
-          if (isDrawing) {
-            if (seg.x !== currentX || seg.y !== currentY) {
-              isClosed = false;
-            } else {
-              [startX, startY, currentX, currentY] = [seg.x, seg.y, seg.x, seg.y];
-            }
-          } else {
-            [startX, startY, currentX, currentY] = [seg.x, seg.y, seg.x, seg.y];
-          }
-
-          break;
-        default:
-          isDrawing = true;
-          [currentX, currentY] = [seg.x, seg.y];
-          break;
-      }
-
-      if (!isClosed) {
-        break;
-      }
-    }
-
-    if (isDrawing && (startX !== currentX || startY !== currentY)) {
-      isClosed = false;
-    }
-
-    return isClosed;
-  };
+  this.calcPathClosed = (pathElem: SVGPathElement) => hasClosedContours(pathElem.getAttribute('d') ?? '');
 
   this.calcElemFilledInfo = (elem: Element) => {
     if (elem.tagName === 'g') {
-      const childNodes = elem.childNodes;
-      let isAnyFilled;
-      let isAllFilled = true;
+      const children = elem.children;
+      let isAnyFilled = false;
+      let isAllFilled = children.length > 0;
 
-      for (let i = 0; i < childNodes.length; i++) {
-        const childFilledInfo = this.calcElemFilledInfo(childNodes[i]);
+      for (let i = 0; i < children.length; i++) {
+        if (isDescription(children[i].tagName)) continue;
+
+        const childFilledInfo = this.calcElemFilledInfo(children[i]);
 
         if (childFilledInfo.isAnyFilled) {
           isAnyFilled = true;
@@ -2327,20 +2304,21 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         }
       }
 
-      return { isAllFilled, isAnyFilled };
+      return { isAllFilled: isAnyFilled && isAllFilled, isAnyFilled };
     }
 
-    if (!CanvasElements.fillableElems.includes(elem.tagName)) {
+    if (!canFillShape(elem)) {
       return {
         isAllFilled: false,
         isAnyFilled: false,
       };
     }
 
-    const fill = elem.getAttribute('fill') || '#000000';
+    const fill = getPaint(elem, 'fill') || '#000000';
     const isFilled =
-      Number.parseFloat(elem.getAttribute('fill-opacity') ?? '1') !== 0 &&
-      !['#fff', '#ffffff', 'none'].includes(fill.toLowerCase());
+      Number.parseFloat(getPaint(elem, 'fill-opacity') ?? '1') !== 0 &&
+      !isTransparentPaint(fill) &&
+      !['#fff', '#ffffff'].includes(fill.toLowerCase());
 
     return {
       isAllFilled: isFilled,
@@ -2352,12 +2330,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const batchCmd = new history.BatchCommand('set elems fill');
 
     for (const elem of groupLeaves(elems)) {
-      if (CanvasElements.fillableElems.includes(elem.tagName)) {
+      if (canFillShape(elem)) {
         if (this.calcElemFilledInfo(elem).isAllFilled) {
           continue;
         }
 
-        const color = $(elem).attr('stroke') || DEFAULT_VECTOR_COLOR;
+        const color = getPaint(elem, 'stroke') || DEFAULT_VECTOR_COLOR;
         const cmd = this.setElementFill(elem, color);
 
         if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
@@ -2375,21 +2353,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   this.setElementFill = function (elem: SVGElement, color: string) {
     const batchCmd = new history.BatchCommand('set elem fill');
-    let cmd;
+    const cmd = changeInfill(elem, color, true);
 
-    if (readPattern(elem).length) batchCmd.addSubCommand(editDashes([elem], clearDashes));
-
-    canvas.undoMgr.beginUndoableChange('fill', [elem]);
-    elem.setAttribute('fill', color);
-    cmd = canvas.undoMgr.finishUndoableChange();
-
-    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
-
-    canvas.undoMgr.beginUndoableChange('fill-opacity', [elem]);
-    elem.setAttribute('fill-opacity', '1');
-    cmd = canvas.undoMgr.finishUndoableChange();
-
-    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
+    if (cmd) batchCmd.addSubCommand(cmd);
 
     return batchCmd;
   };
@@ -2398,12 +2364,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const batchCmd = new history.BatchCommand('set elems unfill');
 
     for (const elem of groupLeaves(elems)) {
-      if (CanvasElements.fillableElems.includes(elem.tagName)) {
+      if (canFillShape(elem)) {
         if (!this.calcElemFilledInfo(elem).isAnyFilled) {
           continue;
         }
 
-        const color = $(elem).attr('fill') || DEFAULT_VECTOR_COLOR;
+        const color = getPaint(elem, 'fill') || DEFAULT_VECTOR_COLOR;
         const cmd = this.setElementUnfill(elem, color);
 
         if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
@@ -2417,25 +2383,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   this.setElementUnfill = function (elem: SVGElement, color: string) {
     const batchCmd = new history.BatchCommand('set elem unfill');
-    let cmd;
+    const cmd = changeInfill(elem, color, false);
 
-    canvas.undoMgr.beginUndoableChange('stroke', [elem]);
-    elem.setAttribute('stroke', color);
-    cmd = canvas.undoMgr.finishUndoableChange();
-
-    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
-
-    canvas.undoMgr.beginUndoableChange('fill-opacity', [elem]);
-    elem.setAttribute('fill-opacity', '0');
-    cmd = canvas.undoMgr.finishUndoableChange();
-
-    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
-
-    canvas.undoMgr.beginUndoableChange('fill', [elem]);
-    elem.setAttribute('fill', 'none');
-    cmd = canvas.undoMgr.finishUndoableChange();
-
-    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
+    if (cmd) batchCmd.addSubCommand(cmd);
 
     return batchCmd;
   };
@@ -2453,20 +2403,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
    * cmd - history command
    */
   this.convertToPath = (elem: Element, isSubCmd = false) => {
-    // TODO: Why is this applying attributes from cur_shape, then inside utilities.convertToPath it's pulling addition attributes from elem?
-    // TODO: If convertToPath is called with one elem, cur_shape and elem are probably the same; but calling with multiple is a bug or cool feature.
     const attrs = {
-      ...getAttributes(elem, ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'vector-effect']),
-      opacity: cur_shape.opacity,
-      'stroke-dasharray': cur_shape.stroke_dasharray,
-      'stroke-linecap': cur_shape.stroke_linecap,
-      ...(readPattern(elem).length > 0 &&
-        getAttributes(
-          elem,
-          [dashArray, 'stroke-dashoffset', 'stroke-linecap'].filter((key) => elem.hasAttribute(key)),
-        )),
-      'stroke-linejoin': cur_shape.stroke_linejoin,
-      'stroke-opacity': cur_shape.stroke_opacity,
+      ...getAttributes(elem, ['vector-effect']),
+      ...declaredPaint(elem as SVGElement),
+      opacity: declaredOpacity(elem as SVGElement),
     };
     const { cmd, path } = svgedit.utilities.convertToPath(
       elem,
@@ -2521,7 +2461,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       // Set x,y vals on elements that don't have them
       if ((attr === 'x' || attr === 'y') && no_xy_elems.includes(elem.tagName)) {
-        const bbox = getBBox(elem, { ignoreRotation: false, withStroke: true });
+        const bbox = getBBox(elem, {
+          ignoreRotation: false,
+          useShapeBounds: elem.tagName === 'polygon' || elem.getAttribute('data-tempgroup') === 'true',
+        });
         const diffX = attr === 'x' ? newValue - bbox.x : 0;
         const diffY = attr === 'y' ? newValue - bbox.y : 0;
         const zoom = workareaManager.zoomRatio;
@@ -2708,13 +2651,23 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         return;
       }
 
-      const dAbs: string = svgedit.utilities.convertPath(elem);
-      const subPaths = dAbs.split('M').filter((d) => d.length);
+      let geometry = elem;
+
+      if (elem.style.getPropertyValue('d')) {
+        const d = shapePath(elem);
+
+        if (!d) return;
+
+        geometry = elem.cloneNode(false) as SVGElement;
+        geometry.style.removeProperty('d');
+        geometry.setAttribute('d', d);
+      }
+
+      const dAbs: string = svgedit.utilities.convertPath(geometry);
+      const subPaths = drawingSubpaths(dAbs);
 
       if (subPaths.length < 2 || !elem.parentNode) return;
 
-      const angle = getRotationAngle(elem);
-      const newPaths: SVGPathElement[] = [];
       const attrs = subpathAttributes(elem);
 
       subPaths.forEach((d) => {
@@ -2729,7 +2682,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         });
 
         placeSubpath(elem, path);
-        newPaths.push(path);
+        allNewPaths.push(path);
         batchCmd.addSubCommand(new history.InsertElementCommand(path));
       });
 
@@ -2738,16 +2691,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       parent?.removeChild(elem);
       batchCmd.addSubCommand(new history.RemoveElementCommand(elem, nextSibling, parent));
-
-      if (newPaths.length > 0) {
-        selectionManager.multiSelect(newPaths);
-
-        const g = selectionManager.getSelectedElements()[0];
-
-        if (angle) setRotationAngle(g, angle, { parentCmd: batchCmd });
-
-        allNewPaths.push(...newPaths);
-      }
     });
 
     if (!batchCmd.isEmpty()) {
@@ -2774,20 +2717,32 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     var xform = g.getAttribute('transform');
 
     const glist = svgedit.transformlist.getTransformList(g);
-    const m = svgedit.math.transformListToTransform(glist).matrix;
+    const cssTransform = g.style?.transform || g.style?.transformOrigin || g.hasAttribute('transform-origin');
+    // Resolve the group's own CSS mapping once, before changing any child.
+    const m = cssTransform ? renderedLocalMatrix(g) : svgedit.math.transformListToTransform(glist).matrix;
     const batchCmd = new history.BatchCommand('Push group properties');
 
-    // TODO: get all fill/stroke properties from the group that we are about to destroy
-    // "fill", "fill-opacity", "fill-rule", "stroke", "stroke-dasharray", "stroke-dashoffset",
-    // "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity",
-    // "stroke-width"
-    // and then for each child, if they do not have the attribute (or the value is 'inherit')
-    // then set the child's attribute
+    const groupPaint = Object.entries(declaredPaint(g));
+    const groupMatrix =
+      cssTransform || glist.numberOfItems ? `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})` : null;
+    let childFrames: Map<SVGElement, DOMMatrix> | undefined;
+
+    // Resolve styled child frames before any writes. Alternating measurements
+    // with transform changes would force layout for every affected child.
+    if (groupMatrix) {
+      for (const child of g.children as HTMLCollectionOf<SVGElement>) {
+        if (!(child instanceof SVGGraphicsElement) || !hasRenderedTransform(child)) continue;
+
+        childFrames ??= new Map();
+        childFrames.set(child, renderedLocalMatrix(child));
+      }
+    }
 
     var i = 0;
     var gangle = svgedit.utilities.getRotationAngle(g);
 
-    var gattrs: { [key: string]: any } = $(g).attr(['filter', 'opacity']);
+    const groupOpacity = declaredOpacity(g);
+    var gattrs: { [key: string]: any } = $(g).attr(['filter']);
     var gfilter;
     var changes: { transform?: string };
 
@@ -2813,12 +2768,31 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         continue;
       }
 
-      if (gattrs.opacity !== null && gattrs.opacity !== 1) {
-        var c_opac = elem.getAttribute('opacity') || 1;
-        var new_opac = Math.round((elem.getAttribute('opacity') || 1) * gattrs.opacity * 100) / 100;
+      // Record presentation changes in the same batch as the reparenting.
+      const presentation: Record<string, string> = {};
 
-        changeSelectedAttribute('opacity', new_opac, [elem]);
+      if (groupOpacity !== 1) {
+        const opacity = String(declaredOpacity(elem) * groupOpacity);
+
+        if (elem.style?.opacity) {
+          const style = elem.getAttribute('style');
+
+          elem.style.opacity = opacity;
+          batchCmd.addSubCommand(new history.ChangeElementCommand(elem, { style }));
+        } else {
+          presentation.opacity = opacity;
+        }
       }
+
+      for (const [key, inherited] of groupPaint) {
+        const local = elem.getAttribute(key);
+
+        if (!local || local === 'inherit') presentation[key] = inherited;
+      }
+
+      const presentationCmd = changeAttribute(elem, presentation);
+
+      if (presentationCmd) batchCmd.addSubCommand(presentationCmd);
 
       if (gattrs.filter) {
         // If child has no current filter, get group's filter or clone it.
@@ -2850,7 +2824,16 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         continue;
       }
 
-      if (glist.numberOfItems) {
+      const childFrame = childFrames?.get(elem);
+
+      if (groupMatrix && (childFrame || cssTransform || hasInlineGeometry(elem))) {
+        const attrs = childFrame
+          ? placementAttributes(elem, groupMatrix, childFrame)
+          : { transform: `${groupMatrix} ${elem.getAttribute('transform') ?? ''}`.trim() };
+        const move = changeAttribute(elem, attrs);
+
+        if (move) batchCmd.addSubCommand(move);
+      } else if (glist.numberOfItems) {
         // TODO: if the group's transform is just a rotate, we can always transfer the
         // rotate() down to the children (collapsing consecutive rotates and factoring
         // out any translates)
@@ -3169,9 +3152,14 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const selectedElements = selectionManager.getSelectedElements(true);
     // the members of one cross-layer group share the group's bbox, so they move as one object
     const units = splitIntoUnits(selectedElements);
+    // Group members may be interleaved in the selection. Measure each unit
+    // once and recover its frame by member when distributing the deltas.
+    const grouped = units.length < selectedElements.length ? new Map<SVGElement, number>() : null;
 
-    for (let i = 0; i < selectedElements.length; ++i) {
-      const unit = units.find((elems) => elems.includes(selectedElements[i]))!;
+    for (let i = 0; i < units.length; ++i) {
+      const unit = units[i];
+
+      if (grouped) for (const member of unit) grouped.set(member, i);
 
       bboxes[i] = getBBoxFromElements(unit as unknown as SVGGraphicsElement[], {
         ignoreRotation: false,
@@ -3234,7 +3222,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       }
     } // loop for each element to find the bbox and adjust min/max
 
-    if (relativeTo === 'page') {
+    if (relativeTo === 'page' || (relativeTo === 'selected' && units.length === 1)) {
       const {
         boundary: { maxX, maxY, minX, minY },
       } = workareaManager;
@@ -3249,7 +3237,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     var dy = new Array(selectedElements.length);
 
     for (let i = 0; i < selectedElements.length; ++i) {
-      const bbox = bboxes[i];
+      const bbox = bboxes[grouped?.get(selectedElements[i]) ?? i];
 
       dx[i] = 0;
       dy[i] = 0;
@@ -3342,7 +3330,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   this.setSvgElemPosition = function (para: 'x' | 'y', val: number, elem?: SVGElement, addToHistory = true) {
     const selected = elem || selectionManager.getSelectedElements()[0];
-    const bbox = getBBox(selected);
+    const bbox = getBBox(selected, {
+      useShapeBounds: selected.tagName === 'circle' || selected.tagName === 'polygon' || selected.tagName === 'g',
+    });
     let dx = 0;
     let dy = 0;
 
@@ -3358,6 +3348,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const xform = svgroot.createSVGTransform();
     const tlist = svgedit.transformlist.getTransformList(selected);
 
+    setStartTransform(selected.getAttribute('transform'));
     xform.setTranslate(dx, dy);
 
     if (tlist.numberOfItems) {
@@ -3380,7 +3371,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
     if (!selected) return;
 
-    const bbox = getBBox(selected);
+    const bbox = getBBox(selected, {
+      useShapeBounds: selected.tagName === 'circle' || selected.tagName === 'polygon' || selected.tagName === 'g',
+    });
     let sx = 1;
     let sy = 1;
 
@@ -3393,14 +3386,48 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         break;
     }
 
-    const cmd = scaleFromPoint(selected, bbox, sx, sy);
+    if (selected.tagName === 'circle') {
+      if (para === 'width') sy = sx;
+      else sx = sy;
+    }
+
+    // Resize the displayed CSS path. Transfer it to editable SVG data first
+    // so subsequent node edits and the size command share the same contour.
+    if (selected.tagName === 'path' && selected.style.getPropertyValue('d')) {
+      const d = shapePath(selected);
+
+      if (!d) return;
+
+      const style = document.createElement('span').style;
+
+      style.cssText = selected.style.cssText;
+      style.removeProperty('d');
+
+      const materialize = changeAttribute(selected, { d, style: style.cssText || null });
+
+      if (materialize) {
+        const transform = selected.getAttribute('transform');
+
+        if (transform) {
+          materialize.oldValues.transform = transform;
+          materialize.newValues.transform = transform;
+        }
+
+        batchCmd.addSubCommand(materialize);
+      }
+    }
+
+    const corners = selected.tagName === 'path' && readCorners(selected);
+    const fitted =
+      corners && !hasSizeTransform(selected) && fitCornerBounds(corners, bbox, bbox.width * sx, bbox.height * sy);
+    const cmd = fitted ? changeAttribute(selected, attributesFor(fitted)) : scaleFromPoint(selected, bbox, sx, sy);
 
     selectorManager.requestSelector(selected)?.resize();
     selectorManager.requestSelector(selected)?.show(true);
 
     svgEditor.updateContextPanel();
 
-    if (cmd && !cmd.isEmpty()) {
+    if (cmd && (!('isEmpty' in cmd) || !cmd.isEmpty())) {
       batchCmd.addSubCommand(cmd);
     }
 

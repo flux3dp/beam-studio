@@ -47,7 +47,7 @@ jest.mock('@core/app/actions/beambox/font-funcs', () => ({
   default: {
     fontNameMap: new Map(),
     getFontOfPostscriptName: (postscriptName: string) => ({ family: 'X', postscriptName }),
-    requestAvailableFontFamilies: () => ['Noto Sans', 'Noto Sans TC'],
+    requestAvailableFontFamilies: () => ['Noto Sans', 'Noto Sans TC', 'lobster'],
     requestFontsOfTheFontFamily: (family: string) => [
       { family, italic: true, postscriptName: `${family}-Italic`, weight: 400 },
       { family, italic: false, postscriptName: `${family}-Regular`, weight: 400 },
@@ -120,6 +120,20 @@ describe('RecipeGenerator', () => {
   });
 
   describe('coaster', () => {
+    test('uses the bundled Lobster face when the online catalog has the same family', async () => {
+      renderCoaster({ ...RECIPES.coaster.getDefaults(), text: 'Happy' });
+
+      const font = screen.getByRole('combobox', { name: 'Font' });
+
+      expect(screen.getAllByRole('option', { name: /^lobster$/i })).toHaveLength(1);
+      fireEvent.change(font, { target: { value: 'Lobster' } });
+      await waitFor(() =>
+        expect(mockGetFontObj).toHaveBeenCalledWith(
+          expect.objectContaining({ family: 'Lobster', postscriptName: 'Lobster-Regular' }),
+        ),
+      );
+      await waitFor(() => expect(importButton()).toBeEnabled());
+    });
     test('opens on a 90 mm circle with the leaf, no text and no font request', async () => {
       renderCoaster();
 

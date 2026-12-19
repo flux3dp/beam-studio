@@ -7,6 +7,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
+import { hasPolygonConstruction } from '@core/app/svgedit/polygon/resamplePolygon';
 import { PHOTO_TO_3D_ATTR, POINT_CLOUD_ATTR } from '@core/app/svgedit/stl/constants';
 import { is3dProjection, isPhotoPlaneProjection, isStlProjection } from '@core/app/svgedit/stl/getters';
 import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
@@ -154,7 +155,9 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
         colorOrInfill('fill'),
       ])
       .with('polygon', () => [
-        <PolygonOptions elem={elem} key="polygon" sideControl={threeDSourceOptions.sideControl} />,
+        threeDSourceOptions.sideControl || hasPolygonConstruction(matchedElem) ? (
+          <PolygonOptions elem={elem} key="polygon" sideControl={threeDSourceOptions.sideControl} />
+        ) : null,
         colorOrInfill('fill'),
       ])
       .with('text', () => [

@@ -24,7 +24,7 @@ import { convertGroupToImage } from './convertGroupToImage';
 import { convertUseToImage } from './convertUseToImage';
 import { getLayerTitles } from './getLayerTitles';
 import { rasterizeGenericSvgElement } from './rasterizeGenericSvgElement';
-import type { MainConverterFunc } from './types';
+import type { ConvertSvgToImageParams, ConvertToImageResult, MainConverterFunc } from './types';
 import { waitForHrefTransformation } from './waitForHrefTransformation';
 
 /**
@@ -44,19 +44,24 @@ export const convertSvgToImage: MainConverterFunc = async ({
       id: 'convert-svg-to-image',
       message: i18n.lang.beambox.photo_edit_panel.processing,
     });
-    requestAnimationFrame(() => {});
   }
 
+  try {
+    return await convert({ isToSelect, parentCmd, svgElement });
+  } finally {
+    if (isToSelect) progressCaller.popById('convert-svg-to-image');
+  }
+};
+
+async function convert({
+  isToSelect,
+  parentCmd,
+  svgElement,
+}: Required<ConvertSvgToImageParams>): Promise<ConvertToImageResult> {
   const { nextSibling, parentNode } = svgElement;
-  const sourceGroups =
-    isToSelect && svgElement.tagName === 'g'
-      ? [svgElement, ...svgElement.querySelectorAll('g')].filter(
-          (group) => group.childElementCount && group.getAttribute('data-tempgroup') !== 'true',
-        )
-      : [];
   const layer = pipe(svgElement, getLayerTitles, sortLayerNamesByPosition, (titles) => titles.at(-1));
 
-  const result = await match(svgElement)
+  const result: ConvertToImageResult = await match(svgElement)
     .when(
       (el) => isBitmapUse(el),
       async (el) => {
@@ -75,7 +80,10 @@ export const convertSvgToImage: MainConverterFunc = async ({
         return await convertSvgToImage({ isToSelect: false, parentCmd, svgElement: group });
       },
     )
-    .with({ tagName: 'g' }, async (el) => await convertGroupToImage({ parentCmd, svgElement: el }, convertSvgToImage))
+    .with(
+      { tagName: 'g' },
+      async (el) => await convertGroupToImage({ isToSelect, parentCmd, svgElement: el }, convertSvgToImage),
+    )
     .with({ tagName: 'text' }, async (el) => {
       const { path } = await convertTextToPath(el, { isToSelect: false, parentCmd });
 
@@ -92,59 +100,74 @@ export const convertSvgToImage: MainConverterFunc = async ({
     });
 
   if (isToSelect && result) {
-    if (result.svgElements.length > 0) {
-      const elements = [...result.imageElements];
+    let combinedImage: SVGImageElement;
+    const converted = new Set<Element>(result.svgElements);
 
-      result.imageElements.length = 0;
+    if (result.rasterized) {
+      // This is already the final bitmap at layer resolution, with its
+      // insertion recorded. Do not render, insert, then delete a second copy.
+      [combinedImage] = result.imageElements;
+    } else {
+      const sourceGroups =
+        svgElement.tagName === 'g'
+          ? [svgElement, ...svgElement.querySelectorAll('g')].filter(
+              (group) => group.childElementCount && group.getAttribute('data-tempgroup') !== 'true',
+            )
+          : [];
 
-      while (elements.length > 0) {
-        const element = elements.pop() as SVGImageElement;
+      if (result.svgElements.length > 0) {
+        const elements = [...result.imageElements];
 
-        if (element.tagName === 'g' && element.getAttribute('data-textpath-g') !== '1') {
-          const { batchCmd, children } = ungroupElement(element)!;
+        result.imageElements.length = 0;
 
-          parentCmd.addSubCommand(batchCmd);
+        while (elements.length > 0) {
+          const element = elements.pop() as SVGImageElement;
 
-          elements.push(...(children as SVGImageElement[]));
-        } else {
-          result.imageElements.push(element);
+          if (element.tagName === 'g' && element.getAttribute('data-textpath-g') !== '1') {
+            const { batchCmd, children } = ungroupElement(element)!;
+
+            parentCmd.addSubCommand(batchCmd);
+
+            elements.push(...(children as SVGImageElement[]));
+          } else {
+            result.imageElements.push(element);
+          }
+        }
+      }
+
+      // Wait for href transformation to complete from blob to base64
+      try {
+        await waitForHrefTransformation(result.imageElements);
+      } catch (error) {
+        console.error('Error waiting for image loads:', error);
+
+        return undefined;
+      }
+
+      const scale = getLayerDpmm(layer ? layerManager.getLayerElementByName(layer) : null) / dpmm;
+
+      combinedImage = await combineImagesIntoSingleElement(result.imageElements, { scale });
+
+      parentCmd.addSubCommand(new history.InsertElementCommand(combinedImage));
+
+      for (const image of result.imageElements) converted.add(image);
+
+      // Removing children in order before their wrappers lets undo restore the groups first.
+      // Leave groups holding any unsupported artwork intact.
+      for (const group of sourceGroups.reverse()) {
+        if (Array.from(group.children).every((child) => converted.has(child) || child.matches('title,desc,metadata'))) {
+          converted.add(group);
         }
       }
     }
-
-    // Wait for href transformation to complete from blob to base64
-    try {
-      await waitForHrefTransformation(result.imageElements);
-    } catch (error) {
-      console.error('Error waiting for image loads:', error);
-
-      if (isToSelect) {
-        progressCaller.popById('convert-svg-to-image');
-      }
-
-      return undefined;
-    }
-
-    const scale = getLayerDpmm(layer ? layerManager.getLayerElementByName(layer) : null) / dpmm;
-    const combinedImage = await combineImagesIntoSingleElement(result.imageElements, { scale });
 
     const name = svgElement.getAttribute('data-object-name');
 
     if (name) combinedImage.setAttribute('data-object-name', name);
 
-    parentCmd.addSubCommand(new history.InsertElementCommand(combinedImage));
-
-    const converted = new Set<Element>([...result.svgElements, ...result.imageElements]);
-
-    // Removing children in order before their wrappers lets undo restore the groups first.
-    // Leave groups holding any unsupported artwork intact.
-    for (const group of sourceGroups.reverse()) {
-      if (Array.from(group.children).every((child) => converted.has(child))) converted.add(group);
-    }
-
     parentCmd.addSubCommand(deleteElements([...converted], true));
 
-    if (layer) {
+    if (layer && combinedImage.parentNode !== layerManager.getLayerElementByName(layer)) {
       const moveCmd = moveElementsToLayer(layer, [combinedImage]);
 
       if (moveCmd) parentCmd.addSubCommand(moveCmd);
@@ -157,14 +180,10 @@ export const convertSvgToImage: MainConverterFunc = async ({
       parentCmd.addSubCommand(new history.MoveElementCommand(combinedImage, oldNext, parentNode));
     }
 
-    updateElementColor(combinedImage);
+    updateElementColor(combinedImage, { grayscalePrepared: result.rasterized });
     selectionManager.selectOnly([combinedImage]);
     undoManager.addCommandToHistory(parentCmd);
   }
 
-  if (isToSelect) {
-    progressCaller.popById('convert-svg-to-image');
-  }
-
   return result;
-};
+}

@@ -19,6 +19,11 @@ import { rememberLayerPosition, returnToLayer } from './originalLayer';
 
 const { svgedit } = window;
 
+function restoreSelectedElement(elem: Element) {
+  returnToLayer(elem);
+  updateElementColor(elem, { preserveFillOpacity: true, preserveStrokeWidth: true });
+}
+
 export class SelectionManager {
   private selectedElements: SVGElement[] = [];
 
@@ -321,8 +326,7 @@ export class SelectionManager {
       elem.nextSibling.remove();
     }
 
-    returnToLayer(elem);
-    updateElementColor(elem as SVGElement);
+    restoreSelectedElement(elem);
 
     if (this.tempGroup.childNodes.length > 1) {
       this.svgCanvas!.selectorManager.requestSelector(this.tempGroup)?.resize();
@@ -379,8 +383,7 @@ export class SelectionManager {
           continue;
         }
 
-        returnToLayer(child);
-        updateElementColor(child as SVGElement);
+        restoreSelectedElement(child);
 
         children.push(child as SVGElement);
       }

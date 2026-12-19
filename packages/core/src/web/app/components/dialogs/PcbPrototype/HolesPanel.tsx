@@ -16,6 +16,7 @@ import { HistoryArrow } from './Workspace';
 interface HolesPanelProps extends PanelProps {
   initialGroup?: number;
   onSelect: (index: number, group?: number[]) => void;
+  reviewHoles?: ReadonlySet<number>;
   selected?: number;
 }
 
@@ -54,7 +55,16 @@ function common<K extends keyof Assignment>(rows: HoleRow[], key: K): Assignment
 
 const position = (point: Point) => point.x.toFixed(3) + ', ' + point.y.toFixed(3);
 
-export function HolesPanel({ initialGroup, onSelect, project, result, selected, t, update }: HolesPanelProps) {
+export function HolesPanel({
+  initialGroup,
+  onSelect,
+  project,
+  result,
+  reviewHoles,
+  selected,
+  t,
+  update,
+}: HolesPanelProps) {
   const [groupIndex, setGroupIndex] = useState(initialGroup ?? 0);
   const { drilling, machine } = project;
   const change = (patch: Partial<Drilling>) => update({ drilling: { ...drilling, ...patch } });
@@ -105,7 +115,8 @@ export function HolesPanel({ initialGroup, onSelect, project, result, selected, 
   const groups = groupRows(rows);
   const single = rows.find((row) => row.index === selected);
   const group = groups.find((g) => g.some((r) => r.index === (single?.index ?? groupIndex))) ?? groups[0];
-  const targets = single ? [single] : group;
+  const affected = reviewHoles && group.filter((row) => reviewHoles.has(row.index));
+  const targets = single ? [single] : affected?.length ? affected : group;
   const { hole, original, source } = targets[0];
   const locked = targets[0].route === 'existing';
   const canPropose = machine === 'UV' && !original.end;
@@ -137,8 +148,20 @@ export function HolesPanel({ initialGroup, onSelect, project, result, selected, 
     for (const row of affected) {
       if (row.route === 'existing' && patch?.reason === undefined) continue;
 
-      if (patch) edits[row.index] = { ...row.assignment, ...patch };
-      else delete edits[row.index];
+      if (patch) {
+        const next = { ...row.assignment, ...patch };
+
+        if (
+          (next.route === 'exclude') !== (row.assignment.route === 'exclude') ||
+          next.intent !== row.assignment.intent
+        ) {
+          next.reason = '';
+        }
+
+        edits[row.index] = next;
+      } else {
+        delete edits[row.index];
+      }
     }
 
     change({ edits });
@@ -220,7 +243,13 @@ export function HolesPanel({ initialGroup, onSelect, project, result, selected, 
           block
           onChange={(scope) => (scope === 'group' ? openGroup(group[0].index) : onSelect(group[0].index))}
           options={[
-            { label: t('Group', '整組') + ' · ' + group.length, value: 'group' },
+            {
+              label:
+                (affected?.length ? t('Review', '檢查') : t('Group', '整組')) +
+                ' · ' +
+                (affected?.length || group.length),
+              value: 'group',
+            },
             { label: t('One hole', '單孔'), value: 'single' },
           ]}
           value={single ? 'single' : 'group'}

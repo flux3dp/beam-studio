@@ -8,14 +8,25 @@ import { iconButtonTheme } from '@core/app/constants/antd-config';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { getSelectedGroupAngle } from '@core/app/svgedit/group/crossLayerGroup';
+import changeAttribute from '@core/app/svgedit/history/changeAttribute';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
+import { normalizeAngle } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
 import { resizeSelector } from '@core/app/svgedit/selector';
 import { setFitTextBBox } from '@core/app/svgedit/text/fitText';
 import { isFitText } from '@core/app/svgedit/text/textedit';
 import { getIsVertical } from '@core/app/svgedit/text/textedit/getters';
-import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
-import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import { lineAttributes, lineEndpoints } from '@core/app/svgedit/transform/line';
+import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
+import {
+  ellipseCenter,
+  ellipseSizeAttributes,
+  moveEllipseCenter,
+  rotatedRectAttributes,
+} from '@core/app/svgedit/transform/shapeFrame';
+import { hasSizeTransform } from '@core/app/svgedit/transform/transformlist';
+import { getBBox } from '@core/app/svgedit/utils/getBBox';
+import { getSVGAsync, getSVGEditor } from '@core/helpers/svg-editor-helper';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import useForceUpdate from '@core/helpers/use-force-update';
 import type { ICommand } from '@core/interfaces/IHistory';
@@ -56,6 +67,7 @@ const panelMap: DimensionOrderMap = {
 };
 
 const panelMapMobile: DimensionOrderMap = {
+  circle: ['w', 'h', 'rot', 'x', 'y'],
   ellipse: ['rx', 'lock', 'ry', 'rot', 'cx', 'cy'],
   g: ['w', 'lock', 'h', 'rot', 'x', 'y'],
   image: ['w', 'lock', 'h', 'rot', 'x', 'y'],
@@ -63,6 +75,7 @@ const panelMapMobile: DimensionOrderMap = {
   line: ['x1', 'y1', 'lock', 'x2', 'y2', 'rot'],
   path: ['w', 'lock', 'h', 'rot', 'x', 'y'],
   polygon: ['w', 'lock', 'h', 'rot', 'x', 'y'],
+  polyline: ['w', 'lock', 'h', 'rot', 'x', 'y'],
   rect: ['w', 'lock', 'h', 'rot', 'x', 'y'],
   text: ['w', 'lock', 'h', 'rot', 'x', 'y'],
   use: ['w', 'lock', 'h', 'rot', 'x', 'y'],
@@ -74,6 +87,21 @@ const fixedSizeMapping: { [key in SizeKey]: SizeKey } = {
   ry: 'rx',
   width: 'height',
 };
+
+// Inline SVG geometry takes precedence over its presentation attribute.
+// Remove the edited declaration in the same command as the new coordinate.
+function rectangleEdit(elem: SVGElement, type: string, value: number): null | Record<string, null | string> {
+  const rotated = elem.getAttribute('transform') ? rotatedRectAttributes(elem, type, value) : null;
+
+  if (!elem.getAttribute('style') || !elem.style.getPropertyValue(type)) return rotated;
+
+  const style = document.createElement('span').style;
+
+  style.cssText = elem.style.cssText;
+  style.removeProperty(type);
+
+  return { ...(rotated || { [type]: String(value) }), style: style.cssText || null };
+}
 
 interface Props {
   elem: null | SVGElement;
@@ -125,66 +153,131 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const posVal = val * Constant.dpmm;
 
-      if (elem.tagName === 'line' && elem.getAttribute('data-ratiofixed') === 'true') {
-        const positions = lockedLinePosition(elem, type, posVal);
-        const batch = HistoryCommandFactory.createBatchCommand('Move line endpoint');
+      const transformed = elem.getAttribute('transform');
+      let attributes: null | Record<string, null | string> = null;
+      let values: DimensionValues = { [type]: posVal };
 
-        for (const [key, value] of Object.entries(positions)) {
-          if (Number(elem.getAttribute(key)) === value) continue;
+      if (elem.tagName === 'line') {
+        const locked = elem.getAttribute('data-ratiofixed') === 'true';
+        const points = lineEndpoints(elem);
+        const changes = locked ? lockedLinePosition(elem, type, posVal, points) : { [type]: posVal };
+        const positions = { ...points, ...changes };
 
-          undoManager.beginUndoableChange(key, [elem]);
-          svgCanvas.changeSelectedAttributeNoUndo(key, value, [elem]);
+        if (
+          Math.hypot(positions.x2 - positions.x1, positions.y2 - positions.y1) < 1e-8 &&
+          (points.x1 !== points.x2 || points.y1 !== points.y2)
+        ) {
+          forceUpdate();
 
-          const command = undoManager.finishUndoableChange();
-
-          if (!command.isEmpty()) batch.addSubCommand(command);
+          return;
         }
 
-        if (!batch.isEmpty()) undoManager.addCommandToHistory(batch);
+        if (transformed || locked) {
+          if (points[type as keyof typeof points] === changes[type]) return;
 
-        updateDimensionValues(positions);
-        forceUpdate();
+          attributes = lineAttributes(elem as SVGLineElement, positions);
 
-        return;
+          if (!attributes) return;
+
+          values = positions;
+        }
+      } else if (elem.tagName === 'ellipse' && transformed) {
+        attributes = moveEllipseCenter(elem, type, posVal);
+
+        if (!attributes) return;
+      } else if (elem.tagName === 'rect') {
+        attributes = rectangleEdit(elem, type, posVal);
       }
 
-      if (isBitmapUse(elem) || !['text', 'use'].includes(elem.tagName)) {
-        svgCanvas.changeSelectedAttribute(type, posVal, [elem]);
-      } else {
+      if (attributes) {
+        const command = changeAttribute(elem, attributes);
+
+        if (command) undoManager.addCommandToHistory(command);
+
+        resizeSelector(elem);
+      } else if (
+        elem.tagName === 'circle' ||
+        (elem.tagName === 'rect' && transformed) ||
+        (['text', 'use'].includes(elem.tagName) && !isBitmapUse(elem))
+      ) {
         svgCanvas.setSvgElemPosition(type as 'x' | 'y', posVal, elem);
+      } else {
+        svgCanvas.changeSelectedAttribute(type, posVal, [elem]);
       }
 
-      updateDimensionValues({ [type]: posVal });
+      updateDimensionValues(values);
       forceUpdate();
     },
     [elem, updateDimensionValues, forceUpdate],
   );
+
+  const startRotationPreview = useCallback(() => {
+    // Angle alone cannot restore an imported pivot or the order of its transforms.
+    const transform = elem?.getAttribute('transform');
+    const style = (elem?.style?.transform || elem?.style?.transformOrigin) && elem.getAttribute('style');
+    const origin = elem?.getAttribute('transform-origin');
+    const response = { dimensionValues: {} as DimensionValues };
+
+    getDimensionValues(response);
+
+    const rotation = response.dimensionValues.rotation ?? 0;
+
+    return () => {
+      if (!elem) return;
+
+      if (transform) elem.setAttribute('transform', transform);
+      else elem.removeAttribute('transform');
+
+      if (style) elem.setAttribute('style', style);
+
+      if (origin) elem.setAttribute('transform-origin', origin);
+
+      updateDimensionValues({
+        rotation,
+        ...(elem.tagName === 'line' && lineEndpoints(elem)),
+        ...(elem.tagName === 'ellipse' && ellipseCenter(elem)),
+      });
+      resizeSelector(elem);
+      forceUpdate();
+    };
+  }, [elem, forceUpdate, getDimensionValues, updateDimensionValues]);
 
   const handleRotationChange = useCallback(
     (val: number, addToHistory = false): void => {
       if (!elem) return;
 
       const isTempGroup = elem.getAttribute('data-tempgroup') === 'true';
-      let rotationDeg = val % 360;
-
-      if (rotationDeg > 180) {
-        rotationDeg -= 360;
-      }
+      const rotationDeg = normalizeAngle(val);
 
       // A temporary group is turned by the given angle and goes back to 0. A cross-layer group
       // remembers its angle, so it is turned by the difference and shows the remembered angle.
       const groupAngle = isTempGroup ? getSelectedGroupAngle(elem) : 0;
       let finalRotation = rotationDeg;
 
-      if (isTempGroup && !addToHistory) {
-        setRotationAngle(elem, rotationDeg - groupAngle, { addToHistory: false });
-      } else {
+      // Rebuilding an unchanged rotation would replace an imported pivot.
+      if (isTempGroup || !elem.getAttribute('transform') || normalizeAngle(getRotationAngle(elem)) !== rotationDeg) {
         setRotationAngle(elem, rotationDeg - groupAngle, { addToHistory });
-
-        if (isTempGroup) finalRotation = getSelectedGroupAngle(elem);
       }
 
-      updateDimensionValues({ rotation: finalRotation });
+      if (isTempGroup && addToHistory) {
+        // Committing distributes the transform to the children, changing the selection frame.
+        finalRotation = getSelectedGroupAngle(elem);
+        getSVGEditor().updateContextPanel();
+      }
+
+      // The panel uses the rotated group's position and the unrotated size.
+      // Refresh only on commit, because the path preview may be expensive.
+      const position =
+        addToHistory && !isTempGroup && ['g', 'path', 'polygon', 'polyline'].includes(elem.tagName)
+          ? getBBox(elem, { ignoreRotation: false, useShapeBounds: elem.tagName === 'polygon' })
+          : null;
+
+      updateDimensionValues({
+        ...(position && { x: position.x, y: position.y }),
+        rotation: finalRotation,
+        ...(elem.tagName === 'line' && lineEndpoints(elem)),
+        ...(elem.tagName === 'ellipse' && ellipseCenter(elem)),
+      });
       resizeSelector(elem);
 
       forceUpdate();
@@ -196,16 +289,45 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
     (type: SizeKey, elemSize: number): ICommand | null => {
       let cmd: ICommand | null = null;
 
+      const setSizeAttribute = () => {
+        if (elem?.tagName === 'rect') {
+          const attributes = rectangleEdit(elem, type, elemSize);
+
+          if (attributes) {
+            cmd = changeAttribute(elem, attributes);
+            resizeSelector(elem);
+
+            return;
+          }
+        }
+
+        undoManager.beginUndoableChange(type, [elem!]);
+        svgCanvas.changeSelectedAttributeNoUndo(type, elemSize, [elem!]);
+
+        const batchCmd = undoManager.finishUndoableChange();
+
+        cmd = batchCmd.isEmpty() ? null : batchCmd;
+      };
+
       match(isBitmapUse(elem) ? 'image' : elem?.tagName)
-        .with('ellipse', 'rect', 'image', () => {
-          undoManager.beginUndoableChange(type, [elem!]);
-          svgCanvas.changeSelectedAttributeNoUndo(type, elemSize, [elem!]);
+        .with(
+          'ellipse',
+          () =>
+            !!elem!.getAttribute('transform') ||
+            (!!elem!.getAttribute('style') && !!elem!.style.getPropertyValue(type)),
+          () => {
+            const box = getBBox(elem!, { useShapeBounds: true });
+            const diameter = type === 'rx' ? box.width : box.height;
 
-          const batchCmd = undoManager.finishUndoableChange();
+            if (!diameter) return;
 
-          cmd = batchCmd.isEmpty() ? null : batchCmd;
-        })
-        .with('g', 'polygon', 'path', 'text', 'use', (tag) => {
+            cmd = changeAttribute(elem!, ellipseSizeAttributes(elem!, type, (2 * elemSize) / diameter, elemSize));
+            resizeSelector(elem!);
+          },
+        )
+        .with('ellipse', 'image', setSizeAttribute)
+        .with('rect', () => !hasSizeTransform(elem!), setSizeAttribute)
+        .with('circle', 'g', 'polygon', 'polyline', 'path', 'rect', 'text', 'use', (tag) => {
           if (tag === 'text' && isFitText(elem!)) {
             cmd = setFitTextBBox(elem as SVGTextElement, { [type]: elemSize }, { addToHistory: false });
           } else {
@@ -233,10 +355,16 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       const { dimensionValues } = response;
       const isRatioFixed = dimensionValues.isRatioFixed || false;
       // Use the applied SVG size for both the panel and aspect-ratio calculations.
-      const sizeVal = Math.max(0.1, val * Constant.dpmm);
+      const minimum = type === 'rx' || type === 'ry' ? 0.05 : 0.1;
       const counterPart = fixedSizeMapping[type];
+      const current = dimensionValues[type];
+      const other = dimensionValues[counterPart];
 
-      if (dimensionValues[type] === 0) return;
+      if (current === 0) return;
+
+      // Both dimensions must be feasible at the same scale when locked.
+      const lockedMinimum = isRatioFixed && current && other ? (minimum * current) / other : minimum;
+      const sizeVal = Math.max(minimum, lockedMinimum, val * Constant.dpmm);
 
       let cmd = changeSize(type, sizeVal);
 
@@ -246,9 +374,12 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const newValues = { [type]: sizeVal };
 
-      if (isRatioFixed && dimensionValues[counterPart]) {
+      if (elem?.tagName === 'circle' && dimensionValues[type] && dimensionValues[counterPart]) {
+        // A circle stretched by a group keeps that aspect when its radius changes.
+        newValues[counterPart] = (sizeVal / dimensionValues[type]!) * dimensionValues[counterPart]!;
+      } else if (isRatioFixed && dimensionValues[counterPart]) {
         const ratio = sizeVal / dimensionValues[type]!;
-        const newCounterPartVal = Math.max(0.1, ratio * dimensionValues[counterPart]!);
+        const newCounterPartVal = Math.max(minimum, ratio * dimensionValues[counterPart]!);
 
         cmd = changeSize(counterPart, newCounterPartVal);
 
@@ -267,13 +398,21 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       forceUpdate();
     },
-    [changeSize, getDimensionValues, updateDimensionValues, forceUpdate],
+    [changeSize, elem, getDimensionValues, updateDimensionValues, forceUpdate],
   );
 
   const handleFixRatio = useCallback((): void => {
     const isRatioFixed = elem?.getAttribute('data-ratiofixed') === 'true';
 
-    if (elem) {
+    if (elem?.getAttribute('data-tempgroup') === 'true') {
+      // This wrapper exists only until deselection and has no persistent history.
+      elem.setAttribute('data-ratiofixed', String(!isRatioFixed));
+    } else if (elem?.getAttribute('transform')) {
+      // Constraint metadata does not change geometry or the rotation pivot.
+      const cmd = changeAttribute(elem, { 'data-ratiofixed': String(!isRatioFixed) });
+
+      if (cmd) undoManager.addCommandToHistory(cmd);
+    } else if (elem) {
       svgCanvas.changeSelectedAttribute('data-ratiofixed', String(!isRatioFixed), [elem]);
     }
 
@@ -287,6 +426,13 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
   const { dimensionValues } = response;
   const disabledSizeKeys = getDisabledSizeKeys();
+
+  // A scale along a collapsed path axis cannot create an extent.
+  if (elem?.tagName === 'path') {
+    if (dimensionValues.width === 0) disabledSizeKeys.add('w');
+
+    if (dimensionValues.height === 0) disabledSizeKeys.add('h');
+  }
 
   const renderBlock = (type: string): React.ReactNode => {
     if (isPositionKey(type)) {
@@ -314,10 +460,17 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
     }
 
     if (type === 'rot') {
-      return <Rotation key="rot" onChange={handleRotationChange} value={dimensionValues.rotation || 0} />;
+      return (
+        <Rotation
+          key="rot"
+          onChange={handleRotationChange}
+          onPreviewStart={startRotationPreview}
+          value={dimensionValues.rotation || 0}
+        />
+      );
     }
 
-    if (type === 'lock' && !isFitTextElem) {
+    if (type === 'lock' && !isFitTextElem && elem?.tagName !== 'circle') {
       return <RatioLock isLocked={dimensionValues.isRatioFixed || false} key="lock" onClick={handleFixRatio} />;
     }
 

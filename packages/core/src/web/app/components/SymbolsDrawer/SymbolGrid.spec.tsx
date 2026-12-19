@@ -6,6 +6,7 @@ import SymbolGrid from './SymbolGrid';
 import type { SymbolGridItem } from './SymbolGrid';
 
 const mockOnItemClick = jest.fn();
+const mockSelectAll = jest.fn();
 const mockOnOpen = jest.fn();
 const mockMenuClick = jest.fn();
 
@@ -26,6 +27,7 @@ const renderGrid = (selected: string[] = [], list = items) =>
       items={list}
       onItemClick={mockOnItemClick}
       onOpen={mockOnOpen}
+      onSelectAll={mockSelectAll}
       selected={new Set(selected)}
     />,
   );
@@ -33,6 +35,28 @@ const renderGrid = (selected: string[] = [], list = items) =>
 describe('test SymbolGrid', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  test('select all and deletion shortcuts stay in the grid while a tile is focused', () => {
+    renderGrid();
+
+    const tile = screen.getByTestId('symbol-item-b');
+    const listener = jest.fn();
+
+    window.addEventListener('keydown', listener);
+    try {
+      expect(fireEvent.keyDown(tile, { ctrlKey: true, key: 'a' })).toBe(false);
+      expect(fireEvent.keyDown(tile, { key: 'a', metaKey: true })).toBe(false);
+      expect(fireEvent.keyDown(tile, { key: 'a', metaKey: true, repeat: true })).toBe(false);
+      expect(mockSelectAll).toHaveBeenCalledTimes(2);
+      expect(fireEvent.keyDown(tile, { key: 'Backspace' })).toBe(false);
+      expect(fireEvent.keyDown(tile, { key: 'Delete' })).toBe(false);
+      expect(listener).not.toHaveBeenCalled();
+      expect(fireEvent.keyDown(tile, { key: 'Escape' })).toBe(true);
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('keydown', listener);
+    }
   });
 
   test('shows the empty text when there are no items', () => {

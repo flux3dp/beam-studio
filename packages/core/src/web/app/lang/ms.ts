@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Pilihan ini mengandungi karya yang dilindungi. Simpan ikon itu dalam Kegemaran sebaliknya.',
     reason_text: 'Tukar salinan teks anda kepada laluan terlebih dahulu.',
     reason_too_large: 'Pilihan ini melebihi 1 MiB. Pilih objek yang lebih sedikit.',
+    reason_unsupported: 'Pilih bentuk vektor ringkas tanpa keratan, topeng atau penapis.',
     remove: 'Alih keluar',
     remove_confirm: 'Alih keluar “%s” daripada Aset Saya?',
     remove_failed: 'Tidak dapat mengalih keluar item ini.',

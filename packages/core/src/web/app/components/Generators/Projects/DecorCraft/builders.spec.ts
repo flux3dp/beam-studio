@@ -100,6 +100,20 @@ describe('Home and craft geometry', () => {
     expect(board.getIntersections(board)).toHaveLength(0);
   });
 
+  test('the double noon mark and the quarter hours stay clear of neighbouring dots on an inset dial', () => {
+    const marks = build('G21', { diameter: 100, inset: 30, length: 5 })!.engrave.map(path);
+
+    expect(marks).toHaveLength(61);
+    marks.forEach((mark, index) => {
+      expect(marks.slice(index + 1).some((other) => mark.intersects(other))).toBe(false);
+    });
+  });
+
+  test('keeps a 5 mm web when the fractional pitch rounds down in binary', () => {
+    expect(build('G24', { opening: 11.4, pitch: 16.4 })).not.toBeNull();
+    expect(build('G24', { opening: 11.4, pitch: 16.3 })).toBeNull();
+  });
+
   test('the clock indexes all 60 minutes with a double mark at noon', () => {
     const { cut, engrave } = build('G21', { shaft: 10 })!;
 

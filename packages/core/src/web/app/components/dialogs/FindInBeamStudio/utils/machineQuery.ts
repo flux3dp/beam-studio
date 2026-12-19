@@ -3,7 +3,7 @@ import type { ILang } from '@core/interfaces/ILang';
 
 import { MENU_ALIASES } from '../constants';
 
-import { getTokens, normalize } from './search';
+import { getTokens } from './search';
 
 const MACHINE_MENU_KEYS = [
   'calibrate_beambox_camera',
@@ -24,7 +24,7 @@ const getMachineTerms = (lang: ILang): string[] =>
       ...MACHINE_MENU_KEYS.map((key) => menu[key]),
       ...Object.values(menu.log),
     ]),
-  ].map(normalize);
+  ].flatMap(getTokens);
 
 const CJK = /[぀-ヿ㐀-鿿豈-﫿]/;
 
@@ -36,7 +36,9 @@ const CJK = /[぀-ヿ㐀-鿿豈-﫿]/;
 export const isMachineQuery = (query: string, lang: ILang): boolean => {
   const terms = getMachineTerms(lang);
 
-  return getTokens(query).some(
-    (token) => (token.length >= 2 || CJK.test(token)) && terms.some((term) => term.includes(token)),
+  return getTokens(query).some((token) =>
+    CJK.test(token)
+      ? terms.some((term) => term.includes(token))
+      : token.length >= 2 && terms.some((term) => term.startsWith(token)),
   );
 };

@@ -3,6 +3,7 @@ import paper from 'paper';
 import { dpmm } from '@core/app/actions/beambox/constant';
 import { readPaths, shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
+import { svgLength } from '@core/app/svgedit/transform/svgLength';
 
 type Point = { x: number; y: number };
 export type Mark = Point & { kind: 'center' | 'free' | 'intersection' | 'node' };
@@ -32,21 +33,50 @@ export const measure = (start: Point, end: Point, inch: boolean) => {
   };
 };
 
-const ignored =
-  'defs,clipPath,mask,symbol,pattern,[data-imageborder],[data-text-guide],[data-stl],[display="none"],[visibility="hidden"]';
+const ignored = 'defs,clipPath,mask,symbol,pattern,[data-imageborder],[data-text-guide],[data-stl],[display="none"]';
 
 // The frame of #svgcontent is axis-aligned. Individual vectors can have any affine
 // transform, including those inherited from imported groups and nested viewports.
 export function indexArtwork(content: SVGSVGElement, inverse: DOMMatrix) {
   const targets: Array<{ from: Point; getPaths: (inverse: DOMMatrix) => paper.Path[]; round: boolean; to: Point }> = [];
 
+  // Group opacity isn't inherited. Resolve each ancestor once while
+  // building this index, never during a pointer hit test.
+  const hidden = new Map<Element, boolean>();
+  const transparentAncestor = (parent: Element | null): boolean => {
+    if (!parent || parent === content) return false;
+
+    const cached = hidden.get(parent);
+
+    if (cached !== undefined) return cached;
+
+    const invisible =
+      transparentAncestor(parent.parentElement) ||
+      Number.parseFloat(getComputedStyle(parent).opacity || parent.getAttribute('opacity') || '1') === 0;
+
+    hidden.set(parent, invisible);
+
+    return invisible;
+  };
+
   for (const elem of content.querySelectorAll<SVGGeometryElement>(dashShapes)) {
-    if (elem.closest(ignored)) continue;
+    if (elem.closest(ignored) || transparentAncestor(elem.parentElement)) continue;
 
     // A masked canvas or an ancestor with display:none has no rendered bounds.
     const box = elem.getBoundingClientRect();
 
-    if (!(box.width || box.height) || getComputedStyle(elem).visibility === 'hidden') continue;
+    if (!(box.width || box.height)) continue;
+
+    const style = getComputedStyle(elem);
+
+    if (
+      // A visible descendant can override visibility on an ancestor.
+      style.visibility === 'hidden' ||
+      style.visibility === 'collapse' ||
+      Number.parseFloat(style.opacity || elem.getAttribute('opacity') || '1') === 0
+    ) {
+      continue;
+    }
 
     const from = inverse.transformPoint({ x: box.left, y: box.top });
     const to = inverse.transformPoint({ x: box.right, y: box.bottom });
@@ -70,6 +100,17 @@ export function indexArtwork(content: SVGSVGElement, inverse: DOMMatrix) {
 
           shape.transform(new paper.Matrix(a, b, c, d, e, f));
           paths = shape.children as paper.Path[];
+
+          // Paper uses cubic arcs for snapping. Their accumulated length
+          // differs from the exact circumference of a uniformly scaled circle.
+          if (elem.localName === 'circle' && paths.length === 1) {
+            const sx = Math.hypot(a, b);
+            const sy = Math.hypot(c, d);
+
+            if (Math.abs(sx - sy) < sx * 1e-7 && Math.abs(a * c + b * d) < sx * sy * 1e-7) {
+              paths[0].data.perimeter = 2 * Math.PI * svgLength(elem, 'r') * sx;
+            }
+          }
         } catch {
           // A malformed imported shape must not block free measurement.
         }

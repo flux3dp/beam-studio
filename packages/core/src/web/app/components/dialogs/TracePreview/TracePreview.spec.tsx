@@ -108,6 +108,38 @@ const open = async (centerline = false) => {
 
 const advance = () => act(async () => jest.advanceTimersByTimeAsync(110));
 
+test('uses the singular contour label and keeps a panned center on zoom out', async () => {
+  trace.mockResolvedValueOnce({ ...result, contours: 1 });
+
+  const { getByLabelText, getByRole, getByText } = await open();
+
+  await advance();
+  expect(getByText('1 contour · 4 segments')).toBeInTheDocument();
+
+  const viewport = getByRole('region');
+  let left = 0;
+
+  // Browsers cap scrollLeft as soon as the content gets smaller, before layout effects.
+  Object.defineProperties(viewport, {
+    clientWidth: { value: 300 },
+    scrollLeft: {
+      get: () =>
+        Math.min(left, (Number.parseFloat((viewport.firstElementChild as HTMLElement).style.width) / 100 - 1) * 300),
+      set: (value: number) => {
+        left = value;
+      },
+    },
+  });
+
+  const zoomIn = getByLabelText(i18n.lang.global.editing.zoom_in);
+
+  fireEvent.click(zoomIn);
+  fireEvent.click(zoomIn);
+  viewport.scrollLeft = 510;
+  fireEvent.click(getByLabelText(i18n.lang.global.editing.zoom_out));
+  expect(viewport.scrollLeft).toBe(180);
+});
+
 test('uses original pixels, coalesces changes and applies exactly the newest visible geometry in one undo step', async () => {
   let finish!: (value: TraceResult) => void;
 
@@ -472,4 +504,40 @@ test('locking the image layer invalidates the visible preview before Apply', asy
   expect(apply).toBeDisabled();
   expect(getByText(t.changed)).toBeInTheDocument();
   expect(dispose).toHaveBeenCalledTimes(1);
+});
+
+test('places pixel-valued coordinates and inline geometry without reading a layout matrix', () => {
+  const read = jest.fn();
+
+  image.removeAttribute('transform');
+  image.setAttribute('x', '100px');
+  image.setAttribute('y', '120px');
+  image.style.width = '150px';
+  Object.defineProperty(image, 'getScreenCTM', { value: read });
+  expect(placement(image, bitmap)).toBe('matrix(0.5 0 0 3 100 120)');
+  expect(read).not.toHaveBeenCalled();
+
+  const target = captureBitmap(image);
+
+  image.style.width = '120px';
+  expect(target.isCurrent()).toBe(false);
+});
+
+test('uses an origin-aware transform relative to the parent and invalidates stale trace results', () => {
+  image.setAttribute('transform', 'rotate(90)');
+  image.setAttribute('transform-origin', '150 100');
+
+  const local = { a: 0, b: 1, c: -1, d: 0, e: 250, f: -50 };
+  const multiply = jest.fn(() => local);
+  const inner = { ...local };
+
+  Object.defineProperty(image.parentElement!, 'getScreenCTM', { value: () => ({ inverse: () => ({ multiply }) }) });
+  Object.defineProperty(image, 'getScreenCTM', { value: () => inner });
+  expect(placement(image, bitmap)).toBe('matrix(0 1 -1 0 250 -50) matrix(2 0 0 3 90 30)');
+  expect(multiply).toHaveBeenCalledWith(inner);
+
+  const target = captureBitmap(image);
+
+  image.setAttribute('transform-origin', '0 0');
+  expect(target.isCurrent()).toBe(false);
 });

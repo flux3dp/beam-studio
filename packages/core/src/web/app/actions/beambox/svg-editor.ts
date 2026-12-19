@@ -77,6 +77,10 @@ import {
   setMouseMode,
 } from '@core/app/stores/canvas/utils/mouseMode';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { lineEndpoints } from '@core/app/svgedit/transform/line';
+import { ellipseCenter, rectangleScale } from '@core/app/svgedit/transform/shapeFrame';
+import { svgLength } from '@core/app/svgedit/transform/svgLength';
+import { hasSizeTransform } from '@core/app/svgedit/transform/transformlist';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { showPanel } from '@core/app/widgets/dockable/utils';
 import { getRotationAngle } from '@core/app/svgedit/transform/rotation';
@@ -254,37 +258,41 @@ const svgEditor = (window['svgEditor'] = (function () {
       if (elem != null) {
         const { tagName } = elem;
         const angle = addSelectedGroupAngle(elem, getRotationAngle(elem));
+        const styledRect =
+          tagName === 'rect' &&
+          elem.hasAttribute('style') &&
+          (elem.style.width || elem.style.height || elem.style.getPropertyValue('x') || elem.style.getPropertyValue('y'));
 
         ObjectPanelController.updateDimensionValues({ rotation: angle });
 
         if (currentMode !== 'pathedit') {
           // Elements in this array already have coord fields
-          if (['circle', 'ellipse', 'line'].includes(tagName)) {
+          if (['ellipse', 'line'].includes(tagName)) {
           } else {
             let x = 0;
             let y = 0;
 
             // Get BBox vals for g, polyline and path
             if (['g', 'path', 'polygon', 'polyline'].includes(tagName)) {
-              const bb = getBBox(elem, { withStroke: true, ignoreRotation: false });
+              const selection = elem.getAttribute('data-tempgroup') === 'true' && !elem.hasAttribute('transform');
+              // Position follows the contour, just like the source shape before To Path.
+              const shaped = tagName === 'polygon' || tagName === 'g';
+              const bb = getBBox(elem, { ignoreRotation: false, useShapeBounds: shaped });
 
               if (bb) {
                 x = bb.x;
                 y = bb.y;
 
-                if (tagName !== 'polyline') {
-                  // Curves keep their scale on the group. Native getBBox only
-                  // measures its children in unscaled local coordinates.
-                  const bbox = elem.hasAttribute('data-textpath-g') ? getBBox(elem) : elem.getBBox();
+                // Match setSvgElemSize, including any scale or shear kept on the element.
+                const bbox = !angle || selection ? bb : getBBox(elem, { useShapeBounds: shaped });
 
-                  ObjectPanelController.updateDimensionValues({
-                    height: bbox.height,
-                    width: bbox.width,
-                  });
-                }
+                ObjectPanelController.updateDimensionValues({
+                  height: bbox.height,
+                  width: bbox.width,
+                });
               }
-            } else if (['text'].includes(tagName)) {
-              const bb = getBBox(elem);
+            } else if (['circle', 'text'].includes(tagName)) {
+              const bb = getBBox(elem, { useShapeBounds: tagName === 'circle' });
 
               x = bb.x;
               y = bb.y;
@@ -292,9 +300,15 @@ const svgEditor = (window['svgEditor'] = (function () {
                 height: bb.height,
                 width: bb.width,
               });
+            } else if (styledRect || (tagName === 'rect' && elem.hasAttribute('transform'))) {
+              const bbox = getBBox(elem);
+
+              x = bbox.x;
+              y = bbox.y;
+              ObjectPanelController.updateDimensionValues({ height: bbox.height, width: bbox.width });
             } else {
-              x = Number(elem.getAttribute('x') || 0);
-              y = Number(elem.getAttribute('y') || 0);
+              x = svgLength(elem, 'x');
+              y = svgLength(elem, 'y');
             }
 
             ObjectPanelController.updateDimensionValues({ x, y });
@@ -310,8 +324,7 @@ const svgEditor = (window['svgEditor'] = (function () {
           circle: ['cx', 'cy', 'r'],
           ellipse: ['cx', 'cy', 'rx', 'ry'],
           image: ['width', 'height'],
-          line: ['x1', 'y1', 'x2', 'y2'],
-          rect: ['rx', 'width', 'height'],
+          rect: styledRect || (tagName === 'rect' && hasSizeTransform(elem)) ? ['rx'] : ['rx', 'width', 'height'],
         };
 
         if (panels[tagName]) {
@@ -320,9 +333,28 @@ const svgEditor = (window['svgEditor'] = (function () {
           const newDimensionValue: Record<string, string | number> = {};
 
           curPanels.forEach((item) => {
-            newDimensionValue[item] = Number(elem.getAttribute(item) || 0);
+            const fallback = tagName === 'rect' && item === 'rx' ? 'ry' : undefined;
+
+            newDimensionValue[item] = svgLength(elem, item, fallback);
           });
+          if (tagName === 'rect' && elem.hasAttribute('transform')) {
+            newDimensionValue.rx = Number(newDimensionValue.rx) * rectangleScale(elem).x;
+          }
+
+          if (tagName === 'ellipse' && elem.hasAttribute('transform')) {
+            Object.assign(newDimensionValue, ellipseCenter(elem));
+          }
+
+          if (tagName === 'ellipse' && (hasSizeTransform(elem) || elem.style.getPropertyValue('rx') || elem.style.getPropertyValue('ry'))) {
+            const box = getBBox(elem, { useShapeBounds: true });
+
+            newDimensionValue.rx = box.width / 2;
+            newDimensionValue.ry = box.height / 2;
+          }
+
           ObjectPanelController.updateDimensionValues(newDimensionValue);
+        } else if (tagName === 'line') {
+          ObjectPanelController.updateDimensionValues(lineEndpoints(elem));
         }
 
         if (tagName === 'text') {
@@ -887,9 +919,9 @@ const svgEditor = (window['svgEditor'] = (function () {
 
       // Keep for e2e import image
       // enable beambox-global-interaction to click (data-file-input, trigger_file_input_click)
-      var imgImport = $(`<input type="file" multiple accept="${getImportAccept()}" data-file-input="import_image">`).change(
-        importImage,
-      );
+      var imgImport = $(
+        `<input type="file" multiple accept="${getImportAccept()}" data-file-input="import_image">`,
+      ).change(importImage);
 
       $('#tool_import').show().prepend(imgImport);
 

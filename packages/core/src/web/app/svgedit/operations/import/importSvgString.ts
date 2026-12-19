@@ -17,7 +17,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { getBBox } from '../../utils/getBBox';
 
 import { captureImportDestination } from './vectorImport/destination';
-import { removeRedundantStrokeClips } from './vectorImport/redundantClips';
+import { removeRedundantStrokeClips, separateOpaqueFills } from './vectorImport/redundantClips';
 
 let svgedit: any;
 let svgCanvas: ISVGCanvas;
@@ -107,6 +107,8 @@ const importSvgString = async (
     if (!isCurrent()) return [];
 
     removeRedundantStrokeClips(newDoc);
+
+    if (type === 'color') separateOpaqueFills(newDoc);
   }
 
   const svg = document.adoptNode(newDoc.documentElement);

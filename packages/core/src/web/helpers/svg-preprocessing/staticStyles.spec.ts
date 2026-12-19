@@ -53,3 +53,46 @@ it('uses the declared fallback for an empty tile and preserves usable patterns',
   expect(doc.querySelector('rect')?.getAttribute('fill')).toBe('lime');
   expect(doc.querySelector('rect')?.getAttribute('stroke')).toBe('url(#tile)');
 });
+
+it('removes paints using empty gradients and keeps inherited stops', () => {
+  const doc = prepare(
+    '<linearGradient id="empty"/><radialGradient id="alias" href="#empty"/>' +
+      '<linearGradient id="ink"><stop offset="0"/></linearGradient><linearGradient id="copy" href="#ink"/>' +
+      '<rect fill="url(#alias) red" stroke="url(#copy)"/><circle fill="url(#empty)"/>',
+  );
+
+  expect(doc.querySelector('rect')?.getAttribute('fill')).toBe('none');
+  expect(doc.querySelector('rect')?.getAttribute('stroke')).toBe('url(#copy)');
+  expect(doc.querySelector('circle')?.getAttribute('fill')).toBe('none');
+});
+
+it('omits black luminance masks while preserving alpha and nonblack masks', () => {
+  const doc = prepare(
+    '<defs><mask id="black"><rect width="10" height="10" fill="black"/></mask>' +
+      '<mask id="alpha" mask-type="alpha"><rect width="10" height="10" fill="black"/></mask>' +
+      '<mask id="colored"><g fill="red"><circle r="5"/></g></mask></defs>' +
+      '<rect id="hidden" mask="url(#black)"/><rect id="visible" mask="url(#alpha)"/><circle mask="url(#colored)"/>',
+  );
+
+  expect(doc.getElementById('hidden')?.getAttribute('display')).toBe('none');
+  expect(doc.getElementById('visible')?.getAttribute('mask')).toBe('url(#alpha)');
+  expect(doc.querySelector('circle[mask]')).not.toBeNull();
+});
+
+it('clips vector offsets against the original filter region without rasterizing visible portions', () => {
+  const doc = prepare(
+    '<defs><filter id="offset"><feOffset dx="5"/></filter></defs>' +
+      '<rect id="outside" width="2" height="2" filter="url(#offset)"/>' +
+      '<rect id="partial" width="10" height="10" filter="url(#offset)"/>' +
+      '<rect id="inside" width="60" height="10" filter="url(#offset)"/>',
+  );
+
+  expect(doc.getElementById('outside')?.getAttribute('display')).toBe('none');
+  expect(doc.getElementById('inside')?.hasAttribute('clip-path')).toBe(false);
+
+  const clip = doc.querySelector('clipPath')!;
+
+  expect(doc.getElementById('partial')?.getAttribute('clip-path')).toBe(`url(#${clip.id})`);
+  expect(clip.firstElementChild?.getAttribute('x')).toBe('-6');
+  expect(clip.firstElementChild?.getAttribute('width')).toBe('12');
+});

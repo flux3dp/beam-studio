@@ -347,6 +347,18 @@ describe('Affinity source layers', () => {
     expect(doc.querySelectorAll('path')).toHaveLength(2);
   });
 
+  it('retains a titled artboard description without merging the named layers', async () => {
+    const content =
+      '<g id="Artboard1" serif:id="Artboard1"><title>Board</title><desc>Export</desc>' +
+      pair('serif:id="Cut"', 'serif:id="Score"') +
+      '</g>';
+    const doc = await divideInput(svg(content));
+
+    expect(labels(doc)).toEqual(['Cut', 'Score']);
+    expect(doc.querySelector('title')?.textContent).toBe('Board');
+    expect(doc.querySelector('desc')?.textContent).toBe('Export');
+  });
+
   it('retains the transform order of nested explicitly labelled groups on a board', async () => {
     const doc = await divideInput(
       svg(`<g id="Artboard1" transform="translate(3 0)">
@@ -443,6 +455,7 @@ describe('Affinity source layers', () => {
       i18n.lang,
       mode === 'layer' ? expect.stringContaining('groupmode') : undefined,
       true,
+      mode === 'nolayer',
     );
   });
 });

@@ -11,6 +11,7 @@ import { moveElements } from '@core/app/svgedit/operations/move';
 import selectionManager from '@core/app/svgedit/selection';
 import * as symbolClipboard from '@core/app/svgedit/symbolDef/clipboard';
 import { handlePastedRef } from '../helpers/paste';
+import updateElementColor from '@core/helpers/color/updateElementColor';
 import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
 import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import type { ClipboardCopy, ClipboardData } from '@core/interfaces/Clipboard';
@@ -120,6 +121,19 @@ describe('paste destination', () => {
     jest.mocked(clipboardCore.copyElements).mockImplementation(async (elements) => prepared(elements));
     jest.mocked(selectionManager.getSelectedElements).mockReturnValue([document.createElementNS(ns, 'rect')]);
     jest.mocked(moveElements).mockReturnValue(new BatchCommand());
+  });
+
+  test('retints pasted groups without resetting stroke widths and fill opacity', async () => {
+    const group = document.createElementNS(ns, 'g');
+
+    group.innerHTML = '<path fill-opacity="0.3" stroke-width="12"/>';
+    jest.mocked(clipboardCore.getData).mockResolvedValue([group]);
+    await pasteElements({ type: 'inPlace' });
+
+    expect(updateElementColor).toHaveBeenCalledWith(mockLayer.firstElementChild, {
+      preserveFillOpacity: true,
+      preserveStrokeWidth: true,
+    });
   });
 
   test('restores the originals to their layers before recording the copy positions', async () => {

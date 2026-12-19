@@ -318,3 +318,48 @@ it.each([' none slice ', 'none meet', ' none '])('respects the full photo for SV
   photo.setAttribute('preserveAspectRatio', aspect);
   expect(hasVisiblePixel(withPixels(), photo)).toBe(true);
 });
+
+test('uses the chosen pair’s rendered mapping for a translated mask', () => {
+  const imageMap = { e: 50 };
+  const shapeMap = { e: 200 };
+  const fromMatrix = DOMMatrix.fromMatrix;
+  const relative = { a: 1, b: 0, c: 0, d: 1, e: 150, f: 0 };
+  const multiply = jest.fn(() => relative);
+  const transform = jest.fn(() => ({ inverse: () => ({ multiply }) }));
+
+  Object.defineProperty(photo, 'getCTM', { value: () => imageMap });
+  Object.defineProperty(path, 'getCTM', { value: () => shapeMap });
+  path.style.transform = 'translateX(150px)';
+
+  try {
+    DOMMatrix.fromMatrix = transform as unknown as typeof DOMMatrix.fromMatrix;
+    expect(captureMask(photo, path)?.matrix).toEqual(relative);
+    expect(transform).toHaveBeenCalledWith(imageMap);
+    expect(multiply).toHaveBeenCalledWith(shapeMap);
+  } finally {
+    DOMMatrix.fromMatrix = fromMatrix;
+  }
+});
+
+test('does not offer collapsed artwork or a shape hidden by a stylesheet', () => {
+  path.setAttribute('visibility', 'collapse');
+  expect(isMaskShape(path)).toBe(false);
+  path.removeAttribute('visibility');
+
+  const style = document.createElement('style');
+
+  style.textContent = '.invisible-mask { display: none; }';
+  document.head.append(style);
+  try {
+    path.classList.add('invisible-mask');
+    expect(isMaskShape(path)).toBe(false);
+  } finally {
+    style.remove();
+  }
+});
+
+test('the mask placement reflects the image dimensions used by CSS', () => {
+  photo.setAttribute('style', 'width:40px');
+  Object.defineProperty(photo, 'getBBox', { value: () => ({ height: 60, width: 40, x: 5, y: 10 }) });
+  expect(captureMask(photo, path)?.placement.trim()).toBe('5 10 40 60');
+});

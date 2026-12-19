@@ -147,7 +147,10 @@ it('removes active and externally linked content and omits uncertain mixed artwo
 });
 
 it('omits the color estimate for paint servers', async () => {
-  const result = await analyzeSvg(drawing('<linearGradient id="g"/><g fill="url(#g)">' + rect + '</g>'), false);
+  const result = await analyzeSvg(
+    drawing('<linearGradient id="g"><stop offset="0"/></linearGradient><g fill="url(#g)">' + rect + '</g>'),
+    false,
+  );
 
   expect(result.colors).toBeUndefined();
   expect(result.layers).toBe(1);
@@ -171,3 +174,115 @@ it('excludes empty geometry and provides a compact color sample for actual paint
 
   expect(result).toMatchObject({ colors: 1, layers: 1, swatches: ['#123456'] });
 });
+
+it('collects paints across all instances without exposing invisible copies', async () => {
+  const source = '<defs><rect id="tile" width="10" height="10"/></defs><use href="#tile" fill="blue"/>';
+  const mixed = await analyzeSvg(drawing(source + '<use href="#tile" x="20" fill="none" stroke="red"/>'), false);
+
+  expect(mixed).toMatchObject({ colors: 2, hasFill: true });
+  expect(mixed.outline).toContain('non-scaling-stroke');
+
+  const hidden = await analyzeSvg(drawing(source + '<use href="#tile" x="20" fill="none"/>'), false);
+
+  expect(hidden).toMatchObject({ colors: 1, hasFill: true });
+  expect(hidden.outline).toBeUndefined();
+  expect(hidden.source).toContain('fill="none"');
+});
+
+it('counts auto radii, curves and stroked segments, excluding moves and fill-only edges', async () => {
+  const doc = drawing(
+    '<ellipse rx="5" fill="blue"/><ellipse rx="auto" ry="3" fill="red"/>' +
+      '<path d="M0 0L5 6ZM2 3H8" fill="yellow"/><path d="M2 3" stroke="orange"/>' +
+      '<path d="M0 0Q3 2 4 0" fill="green"/><path d="M0 0 3 4" stroke="black" fill="none"/>',
+  );
+
+  expect(await analyzeSvg(doc, false)).toMatchObject({ colors: 4, hasFill: true });
+});
+
+it.each(['<path stroke="red" d="M0 0 L"/>', '<path stroke="red" fill="none" marker-end="url(#mark)" d="M0 0L10 10"/>'])(
+  'avoids advertising vector counts for incomplete or rasterized artwork %s',
+  async (body) => {
+    expect((await analyzeSvg(drawing(body + rect), false)).colors).toBeUndefined();
+  },
+);
+
+it('keeps a local BMP in the isolated preview without permitting external images', async () => {
+  const bmp = 'data:image/bmp;base64,Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAATCwAAEwsAAAAAAAAAAAAAAAAAAA==';
+  const result = await analyzeSvg(
+    drawing(`<image href="${bmp}"/><image href="https://example.org/other.bmp"/>`),
+    false,
+  );
+
+  expect(result.source).toContain(bmp);
+  expect(result.source).not.toContain('https:');
+});
+
+it('does not advertise a color removed by a transparent filter', async () => {
+  const result = await analyzeSvg(
+    drawing(
+      '<defs><filter id="empty"><feFlood flood-opacity="0"/></filter></defs>' +
+        '<rect width="20" height="20" fill="red" filter="url(#empty)"/>' +
+        rect,
+    ),
+    false,
+  );
+
+  expect(result.colors).toBeUndefined();
+});
+
+it('recognizes direct layer titles after metadata without taking a nested title', async () => {
+  const body = '<g class="layer"><desc>meta</desc><title>Cut</title>' + rect + '</g>' + rect;
+
+  expect(await analyzeSvg(drawing(body), false)).toMatchObject({ layers: 2 });
+});
+
+it('omits uncertain estimates when hidden text has visible descendants', async () => {
+  const body = '<text fill="red" visibility="hidden"><tspan visibility="visible">A</tspan></text>' + rect;
+  const result = await analyzeSvg(drawing(body), false);
+
+  expect(result.colors).toBeUndefined();
+  expect(result.layers).toBeUndefined();
+});
+
+it('ignores empty polygon fills and butt caps while retaining line strokes and round dots', async () => {
+  const line = '<line x1="5" x2="5" stroke="red"/>';
+  const polygon = '<polygon points="0,0 10,10" fill="blue"/>';
+
+  expect(await analyzeSvg(drawing(rect + line + polygon), false)).toMatchObject({ colors: 1 });
+  expect(
+    await analyzeSvg(
+      drawing(
+        rect +
+          '<g stroke-linecap="round">' +
+          line +
+          '</g>' +
+          polygon.replace('fill="blue"', 'fill="none" stroke="blue"'),
+      ),
+      false,
+    ),
+  ).toMatchObject({ colors: 3 });
+});
+
+it('omits uncertain estimates for a nested viewport unless overflow is visible', async () => {
+  const nested = '<svg width="20" height="20"><rect x="31" width="5" height="5" fill="red"/></svg>';
+  const clipped = await analyzeSvg(drawing(nested + rect), false);
+
+  expect(clipped.colors).toBeUndefined();
+  expect(clipped.layers).toBeUndefined();
+  expect(clipped.source).toContain('x="31"');
+  expect(await analyzeSvg(drawing(nested.replace('<svg ', '<svg overflow="visible" ') + rect), false)).toMatchObject({
+    colors: 2,
+  });
+});
+
+it.each(['fill-opacity', 'stroke-opacity', 'stroke-width'])(
+  'omits estimates when a child text run restores %s',
+  async (property) => {
+    const paint = property === 'fill-opacity' ? 'fill="red"' : 'fill="none" stroke="blue"';
+    const body = `<text ${paint} ${property}="0"><tspan ${property}="1">F</tspan></text>`;
+    const result = await analyzeSvg(drawing(body + rect), false);
+
+    expect(result.colors).toBeUndefined();
+    expect(result.layers).toBeUndefined();
+  },
+);

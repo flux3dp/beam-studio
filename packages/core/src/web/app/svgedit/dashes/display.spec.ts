@@ -22,6 +22,9 @@ test('physical preview rules follow edits and zoom without entering the saved SV
     expect(sheet.textContent).toContain('calc(-2px * var(--beam-dash-zoom');
     canvas.style.setProperty('--beam-dash-zoom', '2');
     expect(scene.outerHTML).toBe(original);
+    scene.firstElementChild!.setAttribute('stroke-dashoffset', '7px');
+    await Promise.resolve();
+    expect(sheet.textContent).toContain('calc(7px * var(--beam-dash-zoom');
     scene.firstElementChild!.setAttribute('stroke-dasharray', '1 10');
     await Promise.resolve();
     expect(sheet.textContent).toContain('calc(1px * var(--beam-dash-zoom');

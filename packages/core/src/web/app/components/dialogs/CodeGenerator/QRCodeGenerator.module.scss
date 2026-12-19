@@ -48,12 +48,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.15s ease;
+    flex: none;
+    margin: auto;
+    aspect-ratio: 1;
   }
 
   .qrcode {
-    width: min(100cqw, 100cqh) !important;
-    height: min(100cqw, 100cqh) !important;
+    width: 100% !important;
+    height: 100% !important;
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
@@ -80,4 +82,11 @@
 
 .artwork {
   @include mixins.artwork;
+  // Auto margins center the code when it fits and collapse when zoomed,
+  // so both the start and end edges stay reachable by scrolling.
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: none;
 }

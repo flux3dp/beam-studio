@@ -106,5 +106,12 @@ describe('test PresetList', () => {
     fireEvent.keyDown(toggles[1], { key: 'a' });
     expect(toggleHidePreset).toHaveBeenCalledTimes(3);
     expect(setSelectedPreset).not.toHaveBeenCalled();
+
+    const row = toggles[1].closest('[data-key]')!;
+
+    fireEvent.keyDown(row, { key: ' ' });
+    expect(setSelectedPreset).not.toHaveBeenCalled();
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(setSelectedPreset).toHaveBeenCalledWith(presets[1]);
   });
 });

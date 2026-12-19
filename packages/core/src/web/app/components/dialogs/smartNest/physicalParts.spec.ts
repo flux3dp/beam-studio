@@ -13,7 +13,9 @@ import { searchOutlines } from './searchOutline';
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({}));
 jest.mock('@core/app/svgedit/utils/getBBox', () => ({}));
-jest.mock('@core/helpers/svg-editor-helper', () => ({}));
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGEdit: () => ({ utilities: { getPathDFromElement: () => 'M3900 700H4500V1100H3900Z' } }),
+}));
 
 const source = (kind: Run['kind'], ...paths: Array<Run['points']>): SourceGeometry => ({
   runs: paths.map((points) => ({ kind, points })),
@@ -22,6 +24,37 @@ const source = (kind: Run['kind'], ...paths: Array<Run['points']>): SourceGeomet
 
 const line = (...points: Array<[number, number]>) => points.map(([x, y]) => ({ x, y }));
 const outline = source('cut', corners(0, 0, 100, 100));
+
+test('samples a contour around its rendered pivot and keeps that frame for placement', () => {
+  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const matrix = { a: 0, b: 1, c: -1, d: 0, e: 300, f: 100 } as DOMMatrix;
+
+  group.appendChild(path);
+  path.setAttribute('d', 'M10 20H110V70H10Z');
+  path.setAttribute('transform-origin', '100 200');
+  path.setAttribute('transform', 'rotate(90)');
+  group.getScreenCTM = () => ({ inverse: () => ({ multiply: () => matrix }) }) as DOMMatrix;
+  path.getScreenCTM = () => matrix;
+
+  const part = readGeometry([path]);
+
+  expect(part.localMatrix).toBe(matrix);
+  expect(bounds(part.runs[0].points)).toEqual({ maxX: 280, maxY: 210, minX: 230, minY: 110 });
+});
+
+test('retains the coordinate frame of a CSS-positioned rectangle when applying its layout', () => {
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  rect.setAttribute('x', '500');
+  // jsdom does not expose SVG geometry properties in the CSS declaration.
+  jest.spyOn(rect.style, 'getPropertyValue').mockImplementation((key) => (key === 'x' ? '3900px' : ''));
+
+  const part = readGeometry([rect]);
+
+  expect(part.localMatrix?.isIdentity).toBe(true);
+  expect(bounds(part.runs[0].points).minX).toBe(3900);
+});
 
 test('units inside a cut follow the perimeter regardless of order, fill or winding', () => {
   const slot = corners(10, 10, 15, 30);

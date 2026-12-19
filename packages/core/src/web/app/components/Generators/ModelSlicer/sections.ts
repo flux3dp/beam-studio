@@ -91,6 +91,30 @@ const move = (s: Shape, dx: number) => new Shape(s.paths.map((path) => path.map(
 // Registration holes must leave at least 1 mm to the nearest existing cut, including internal voids.
 const WALL = UM;
 
+// An inset collapses to a line or point at the exact minimum width. Only
+// in that case check a single centered pin against every edge, including voids.
+function fitsCenter(layer: Shape, center: Point, clearance: number) {
+  if (!layer.separateShapes().some((piece) => piece.pointInShape(center))) return false;
+
+  for (const path of layer.paths) {
+    let prev = path[path.length - 1];
+
+    for (const point of path) {
+      const dx = point.X - prev.X;
+      const dy = point.Y - prev.Y;
+      const x = center.X - prev.X;
+      const y = center.Y - prev.Y;
+      const t = Math.min(1, Math.max(0, (x * dx + y * dy) / (dx * dx + dy * dy || 1)));
+
+      if ((x - t * dx) ** 2 + (y - t * dy) ** 2 < clearance ** 2) return false;
+
+      prev = point;
+    }
+  }
+
+  return true;
+}
+
 export function drill(layers: Shape[], { diameter, offsets, spacing }: Settings): [number, number] | null {
   if (!diameter) return null;
 
@@ -103,7 +127,9 @@ export function drill(layers: Shape[], { diameter, offsets, spacing }: Settings)
   let center = offsets ? { X: Math.round(offsets[0] * UM), Y: -Math.round(offsets[1] * UM) } : { X: 0, Y: 0 };
 
   // Translate each inset by the pin offset before intersecting, so the entire pair fits all layers.
-  for (const [i, layer] of layers.entries()) {
+  let exact = false;
+
+  search: for (const [i, layer] of layers.entries()) {
     const inset = layer.offset(-Math.ceil(radius + WALL + 2), { jointType: 'jtRound', roundPrecision: 1 });
 
     for (const shift of shifts) {
@@ -111,7 +137,14 @@ export function drill(layers: Shape[], { diameter, offsets, spacing }: Settings)
 
       allowed = allowed ? allowed.intersect(region) : region;
 
-      if (!allowed.paths.length) throw new SliceError('hole', i + 1);
+      if (!allowed.paths.length) {
+        if (!spacing && layers.every((shape) => fitsCenter(shape, center, radius + WALL))) {
+          exact = true;
+          break search;
+        }
+
+        throw new SliceError('hole', i + 1);
+      }
     }
 
     if (offsets && !allowed?.separateShapes().some((piece) => piece.pointInShape(center))) {
@@ -121,7 +154,7 @@ export function drill(layers: Shape[], { diameter, offsets, spacing }: Settings)
 
   if (!allowed) throw new SliceError('hole');
 
-  if (!offsets && !allowed.separateShapes().some((piece) => piece.pointInShape(center))) {
+  if (!exact && !offsets && !allowed.separateShapes().some((piece) => piece.pointInShape(center))) {
     // The furthest inset that still exists approximates the pole of inaccessibility.
     let lo = 0;
     let hi = 1000 * UM;

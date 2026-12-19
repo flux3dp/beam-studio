@@ -313,3 +313,12 @@ test.each([
   expect((doc as Document).querySelector('[data-source-groups]')).toBeNull();
   expect(params.sourceGroups).toBeUndefined();
 });
+
+test('inserts numeric source layers in the supplied drawing order', async () => {
+  const parts = Object.fromEntries(
+    ['13', '2', '1'].map((name, layerOrder) => [name, Object.assign(svgBlob(stroke), { layerOrder })]),
+  );
+
+  await processOutputData(parts, original, options('layer'), 'layer');
+  expect(jest.mocked(importSvgString).mock.calls.map(([, params]) => params?.layerName)).toEqual(['13', '2', '1']);
+});

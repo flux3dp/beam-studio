@@ -174,6 +174,35 @@ describe('buildProjection', () => {
     expect(new Set(suffixes).size).toBe(5);
   });
 
+  test('the visible suffix is searchable and disappears when the label becomes unique', () => {
+    const root = mount('<g class="layer"><title>L</title><rect id="svg_17"/><rect id="svg_18"/></g>');
+    const cache = createProjectionCache();
+    const search = (query: string) =>
+      flattenRows(buildProjection(scopedLayers(root), { cache, currentLayerName: null, root, tagNames }), {
+        expanded: new Set(),
+        query,
+        searchCollapsed: new Set(),
+      });
+
+    expect(search('rectangle #17').matchCount).toBe(1);
+    expect(search('#18').matchCount).toBe(1);
+    root.querySelector('#svg_18')!.remove();
+    expect(search('rectangle #17').matchCount).toBe(0);
+    expect(search('svg_17').matchCount).toBe(1);
+  });
+
+  test('visible descendants can override inherited visibility but not display none', () => {
+    const root = mount(`
+      <g class="layer"><title>L</title>
+        <g visibility="hidden"><g><rect style="visibility: visible"/></g></g>
+        <g visibility="hidden"><g display="none"><rect visibility="visible"/></g></g>
+        <g visibility="hidden"><rect/></g>
+        <g display="none"><rect visibility="visible"/></g>
+      </g>`);
+
+    expect(project(root).layers[0].objects.map(({ isHidden }) => isHidden)).toEqual([true, true, true, false]);
+  });
+
   test('marks directly hidden artwork and searches name, text, type and ID', () => {
     const root = mount(`<g class="layer"><title>L</title><rect id="r1" display="none" data-object-name="Plate" /></g>`);
     const [entry] = project(root).layers[0].objects;

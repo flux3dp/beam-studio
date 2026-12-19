@@ -107,6 +107,17 @@ describe('SelectionManager with cross-layer groups', () => {
     expect(el('b1').parentElement!.id).toBe('layerB');
   });
 
+  test('returning from a temporary selection preserves authored visibility on each layer', () => {
+    el('layerB').setAttribute('display', 'none');
+    el('a1').setAttribute('visibility', 'hidden');
+    el('b1').setAttribute('visibility', 'visible');
+    manager.multiSelect([el('a1')]);
+    expect(el('b1').getAttribute('visibility')).toBe('hidden');
+    manager.clearSelection();
+    expect(el('a1').getAttribute('visibility')).toBe('hidden');
+    expect(el('b1').getAttribute('visibility')).toBe('visible');
+  });
+
   test('a member of a hidden layer comes along invisibly and is restored afterwards', () => {
     el('layerB').setAttribute('display', 'none');
     manager.multiSelect([el('a1')]);

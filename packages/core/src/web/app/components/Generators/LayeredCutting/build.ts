@@ -89,7 +89,9 @@ export function buildStack(
     return 'size';
   }
 
-  if (rim - pin < 3 || width <= 2 * rim || (frame === 'custom' && !isValidOutline(settings.outline))) return 'frame';
+  if (rim - pin < 3 - 1e-9 || width <= 2 * rim || (frame === 'custom' && !isValidOutline(settings.outline))) {
+    return 'frame';
+  }
 
   const { edge, heightMm: height, offset, opening, place, scale } = frameLayout(raster, settings);
 

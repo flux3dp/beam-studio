@@ -1,3 +1,5 @@
+import { normalizeStaticEffects } from './staticEffects';
+
 // Resolve SVG conditional processing for the static drawing before dividing
 // into layers. Never concatenate all the alternate children of a switch.
 const features = new Set([
@@ -188,17 +190,24 @@ export function normalizeStaticStyles(doc: Document, relativeLengths = true) {
     }
   }
 
-  for (const node of doc.querySelectorAll('linearGradient,radialGradient')) {
-    if (
-      !node.querySelector('stop') &&
-      !node.hasAttribute('href') &&
-      !node.hasAttributeNS('http://www.w3.org/1999/xlink', 'href')
-    ) {
-      const stop = doc.createElementNS(root.namespaceURI, 'stop');
+  // A valid gradient without stops paints nothing, even when the URL
+  // specifies a fallback color. A referenced gradient can supply the stops.
+  const stopped = new Set<Element | null>(
+    Array.from(doc.querySelectorAll('linearGradient > stop, radialGradient > stop'), (stop) => stop.parentElement),
+  );
 
-      stop.setAttribute('stop-opacity', '0');
-      node.appendChild(stop);
+  function emptyGradient(node: Element | null): boolean {
+    for (let depth = 0; depth < 32 && node; depth++) {
+      if (!['linearGradient', 'radialGradient'].includes(node.localName) || stopped.has(node)) return false;
+
+      const href = node.getAttribute('href') ?? node.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+
+      if (!href) return true;
+
+      node = href.startsWith('#') ? doc.getElementById(href.slice(1)) : null;
     }
+
+    return false;
   }
 
   for (const node of doc.querySelectorAll('[fill],[stroke],[color]')) {
@@ -246,11 +255,15 @@ export function normalizeStaticStyles(doc: Document, relativeLengths = true) {
         continue;
       }
 
-      const match = raw.match(/^url\(\s*['"]?#([^\s"')]+)['"]?\s*\)\s+(.+)$/);
+      const match = raw.trim().match(/^url\(\s*['"]?#([^\s"')]+)['"]?\s*\)(?:\s+(.+))?$/);
 
-      if (match) {
-        const def = doc.getElementById(match[1]);
+      if (!match) continue;
 
+      const def = doc.getElementById(match[1]);
+
+      if (emptyGradient(def)) {
+        node.setAttribute(name, 'none');
+      } else if (match[2]) {
         // Empty tiles cannot paint. Use the explicit fallback color in
         // the same way as for a missing definition (pservers-pattern-03).
         if (
@@ -276,4 +289,6 @@ export function normalizeStaticStyles(doc: Document, relativeLengths = true) {
 
     node.setAttribute('font-weight', String(node.getAttribute('font-weight') === 'lighter' ? lighter : bolder));
   }
+
+  if (doc.querySelector('mask,filter')) normalizeStaticEffects(doc);
 }

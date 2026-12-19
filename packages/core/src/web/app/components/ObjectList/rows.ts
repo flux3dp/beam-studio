@@ -37,6 +37,9 @@ export interface FlatRows {
 export const flattenRows = (projection: Projection, { expanded, query, searchCollapsed }: FlattenOptions): FlatRows => {
   const rows: Row[] = [];
   const filteredOut = new Set<string>();
+  // Suffixes are assigned after cached entries are read and can change as
+  // siblings are added or removed. Only inspect them for searches with '#'.
+  const searchSuffix = query.includes('#');
   let matchCount = 0;
   const visible: Array<{ layer: LayerEntry; objects: ObjectEntry[] }> = [];
 
@@ -49,7 +52,11 @@ export const flattenRows = (projection: Projection, { expanded, query, searchCol
 
     const objects = layer.displayName.toLowerCase().includes(query)
       ? layer.objects
-      : layer.objects.filter((entry) => entry.searchText.includes(query));
+      : layer.objects.filter(
+          (entry) =>
+            entry.searchText.includes(query) ||
+            (searchSuffix && entry.suffix && `${entry.label} ${entry.suffix}`.toLowerCase().includes(query)),
+        );
 
     if (objects.length !== layer.objects.length) {
       const matched = new Set(objects);

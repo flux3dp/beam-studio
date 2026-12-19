@@ -41,7 +41,15 @@ describe('test CornerRadius', () => {
     expect(mockSetCornerRadius).toHaveBeenCalledWith(75, false);
 
     fireEvent.blur(input);
-    // mock state did not change, so it is still 50
-    expect(mockSetCornerRadius).toHaveBeenCalledWith(50, true);
+    expect(mockSetCornerRadius).toHaveBeenCalledWith(75, true);
+  });
+
+  test('commits the clamped value on blur even before the preview rerenders', () => {
+    const { container } = render(<CornerRadius />);
+    const input = container.querySelector('input')!;
+
+    fireEvent.change(input, { target: { value: '135' } });
+    fireEvent.blur(input);
+    expect(mockSetCornerRadius).toHaveBeenCalledWith(100, true);
   });
 });

@@ -13,7 +13,7 @@ import { commonDashes } from '../dashes/pattern';
 import { handleHistoryActionOptions } from '../history/utils/handleHistoryActionOptions';
 import selectionManager from '../selection';
 
-import { captureBoolean } from './booleanGeometry';
+import { captureBoolean, paperOperand } from './booleanGeometry';
 import { deleteElements } from './delete';
 import { booleanOperationByPaperjs, fixEnd } from './pathActions';
 
@@ -29,21 +29,10 @@ function paperResult(elements: SVGElement[], mode: BooleanOperationMode) {
   const modeMap = { diff: 2, intersect: 0, union: 1, xor: 3 };
   const clipType = modeMap[mode];
   let d: null | string = '';
-  let basePathText = '';
-
-  if (elements[0].tagName === 'rect' && elements[0].getAttribute('rx')) {
-    const cloned = elements[0].cloneNode(true) as SVGRectElement;
-    const rx = elements[0].getAttribute('rx');
-
-    if (rx) cloned.setAttribute('ry', rx);
-
-    basePathText = cloned.outerHTML;
-  } else {
-    basePathText = elements[0].outerHTML;
-  }
+  let basePathText = paperOperand(elements[0]).outerHTML;
 
   for (let i = elements.length - 1; i >= 1; i -= 1) {
-    d = booleanOperationByPaperjs(basePathText, elements[i], clipType);
+    d = booleanOperationByPaperjs(basePathText, paperOperand(elements[i]), clipType);
 
     if (d === null) return null;
 
@@ -51,6 +40,18 @@ function paperResult(elements: SVGElement[], mode: BooleanOperationMode) {
   }
 
   return d;
+}
+
+export function commonStroke(elements: SVGElement[]) {
+  const attributes: Record<string, string> = {};
+
+  for (const key of ['stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-miterlimit', 'stroke-opacity']) {
+    const value = elements[0]?.getAttribute(key);
+
+    if (value && elements.every((elem) => elem.getAttribute(key) === value)) attributes[key] = value;
+  }
+
+  return attributes;
 }
 
 export const doBooleanOperation = (
@@ -93,15 +94,17 @@ export const doBooleanOperation = (
   if (!d) return;
 
   const base = elements[0];
+  const fillOpacity = base.style.fillOpacity || base.getAttribute('fill-opacity');
   const element = svgCanvas.addSvgElementFromJson({
     attr: {
       ...commonDashes(elements),
+      ...commonStroke(elements),
       d,
-      fill: base.getAttribute('fill'),
-      'fill-opacity': base.getAttribute('fill-opacity'),
+      fill: base.style.fill || base.getAttribute('fill'),
+      'fill-opacity': fillOpacity,
       id: svgCanvas.getNextId(),
-      opacity: base.getAttribute('opacity'),
-      stroke: '#000',
+      opacity: base.style.opacity || base.getAttribute('opacity'),
+      stroke: elements.every((el) => (el.style.stroke || el.getAttribute('stroke')) === 'none') ? 'none' : '#000',
     },
     curStyles: false,
     element: 'path',
@@ -109,7 +112,10 @@ export const doBooleanOperation = (
 
   if (workerD == null) fixEnd(element);
 
-  updateElementColor(element);
+  updateElementColor(element, { preserveStrokeWidth: true });
+
+  if (fillOpacity && element.getAttribute('fill') !== 'none') element.setAttribute('fill-opacity', fillOpacity);
+
   batchCmd.addSubCommand(new history.InsertElementCommand(element));
 
   const cmd = deleteElements(elements, true);

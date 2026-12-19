@@ -1,3 +1,4 @@
+import { changeAttribute } from '@core/app/svgedit/history/changeAttribute';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
@@ -5,6 +6,12 @@ import { recalculateDimensions, setStartTransform } from '@core/app/svgedit/tran
 import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { getTransformList } from '@core/app/svgedit/transform/transformlist';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
+import {
+  hasInlineGeometry,
+  hasRenderedTransform,
+  placementAttributes,
+  renderedLocalMatrix,
+} from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -55,18 +62,44 @@ export const unlinkInstanceGroup = (group: SVGGElement): IBatchCommand => {
 
     if (!svgedit.math.isIdentity(rest)) {
       // M has to end up in front of the child's own transform, as M·chm. recalculateDimensions does
-      // not read [R][X] as R·X everywhere: a trailing translate is taken as a move in the parent
-      // frame (T·R), so a pure translation goes in as it is; and a rotated group keeps [R][X] but
+      // not read [R][X] as R·X everywhere: a rotated group keeps [R][X] but
       // re-centers R on the mapped content center. So anything else is written as [R'][R'^-1 M chm]
       // with R' around that center, which every branch leaves as it is.
       const isTranslation = rest.a === 1 && rest.b === 0 && rest.c === 0 && rest.d === 1;
 
-      Array.from(group.children).forEach((child) => {
+      const children = Array.from(group.children) as SVGElement[];
+      const prefix = 'matrix(' + [rest.a, rest.b, rest.c, rest.d, rest.e, rest.f].join(' ') + ')';
+      const frames = new Map<SVGElement, DOMMatrix>();
+
+      // Read CSS placement before any writes to avoid a layout per child.
+      for (const child of children) {
+        if (child.isConnected && hasRenderedTransform(child)) frames.set(child, renderedLocalMatrix(child));
+      }
+
+      children.forEach((child) => {
         const childTlist = getTransformList(child as SVGGraphicsElement);
 
         if (!childTlist) return;
 
         const oldTransform = child.getAttribute('transform');
+
+        const frame = frames.get(child);
+
+        if (
+          frame ||
+          hasInlineGeometry(child) ||
+          child.style?.getPropertyValue('rx') ||
+          child.style?.getPropertyValue('ry')
+        ) {
+          const attrs = frame
+            ? placementAttributes(child, prefix, frame)
+            : { transform: (prefix + ' ' + (oldTransform || '')).trim() };
+          const move = changeAttribute(child, attrs);
+
+          if (move) batchCmd.addSubCommand(move);
+
+          return;
+        }
 
         setStartTransform(oldTransform);
 
@@ -74,7 +107,10 @@ export const unlinkInstanceGroup = (group: SVGGElement): IBatchCommand => {
           const pushed = svgroot.createSVGTransform();
 
           pushed.setTranslate(rest.e, rest.f);
-          childTlist.appendItem(pushed);
+
+          // Placement is in the parent frame, before any child scale or rotation.
+          if (childTlist.numberOfItems) childTlist.insertItemBefore(pushed, 0);
+          else childTlist.appendItem(pushed);
         } else {
           const total = svgedit.math.matrixMultiply(rest, svgedit.math.transformListToTransform(childTlist).matrix);
           const childAngle = getRotationAngle(child as SVGElement);

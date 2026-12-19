@@ -184,6 +184,35 @@ describe('test ColorPicker', () => {
       expect(mockOnChange).not.toHaveBeenCalled();
     });
 
+    test('moves between swatches and accepts a preset with the keyboard', () => {
+      const { baseElement, getByRole, getByText } = renderButton();
+
+      fireEvent.click(getByRole('button', { name: 'Layer color for Layer 1' }));
+
+      const choices = baseElement.querySelectorAll<HTMLElement>('.preset-block');
+      const first = baseElement.querySelector<HTMLElement>('.preset-block[tabindex="0"]')!;
+      const next = choices[([...choices].indexOf(first) + 1) % choices.length];
+
+      fireEvent.keyDown(first, { key: 'ArrowRight' });
+      expect(next).toHaveFocus();
+      fireEvent.keyDown(next, { key: 'Enter' });
+      fireEvent.click(getByText('ok'));
+      expect(mockOnChange).toHaveBeenCalledWith(next.getAttribute('aria-label'));
+    });
+
+    test('expands short hex input when moving focus to OK', () => {
+      const { baseElement, getByRole, getByText } = renderButton();
+
+      fireEvent.click(getByRole('button', { name: 'Layer color for Layer 1' }));
+
+      const field = queryRequired(baseElement, '.ant-color-picker-hex-input input');
+
+      fireEvent.change(field, { target: { value: '00F' } });
+      fireEvent.blur(field);
+      fireEvent.click(getByText('ok'));
+      expect(mockOnChange).toHaveBeenCalledWith('#0000FF');
+    });
+
     test('closing with Cancel or Escape returns focus to the button', () => {
       const { baseElement, getByRole, getByText } = renderButton();
       const button = getByRole('button', { name: 'Layer color for Layer 1' });

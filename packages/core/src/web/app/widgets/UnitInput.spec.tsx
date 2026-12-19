@@ -38,6 +38,18 @@ describe('test UnitInput', () => {
     expect(getByRole('spinbutton', { name: 'Speed' })).toHaveAccessibleDescription('mm/s');
   });
 
+  test('steps from a pending numeric entry in a checked range field', () => {
+    const { getByRole } = render(<UnitInput min={0} onChange={mockOnChange} outOfRange="reject" value={1} />);
+    const input = getByRole('spinbutton');
+
+    input.focus();
+    fireEvent.change(input, { target: { value: '5' } });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.blur(input);
+    expect(mockOnChange).toHaveBeenCalledTimes(1);
+    expect(mockOnChange).toHaveBeenCalledWith(4);
+  });
+
   test('Escape discards an edit and still allows the following blur to commit', () => {
     const { getByRole } = render(<UnitInput cancelOnEscape onChange={mockOnChange} value={10} />);
     const input = getByRole('spinbutton');
@@ -417,4 +429,10 @@ describe('test UnitInput', () => {
       expect(mockOnChange).toHaveBeenCalledWith(16);
     });
   });
+});
+
+test('a blank generator dimension stays empty when remounted without a default', () => {
+  const { getByRole } = render(<UnitInput changeOnBlur={false} clipValue={false} defaultValue={undefined} />);
+
+  expect(getByRole('spinbutton')).toHaveDisplayValue('');
 });

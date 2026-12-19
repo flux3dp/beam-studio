@@ -39,7 +39,7 @@ const VectorInspector = ({ bounds, children, className, controls, label, testId 
   const { editing } = useI18n().global;
   const [view, setView] = useState(initial);
   const svg = useRef<SVGSVGElement>(null);
-  const drag = useRef<null | { id: number; view: typeof initial; x: number; y: number }>(null);
+  const drag = useRef<null | { fit: number; id: number; x: number; y: number }>(null);
   const { height, width, x, y } = bounds;
   const { scale } = view;
   const left = x + width * (0.5 + view.x - 0.5 / scale);
@@ -121,24 +121,30 @@ const VectorInspector = ({ bounds, children, className, controls, label, testId 
         onPointerDown={(event) => {
           if (event.button !== 0 || scale === 1) return;
 
+          const rect = event.currentTarget.getBoundingClientRect();
+          const fit = Math.min(rect.width / width, rect.height / height);
+
+          if (!fit) return;
+
           event.currentTarget.setPointerCapture(event.pointerId);
-          drag.current = { id: event.pointerId, view, x: event.clientX, y: event.clientY };
+          drag.current = { fit, id: event.pointerId, x: event.clientX, y: event.clientY };
         }}
         onPointerMove={(event) => {
           const start = drag.current;
 
           if (start?.id !== event.pointerId) return;
 
-          const rect = event.currentTarget.getBoundingClientRect();
-          const fit = Math.min(rect.width / width, rect.height / height) * scale;
+          // Wheel zoom can move the centre mid-drag. Apply only the latest pointer delta.
+          const dx = (event.clientX - start.x) / start.fit / width;
+          const dy = (event.clientY - start.y) / start.fit / height;
 
-          if (!fit) return;
-
-          setView({
-            scale,
-            x: limit(start.view.x - (event.clientX - start.x) / fit / width, scale),
-            y: limit(start.view.y - (event.clientY - start.y) / fit / height, scale),
-          });
+          start.x = event.clientX;
+          start.y = event.clientY;
+          setView((prior) => ({
+            scale: prior.scale,
+            x: limit(prior.x - dx / prior.scale, prior.scale),
+            y: limit(prior.y - dy / prior.scale, prior.scale),
+          }));
         }}
         ref={svg}
         role="img"

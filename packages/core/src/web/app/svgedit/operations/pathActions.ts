@@ -53,6 +53,7 @@ import { type NodePosition, removableLine, reposition } from '../path/straightNo
 import { remapElement } from '../transform/coords';
 import { getBBox } from '../utils/getBBox';
 import rectsIntersect from '../utils/rectsIntersect';
+import { placementAttributes, renderedLocalMatrix } from '../utils/renderedLocalMatrix';
 
 const canvasEventEmitter = eventEmitterFactory.createEventEmitter('canvas');
 
@@ -1719,21 +1720,8 @@ const booleanOperation = (pathHTML1: string, pathHTML2: string, clipType: number
   }
 };
 
-export const booleanOperationByPaperjs = (baseHTML: string, elem2: SVGElement, clipType: number) => {
-  let elem2HTML = '';
-  const rx = elem2.getAttribute('rx');
-
-  if (elem2.tagName === 'rect' && rx) {
-    const cloned = elem2.cloneNode(true) as Element;
-
-    cloned.setAttribute('ry', rx);
-    elem2HTML = cloned.outerHTML;
-  } else {
-    elem2HTML = elem2.outerHTML;
-  }
-
-  return booleanOperation(baseHTML, elem2HTML, clipType);
-};
+export const booleanOperationByPaperjs = (baseHTML: string, elem2: SVGElement, clipType: number) =>
+  booleanOperation(baseHTML, elem2.outerHTML, clipType);
 
 export const simplifyPath = (elem: any | SVGPathElement) => smoothByFitPath(elem);
 
@@ -1795,6 +1783,25 @@ const applyNodeEdit = (
   restoreNodes = false,
 ): void => {
   const { elem } = path;
+
+  // An edited endpoint changes its own reference box. Freeze its placement
+  // before writing d, or the unedited anchors will move as well.
+  if (attrs.d && ['fill-box', 'stroke-box'].includes(elem.style.transformBox)) {
+    try {
+      Object.assign(attrs, placementAttributes(elem, '', renderedLocalMatrix(elem)));
+    } catch {
+      return;
+    }
+  }
+
+  if (attrs.d && elem.style.getPropertyValue('d')) {
+    const style = document.createElement('span').style;
+
+    style.cssText = 'style' in attrs ? (attrs.style ?? '') : elem.style.cssText;
+    style.removeProperty('d');
+    attrs.style = style.cssText || null;
+  }
+
   const command = changeAttribute(elem, attrs);
 
   if (!command) return;
@@ -1804,7 +1811,7 @@ const applyNodeEdit = (
   // Changing one segment may shift the bounding box. Undo and redo must keep the rotation pivot.
   const transform = elem.getAttribute('transform');
 
-  if (transform) {
+  if (transform && !('transform' in attrs)) {
     const centered = attrs.d && !elem.hasAttribute(cornerAttribute) ? centerRotation(elem) : null;
 
     if (centered) {

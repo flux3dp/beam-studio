@@ -82,7 +82,7 @@ test('one shear command replaces geometry and restores the complete original wit
 
 test.each([2, 4] as const)('preserves a closed dashed contour with %i points per side', async (side) => {
   const root = load(
-    '<path id="object" fill="none" stroke="red" stroke-dasharray="8 3 2 3" stroke-dashoffset="-2" d="M0 0H100V60H0Z"/>',
+    '<path id="object" fill="none" stroke="red" stroke-dasharray="8 3 2 3" stroke-dashoffset="-2" pathLength="100" d="M0 0H100V60H0Z"/>',
   );
   const scene = await prepareScene(root);
   const points = grid(scene.box, side);
@@ -98,6 +98,7 @@ test.each([2, 4] as const)('preserves a closed dashed contour with %i points per
   expect(d).toMatch(/^M3 0.*Z$/);
   expect(path.getAttribute('stroke-dasharray')).toBe('8 3 2 3');
   expect(path.getAttribute('stroke-dashoffset')).toBe('-2');
+  expect(path.getAttribute('pathLength')).toBe('100');
   expect(undoManager.undo()).toBe(true);
   expect(document.querySelector('#object')).toBe(root);
   expect(undoManager.redo()).toBe(true);
@@ -454,4 +455,16 @@ test.each([false, true])('validates display filters after expanding shared photo
   expect((await prepareScene(root)).leaves[0].image?.filter).toBe(filter);
   placement.setAttribute('filter', 'url(#custom)');
   await expect(prepareScene(root)).rejects.toThrow('Unsupported appearance');
+});
+
+it('uses the rendered pivot when preparing a shape with an explicit transform origin', async () => {
+  const root = load('<rect id="object" width="20" height="10" transform="rotate(90)" transform-origin="10 5"/>');
+  const matrix = { a: 0, b: 1, c: -1, d: 0, e: 15, f: -5 };
+
+  Object.assign(root.parentElement!, { getScreenCTM: () => ({ inverse: () => ({ multiply: () => matrix }) }) });
+  Object.assign(root, { getScreenCTM: () => ({}) });
+
+  const scene = await prepareScene(root);
+
+  expect(scene.box).toEqual({ height: 20, width: 10, x: 5, y: -5 });
 });

@@ -81,7 +81,8 @@ function Overlay({ viewport }: { viewport: HTMLElement }) {
             {end && end.kind !== 'free' && <strong>{t[end.kind]}</strong>}
             {contour && (
               <span>
-                {contour.closed ? t.perimeter : t.length} {formatLength(contour.length, inch)}
+                {contour.closed ? t.perimeter : t.length}{' '}
+                {formatLength(contour.data?.perimeter ?? contour.length, inch)}
               </span>
             )}
             {!contour && (!end || end.kind === 'free') && <span>{t.hint}</span>}

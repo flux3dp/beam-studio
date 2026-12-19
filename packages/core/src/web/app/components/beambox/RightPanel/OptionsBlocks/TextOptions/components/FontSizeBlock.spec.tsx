@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
+import MessageCaller from '@core/app/actions/message-caller';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import i18n from '@core/helpers/i18n';
@@ -64,6 +65,25 @@ describe('FontSizeBlock', () => {
     useScreenStore.setState({ isMobile: false });
     setIsInch(false);
     mockGetFontSize.mockReturnValue(200);
+  });
+
+  test('checks just the ends of a text path after committing a font size', () => {
+    const warn = jest.spyOn(MessageCaller, 'openMessage').mockResolvedValue(undefined);
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+
+    text.setAttribute('data-textpath', '1');
+    text.getNumberOfChars = () => 200;
+    text.getExtentOfChar = jest.fn((i: number) => ({ height: 0, width: i === 199 ? 0 : 20 }) as DOMRect);
+
+    const { container } = render(<FontSizeBlock textElements={[text]} />);
+
+    expect(text.getExtentOfChar).not.toHaveBeenCalled();
+    typeAndBlur(getInput(container), '32');
+    expect(text.getExtentOfChar).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({ content: i18n.lang.beambox.right_panel.object_panel.text_curve.short }),
+    );
+    warn.mockRestore();
   });
 
   test('should show the stored size in mm with its unit', () => {

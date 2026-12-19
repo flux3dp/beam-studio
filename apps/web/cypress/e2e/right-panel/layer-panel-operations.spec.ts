@@ -16,8 +16,27 @@ describe('manipulate layers (operations)', () => {
         cy.contains('.ant-dropdown-menu-item', 'Duplicate').click({ force: true });
       });
     cy.get(`div[class*="${layerListClassPrefix}item"]`).should('have.length', 2);
-    cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(0).should('have.text', 'Layer 1 copy');
+    cy.get(`div[class*="${layerListClassPrefix}item"]`)
+      .eq(0)
+      .find('[id^="layerdoubleclick-"]')
+      .should('have.text', 'Layer 1 copy');
     cy.get(`div[class*="${layerColorPickerPrefix}color"]`).should('have.attr', 'style', 'background: rgb(51, 51, 51);');
+  });
+
+  it('keeps nested group members on their copy when ungrouped', () => {
+    cy.get('#svgcontent > g.layer').then(($layer) => {
+      $layer[0].insertAdjacentHTML(
+        'beforeend',
+        '<g id="outer"><g id="inner" data-original-layer="Layer 1"><rect id="part" width="30" height="90" data-original-layer="Layer 1"/></g></g>',
+      );
+    });
+    cy.findByTestId('Layer 1').rightclick();
+    cy.contains('.ant-dropdown-menu-item', 'Duplicate').click();
+    cy.findByTestId('Layer 1 copy').should('exist');
+    cy.get('#svgcontent > g.layer rect').should('have.length', 2);
+    cy.get('#part').should('have.attr', 'data-original-layer', 'Layer 1');
+    cy.get('#svgcontent > g.layer rect:not(#part)').should('not.have.attr', 'data-original-layer');
+    cy.get('#svgcontent > g.layer rect:not(#part)').parent().should('not.have.attr', 'data-original-layer');
   });
 
   it('cancels a layer drag when it ends without a drop', () => {
@@ -25,7 +44,10 @@ describe('manipulate layers (operations)', () => {
     cy.findByTestId('Layer 2').trigger('dragstart');
     cy.get(`div[class*="${layerListClassPrefix}drag-sensor-area"][data-index="0"]`).trigger('dragenter');
     cy.findByTestId('Layer 2').trigger('dragend');
-    cy.get(`div[class*="${layerListClassPrefix}item"]`).first().should('have.text', 'Layer 2');
+    cy.get(`div[class*="${layerListClassPrefix}item"]`)
+      .first()
+      .find('[id^="layerdoubleclick-"]')
+      .should('have.text', 'Layer 2');
   });
 
   it('drag the layer ', () => {
@@ -35,7 +57,10 @@ describe('manipulate layers (operations)', () => {
       .trigger('dragenter')
       .trigger('drop');
     cy.get(`div[class*="${layerListClassPrefix}item"][data-testid="Layer 2"]`).trigger('dragend');
-    cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(1).should('have.text', 'Layer 2');
+    cy.get(`div[class*="${layerListClassPrefix}item"]`)
+      .eq(1)
+      .find('[id^="layerdoubleclick-"]')
+      .should('have.text', 'Layer 2');
   });
 
   it('lock the layer ', () => {
@@ -82,7 +107,10 @@ describe('manipulate layers (operations)', () => {
         cy.contains('.ant-dropdown-menu-item', 'Merge All').click({ force: true });
       });
     cy.get(`div[class*="${layerListClassPrefix}item"]`).should('have.length', 1);
-    cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(0).should('have.text', 'Layer 1');
+    cy.get(`div[class*="${layerListClassPrefix}item"]`)
+      .eq(0)
+      .find('[id^="layerdoubleclick-"]')
+      .should('have.text', 'Layer 1');
   });
 
   it('merge down one layer', () => {
@@ -96,7 +124,10 @@ describe('manipulate layers (operations)', () => {
         cy.contains('.ant-dropdown-menu-item', 'Merge Down').click({ force: true });
       });
     cy.get(`div[class*="${layerListClassPrefix}item"]`).should('have.length', 1);
-    cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(0).should('have.text', 'Layer 1');
+    cy.get(`div[class*="${layerListClassPrefix}item"]`)
+      .eq(0)
+      .find('[id^="layerdoubleclick-"]')
+      .should('have.text', 'Layer 1');
   });
 
   it('merge the layer selected', () => {
@@ -104,7 +135,10 @@ describe('manipulate layers (operations)', () => {
       cy.get(`button[class*="${addLayerBtnPrefix}"]`).click({ force: true });
     }
     cy.get(`div[class*="${layerListClassPrefix}item"]`).should('have.length', 4);
-    cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(0).should('have.text', 'Layer 4');
+    cy.get(`div[class*="${layerListClassPrefix}item"]`)
+      .eq(0)
+      .find('[id^="layerdoubleclick-"]')
+      .should('have.text', 'Layer 4');
     cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(0).click();
     // Ctrl/Cmd + click to multi-select (use both modifiers to cover all platforms)
     cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(1).click({ metaKey: true, ctrlKey: true });
@@ -125,8 +159,14 @@ describe('manipulate layers (operations)', () => {
         });
       });
     cy.get(`div[class*="${layerListClassPrefix}item"]`).should('have.length', 3);
-    cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(0).should('have.text', 'Layer 3');
-    cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(1).should('have.text', 'Layer 2');
+    cy.get(`div[class*="${layerListClassPrefix}item"]`)
+      .eq(0)
+      .find('[id^="layerdoubleclick-"]')
+      .should('have.text', 'Layer 3');
+    cy.get(`div[class*="${layerListClassPrefix}item"]`)
+      .eq(1)
+      .find('[id^="layerdoubleclick-"]')
+      .should('have.text', 'Layer 2');
     cy.get(`div[class*="${layerColorPickerPrefix}color"]`).should(
       'have.attr',
       'style',

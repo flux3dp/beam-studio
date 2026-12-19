@@ -19,8 +19,10 @@ function rectangle(clip: Element): Bounds | null {
 
   if (rect.localName !== 'path' || rect.matches('[transform],[clip-path],[style],[display],[visibility]')) return null;
 
-  const d = rect.getAttribute('d') ?? '';
+  return rectangleBounds(rect.getAttribute('d') ?? '');
+}
 
+function rectangleBounds(d: string): Bounds | null {
   if (d.length > 512 || /[^MLZz0-9.,\s-]/.test(d)) return null;
 
   const commands = SVGPathData.parse(d);
@@ -37,6 +39,102 @@ function rectangle(clip: Element): Bounds | null {
   if (a.x !== e.x || b.x !== c.x || a.y !== b.y || c.y !== e.y) return null;
 
   return { bottom: Math.max(a.y, c.y), left: Math.min(a.x, c.x), right: Math.max(a.x, c.x), top: Math.min(a.y, c.y) };
+}
+
+function intersect(a: Bounds, b: Bounds): Bounds | null {
+  const left = Math.max(a.left, b.left);
+  const right = Math.min(a.right, b.right);
+  const top = Math.max(a.top, b.top);
+  const bottom = Math.min(a.bottom, b.bottom);
+
+  return left < right && top < bottom ? { bottom, left, right, top } : null;
+}
+
+function rectanglePath({ bottom, left, right, top }: Bounds) {
+  return `M${left} ${top}L${right} ${top}L${right} ${bottom}L${left} ${bottom}Z`;
+}
+
+// Partition a rectangle around its covered portion without introducing
+// curved approximations, duplicate fills or a separate object per fragment.
+function subtract(box: Bounds, cover: Bounds) {
+  const overlap = intersect(box, cover);
+
+  if (!overlap) return [box];
+
+  const { bottom, left, right, top } = overlap;
+  const pieces: Bounds[] = [];
+
+  if (top > box.top) pieces.push({ ...box, bottom: top });
+
+  if (bottom < box.bottom) pieces.push({ ...box, top: bottom });
+
+  if (left > box.left) pieces.push({ ...overlap, left: box.left, right: left });
+
+  if (right < box.right) pieces.push({ ...overlap, left: right, right: box.right });
+
+  return pieces;
+}
+
+// Group opacity applies after painting the children. Color separation copies
+// the group for each ink, so remove the opaque coverage of later fills first.
+// Work only with simple rectangular fills sharing one local coordinate system.
+export function separateOpaqueFills(doc: Document) {
+  if (doc.querySelector('style')) return;
+
+  let budget = 100_000;
+
+  for (const group of doc.querySelectorAll('g[opacity]')) {
+    const opacity = Number(group.getAttribute('opacity'));
+
+    if (
+      !(opacity > 0 && opacity < 1) ||
+      group.childElementCount < 2 ||
+      group.childElementCount > 64 ||
+      group.closest('defs,[mask],[filter],[style],[stroke]:not([stroke="none"])')
+    ) {
+      continue;
+    }
+
+    const paths = Array.from(group.children);
+
+    if (
+      paths.some(
+        (path) =>
+          path.localName !== 'path' ||
+          path.matches('[style],[transform],[mask],[filter],[clip-path],[opacity],[stroke]:not([stroke="none"])') ||
+          !path.getAttribute('fill')?.startsWith('rgb(') ||
+          path.getAttribute('fill-opacity') !== '1',
+      )
+    ) {
+      continue;
+    }
+
+    const colors = paths.map((path) => path.getAttribute('fill'));
+
+    if (new Set(colors).size === 1) continue;
+
+    const boxes = paths.map((path) => rectangleBounds(path.getAttribute('d') ?? ''));
+
+    if (!boxes.every((box): box is Bounds => !!box)) continue;
+
+    for (let i = 0; i < paths.length - 1; i++) {
+      let parts = [boxes[i]];
+
+      for (let j = i + 1; j < boxes.length && parts.length; j++) {
+        // Same-ink fills share a compositing group after color separation.
+        if (colors[i] === colors[j]) continue;
+
+        budget -= parts.length;
+
+        if (budget < 0) return;
+
+        parts = parts.flatMap((piece) => subtract(piece, boxes[j]));
+      }
+
+      if (!parts.length) paths[i].remove();
+      else if (parts.length > 1 || parts[0] !== boxes[i]) paths[i].setAttribute('d', parts.map(rectanglePath).join(''));
+    }
+  }
 }
 
 function enclosesStroke(box: Bounds, path: Element): boolean {
@@ -123,7 +221,57 @@ export function removeRedundantStrokeClips(doc: Document): void {
     try {
       const box = rectangle(clip);
 
-      if (box && enclosesStroke(box, group.firstElementChild!)) group.removeAttribute('clip-path');
+      if (!box) continue;
+
+      const path = group.firstElementChild!;
+      const d = path.getAttribute('d');
+
+      // A fully clipped fill must not contribute a layer or change the placement origin.
+      // Compare only plain paths in the clip's local coordinates.
+      if (
+        path.localName === 'path' &&
+        d &&
+        d.length <= 65536 &&
+        !path.hasAttribute('transform') &&
+        !path.closest(
+          '[style],[filter],[marker],[marker-start],[marker-mid],[marker-end],[stroke]:not([stroke="none"])',
+        )
+      ) {
+        // SVG getBBox ignores clipping. For a solid rectangular fill,
+        // measure and retain only the painted rectangle inside the viewport.
+        const fill = path.getAttribute('fill');
+        const rect =
+          fill && fill !== 'none' && !fill.startsWith('url(') && !path.hasAttribute('clip-path') && rectangleBounds(d);
+
+        if (rect) {
+          const visible = intersect(rect, box);
+
+          if (!visible) {
+            group.remove();
+          } else if (
+            visible.left !== rect.left ||
+            visible.right !== rect.right ||
+            visible.top !== rect.top ||
+            visible.bottom !== rect.bottom
+          ) {
+            path.setAttribute('d', rectanglePath(visible));
+          }
+
+          continue;
+        }
+
+        const { maxX, maxY, minX, minY } = new SVGPathData(d).getBounds();
+
+        if (
+          [minX, minY, maxX, maxY].every(Number.isFinite) &&
+          (maxX < box.left || maxY < box.top || minX > box.right || minY > box.bottom)
+        ) {
+          group.remove();
+          continue;
+        }
+      }
+
+      if (enclosesStroke(box, path)) group.removeAttribute('clip-path');
     } catch {
       // Unrecognized geometry keeps the original clip and disassembly protection.
     }

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 
 import type { ColorConfig } from '@core/app/constants/color-constants';
+import { colorConfigMax } from '@core/app/constants/color-constants';
 import ColorPicker from '@core/app/widgets/ColorPicker';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
@@ -16,16 +17,15 @@ interface Props {
 interface InputConfig {
   defaultValue: number;
   key: 'power' | 'repeat' | 'speed';
-  max: number;
   min: number;
   precision: number;
   unit: string;
 }
 
 const inputConfigs: InputConfig[] = [
-  { defaultValue: 50, key: 'power', max: 100, min: 1, precision: 1, unit: '%' },
-  { defaultValue: 10, key: 'speed', max: 300, min: 3, precision: 1, unit: 'mm/s' },
-  { defaultValue: 1, key: 'repeat', max: 10, min: 1, precision: 0, unit: '' },
+  { defaultValue: 50, key: 'power', min: 1, precision: 1, unit: '%' },
+  { defaultValue: 10, key: 'speed', min: 3, precision: 1, unit: 'mm/s' },
+  { defaultValue: 1, key: 'repeat', min: 1, precision: 0, unit: '' },
 ];
 
 function AddColorConfigModal({ handleAddConfig, onClose }: Props): React.JSX.Element {
@@ -59,13 +59,13 @@ function AddColorConfigModal({ handleAddConfig, onClose }: Props): React.JSX.Ele
             <ColorPicker initColor={newColor} onChange={updateNewColor} />
           </div>
         </div>
-        {inputConfigs.map(({ defaultValue, key, max, min, precision, unit }) => (
+        {inputConfigs.map(({ defaultValue, key, min, precision, unit }) => (
           <div className={styles['input-row']} key={key}>
             <div className={styles.label}>{lang[key]}</div>
             <UnitInput
               controls={false}
               defaultValue={defaultValue}
-              max={max}
+              max={colorConfigMax[key]}
               min={min}
               onChange={(val) => {
                 valuesRef.current[key] = Number((val ?? defaultValue).toFixed(precision));

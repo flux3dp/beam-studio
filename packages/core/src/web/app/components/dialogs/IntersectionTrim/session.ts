@@ -4,23 +4,27 @@ import { BatchCommand, InsertElementCommand } from '@core/app/svgedit/history/hi
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
+import { placementAttributes } from '@core/app/svgedit/utils/renderedLocalMatrix';
+import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import { getSVGCanvas } from '@core/helpers/svg-editor-helper';
 
 import { planTrim, type Segment } from './geometry';
 
 function editable(element: SVGElement, style = getComputedStyle(element)) {
+  const visibility = element.style.visibility || element.getAttribute('visibility') || style.visibility;
+
   if (
     element.matches(
       '[data-lock="true"],.lock,[data-group-ids],[data-text-guide],[data-textpath-g],[data-symbol-ref],' +
         '[data-vertex-corners],[data-stl],[data-tabs],[data-pnc-cut],[data-pnc-hidden],[data-recipe-cut],' +
-        '[data-code],[data-props],[data-params-label],[data-textpath],[display="none"],[visibility="hidden"],[visibility="collapse"]',
+        '[data-code],[data-props],[data-params-label],[data-textpath],[display="none"]',
     ) ||
     isNounProjectElement(element) ||
     element.style.transform ||
     style.display === 'none' ||
-    style.visibility === 'hidden' ||
-    style.visibility === 'collapse' ||
+    visibility === 'hidden' ||
+    visibility === 'collapse' ||
     Number(style.opacity || element.getAttribute('opacity') || 1) <= 0 ||
     Number(style.strokeOpacity || element.getAttribute('stroke-opacity') || 1) <= 0 ||
     Number.parseFloat(style.strokeWidth || element.getAttribute('stroke-width') || '1') <= 0
@@ -33,6 +37,18 @@ function editable(element: SVGElement, style = getComputedStyle(element)) {
 
     if (!paint || paint === 'none') continue;
 
+    // All zero lengths paint a continuous stroke. Browsers serialize the
+    // computed list with CSS units, even for unitless SVG attributes.
+    if (
+      key === 'stroke-dasharray' &&
+      paint
+        .trim()
+        .split(/[\s,]+/)
+        .every((part) => Number.parseFloat(part) === 0)
+    ) {
+      continue;
+    }
+
     if (key === 'clip-path' && element.matches('g.layer') && paint.replaceAll('"', '') === 'url(#scene_mask)') continue;
 
     return false;
@@ -42,10 +58,15 @@ function editable(element: SVGElement, style = getComputedStyle(element)) {
 }
 
 function plainLine(element: SVGElement) {
-  if (!element.matches('line,path') || element.childElementCount) return false;
+  if (
+    !element.matches('line,path') ||
+    (element.childElementCount && element.querySelector(':scope > :not(title,desc)'))
+  ) {
+    return false;
+  }
 
   const style = getComputedStyle(element);
-  const fill = element.style.fill || element.getAttribute('fill') || (element.localName === 'path' && style.fill);
+  const fill = element.style.fill || element.getAttribute('fill') || (element.localName === 'path' ? style.fill : '');
   // Multi-selection forces a highlight stroke via !important. Validate the
   // original paint, including the layer it will inherit from after ungrouping.
   const layer = getObjectLayer(element)?.elem;
@@ -57,16 +78,10 @@ function plainLine(element: SVGElement) {
   )
     .trim()
     .toLowerCase();
-  const channels = stroke
-    .match(/^rgba?\((.+)\)$/)?.[1]
-    .trim()
-    .split(/[\s,/]+/);
 
   return (
-    (fill === 'none' || (!fill && element.localName === 'line')) &&
-    !['none', 'transparent'].includes(stroke) &&
-    !/^#(?:[\da-f]{3}0|[\da-f]{6}00)$/.test(stroke) &&
-    !(channels?.length === 4 && Number.parseFloat(channels[3]) === 0) &&
+    (isTransparentPaint(fill) || (!fill && element.localName === 'line')) &&
+    !isTransparentPaint(stroke) &&
     !stroke.includes('url(') &&
     !element.style.getPropertyValue('d') &&
     editable(element, style)
@@ -138,7 +153,7 @@ function attributes(element: Element, { end, start }: Segment): Record<string, s
 }
 
 export function applyTrim(session: TrimSession) {
-  const { content, group, layer, markup, members, plan, revision } = session;
+  const { content, group, layer, markup, members, revision } = session;
   const current = captureTrim(group);
   const selected = selectionManager.getSelectedElements();
 
@@ -171,18 +186,40 @@ export function applyTrim(session: TrimSession) {
 
   selectionManager.ungroupTempGroup(group);
 
-  const { first, last, target } = plan;
+  const { first, last, localMatrix, target } = current.plan;
   const canvas = getSVGCanvas();
   const sibling = target.cloneNode(false) as SVGElement;
 
   sibling.id = canvas.getNextId();
-  for (const [key, value] of Object.entries(attributes(target, last))) sibling.setAttribute(key, value);
+  for (const child of target.children) {
+    const label = document.createElementNS(child.namespaceURI, child.localName);
 
-  const change = changeAttribute(target, attributes(target, first))!;
+    label.textContent = child.textContent;
+    sibling.appendChild(label);
+  }
+
+  // Both shorter pieces need the same original frame. Re-evaluating a
+  // percentage translation or a fill-box pivot would move each one.
+  const placement: Record<string, null | string> = localMatrix ? placementAttributes(target, '', localMatrix) : {};
+
+  if (localMatrix && target.style.offsetPath) {
+    const style = document.createElement('span').style;
+
+    style.cssText = 'style' in placement ? (placement.style ?? '') : target.style.cssText;
+    style.removeProperty('offset-path');
+    placement.style = style.cssText || null;
+  }
+
+  for (const [key, value] of Object.entries({ ...attributes(target, last), ...placement })) {
+    if (value === null) sibling.removeAttribute(key);
+    else sibling.setAttribute(key, value);
+  }
+
   const transform = target.getAttribute('transform');
+  const change = changeAttribute(target, { ...attributes(target, first), ...placement })!;
 
   // Replaying an ordinary attribute edit recentres rotations on the new, shorter line.
-  if (transform) {
+  if (transform && !localMatrix) {
     change.oldValues.transform = transform;
     change.newValues.transform = transform;
   }

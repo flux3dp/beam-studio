@@ -9,9 +9,25 @@ import { getLayout, setLayout } from './fileScene';
 import { decode, encode, projectFor } from './project';
 import type { Assembly, Part, Project } from './types';
 
-class AssemblyEdit extends CustomCommand {}
-
 const selected = new WeakMap<Element, string>();
+
+// Selection is a view choice, independent of the last assembly saved in the
+// file. Record just its IDs alongside the existing serialized snapshots.
+class AssemblyEdit extends CustomCommand {
+  constructor(root: Element, before: string, after: string, previousId: string, nextId: string) {
+    super(
+      'Assembly Lab',
+      () => {
+        setLayout(root, after);
+        selected.set(root, nextId);
+      },
+      () => {
+        setLayout(root, before);
+        selected.set(root, previousId);
+      },
+    );
+  }
+}
 
 export default function useProject(parts: Part[], label: string) {
   const root = document.getElementById('svgcontent')!;
@@ -40,13 +56,7 @@ export default function useProject(parts: Part[], label: string) {
     setTooLarge(false);
     setLayout(root, data);
     select(next.active);
-    undoManager.addCommandToHistory(
-      new AssemblyEdit(
-        'Assembly Lab',
-        () => setLayout(root, data),
-        () => setLayout(root, prev),
-      ),
-    );
+    undoManager.addCommandToHistory(new AssemblyEdit(root, prev, data, assembly.id, next.active));
   };
   const update = (next: Assembly) => {
     if (next !== assembly) {
@@ -56,8 +66,7 @@ export default function useProject(parts: Part[], label: string) {
   const canUndo = undoManager.getNextUndoCommand() instanceof AssemblyEdit;
   const canRedo = undoManager.getNextRedoCommand() instanceof AssemblyEdit;
   const restored = () => {
-    selected.delete(root);
-    choose(undefined);
+    choose(selected.get(root));
     setTooLarge(false);
     currentFileManager.setHasUnsavedChanges(true);
   };

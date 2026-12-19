@@ -5,6 +5,7 @@ import { BatchCommand, InsertElementCommand } from '@core/app/svgedit/history/hi
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { deleteElements } from '@core/app/svgedit/operations/delete';
 import selectionManager from '@core/app/svgedit/selection';
+import { renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { isBitmapProcessing } from '@core/helpers/image/bitmapProcessing';
 import { canUseSelectedBitmap } from '@core/helpers/image/selectedBitmap';
@@ -17,6 +18,9 @@ const placementKeys = [
   'width',
   'height',
   'transform',
+  'transform-origin',
+  'transform-box',
+  'style',
   'preserveAspectRatio',
   'data-fullcolor',
   'data-no-bg',
@@ -101,12 +105,43 @@ export const readBitmap = async (
 
 type Dimensions = Pick<ImageData, 'height' | 'width'>;
 
+function imageTransform(element: SVGElement) {
+  const { style } = element;
+
+  // The replacement path is inserted under the same parent, so keep
+  // ordinary SVG transform lists verbatim. Only CSS placement needs a CTM.
+  if (
+    !element.hasAttribute('transform-origin') &&
+    !element.hasAttribute('transform-box') &&
+    !style.transform &&
+    !style.transformOrigin &&
+    !style.transformBox &&
+    !style.translate &&
+    !style.rotate &&
+    !style.scale &&
+    !style.offsetPath
+  ) {
+    return element.getAttribute('transform');
+  }
+
+  const { a, b, c, d, e, f } = renderedLocalMatrix(element);
+
+  return `matrix(${a} ${b} ${c} ${d} ${e} ${f})`;
+}
+
 /** Map the full source rectangle, including its transparent margins, before any rotation or reflection. */
 export const placement = (element: SVGElement, pixels: Dimensions): string => {
-  let x = Number(element.getAttribute('x'));
-  let y = Number(element.getAttribute('y'));
-  const w = Number(element.getAttribute('width'));
-  const h = Number(element.getAttribute('height'));
+  // SVG geometry properties in inline CSS override presentation attributes.
+  // Resolve px directly in user space without measuring the drawing.
+  const length = (key: string) => {
+    const raw = (element.style.getPropertyValue(key) || element.getAttribute(key) || '0').trim();
+
+    return Number(raw.endsWith('px') ? raw.slice(0, -2) : raw);
+  };
+  let x = length('x');
+  let y = length('y');
+  const w = length('width');
+  const h = length('height');
 
   if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) throw new Error('Invalid image rectangle');
 
@@ -131,7 +166,7 @@ export const placement = (element: SVGElement, pixels: Dimensions): string => {
 
   const matrix = `matrix(${sx} 0 0 ${sy} ${x} ${y})`;
 
-  return [element.getAttribute('transform'), matrix].filter(Boolean).join(' ');
+  return [imageTransform(element), matrix].filter(Boolean).join(' ');
 };
 
 export const applyTrace = (

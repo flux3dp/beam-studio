@@ -320,7 +320,12 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
             weight: actualWeight,
           };
         } else {
-          const postscriptName = textEdit.getFontPostscriptName(textElement);
+          // The current tool's default PostScript face does not describe imported SVG text.
+          const hasExplicitStyle = textElement.hasAttribute('font-weight') || textElement.hasAttribute('font-style');
+          const postscriptName =
+            hasExplicitStyle && !textElement.hasAttribute('font-postscript')
+              ? null
+              : textEdit.getFontPostscriptName(textElement);
 
           if (postscriptName) {
             font = FontFuncs.getFontOfPostscriptName(postscriptName);
@@ -333,11 +338,10 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
               textElement.setAttribute('font-weight', font.weight ? font.weight.toString() : 'normal');
             }
           } else {
-            const family = textEdit.getFontFamilyData(textElement);
-            const weight = textEdit.getFontWeight(textElement);
+            const weight = textEdit.getFontWeight(textElement) || 400;
             const italic = textEdit.getItalic(textElement);
 
-            font = FontFuncs.requestFontByFamilyAndStyle({ family, italic, weight });
+            font = FontFuncs.requestFontByFamilyAndStyle({ family: cleanFontFamily, italic, weight });
           }
         }
 
@@ -737,7 +741,12 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
           {renderFontFamilyBlock()}
           {renderFontStyleBlock()}
           <FontSizeBlock onSizeChange={handleSizeChange} textElements={textElements} />
-          {isAllFitText && <FitTextAlignBlock textElements={textElements} />}
+          {isAllFitText && (
+            <FitTextAlignBlock
+              textElements={textElements}
+              vertical={!configs.isVertical.hasMultiValue && configs.isVertical.value}
+            />
+          )}
           {isTextPath ? renderTextPathOptions() : renderMultiLineTextOptions()}
           {renderSingleLineFontBlock()}
         </>
@@ -751,7 +760,16 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
               <FontSizeBlock onSizeChange={handleSizeChange} textElements={textElements} />
               {renderFontStyleBlock()}
             </div>
-            {isAllFitText && <div className={styles.row}>{<FitTextAlignBlock textElements={textElements} />}</div>}
+            {isAllFitText && (
+              <div className={styles.row}>
+                {
+                  <FitTextAlignBlock
+                    textElements={textElements}
+                    vertical={!configs.isVertical.hasMultiValue && configs.isVertical.value}
+                  />
+                }
+              </div>
+            )}
             {isTextPath ? renderTextPathOptions() : <div className={styles.row}>{renderMultiLineTextOptions()}</div>}
             {renderSingleLineFontBlock()}
             {!isTextPath && showVariableText && !onSourceChange && (

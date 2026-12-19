@@ -1,4 +1,5 @@
 import { mat2d } from 'gl-matrix';
+import { SVGPathData } from 'svg-pathdata';
 
 import { moveElements } from '../operations/move';
 
@@ -130,6 +131,49 @@ test('individual offsets move text, spans and bitmap instances without layout', 
   expect(use).toHaveAttribute('width', '9');
 });
 
+test.each(['clip-path="url(#window)"', 'style="clip-path:url(#window)"', 'style="width:30px;x:22px"'])(
+  'keeps a local frame for %s during translation and undo',
+  (attrs) => {
+    const svg = document.querySelector('svg')!;
+
+    svg.innerHTML = '<rect x="10" y="5" width="30" height="10" ' + attrs + ' />';
+
+    const rect = svg.querySelector('rect')!;
+    const original = rect.outerHTML;
+    const command = moveElements([-14], [-7], [rect], false, true)!;
+
+    expect(rect).toHaveAttribute('x', '10');
+    expect(rect).toHaveAttribute('transform', 'translate(-14 -7)');
+    command.unapply(undefined);
+    expect(rect.outerHTML).toBe(original);
+    expect(measure).not.toHaveBeenCalled();
+  },
+);
+
+test('inline text keeps inherited axes and relative positioning after a translation', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML =
+    '<text x="50" y="70">Hello <tspan font-weight="bold">Earth</tspan>!<tspan x="50" dy="1em">Again</tspan></text>';
+
+  const text = svg.querySelector('text')!;
+  const [word, line] = Array.from(text.children);
+
+  for (const node of [text, word, line]) attachList(node);
+
+  const original = text.outerHTML;
+  const command = moveElements([-10], [-12], [text], false, true)!;
+
+  expect(word).not.toHaveAttribute('x');
+  expect(word).not.toHaveAttribute('y');
+  expect(line).toHaveAttribute('x', '40');
+  expect(line).not.toHaveAttribute('y');
+  expect(line).toHaveAttribute('dy', '1em');
+  command.unapply(undefined);
+  expect(text.outerHTML).toBe(original);
+  expect(measure).not.toHaveBeenCalled();
+});
+
 test('a text path keeps its position on its guide instead of absorbing a child translation', () => {
   const svg = document.querySelector('svg')!;
 
@@ -179,4 +223,160 @@ test('circle remapping still measures the radius before nonuniform scaling', () 
   expect(circle).toHaveAttribute('cx', '20');
   expect(circle).toHaveAttribute('cy', '60');
   expect(circle).toHaveAttribute('r', '10');
+});
+
+test.each(['A300 200 0 0 1 1100 900', 'a300 200 0 0 1 600 0'])(
+  'preserves the top half of the ellipse after reflecting %s',
+  (arc) => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const original = `M500 900${arc}Z`;
+
+    path.setAttribute('d', original);
+    attachList(path, { matrix: matrix([-1, 0, 0, 1, 1600, 0]), type: 1 });
+
+    const command = recalculateDimensions(path)!;
+    const result = new SVGPathData(path.getAttribute('d')!);
+
+    expect(result.commands[1]).toMatchObject({ rX: 300, rY: 200, sweepFlag: 0, type: SVGPathData.ARC });
+    expect(result.getBounds().minY).toBeCloseTo(700);
+    command.unapply();
+    expect(path).toHaveAttribute('d', original);
+  },
+);
+
+test('unequal scaling preserves the vertical bounds of a tilted arc', () => {
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+  path.setAttribute('d', 'M500 900A300 200 30 0 1 1100 900Z');
+  attachList(path, { matrix: matrix([1.5, 0, 0, 1, -250, 0]), type: 1 });
+  recalculateDimensions(path);
+
+  const { maxX, maxY, minX, minY } = new SVGPathData(path.getAttribute('d')!).getBounds();
+
+  expect(maxX).toBeCloseTo(1400);
+  expect(minX).toBeCloseTo(471.599);
+  expect(maxY - minY).toBeCloseTo(262.5);
+});
+
+test('scaling a rounded rectangle applies both radii and undo restores the implicit one', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<rect x="5" y="15" width="80" height="40" rx="5"/>';
+
+  const rect = svg.querySelector('rect')!;
+
+  attachList(rect, { matrix: matrix([2, 0, 0, 3, 0, 0]), type: 1 });
+
+  const command = recalculateDimensions(rect)!;
+
+  expect(rect).toHaveAttribute('rx', '10');
+  expect(rect).toHaveAttribute('ry', '15');
+  command.unapply();
+  expect(rect).toHaveAttribute('rx', '5');
+  expect(rect).not.toHaveAttribute('ry');
+  command.apply();
+  expect(rect).toHaveAttribute('ry', '15');
+});
+
+test('moving a rounded rectangle preserves the omitted vertical radius', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<rect x="5" y="15" width="80" height="40" rx="5"/>';
+
+  const rect = svg.querySelector('rect')!;
+
+  attachList(rect, { matrix: matrix([1, 0, 0, 1, 10, -10]), type: 2 });
+  recalculateDimensions(rect);
+  expect(rect).toHaveAttribute('x', '15');
+  expect(rect).toHaveAttribute('rx', '5');
+  expect(rect).not.toHaveAttribute('ry');
+});
+
+test('a polygon center on an axis travels with its vertices', () => {
+  const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+  const points = [
+    { x: 20, y: 10 },
+    { x: 0, y: 30 },
+    { x: -20, y: 10 },
+    { x: 0, y: -10 },
+  ];
+
+  Object.assign(polygon, { points: { getItem: (i: number) => points[i], numberOfItems: points.length } });
+  polygon.setAttribute('cx', '0');
+  polygon.setAttribute('cy', '10');
+  polygon.setAttribute('points', '20,10 0,30 -20,10 0,-10');
+  attachList(polygon, { matrix: matrix([1, 0, 0, 1, 40, 20]), type: 2 });
+
+  const command = recalculateDimensions(polygon)!;
+
+  expect(polygon).toHaveAttribute('cx', '40');
+  expect(polygon).toHaveAttribute('cy', '30');
+  command.unapply();
+  expect(polygon).toHaveAttribute('cx', '0');
+});
+
+test('a translation keeps the displacement of an off-center rotation when moving into a symbol', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<rect x="5" y="15" width="10" height="10" transform="rotate(90)"/>';
+
+  const rect = svg.querySelector('rect')!;
+
+  // Around the origin (10,20) becomes (-20,10). Move this visible center to (0,0).
+  attachList(rect, { angle: 90, matrix: matrix([0, 1, -1, 0, 0, 0]), type: 4 });
+
+  const command = moveElements([20], [-10], [rect], false, true)!;
+
+  expect(setRotate).toHaveBeenCalledWith(90, 0, 0);
+  expect(rect.getAttribute('x')).toBe('-5');
+  expect(rect.getAttribute('y')).toBe('-5');
+  command.unapply();
+  expect(rect.getAttribute('x')).toBe('5');
+  expect(rect.getAttribute('y')).toBe('15');
+  command.apply();
+  expect(rect.getAttribute('x')).toBe('-5');
+  expect(rect.getAttribute('y')).toBe('-5');
+});
+
+test('moves a rotation with trailing translation in canvas coordinates without extra layout', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<rect x="5" y="15" width="10" height="10" transform="rotate(90 10 20) translate(5 10)"/>';
+
+  const rect = svg.querySelector('rect')!;
+
+  attachList(
+    rect,
+    { angle: 90, matrix: matrix([0, 1, -1, 0, 30, 10]), type: 4 },
+    { matrix: matrix([1, 0, 0, 1, 5, 10]), type: 2 },
+  );
+  moveElements([1], [0], [rect], false, true);
+
+  // The original visible center is (0,25). Only X should change.
+  expect(measure).toHaveBeenCalledTimes(1);
+  expect(setRotate).toHaveBeenCalledWith(90, 1, 25);
+  expect(rect.getAttribute('x')).toBe('-9');
+  expect(rect.getAttribute('y')).toBe('10');
+});
+
+test('moving a group keeps an imported translation ahead of the shifted rotation', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<g><rect x="0" y="0" width="10" height="10"/></g>';
+
+  const group = svg.querySelector('g')!;
+  const child = svg.querySelector('rect')!;
+  const translation = { matrix: matrix([1, 0, 0, 1, 150, 100]), type: 2 };
+
+  attachList(group, translation, { angle: 90, matrix: matrix([0, 1, -1, 0, 30, 10]), type: 4 });
+  attachList(child);
+  moveElements([10], [0], [group], false, true);
+
+  const transforms = getTransformList(group)!;
+
+  expect(transforms.numberOfItems).toBe(2);
+  expect(transforms.getItem(0)).toBe(translation);
+  expect(setRotate).toHaveBeenCalledWith(90, expect.closeTo(20, 8), expect.closeTo(20, 8));
+  expect(child).toHaveAttribute('x', '10');
+  expect(child).toHaveAttribute('y', '0');
 });

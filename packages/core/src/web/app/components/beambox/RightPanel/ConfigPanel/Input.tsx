@@ -111,6 +111,7 @@ export const Input = ({
       <UnitInput
         aria-describedby={describedBy}
         aria-label={ariaLabel}
+        cancelOnEscape
         containerClassName={styles.input}
         controls={false}
         disabled={disabled}

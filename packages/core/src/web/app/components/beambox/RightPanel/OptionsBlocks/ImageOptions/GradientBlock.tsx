@@ -40,7 +40,7 @@ const GradientBlock = ({ changeAttribute, generateImageData, isGradient }: Props
     <ObjectPanelItem.Item
       content={
         <>
-          <Switch aria-describedby={descriptionId} checked={isGradient} />
+          <Switch aria-describedby={descriptionId} aria-label={label} checked={isGradient} />
           <SettingHelp description={description} descriptionId={descriptionId} isMobile label={label} />
         </>
       }
@@ -54,7 +54,13 @@ const GradientBlock = ({ changeAttribute, generateImageData, isGradient }: Props
         {label}
         <SettingHelp description={description} descriptionId={descriptionId} label={label} />
       </div>
-      <Switch aria-describedby={descriptionId} checked={isGradient} onChange={handleGradientClick} size="small" />
+      <Switch
+        aria-describedby={descriptionId}
+        aria-label={label}
+        checked={isGradient}
+        onChange={handleGradientClick}
+        size="small"
+      />
     </div>
   );
 };

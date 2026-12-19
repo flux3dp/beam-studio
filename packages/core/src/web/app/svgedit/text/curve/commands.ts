@@ -17,6 +17,14 @@ import { type Curve, guideFrame, makeCurveGroup, pathCurve, wrapAttribute } from
 import { linkedPath } from './sync';
 
 export function canPickPath(path: SVGElement): path is SVGGeometryElement {
+  for (let node: Element | null = path; node && node.id !== 'svgcontent'; node = node.parentElement) {
+    const style = (node as SVGElement).style;
+
+    if (style.display === 'none' || style.visibility === 'hidden' || node.getAttribute('visibility') === 'hidden') {
+      return false;
+    }
+  }
+
   return (
     path.matches(dashShapes) &&
     (path.localName !== 'path' || !!path.getAttribute('d')) &&

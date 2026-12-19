@@ -111,3 +111,11 @@ it('requires explicit confirmation when the drill file is absent', () => {
   fireEvent.click(screen.getByRole('checkbox'));
   expect(input.update.mock.calls[0][0].drilling.noHoles).toBe(true);
 });
+
+it('edits only the review subset within the same source group', () => {
+  const input = props([row(0), row(1), row(2)]);
+
+  render(<HolesPanel {...input} initialGroup={1} reviewHoles={new Set([1, 2])} />);
+  choose('PTH connection', 'Wire link');
+  expect(Object.keys(input.update.mock.calls[0][0].drilling.edits)).toEqual(['1', '2']);
+});

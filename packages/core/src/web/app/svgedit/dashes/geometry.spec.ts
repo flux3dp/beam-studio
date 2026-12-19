@@ -176,3 +176,44 @@ test.each(['display="none"', 'data-ref="1"', 'data-repeat="0"', 'style="display:
     );
   },
 );
+
+test.each(['', 'transform="matrix(2,0,0,3,0,0)"'])('omits outlines entirely inside dash gaps %s', (transform) => {
+  const dash = `stroke-dasharray="${(5 * 254) / 72} ${(20 * 254) / 72}" stroke-dashoffset="${(6 * 254) / 72}"`;
+  const root = svg(`<g ${transform}>
+    <path fill="none" stroke="red" ${dash} d="M0 5H10"/>
+    <path fill="blue" stroke="red" ${dash} d="M0 0H3V3H0Z"/>
+    <path fill="none" stroke="green" ${dash} d="M0 5H21"/>
+  </g>`);
+
+  normalizeDividedDashes(root);
+  expect(root.querySelector('[stroke="red"]')).toBeNull();
+  expect(root.querySelector('[fill="blue"][stroke="none"]')).not.toBeNull();
+  expect(root.querySelector('[stroke="green"]')).not.toBeNull();
+});
+
+test('pixel lengths and user units produce the same mask and dash geometry', () => {
+  const px = svg('<rect width="150px" height="200px" x="1px" y="2px"/>').firstElementChild!;
+  const units = svg('<rect width="150" height="200" x="1" y="2"/>').firstElementChild!;
+
+  expect(shapePath(px)).toBe('M1 2h150v200h-150Z');
+  expect(shapePath(px)).toBe(shapePath(units));
+  px.setAttribute('width', '50%');
+  expect(shapePath(px)).toBe('');
+});
+
+test('uses the resolved physical width of an SVG slot', () => {
+  const slot = svg('<rect width="7.9375mm" height="35"/>').firstElementChild!;
+
+  Object.assign(slot, { width: { baseVal: { value: 30 } } });
+  expect(shapePath(slot)).toBe('M0 0h30v35h-30Z');
+});
+
+test('uses an inline rectangle width when creating a guide without changing the original', () => {
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  rect.setAttribute('width', '1200');
+  rect.setAttribute('height', '700');
+  rect.style.width = '1750px';
+  expect(shapePath(rect)).toBe('M0 0h1750v700h-1750Z');
+  expect(rect.getAttribute('width')).toBe('1200');
+});

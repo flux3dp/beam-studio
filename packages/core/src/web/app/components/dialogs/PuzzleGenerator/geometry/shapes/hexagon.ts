@@ -45,7 +45,7 @@ const vectorBetween = (from: Point, to: Point): Point => [to[0] - from[0], to[1]
  *
  * For a polygon corner with interior angle θ, an inscribed arc of radius R
  * touches each edge at distance `d = R / tan(θ/2)` from the vertex.
- * At 90° (rectangle) d = R; at 120° (regular hex) d ≈ 1.73·R.
+ * At 90° (rectangle) d = R; at 120° (regular hex) d ≈ 0.577·R.
  */
 const computeTangentDistance = (curr: Point, prev: Point, next: Point, arcRadius: number): number => {
   const v1 = vectorBetween(curr, prev);
@@ -98,6 +98,60 @@ const clampHexRadius = (vertices: Point[], cornerRadius: number): number => {
   }
 
   return maxR;
+};
+
+const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1];
+
+const hexCorners = (vertices: Point[]) =>
+  vertices.map((vertex, i) => {
+    const prev = normalize(vectorBetween(vertex, vertices[(i + 5) % 6]));
+    const next = normalize(vectorBetween(vertex, vertices[(i + 1) % 6]));
+    const bisector = normalize([prev[0] + next[0], prev[1] + next[1]]);
+    const sinHalfAngle = Math.sqrt((1 - dot(prev, next)) / 2);
+    const center = (r: number): Point => [
+      vertex[0] + (r * bisector[0]) / sinHalfAngle,
+      vertex[1] + (r * bisector[1]) / sinHalfAngle,
+    ];
+
+    return { center, next, prev };
+  });
+
+/** A rounded hexagon is the convex hull of its six corner disks. */
+export const getHexBoardRadiusLimit = (width: number, height: number, radius: number, border: number) => {
+  const inner = computeHexVertices(width, height, 0, 0);
+  const outer = computeHexVertices(width + 2 * border, height + 2 * border, 0, 0);
+  const r = clampHexRadius(inner, radius);
+  const centers = hexCorners(inner).map((corner) => corner.center(r));
+  const corners = hexCorners(outer);
+  const fits = (boardRadius: number) =>
+    corners.every(({ center, next, prev }) => {
+      const origin = center(boardRadius);
+
+      return centers.every((point) => {
+        const diff = vectorBetween(origin, point);
+
+        // The expanded straight edges always clear the inner hexagon. Only
+        // test the circle when the farthest point faces the actual outer arc.
+        if (dot(diff, next) > 0 || dot(diff, prev) > 0) return true;
+
+        return Math.hypot(...diff) + r < boardRadius;
+      });
+    });
+
+  let low = 0;
+  let high = clampHexRadius(outer, Math.max(width, height) + 2 * border);
+
+  if (fits(high)) return null;
+
+  // Larger fillets only remove material. Search at the SVG's 0.01 mm precision.
+  while (high - low > 0.001) {
+    const mid = (low + high) / 2;
+
+    if (fits(mid)) low = mid;
+    else high = mid;
+  }
+
+  return Math.floor(low * 100) / 100;
 };
 
 // ── Hex path generation ─────────────────────────────────────────────────────

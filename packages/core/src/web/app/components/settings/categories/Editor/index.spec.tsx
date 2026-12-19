@@ -196,7 +196,7 @@ describe('settings/Editor', () => {
     fireEvent.change(input('set-default-model'), { target: { value: 'fbm1' } });
     expect(mockSetPreference).toHaveBeenCalledTimes(2);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'model', 'fbm1');
-    expect(mockSetPreference).toHaveBeenNthCalledWith(2, 'model-annotation', {});
+    expect(mockSetPreference.mock.calls[1]).toStrictEqual(['model-annotation', {}]);
     mockSetPreference.mockClear();
 
     // Font family select - should use setConfig for deferred update

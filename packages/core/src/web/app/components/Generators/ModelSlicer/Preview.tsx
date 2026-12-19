@@ -45,10 +45,20 @@ function Drawing({ layer, page, plan, title, view }: ArtProps) {
         </g>
         {labels
           .filter((label) => label.page === page)
-          .map(({ name, x, y }) => (
-            <text dominantBaseline="middle" fill="#443626" fontSize={text} key={name} textAnchor="middle" x={x} y={y}>
-              {name}
-            </text>
+          .map(({ height, name, width, x, y }) => (
+            <g key={name}>
+              <title>{name}</title>
+              <text
+                dominantBaseline="middle"
+                fill="#443626"
+                fontSize={Math.min(text, height * 0.7, width / (name.length * 0.75))}
+                textAnchor="middle"
+                x={x}
+                y={y}
+              >
+                {name}
+              </text>
+            </g>
           ))}
       </svg>
     );

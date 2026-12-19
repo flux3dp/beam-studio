@@ -14,11 +14,12 @@ import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import { convexHull } from '@core/app/svgedit/autoAlign/utils/getMinAreaRect';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { generateSelectedElementArray } from '@core/app/svgedit/operations/clipboard';
 import { generateSelectedElementCircularArray } from '@core/app/svgedit/operations/clipboard/actions/circularArray';
-import type { Point, Rect } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
+import type { CircularOutline, Point, Rect } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
 import {
   CIRCULAR_ARRAY_MAX_COUNT,
   CIRCULAR_ARRAY_MIN_COUNT,
@@ -30,10 +31,12 @@ import {
 } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
 import selectionManager from '@core/app/svgedit/selection';
 import { getBBox, getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
+import { hasRenderedTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import workareaManager from '@core/app/svgedit/workarea';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
 import { cssVariable } from '@core/helpers/designTokens';
+import { evaluateExpression, PLAIN_NUMBER } from '@core/helpers/evaluateExpression';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import useCanvasPointPicker from '@core/helpers/hooks/useCanvasPointPicker';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
@@ -73,8 +76,8 @@ interface SelectionInfo {
   /** Number of selected top-level objects (a multi-selection counts each object, a group once) */
   count: number;
   height: number;
-  /** Per object, the corners of its own box after its transform, in canvas px (for the circular size line) */
-  shapes: Point[][];
+  /** Per-object outline in canvas px for the circular size line. */
+  shapes: CircularOutline[];
   width: number;
   x: number;
   y: number;
@@ -105,22 +108,54 @@ const getDefaultSpacing = (sizeInPx: number, unit: DisplayUnit, fallback: number
   return Math.ceil(value * 100 - 1e-9) / 100;
 };
 
-/** Corners of the element's own box after its whole transform (rotation included), in canvas px */
-const getTransformedCorners = (elem: SVGGraphicsElement): Point[] => {
-  const corners = getRectCorners(getBBox(elem, { ignoreTransform: true }));
+// A polygon's bounding rectangle can have unoccupied corners. Only its exterior
+// vertices can contribute to extrema after a rotation. Collect these once on open.
+const getOutlinePoints = (elem: SVGGraphicsElement): Point[] => {
+  if (elem.localName === 'polygon' || elem.localName === 'polyline') {
+    const points = (elem as SVGPolygonElement).points;
+
+    if (points?.numberOfItems) {
+      const vertices = Array.from(points, ({ x, y }): [number, number] => [x, y]);
+
+      return (vertices.length > 4 ? convexHull(vertices) : vertices).map(([x, y]) => ({ x, y }));
+    }
+  }
+
+  return getRectCorners(getBBox(elem, { ignoreTransform: true }));
+};
+
+const getTransformedOutline = (elem: SVGGraphicsElement): CircularOutline => {
   const items = elem.transform?.baseVal;
+  let matrix: DOMMatrix | undefined;
 
-  if (!items?.numberOfItems) return corners;
+  if (hasRenderedTransform(elem)) {
+    matrix = renderedLocalMatrix(elem);
+  } else if (items?.numberOfItems) {
+    matrix = new DOMMatrix();
 
-  let matrix = new DOMMatrix();
+    for (let i = 0; i < items.numberOfItems; i++) matrix = matrix.multiply(items.getItem(i).matrix);
+  }
 
-  for (let i = 0; i < items.numberOfItems; i++) matrix = matrix.multiply(items.getItem(i).matrix);
+  if (elem.localName === 'circle' || elem.localName === 'ellipse') {
+    const { height, width, x, y } = getBBox(elem, { ignoreTransform: true });
+    const rx = width / 2;
+    const ry = height / 2;
+    const { a, b, c, d, e, f } = matrix ?? new DOMMatrix();
 
-  return corners.map(({ x, y }) => {
-    const point = new DOMPoint(x, y).matrixTransform(matrix);
+    return {
+      center: { x: a * (x + rx) + c * (y + ry) + e, y: b * (x + rx) + d * (y + ry) + f },
+      u: { x: a * rx, y: b * rx },
+      v: { x: c * ry, y: d * ry },
+    };
+  }
 
-    return { x: point.x, y: point.y };
-  });
+  const corners = getOutlinePoints(elem);
+
+  if (!matrix) return corners;
+
+  const { a, b, c, d, e, f } = matrix;
+
+  return corners.map(({ x, y }) => ({ x: a * x + c * y + e, y: b * x + d * y + f }));
 };
 
 /** Union bbox of the selection in canvas coordinates, transforms and rotation included */
@@ -133,11 +168,11 @@ const measureSelection = (): SelectionInfo => {
 
     if (!elems.length) return { count: 0, shapes: [], ...unmeasured };
 
-    const bbox = getBBoxFromElements(elems, { ignoreRotation: false });
-    let shapes: Point[][];
+    const bbox = getBBoxFromElements(elems, { ignoreRotation: false, useShapeBounds: true });
+    let shapes: CircularOutline[];
 
     try {
-      shapes = elems.map(getTransformedCorners);
+      shapes = elems.map(getTransformedOutline);
     } catch (error) {
       console.error('Failed to measure the selected objects for the circular array', error);
       shapes = [getRectCorners(bbox)];
@@ -170,6 +205,12 @@ const isValidCount = (value: null | number): value is number =>
 /** Forget the remembered values, as a page reload does. Exposed for tests. */
 export const resetArraySessionConfig = (): void => {
   sessionConfig = null;
+};
+
+const parseSpacing = (text: string) => {
+  const normalized = text.trim().replaceAll(',', '.');
+
+  return PLAIN_NUMBER.test(normalized) ? Number(normalized) : Number.NaN;
 };
 
 const countTheme = {
@@ -254,6 +295,9 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     };
   });
   const [mode, setMode] = useState<ArrayMode>('rectangular');
+  // Only flush edited coordinates on blur. Formatting an untouched picked
+  // center in inches would otherwise round away its exact canvas position.
+  const [editedCenter, setEditedCenter] = useState<string>();
   const [spacing, setSpacing] = useState<SpacingMode>('pitch');
   /** Columns takes focus only when the dialog opens, not each time the user switches back to it */
   const [hasSwitchedMode, setHasSwitchedMode] = useState(false);
@@ -278,12 +322,14 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     width: null,
   });
   const [sheet, setSheet] = useState(newSheet);
+  const [invalidAngle, setInvalidAngle] = useState('');
+  const pitchPrecision = unit === 'inch' ? 4 : 3;
   const fit = fitting
     ? calculateSheetFit(
         sheet,
         units.convertUnit(selection.width / constant.dpmm, unit, 'mm'),
         units.convertUnit(selection.height / constant.dpmm, unit, 'mm'),
-        config.precision,
+        pitchPrecision,
       )
     : null;
   const [isCreating, setIsCreating] = useState(false);
@@ -322,7 +368,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
       : angles.some(isFullTurn)
         ? t.array_angle_overlap
         : undefined;
-  const isAngleRangeValid = !angleError;
+  const isAngleRangeValid = !angleError && !invalidAngle;
   const isSelectionMeasured = Number.isFinite(selection.width) && Number.isFinite(selection.height);
   const singleCell = !isCircular && data.column === 1 && data.row === 1;
   // With no per-copy rotation an orbit of radius zero simply redraws the
@@ -553,6 +599,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     const isCount = precision === 0;
     const isCenter = key === 'center-x' || key === 'center-y';
     const isSpacing = key === 'dx' || key === 'dy';
+    const isAngle = key === 'start-angle' || key === 'end-angle';
     // Validate the raw count before UnitInput clamps to a bound or rounds
     // on blur. A partial count (e.g. the first digit of 12) stays editable.
     const parseCount = (text: string) => {
@@ -571,11 +618,11 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
           </label>
           <UnitInput
             addonAfter={addon}
-            allowExpression={isCount ? parseCount : undefined}
+            allowExpression={isCount ? parseCount : isSpacing ? parseSpacing : isAngle || undefined}
             aria-describedby={error ? errorId : undefined}
             aria-invalid={error ? true : undefined}
             autoFocus={autoFocus}
-            changeOnBlur={!isCenter}
+            changeOnBlur={!isCenter || editedCenter === key}
             className={classNames(styles.input, { [styles.count]: isCount, [styles.spacing]: isSpacing })}
             data-testid={key}
             displayFractionDigits={isCount || isSpacing ? precision : undefined}
@@ -584,15 +631,20 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             inputMode={isCount ? 'numeric' : 'decimal'}
             max={max}
             min={min}
+            onBlur={isCenter ? () => setEditedCenter(undefined) : isAngle ? () => setInvalidAngle('') : undefined}
             onChange={onChange}
             onInput={(text) => {
+              if (isCenter) setEditedCenter(key);
+
               if (isCount && Number.isNaN(parseCount(text))) onChange(null);
 
-              if (isSpacing && !Number.isFinite(Number.parseFloat(text.replaceAll(',', '.')))) onChange(null);
+              if ((isSpacing || key.startsWith('sheet-')) && !Number.isFinite(parseSpacing(text))) onChange(null);
+
+              if (isAngle) setInvalidAngle(Number.isFinite(evaluateExpression(text.replaceAll(',', '.'))) ? '' : key);
             }}
             outOfRange={isCenter ? 'clamp' : undefined}
             precision={precision}
-            status={error ? 'error' : undefined}
+            status={error || invalidAngle === key ? 'error' : undefined}
             step={step ?? 1}
             theme={isCount ? countTheme : undefined}
             value={value}
@@ -618,7 +670,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
       pitch === null ? null : pitch - offset,
       (value) => updateValue(key)(value === null ? null : value + offset),
       -offset,
-      unit === 'inch' ? 4 : 3,
+      pitchPrecision,
       { addon: unit, step: config.step },
     );
   };

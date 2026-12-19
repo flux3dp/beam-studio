@@ -7,7 +7,7 @@ import { modelsWithModules } from '@core/app/actions/beambox/constant';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import progressCaller from '@core/app/actions/progress-caller';
 import alertConstants from '@core/app/constants/alert-constants';
-import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
+import { type LayerModuleType, printingModules } from '@core/app/constants/layer-module/layer-modules';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { DashDensityError } from '@core/app/svgedit/dashes/geometry';
 import history from '@core/app/svgedit/history/history';
@@ -320,7 +320,8 @@ const importSvg = async (
   // mainly on the division of the SVG into elements
   const source =
     importType === 'layer' ? (preCheckResult.byLayer ?? preCheckResult.normalized) : preCheckResult.normalized;
-  const outputData = await uploadAndDivideSvg(blob, importType, lang, source, true);
+  const wireframe = importType === 'nolayer' && !printingModules.has(targetModule);
+  const outputData = await uploadAndDivideSvg(blob, importType, lang, source, true, wireframe);
 
   if (!outputData || !isCurrent()) return;
 

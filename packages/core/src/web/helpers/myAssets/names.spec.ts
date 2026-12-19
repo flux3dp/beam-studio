@@ -15,6 +15,8 @@ describe('My Assets names', () => {
   test('filters by a trimmed, case-insensitive substring in any script', () => {
     expect(matchesFilter('Shop seal', ' SEAL ')).toBe(true);
     expect(matchesFilter('店章 2024', '店章')).toBe(true);
+    expect(matchesFilter('ΑΣΤΡΑ', 'ΑΣ')).toBe(true);
+    expect(matchesFilter('ΑΣΤΡΑ', 'ας')).toBe(true);
     expect(matchesFilter('Shop seal', 'logo')).toBe(false);
     expect(matchesFilter('Shop seal', '   ')).toBe(true);
   });

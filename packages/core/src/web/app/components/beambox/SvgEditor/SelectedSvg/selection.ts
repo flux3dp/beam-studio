@@ -1,13 +1,12 @@
 import paper from 'paper';
 
 import NS from '@core/app/constants/namespaces';
-import { elementMatrix } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { ORIGINAL_LAYER_ATTR } from '@core/app/svgedit/layer/layerNames';
 import { isNounProjectElement, NOUN_PROJECT_SELECTOR } from '@core/app/svgedit/utils/nounProject';
 import type { WorkareaBoundary } from '@core/app/svgedit/workarea';
 
-import { check, prepareShape } from './geometry';
+import { check, prepareShape, selectionMatrix } from './geometry';
 
 const blocked = [
   '.lock',
@@ -63,6 +62,52 @@ function validate(node: SVGElement, layer: boolean) {
     // the vector without copying private names or descriptions.
     check(node.matches(dashShapes) && Array.from(node.children).every((child) => child.matches('title,desc')));
     check(!['d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r'].some((p) => node.style.getPropertyValue(p)));
+  }
+
+  return css;
+}
+
+// A multi-selection is reparented and its strokes are highlighted with
+// !important. Computed member styles alone cannot recover an author stroke
+// or a selector that depends on the original layer. Inspect active SVG rules
+// once, without modifying the live selection or mounting copies of the art.
+function checkTemporaryStyles(layer: SVGElement, group: SVGElement) {
+  let budget = 100_000;
+
+  for (const style of layer.parentElement!.querySelectorAll<SVGStyleElement>('style')) {
+    const { sheet } = style;
+
+    check(sheet);
+
+    if (sheet.disabled) continue;
+
+    for (const rule of sheet.cssRules) {
+      check(rule instanceof CSSStyleRule && !rule.cssRules?.length);
+      check(rule.selectorText.length <= 4096);
+
+      for (const selector of rule.selectorText.split(',')) {
+        budget -= group.childElementCount;
+        check(budget >= 0);
+
+        // Simple selectors keep matching after a move. A layer-dependent
+        // declaration or a compound selector we cannot verify is ambiguous.
+        const parts = selector.trim().split(/\s*>\s*|\s+/);
+
+        check(parts.length <= 2 && parts.every((part) => /^[\w.*#-]+$/.test(part)));
+
+        const [parent, child] = parts;
+
+        if (child) {
+          if (layer.matches(parent) || group.matches(parent)) check(!group.querySelector(child));
+        } else {
+          check(!layer.matches(selector) && !group.matches(selector));
+        }
+
+        if (rule.style.getPropertyValue('stroke') || rule.style.getPropertyValue('all')) {
+          check(!group.querySelector(selector));
+        }
+      }
+    }
   }
 }
 
@@ -122,21 +167,23 @@ function build({ boundary, layers, selected, temp }: SelectionInput) {
       check(!Array.from(node.style).some((key) => /^(?:fill|stroke|color)/.test(key)));
     }
     validate(first, true);
+    checkTemporaryStyles(layer, first);
   }
 
   if (isNounProjectElement(layer)) return 'restricted' as const;
 
-  validate(layer, true);
-
+  const layerStyle = validate(layer, true);
   const sources = ordered(layer, members, temp);
-  const parent = elementMatrix(layer, new paper.Matrix());
+  const parent = selectionMatrix(layer, new paper.Matrix(), layerStyle);
   let budget = 1_000_000;
   const shapes = sources.map((source) => {
-    validate(source, false);
-    budget -= source.getAttribute('d')?.length ?? source.getAttribute('points')?.length ?? 0;
+    const css = validate(source, false);
+    const path = css.getPropertyValue('d');
+
+    budget -= Math.max(path.length, source.getAttribute('d')?.length ?? source.getAttribute('points')?.length ?? 0);
     check(budget >= 0);
 
-    return prepareShape(source, parent);
+    return prepareShape(source, parent, css);
   });
   const x = Math.min(...shapes.map((s) => s.minX));
   const y = Math.min(...shapes.map((s) => s.minY));

@@ -20,7 +20,12 @@ const SliderProperty = ({ getValue, property, setValue }: BasePropertyProps<Numb
 
   const isMmProperty = property.unit === 'mm';
   const step = property.step ?? 1;
-  const inchStep = isMmProperty && isInch ? 0.254 : step;
+  const useInches = isMmProperty && isInch;
+  const inchStep = useInches ? 0.254 : step;
+  // Slider steps start at min. Align the inch grid to hundredths, while
+  // retaining the exact metric endpoints for the first and last positions.
+  const sliderMin = useInches ? Math.floor(property.min / inchStep) / 100 : property.min;
+  const sliderMax = useInches ? Math.ceil(property.max / inchStep) / 100 : property.max;
   const precision = isMmProperty ? (isInch ? 4 : 2) : Math.max(0, Math.ceil(-Math.log10(step)));
   let displayUnit = property.unit;
 
@@ -68,12 +73,16 @@ const SliderProperty = ({ getValue, property, setValue }: BasePropertyProps<Numb
       </div>
       <Slider
         className={styles.slider}
-        max={property.max}
-        min={property.min}
-        onChange={(val) => setValue(property.key, val)}
-        step={step}
+        max={sliderMax}
+        min={sliderMin}
+        onChange={(val) => {
+          const next = useInches ? Number((val * 25.4).toFixed(4)) : val;
+
+          setValue(property.key, Math.min(property.max, Math.max(property.min, next)));
+        }}
+        step={useInches ? 0.01 : step}
         tooltip={{ open: false }}
-        value={value}
+        value={useInches ? value / 25.4 : value}
       />
     </div>
   );

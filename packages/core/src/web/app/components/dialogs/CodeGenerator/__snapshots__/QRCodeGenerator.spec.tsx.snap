@@ -31,7 +31,6 @@ exports[`test QRCodeGenerator should behave correctly 1`] = `
             >
               <div
                 class="zoom-wrap"
-                style="transform: scale(1);"
               >
                 <div
                   class="placeholder"

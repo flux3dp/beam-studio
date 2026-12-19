@@ -70,6 +70,7 @@ const CoasterFields = (): React.JSX.Element => {
       {form.text.trim() !== '' && (
         <FontField
           id="coaster-font"
+          includeBundled
           issue={issues.font}
           onChange={(font) => update({ font })}
           onRetry={retry}

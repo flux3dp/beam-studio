@@ -2,6 +2,7 @@ import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { keepFocusDuring } from '@core/app/stores/selectedElementStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
+import { getOutermostGroupId } from '@core/app/svgedit/group/crossLayerGroup';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
@@ -48,7 +49,7 @@ export const applySelection = (elements: SVGElement[]): boolean => {
     autoAlign.batchSelectionChanges(() => {
       if (elements.length === 0) {
         selectionManager.clearSelection();
-      } else if (elements.length === 1) {
+      } else if (elements.length === 1 && !getOutermostGroupId(elements[0])) {
         selectionManager.selectOnly(elements, true);
 
         const layer = getObjectLayer(elements[0]);

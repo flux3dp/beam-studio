@@ -9,9 +9,16 @@ import NS from '@core/app/constants/namespaces';
 import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { BatchCommand, ChangeElementCommand } from '@core/app/svgedit/history/history';
 
+import changeAttribute from '../history/changeAttribute';
 import { isSymbolInstance } from '../symbolDef/getters';
 import { guideFrame, updateGuideFrame } from '../text/curve/model';
 import { getBBox } from '../utils/getBBox';
+import {
+  hasInlineGeometry,
+  hasRenderedTransform,
+  placementAttributes,
+  renderedLocalMatrix,
+} from '../utils/renderedLocalMatrix';
 import { cornerAttribute } from '../vertexCorners/model';
 
 import { remapElement } from './coords';
@@ -77,11 +84,13 @@ const extractRotation = (selected: SVGElement, tlist: SVGTransformList) => {
     svgedit.math.transformPoint(oldCenter.x, oldCenter.y, svgedit.math.transformListToTransform(tlist).matrix);
   const newCenterWithRotate = transformedCenter();
   let oldRotateMatrix: DOMMatrix | undefined;
+  let movingRotation = false;
 
   for (let i = 0; i < tlist.numberOfItems; ++i) {
     const xform = tlist.getItem(i);
 
     if (xform.type === 4) {
+      movingRotation = i === 1 && tlist.getItem(0).type === 2 && selected.tagName !== 'text';
       oldRotateMatrix = xform.matrix;
       tlist.removeItem(i);
       break;
@@ -94,7 +103,7 @@ const extractRotation = (selected: SVGElement, tlist: SVGTransformList) => {
   // In Beam Studio the original pivot includes the trailing matrix, if present.
   if (last?.type === 1) oldCenter = svgedit.math.transformPoint(oldCenter.x, oldCenter.y, last.matrix);
 
-  return { angle, newCenter, newCenterWithRotate, oldCenter, oldRotateMatrix };
+  return { angle, movingRotation, newCenter, newCenterWithRotate, oldCenter, oldRotateMatrix };
 };
 
 // Helper: remap tspan children for text elements
@@ -110,10 +119,19 @@ const remapTspanChildren = (
     const child = children.item(c) as Element;
 
     if (child.tagName === 'tspan') {
-      const tspanChanges: Record<string, any> = {
-        x: child.getAttribute('x') || 0,
-        y: child.getAttribute('y') || 0,
-      };
+      // Missing positions continue the previous glyph run. Assigning a zero
+      // would restart an inline word at the SVG origin.
+      const x = child.getAttribute('x');
+      const y = child.getAttribute('y');
+
+      if (x === null && y === null) continue;
+
+      const tspanChanges: Record<string, string> = {};
+
+      if (x !== null) tspanChanges.x = x;
+
+      if (y !== null) tspanChanges.y = y;
+
       const orig = { ...tspanChanges };
 
       remapElement(child, tspanChanges, matrix);
@@ -432,6 +450,11 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
     }
   }
 
+  if (selected.tagName === 'rect' && (selected.hasAttribute('rx') || selected.hasAttribute('ry'))) {
+    initial.rx = selected.getAttribute('rx');
+    initial.ry = selected.getAttribute('ry');
+  }
+
   initial.transform = startTransform || '';
 
   // GROUP HANDLING
@@ -447,6 +470,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
 
     // Temporarily strip off the rotate and save the old center
     const gAngle = getRotationAngle(selected as SVGElement);
+    let rotationIndex = 0;
 
     if (gAngle) {
       const a = (gAngle * Math.PI) / 180;
@@ -460,6 +484,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
 
           oldCenter.y = (s * rm.e + rm.f) / 2;
           oldCenter.x = (rm.e - s * rm.f) / 2;
+          rotationIndex = i;
           tlist.removeItem(i);
           break;
         }
@@ -484,6 +509,22 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       const tm = tlist.getItem(N - 3).matrix;
       const sm = tlist.getItem(N - 2).matrix;
       const tmn = tlist.getItem(N - 1).matrix;
+      let groupMatrix: DOMMatrix | undefined;
+      // Collect the CSS and explicit-pivot frames together, before changing
+      // any sibling. Attribute-only artwork needs no layout reads.
+      const frames = new Map<SVGElement, DOMMatrix>();
+
+      for (const item of selected.children) {
+        if (!item.hasAttribute('style') && !item.hasAttribute('transform-origin')) continue;
+
+        if (!(item instanceof SVGGraphicsElement) || !item.isConnected || !hasRenderedTransform(item)) continue;
+
+        try {
+          frames.set(item, renderedLocalMatrix(item));
+        } catch {
+          // Fall back to the original SVG transform list for singular frames.
+        }
+      }
 
       const children = selected.childNodes;
       let c = children.length;
@@ -498,6 +539,19 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
           const childTlist = getTransformList(child as SVGGraphicsElement);
 
           if (!childTlist) continue;
+
+          const graphic = child as SVGElement;
+          const frame = frames.get(graphic);
+
+          if (frame || hasInlineGeometry(graphic)) {
+            const local = frame ?? svgedit.math.transformListToTransform(childTlist).matrix;
+            const combined = svgedit.math.matrixMultiply(tm, sm, tmn, local);
+            const command = changeAttribute(graphic, placementAttributes(graphic, '', combined));
+
+            if (command) batchCmd.addSubCommand(command);
+
+            continue;
+          }
 
           let r: null | { angle: number; center: { x: number; y: number } } = null;
 
@@ -520,14 +574,26 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
 
           startTransform = child.getAttribute('transform');
 
-          if (childAngle || svgedit.math.hasMatrixTransform(childTlist)) {
+          // A circle has only one radius. Keep a nonuniform group scale as an
+          // affine transform so both axes survive the resize and its undo.
+          if (child.tagName === 'circle' && !isNegligible(Math.abs(sm.a) - Math.abs(sm.d))) {
+            const combined = svgedit.math.matrixMultiply(tm, sm, tmn, m);
+
+            childTlist.clear();
+            childTlist.appendItem(svgroot.createSVGTransformFromMatrix(combined));
+            batchCmd.addSubCommand(new ChangeElementCommand(child, { transform: startTransform }));
+            startTransform = oldStartTransform;
+            continue;
+          }
+
+          if (childAngle || m.b || m.c || svgedit.math.hasMatrixTransform(childTlist)) {
             const e2t = svgroot.createSVGTransform();
 
             if (r) {
               const newCenter = svgedit.math.transformPoint(
                 r.center.x,
                 r.center.y,
-                svgedit.math.transformListToTransform(tlist).matrix,
+                (groupMatrix ??= svgedit.math.transformListToTransform(tlist).matrix),
               );
               const rotationBack = svgroot.createSVGTransform();
 
@@ -545,23 +611,32 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
             }
 
             childTlist.appendItem(e2t);
+
+            // Baking this shear into a rotated path would leave empty corners
+            // in its local box. SVG groups include those corners when measuring
+            // their children. Keep the original geometry and one affine map.
+            if (
+              r &&
+              child.tagName === 'path' &&
+              !child.hasAttribute(cornerAttribute) &&
+              (!isNegligible(e2t.matrix.b) || !isNegligible(e2t.matrix.c))
+            ) {
+              batchCmd.addSubCommand(new ChangeElementCommand(child, { transform: startTransform }));
+              startTransform = oldStartTransform;
+              continue;
+            }
           } else {
-            // Not rotated or skewed: push [T][S][-T] down to the child
-            const t2n = svgedit.math.matrixMultiply(m.inverse(), tmn, m);
-            const t2 = svgroot.createSVGMatrix();
-
-            t2.e = -t2n.e;
-            t2.f = -t2n.f;
-
-            const s2 = svgedit.math.matrixMultiply(t2.inverse(), m.inverse(), tm, sm, tmn, m, t2n.inverse());
-
+            // Axis scales commute, but their origin is a point in the parent's
+            // frame. Include the child's translation when mapping it locally.
+            const x = m.a ? (tm.e - m.e) / m.a : tm.e;
+            const y = m.d ? (tm.f - m.f) / m.d : tm.f;
             const translateOrigin = svgroot.createSVGTransform();
             const scale = svgroot.createSVGTransform();
             const translateBack = svgroot.createSVGTransform();
 
-            translateOrigin.setTranslate(t2n.e, t2n.f);
-            scale.setScale(s2.a, s2.d);
-            translateBack.setTranslate(t2.e, t2.f);
+            translateOrigin.setTranslate(-x, -y);
+            scale.setScale(sm.a, sm.d);
+            translateBack.setTranslate(x, y);
             childTlist.appendItem(translateBack);
             childTlist.appendItem(scale);
             childTlist.appendItem(translateOrigin);
@@ -592,7 +667,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       e2t.setMatrix(m);
       tlist.clear();
       tlist.appendItem(e2t);
-    } else if ((N === 1 || (N > 1 && tlist.getItem(1).type !== 3)) && tlist.getItem(0).type === 2) {
+    } else if (N > 0 && tlist.getItem(0).type === 2 && (N <= 2 || tlist.getItem(1).type !== 3)) {
       // Translate: [T1][M] → [M][T2]
       operation = 2;
 
@@ -631,10 +706,18 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
                 childTlist.appendItem(newxlate);
               }
 
-              const cmd = recalculateDimensions(child);
+              if (hasInlineGeometry(child as SVGElement)) {
+                // CSS coordinates override attributes. Retain the translation
+                // in the matrix rather than writing an ineffective cx or x.
+                const matrix = svgedit.math.transformListToTransform(childTlist).matrix;
 
-              if (cmd && !cmd.isEmpty()) {
-                batchCmd.addSubCommand(cmd);
+                childTlist.clear();
+                childTlist.appendItem(svgroot.createSVGTransformFromMatrix(matrix));
+                batchCmd.addSubCommand(new ChangeElementCommand(child, { transform: startTransform }));
+              } else {
+                const cmd = recalculateDimensions(child);
+
+                if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
               }
 
               // Impose reverse translate on <use> elements referencing this child
@@ -774,7 +857,11 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
         const newRot = svgroot.createSVGTransform();
 
         newRot.setRotate(gAngle, newCenter.x, newCenter.y);
-        insertRotation(tlist, newRot);
+
+        // The leading move was absorbed by the children. Preserve the
+        // rotation's order relative to any earlier imported translations.
+        if (rotationIndex > 1) tlist.insertItemBefore(newRot, rotationIndex - 1);
+        else insertRotation(tlist, newRot);
       }
     } else if (operation === 3) {
       m = svgedit.math.transformListToTransform(tlist).matrix;
@@ -909,7 +996,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       tlist.clear();
       tlist.appendItem(e2t);
       m = svgroot.createSVGMatrix();
-    } else if ((N === 1 || (N > 1 && tlist.getItem(1).type !== 3)) && tlist.getItem(0).type === 2) {
+    } else if (N > 0 && tlist.getItem(0).type === 2 && (N <= 2 || tlist.getItem(1).type !== 3)) {
       // Translate: [T1][M] → [M][T2]
       operation = 2;
 
@@ -918,6 +1005,17 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       const meqInv = meq.inverse();
 
       m = svgedit.math.matrixMultiply(meqInv, oldxlate, meq);
+
+      // Recenter the rotation at the visible center. Account for any
+      // displacement in the child's remaining coordinate system.
+      if (rotation?.movingRotation) {
+        const dx = rotation.newCenterWithRotate.x - rotation.newCenter.x;
+        const dy = rotation.newCenterWithRotate.y - rotation.newCenter.y;
+
+        m.e += meqInv.a * dx + meqInv.c * dy;
+        m.f += meqInv.b * dx + meqInv.d * dy;
+      }
+
       tlist.removeItem(0);
     } else if (N >= 1 && tlist.getItem(0).type === 1) {
       // Matrix imposition: simplify if possible
@@ -1011,9 +1109,11 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       if (rotation) {
         const { angle, oldCenter } = rotation;
         const newCenter =
-          !svgedit.math.hasMatrixTransform(tlist) && selected.tagName !== 'text'
+          !tlist.numberOfItems && selected.tagName !== 'text'
             ? { x: oldCenter.x + m.e, y: oldCenter.y + m.f }
-            : rotation.newCenter;
+            : rotation.movingRotation
+              ? rotation.newCenterWithRotate
+              : rotation.newCenter;
         const newRot = svgroot.createSVGTransform();
 
         newRot.setRotate(angle, newCenter.x, newCenter.y);

@@ -11,6 +11,7 @@ import workareaManager from '@core/app/svgedit/workarea';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import i18n from '@core/helpers/i18n';
 import { postPresetChange, toggleModuleAfterWorkareaChange } from '@core/helpers/layer/layer-config-helper';
+import { showUnavailableLayer } from '@core/helpers/layer/layer-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -18,7 +19,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { copySymbolLayerParams, symbolLayerKey } from '../canvasLayers';
 import { SymbolAttr } from '../constants';
 import { getUniqueSymbolName } from '../convertToSymbol';
-import { copyWithNewIds } from '../copyContent';
+import { copySiblingsWithNewIds } from '../copyContent';
 import { getDefLayerGroups, getSymbolDefs, getSymbolName } from '../getters';
 import { removeGroupIds } from '../instance';
 import { redefineSymbol } from '../redefine';
@@ -191,10 +192,10 @@ const buildDefLayerGroups = (
     const copy = document.importNode(group, false) as SVGGElement;
 
     copy.setAttribute(SymbolAttr.defLayer, layerNames.get(group.getAttribute(SymbolAttr.defLayer)!)!);
-    Array.from(group.children).forEach((child) => {
-      // one pass for the ids of the defs and of the content itself: a new id may equal an old one
-      const content = copyWithNewIds(document.importNode(child, true) as Element, idMap);
 
+    const children = Array.from(group.children, (child) => document.importNode(child, true));
+
+    copySiblingsWithNewIds(children, idMap).forEach((content) => {
       removeGroupIds(content);
       copy.appendChild(content);
     });
@@ -214,12 +215,24 @@ const buildDefLayerGroups = (
  */
 export const addSymbolFileToDocument = async (
   parsed: ParsedSymbolFile,
-  { adoptLayers = false }: { adoptLayers?: boolean } = {},
+  { adoptLayers = false, forPlacement = false }: { adoptLayers?: boolean; forPlacement?: boolean } = {},
 ): Promise<null | { cmd: IBatchCommand; defId: string }> => {
   const sameName = getSymbolDefs().find((def) => getSymbolName(def) === parsed.name) ?? null;
   const decisions = await decide(parsed, sameName, adoptLayers);
 
   if (!decisions) return null;
+
+  // Check all reused layers after conflict resolution and before creating
+  // any layers, definitions or replacements. A new layer is always available.
+  if (forPlacement) {
+    for (const { create, to } of decisions.layers) {
+      if (!create && layerManager.getLayerElementByName(to)?.matches('[display="none"], [data-lock="true"]')) {
+        showUnavailableLayer(to);
+
+        return null;
+      }
+    }
+  }
 
   const batchCmd = new history.BatchCommand('Add Symbol');
   const currentLayerName = layerManager.getCurrentLayerName();

@@ -28,16 +28,17 @@ interface Props {
 const Boxgen = ({ onClose }: Props): React.JSX.Element => {
   const lang = useI18n();
   const [isModalReady, setIsModalReady] = useState(false);
-  const boxData = useBoxgenStore((state) => state.boxData);
-  const otherBox = useBoxgenStore((state) => state.otherBox);
-  const exportOptions = useBoxgenStore((state) => state.exportOptions);
   const resetBoxgen = useBoxgenStore((state) => state.reset);
   // remounts the box form, which reads the store only when it mounts
   const [controllerKey, setControllerKey] = useState(0);
-  const isDefault =
-    isSameSettings(boxData, getInitialBoxData()) &&
-    (!otherBox || isSameSettings(otherBox, getInitialPrismData())) &&
-    isSameSettings(exportOptions, DEFAULT_EXPORT_OPTIONS);
+  // The form, export button and preview subscribe to their own data. Only
+  // re-render the modal when the Reset button actually changes state.
+  const isDefault = useBoxgenStore(
+    ({ boxData, exportOptions, otherBox }) =>
+      isSameSettings(boxData, getInitialBoxData()) &&
+      (!otherBox || isSameSettings(otherBox, getInitialPrismData())) &&
+      isSameSettings(exportOptions, DEFAULT_EXPORT_OPTIONS),
+  );
 
   const handleReset = () => {
     resetBoxgen();
@@ -75,7 +76,7 @@ const Boxgen = ({ onClose }: Props): React.JSX.Element => {
         }
       >
         <BoxSelector />
-        <Controller key={`${controllerKey}-${boxData.sides !== undefined}`} />
+        <Controller key={controllerKey} />
       </GeneratorWorkspace>
     </GeneratorDialog>
   );

@@ -27,7 +27,7 @@ interface ViewportProps {
   geometry: Geometry;
   highlight: Point[];
   holes: Hole[];
-  markers?: Point[];
+  markers?: Array<Point & { label?: number }>;
   onAddZone: (zone: Polygon) => void;
   onSelectHole?: (index: number) => void;
   onSide: (side: Side) => void;
@@ -105,6 +105,8 @@ export default function Viewport({
 
     const resize = () => setSize({ height: svg.clientHeight, width: svg.clientWidth });
     const wheel = (event: WheelEvent) => {
+      if (!event.deltaY) return;
+
       event.preventDefault();
 
       const box = svg.getBoundingClientRect();
@@ -143,6 +145,23 @@ export default function Viewport({
     choose('pan');
   }, [bounds.x, bounds.y, bounds.width, bounds.height]);
 
+  // A changed drill offset can leave a snapped endpoint over empty space.
+  // Preserve free measurements and points that are still on the same slot.
+  useLayoutEffect(() => {
+    if (tool !== 'measure') return;
+
+    for (const point of [start, end]) {
+      if (point?.hole === undefined) continue;
+
+      const hole = holes[point.hole];
+
+      if (!hole || pick(point, [hole], [], 1e-6).feature !== 'hole') {
+        choose('measure');
+        break;
+      }
+    }
+  }, [holes, start, end, tool]);
+
   const position = (e: PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
 
@@ -159,7 +178,13 @@ export default function Viewport({
 
     if (e.shiftKey || tool === 'protect') return { ...p, feature: 'free' as const };
 
-    return pick(p, visibleHoles, tool === 'measure' ? [...geometry[mode], ...geometry.board] : [], 8 / scale);
+    return pick(
+      p,
+      visibleHoles,
+      tool === 'measure' ? [...geometry[mode], ...geometry.board] : [],
+      8 / scale,
+      tool === 'pan',
+    );
   };
 
   const down = (e: PointerEvent<SVGSVGElement>) => {
@@ -315,6 +340,7 @@ export default function Viewport({
           onPointerUp={up}
           ref={stage}
           role="img"
+          tabIndex={-1}
         >
           {canDraw ? (
             <>
@@ -341,7 +367,7 @@ export default function Viewport({
                   <circle fill="#14262c" r={14} />
                   <circle fill="none" r={12} stroke="#6fffd8" strokeWidth={2} />
                   <text fill="white" fontSize={11} fontWeight={600} textAnchor="middle" y={4}>
-                    F{i + 1}
+                    F{p.label ?? i + 1}
                   </text>
                 </g>
               ))}

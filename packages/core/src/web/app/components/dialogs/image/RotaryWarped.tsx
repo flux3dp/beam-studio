@@ -16,6 +16,8 @@ import browser from '@core/implementations/browser';
 import CompareButton from './CompareButton';
 import styles from './RotaryWarped.module.scss';
 
+const minDiameter = 0.01;
+
 interface Props {
   elem: SVGImageElement;
   onClose: () => void;
@@ -118,8 +120,12 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
     }
   }, [elem]);
   const imgUrl = previous?.origImage || currentUrl;
-  const [diameterA, setDiaMeterA] = useState(previous?.a ?? useDocumentStore.getState()['rotary-chuck-obj-d']);
-  const [diameterB, setDiaMeterB] = useState(previous?.b ?? useDocumentStore.getState()['rotary-chuck-obj-d']);
+  const [diameterA, setDiaMeterA] = useState(
+    Math.max(minDiameter, previous?.a ?? useDocumentStore.getState()['rotary-chuck-obj-d']),
+  );
+  const [diameterB, setDiaMeterB] = useState(
+    Math.max(minDiameter, previous?.b ?? useDocumentStore.getState()['rotary-chuck-obj-d']),
+  );
   const { run } = useImageEditTask(elem, currentUrl);
   const [loaded, setLoaded] = useState<null | {
     image: HTMLImageElement;
@@ -409,11 +415,11 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
                 className={styles.input}
                 id="input_a"
                 isInch={isInch}
-                min={0.01}
+                min={inputType === 0 ? minDiameter : minDiameter * Math.PI}
                 onChange={(val) => {
                   if (val === null) return;
 
-                  setDiaMeterA(inputType === 0 ? val : val / Math.PI);
+                  setDiaMeterA(Math.max(minDiameter, inputType === 0 ? val : val / Math.PI));
                 }}
                 precision={isInch ? 4 : 2}
                 value={inputType === 0 ? diameterA : diameterA * Math.PI}
@@ -428,11 +434,11 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
                 className={styles.input}
                 id="input_b"
                 isInch={isInch}
-                min={0.01}
+                min={inputType === 0 ? minDiameter : minDiameter * Math.PI}
                 onChange={(val) => {
                   if (val === null) return;
 
-                  setDiaMeterB(inputType === 0 ? val : val / Math.PI);
+                  setDiaMeterB(Math.max(minDiameter, inputType === 0 ? val : val / Math.PI));
                 }}
                 precision={isInch ? 4 : 2}
                 value={inputType === 0 ? diameterB : diameterB * Math.PI}

@@ -5,6 +5,7 @@ import { presetNames } from '@core/app/constants/presetNames';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import { getBBox, getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
+import { hasIndividualTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { stitchContours } from '@core/helpers/path/stitchContours';
 import { getSVGEdit } from '@core/helpers/svg-editor-helper';
 import type { IPoint, IRect } from '@core/interfaces/ISVGCanvas';
@@ -20,6 +21,8 @@ export interface Run {
 export interface SourceGeometry {
   // An existing cross-layer group has an axis-aligned, canvas-space box.
   groupBox?: boolean;
+  // Geometry defined by CSS or an explicit pivot must retain its local coordinates.
+  localMatrix?: DOMMatrix;
   runs: Run[];
   width: number;
 }
@@ -143,7 +146,13 @@ const project = ({ x, y }: IPoint, { a, b, c, d, e, f }: DOMMatrix): IPoint => (
 });
 
 function elementGeometry(elem: SVGElement): SourceGeometry {
-  const matrix = matrixToCanvas(elem);
+  const pivot =
+    elem.hasAttribute('transform-origin') || elem.style.transformOrigin || hasIndividualTransform(elem.style);
+  const matrix = pivot ? renderedLocalMatrix(elem) : matrixToCanvas(elem);
+  const localMatrix =
+    pivot || (elem.tagName === 'rect' && (elem.style.getPropertyValue('x') || elem.style.getPropertyValue('y')))
+      ? matrix
+      : undefined;
   const scale = Math.max(Math.hypot(matrix.a, matrix.b), Math.hypot(matrix.c, matrix.d));
   const strokeWidth = Number.parseFloat(elem.style.strokeWidth || elem.getAttribute('stroke-width') || '0');
   const width = Math.max(10, Number.isFinite(strokeWidth) ? strokeWidth * scale : 0);
@@ -170,16 +179,23 @@ function elementGeometry(elem: SVGElement): SourceGeometry {
         ? getSVGEdit().utilities.getPathDFromElement(elem)
         : undefined;
 
-    if (d) return { runs: paths(d, kind, matrix, scale), width: /[acqst]/i.test(d) ? width + 0.4 : width };
+    if (d) return { localMatrix, runs: paths(d, kind, matrix, scale), width: /[acqst]/i.test(d) ? width + 0.4 : width };
 
     points = boxRing(box());
   }
 
-  return { runs: [{ kind, points: points.map((p) => project(p, matrix)) }], width };
+  return { localMatrix, runs: [{ kind, points: points.map((p) => project(p, matrix)) }], width };
 }
 
 export function readGeometry(unit: SVGElement[]): SourceGeometry {
-  if (unit.some((elem) => elem.style.transform || !matrixToCanvas(elem.parentElement).isIdentity)) {
+  if (
+    unit.some(
+      (elem) =>
+        elem.style.transform ||
+        (unit.length > 1 && hasIndividualTransform(elem.style)) ||
+        !matrixToCanvas(elem.parentElement).isIdentity,
+    )
+  ) {
     throw new Error('Unsupported Smart Nest coordinate system');
   }
 

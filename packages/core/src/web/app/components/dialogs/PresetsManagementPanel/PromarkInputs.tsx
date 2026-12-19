@@ -25,6 +25,7 @@ interface Props {
   handleChange: <T extends ConfigKey>(key: T, value: ConfigKeyTypeMap[T] | null) => void;
   isInch?: boolean;
   lengthUnit?: 'in' | 'mm';
+  maxRepeat?: number;
   maxSpeed: number;
   minSpeed: number;
   preset: Preset;
@@ -34,6 +35,7 @@ const PromarkInputs = ({
   handleChange,
   isInch = false,
   lengthUnit = 'mm',
+  maxRepeat = 100,
   maxSpeed,
   minSpeed,
   preset,
@@ -169,7 +171,7 @@ const PromarkInputs = ({
               clipValue
               data-testid="repeat"
               disabled={preset.isDefault}
-              max={100}
+              max={maxRepeat}
               min={0}
               onChange={(value) => handleChange('repeat', value!)}
               precision={0}

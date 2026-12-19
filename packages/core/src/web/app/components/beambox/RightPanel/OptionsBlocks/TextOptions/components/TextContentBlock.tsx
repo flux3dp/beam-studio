@@ -100,7 +100,7 @@ function TextContentBlock({ onSourceChange, textElement }: Props): ReactNode {
 
             batchCmd.addSubCommand(new history.ChangeTextCommand(textElement, valueBeforeEditRef.current, newVal));
 
-            if (!newVal) {
+            if (!newVal.replaceAll('\u0085', '')) {
               batchCmd.addSubCommand(deleteElements([textElement], true));
             }
 

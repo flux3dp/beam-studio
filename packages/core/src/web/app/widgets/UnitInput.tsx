@@ -118,9 +118,9 @@ const UnitInput = ({
 
       if (isInch) newVal /= 25.4;
 
-      if (displayFractionDigits !== undefined) {
-        return Number.isFinite(newVal) ? newVal.toFixed(displayFractionDigits) : '';
-      }
+      if (!Number.isFinite(newVal)) return '';
+
+      if (displayFractionDigits !== undefined) return newVal.toFixed(displayFractionDigits);
 
       return String(Math.round(newVal * 10 ** precision) / 10 ** precision);
     },
@@ -268,16 +268,24 @@ const UnitInput = ({
   );
 
   const handleStep = useCallback(
-    (value: number) => {
+    (value: number, { offset, type }: Parameters<NonNullable<UnitInputProps['onStep']>>[1]) => {
       // opt-in: no stepping from the hidden value behind a mixed display
       if (appliesOverMixed) return;
 
-      // a step commits the stepped value, not what was typed before it
-      editedRef.current = false;
+      // Controlled InputNumber steps from its last committed value. For a
+      // pending numeric value or expression, step from the draft in internal units.
+      if (editedRef.current && !fireOnChange && (checksRange || typeof allowExpression === 'function')) {
+        const draft = parser(inputRef.current?.value);
 
+        if (!Number.isFinite(draft)) return;
+
+        value = draft + (type === 'up' ? 1 : -1) * Math.abs(Number(offset));
+      }
+
+      editedRef.current = false;
       handleValueChange(value);
     },
-    [appliesOverMixed, handleValueChange],
+    [allowExpression, appliesOverMixed, checksRange, fireOnChange, handleValueChange, parser],
   );
 
   // InputNumber stores millimetres internally. Its default ARIA values bypass the formatter.
@@ -302,7 +310,14 @@ const UnitInput = ({
           max={max}
           min={min}
           onBlur={handleBlur}
-          onChange={fireOnChange ? onChange : undefined}
+          onChange={
+            fireOnChange
+              ? (value) => {
+                  // InputNumber may flush its cached draft again on blur after Escape.
+                  if (!cancelBlur.current) onChange?.(value);
+                }
+              : undefined
+          }
           onInput={checksRange || displayFractionDigits !== undefined ? handleInput : onInput}
           onKeyDown={
             cancelOnEscape

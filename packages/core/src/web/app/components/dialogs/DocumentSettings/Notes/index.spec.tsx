@@ -86,6 +86,40 @@ describe('note editor interactions', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  test('keeps valid images on both sides of a corrupt file in one undoable edit', async () => {
+    const { container, getAllByRole, getByRole } = render(
+      <NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />,
+    );
+    const files = ['first.png', 'broken.png', 'last.png'].map(
+      (name) => new File(['pixels'], name, { type: 'image/png' }),
+    );
+
+    mockImportImage.mockResolvedValueOnce(png).mockRejectedValueOnce(new Error('unreadable'));
+    fireEvent.change(container.querySelector('input[type=file]')!, { target: { files } });
+    await waitFor(() =>
+      expect(getAllByRole('img', { name: /\.png$/ }).map((el) => el.getAttribute('alt'))).toEqual([
+        'first.png',
+        'last.png',
+      ]),
+    );
+    expect(getByRole('alert')).toBeVisible();
+    expect(exec.mock.calls.filter(([name]) => name === 'insertHTML')).toHaveLength(1);
+  });
+
+  test('reuses local note pixels and strips foreign markup when pasting an image', () => {
+    const initial = { images: { 'img-1': png }, markdown: '' };
+    const { getByRole } = render(<NotesEditor initial={initial} onChange={jest.fn()} onPending={jest.fn()} />);
+    const editor = getByRole('textbox', { name: 'Notes' });
+    const html = `<img src="${png}" alt="Inside" data-note-id="img-1" style="position:fixed">`;
+
+    fireEvent.paste(editor, { clipboardData: { files: [], getData: () => html } });
+
+    const image = getByRole('img', { name: 'Inside' });
+
+    expect(image).toHaveAttribute('src', png);
+    expect(image).not.toHaveAttribute('style');
+  });
+
   test('moves between tools without sending editing keys to the canvas', () => {
     const outerKey = jest.fn();
     const { getByRole } = render(
@@ -157,6 +191,58 @@ describe('note editor interactions', () => {
     fireEvent.change(link, { target: { value: 'https://example.com' } });
     fireEvent.click(getByRole('button', { name: 'Apply' }));
     expect(editor.querySelector('a')?.href).toBe('https://example.com/');
+  });
+
+  test('cancelling a link edit restores the original insertion point', () => {
+    const { getByRole } = render(
+      <NotesEditor
+        initial={{ images: {}, markdown: '[Label](https://example.org)' }}
+        onChange={jest.fn()}
+        onPending={jest.fn()}
+      />,
+    );
+    const editor = getByRole('textbox', { name: 'Notes' });
+    const text = editor.querySelector('a')!.firstChild!;
+    const sel = window.getSelection()!;
+
+    sel.collapse(text, 2);
+    fireEvent.keyDown(editor, { key: 'k', metaKey: true });
+    fireEvent.keyDown(getByRole('textbox', { name: 'Insert link' }), { key: 'Escape' });
+    expect(sel.isCollapsed).toBe(true);
+    expect(sel.anchorNode).toBe(text);
+    expect(sel.anchorOffset).toBe(2);
+  });
+
+  test('blocks regular-weight headings and unsupported underlining from toolbar and keyboard', () => {
+    const { getByRole } = render(
+      <NotesEditor initial={{ images: {}, markdown: '## Setup' }} onChange={jest.fn()} onPending={jest.fn()} />,
+    );
+    const editor = getByRole('textbox', { name: 'Notes' });
+
+    window.getSelection()!.selectAllChildren(editor.querySelector('h2')!);
+    fireEvent(document, new Event('selectionchange'));
+    expect(getByRole('button', { name: 'Bold' })).toBeDisabled();
+    expect(fireEvent.keyDown(editor, { key: 'b', metaKey: true })).toBe(false);
+    expect(fireEvent.keyDown(editor, { ctrlKey: true, key: 'u' })).toBe(false);
+    expect(exec).not.toHaveBeenCalled();
+  });
+
+  test('restores the caret when a native list command replaces a text run', () => {
+    const { getByRole } = render(<NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />);
+    const editor = getByRole('textbox', { name: 'Notes' });
+    const sel = window.getSelection()!;
+
+    editor.textContent = 'Finish';
+    sel.collapse(editor.firstChild, 6);
+    fireEvent(document, new Event('selectionchange'));
+    exec.mockImplementationOnce(() => {
+      editor.innerHTML = '<ol><li>Finish</li></ol>';
+      sel.collapse(editor.querySelector('li')!.firstChild, 0);
+
+      return true;
+    });
+    fireEvent.click(getByRole('button', { name: 'Numbered list' }));
+    expect(sel.anchorOffset).toBe(6);
   });
 
   test('pastes clipboard text as literal characters', () => {

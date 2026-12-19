@@ -18,7 +18,7 @@ getSVGAsync(({ Canvas }) => {
  * This encapsulates all the common steps like setting attributes, color, rotation, and history.
  */
 export const createAndFinalizeImage = async (
-  { angle = 0, attributes, dimensions, href, transform = '' }: CreateImageParams,
+  { angle = 0, attributes, dimensions, href, rasterized, transform = '' }: CreateImageParams,
   { parentCmd, svgElement }: Required<ConvertSvgToImageParams>,
 ): Promise<ConvertToImageResult> => {
   const imageElement = svgCanvas.addSvgElementFromJson({
@@ -38,9 +38,12 @@ export const createAndFinalizeImage = async (
   if (transform) imageElement.setAttribute('transform', transform);
 
   parentCmd.addSubCommand(new history.InsertElementCommand(imageElement));
-  setRotationAngle(imageElement, angle, { parentCmd });
+
+  if (angle) setRotationAngle(imageElement, angle, { parentCmd });
+
   svgCanvas.setHref(imageElement, href);
-  updateElementColor(imageElement);
+
+  if (!rasterized) updateElementColor(imageElement);
 
   if (attributes) {
     Object.entries(attributes).forEach(([key, value]) => {
@@ -49,5 +52,5 @@ export const createAndFinalizeImage = async (
     parentCmd.addSubCommand(new history.ChangeElementCommand(imageElement, attributes));
   }
 
-  return { imageElements: [imageElement], svgElements: [svgElement] };
+  return { imageElements: [imageElement], rasterized, svgElements: [svgElement] };
 };

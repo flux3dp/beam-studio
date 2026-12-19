@@ -2,10 +2,10 @@ import paper from 'paper';
 
 import { STAMP_TEMPLATES } from '../templates';
 
-import { extendsOutsideCut, invertFace, knockoutText } from './buildShape';
+import { buildStampShape, extendsOutsideCut, invertFace, knockoutText } from './buildShape';
 import { parseTemplate } from './buildTemplate';
 
-jest.mock('./buildText', () => ({ buildTextPaths: jest.fn() }));
+jest.mock('./buildText', () => ({ buildTextPaths: jest.fn().mockResolvedValue([]) }));
 jest.mock('./buildElement', () => ({ buildElementPaths: jest.fn().mockResolvedValue({}) }));
 
 const absoluteArea = (item: paper.PathItem) => {
@@ -131,4 +131,34 @@ test('detects oversized icons and corners crossing the round stamp before invers
   expect(extendsOutsideCut(cut, square(110))).toBe(true);
   expect(extendsOutsideCut(cut, square(80))).toBe(true);
   expect(extendsOutsideCut(cut, square(30))).toBe(false);
+});
+
+it.each([
+  [true, 'Jacky', true],
+  [true, ' ', false],
+  [false, 'Jacky', false],
+] as const)('checks missing outlines for enabled=%s and text=%j', async (enabled, text, expected) => {
+  paper.setup(document.createElement('canvas'));
+
+  const template = STAMP_TEMPLATES.find((candidate) => candidate.texts.length > 0)!;
+  const state = {
+    elements: {},
+    flipHorizontal: false,
+    invertColor: false,
+    sizeIndex: 0,
+    templateId: template.id,
+    texts: {
+      [template.texts[0].id]: {
+        enabled,
+        font: { family: 'Arial', postscriptName: 'ArialMT', style: 'Regular' },
+        fontSize: 12,
+        letterSpacing: 0,
+        lineSpacing: 1,
+        text,
+      },
+    },
+  };
+  const shape = await buildStampShape({ baselines: [], frames: [], outline: square(100) }, template, state);
+
+  expect(shape.missingText).toBe(expected);
 });

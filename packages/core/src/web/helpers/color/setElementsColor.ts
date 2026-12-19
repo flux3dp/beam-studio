@@ -1,6 +1,6 @@
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import { updateBitmapDisplay } from '@core/app/svgedit/bitmapInstances/display';
-import { isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
+import { hasBitmapArtworkFilter, isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { resolveLocalHref } from '@core/app/svgedit/utils/href';
 import updatePrintingColorFilter from '@core/helpers/color/printingColorFilter';
 import updateImageDisplay from '@core/helpers/image/updateImageDisplay';
@@ -8,6 +8,9 @@ import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 
 const endByLayerSymbol = Symbol('end by_layer');
 const endByColorSymbol = Symbol('end by_color');
+
+// Paint servers carry geometry and transparency that a layer tint cannot replace.
+const localPaint = /^url\(\s*['"]?#[^'")\s]+['"]?\s*\)/i;
 
 // On file open a group may supply the only fill declaration on a cut outline.
 // Read the nearest declaration without depending on a mounted, visible SVG.
@@ -21,19 +24,28 @@ function groupPaint(element: Element, key: 'fill' | 'fill-opacity') {
 
     current = current.parentElement;
 
-    if (current?.localName !== 'g' || current.classList.contains('layer')) break;
+    if (!current || (current.localName !== 'g' && current.localName !== 'svg')) break;
+
+    if (current.classList.contains('layer') || current.id === 'svgcontent') break;
   }
 
   return null;
 }
 
 export const applyBitmapFilter = (elem: Element, color: string, isFullColor: boolean) => {
+  if (hasBitmapArtworkFilter(elem)) return;
+
   if (isFullColor) updatePrintingColorFilter(elem);
   else if (color === '#000') elem.removeAttribute('filter');
   else elem.setAttribute('filter', `url(#filter${color})`);
 };
 
-const setElementsColor = (elements: Element[], color: string, isFullColor = false): Promise<void> => {
+const setElementsColor = (
+  elements: Element[],
+  color: string,
+  isFullColor = false,
+  { preserveFillOpacity = false, preserveStrokeWidth = false } = {},
+): Promise<void> => {
   const descendants: Array<Element | typeof endByColorSymbol | typeof endByLayerSymbol> = [...elements];
   let svgByColor = 0;
   let isWireFrame = false;
@@ -52,33 +64,40 @@ const setElementsColor = (elements: Element[], color: string, isFullColor = fals
       if (CanvasElements.colorfulElems.includes(elem.tagName)) {
         if (!isFullColor) {
           const attrStroke = elem.getAttribute('stroke');
-          const attrFill = groupPaint(elem, 'fill');
+          const attrFill = groupPaint(elem, 'fill')?.trim().toLowerCase() ?? '';
           const attrFillOpacity = groupPaint(elem, 'fill-opacity');
 
           // remove stroke for self drawn elements, set stroke color for imported elements
           if (elem.tagName === 'text') {
-            elem.setAttribute('stroke-width', '2');
+            if (!preserveStrokeWidth) elem.setAttribute('stroke-width', '2');
+
             elem
               .querySelectorAll('tspan, textpath')
               .forEach((child) => child.setAttribute('vector-effect', 'non-scaling-stroke'));
-          } else {
+          } else if (!preserveStrokeWidth) {
             elem.removeAttribute('stroke-width');
           }
 
           elem.setAttribute('vector-effect', 'non-scaling-stroke');
 
-          if (((isWireFrame && svgByColor === 0) || attrStroke) && attrStroke !== 'none') {
+          if (
+            ((isWireFrame && svgByColor === 0) || attrStroke) &&
+            attrStroke !== 'none' &&
+            !localPaint.test(attrStroke ?? '')
+          ) {
             elem.setAttribute('stroke', color);
           }
 
           if (
-            !['#fff', '#ffffff', 'none'].includes(attrFill?.toLowerCase() ?? '') &&
+            !localPaint.test(attrFill) &&
+            !['#fff', '#ffffff', 'none', 'transparent'].includes(attrFill) &&
             Number.parseFloat(attrFillOpacity ?? '1') !== 0 &&
             !isWireFrame
           ) {
             elem.setAttribute('fill', color);
-            elem.setAttribute('fill-opacity', '1');
-          } else if (['#fff', '#ffffff'].includes(attrFill?.toLowerCase() ?? '')) {
+
+            if (!preserveFillOpacity || !attrFillOpacity) elem.setAttribute('fill-opacity', '1');
+          } else if (['#fff', '#ffffff', 'transparent'].includes(attrFill)) {
             elem.setAttribute('fill', 'none');
             elem.setAttribute('fill-opacity', '0');
           }

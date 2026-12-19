@@ -16,6 +16,7 @@ import layerManager, { formatDefaultCanvasName } from '@core/app/svgedit/layer/l
 import { remapOriginalLayers, toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { releaseUseReferences } from '@core/app/svgedit/operations/releaseUseReferences';
 import selectionManager from '@core/app/svgedit/selection';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import textActions from '@core/app/svgedit/text/textactions';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import getCopyName from '@core/helpers/getCopyName';
@@ -227,7 +228,9 @@ export const renameCanvas = (canvasId: string, name: string): RenameCanvasResult
   const target = canvases.find(({ id }) => id === canvasId);
   const trimmed = name.trim();
 
-  if (!target) return 'unchanged';
+  // Symbol edits have a private undo stack. A document rename recorded
+  // on that stack would survive Apply without a corresponding undo.
+  if (!target || isSymbolEditing()) return 'unchanged';
 
   if (!trimmed) return 'empty';
 
@@ -378,7 +381,15 @@ function finishGeneratedCanvas(populate: () => boolean, batch: IBatchCommand, pr
 }
 
 /** Layer attributes the eye, lock and look of a duplicate copy along with its parameters */
-const COPIED_LAYER_ATTRIBUTES = ['display', 'data-lock', 'data-fullcolor', 'opacity'];
+const COPIED_LAYER_ATTRIBUTES = [
+  'display',
+  'data-lock',
+  'data-fullcolor',
+  'opacity',
+  'transform',
+  'transform-origin',
+  'transform-box',
+];
 
 /**
  * Duplicate a canvas after itself and show the copy: every layer (empty, hidden and locked ones too)

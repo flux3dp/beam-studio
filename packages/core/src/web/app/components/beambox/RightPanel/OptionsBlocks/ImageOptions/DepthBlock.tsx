@@ -45,6 +45,7 @@ const DepthBlock = ({ changeAttribute, elem }: Props): React.JSX.Element => {
       <div className={styles['option-block']}>
         <div className={styles.label}>{lang.depth_engraving}</div>
         <Switch
+          aria-label={lang.depth_engraving}
           checked={depthPass > 0}
           onChange={() => handleInputChange(depthPass === 0 ? 100 : -depthPass, 'data-pass')}
           size="small"

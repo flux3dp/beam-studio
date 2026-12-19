@@ -98,3 +98,30 @@ test('definitions, hidden layers and temporary selection borders never attract t
 
   expect(hit(0, 0)).toEqual({ mark: { kind: 'free', x: 0, y: 0 } });
 });
+
+test('neither an invisible group nor a transparent element supplies snap or contour targets', () => {
+  const hit = fixture(`
+    <g style="opacity:0"><g><path d="M10 10L30 10"/><circle cx="30" cy="10" r="10"/></g></g>
+    <rect opacity="0" x="10" y="10" width="50" height="80"/>
+    <path d="M20 100L90 100"/>
+  `);
+
+  expect(hit(10, 10)).toEqual({ mark: { kind: 'free', x: 10, y: 10 } });
+  expect(hit(30, 10)).toEqual({ mark: { kind: 'free', x: 30, y: 10 } });
+  expect(hit(20, 100).mark.kind).toBe('node');
+});
+
+test('a circular ruler uses the exact circumference only when the transform keeps the shape circular', () => {
+  const circle = fixture('<circle cx="625" cy="300" r="625"/>')(0, 300).contour!;
+  const stretched = fixture('<circle cx="80" cy="50" r="25"/>', true)(50, 220).contour!;
+
+  expect(formatLength(circle.data.perimeter, false)).toBe('392.70 mm');
+  expect(stretched.data.perimeter).toBeUndefined();
+  expect(stretched.length).toBeGreaterThan(2 * Math.PI * 25);
+});
+
+test('a child can opt back into visibility inside a hidden group', () => {
+  const hit = fixture('<g visibility="hidden"><path visibility="visible" d="M10 10H90"/></g>');
+
+  expect(hit(50, 10).contour?.length).toBeCloseTo(80);
+});

@@ -75,6 +75,7 @@ function attachTextToPath(
   textElement.appendChild(textPath);
   batchCmd.addSubCommand(new history.InsertElementCommand(textPath));
 
+  const originalAnchor = textElement.getAttribute('text-anchor');
   const originalX = textElement.getAttribute('x') || '0';
   const originalY = textElement.getAttribute('y') || '0';
   const originalTransform = textElement.getAttribute('transform');
@@ -86,17 +87,22 @@ function attachTextToPath(
   textElement.removeAttribute('transform');
   textElement.removeAttribute('data-vt-type');
   textElement.removeAttribute('data-vt-offset');
+
+  if (originalAnchor) textElement.setAttribute('data-orig-anchor', originalAnchor);
+
   textElement.removeAttribute('text-anchor');
   textElement.setAttribute('data-textpath', '1');
   textElement.setAttribute('data-origx', originalX);
   textElement.setAttribute('data-origy', originalY);
   batchCmd.addSubCommand(
     new history.ChangeElementCommand(textElement, {
+      'data-orig-anchor': null,
       'data-origx': null,
       'data-origy': null,
       'data-textpath': null,
       'data-vt-offset': originalOffset,
       'data-vt-type': originalType,
+      'text-anchor': originalAnchor,
       transform: originalTransform,
       x: originalX,
       y: originalY,
@@ -146,9 +152,23 @@ function detachText(
     path.remove();
   }
 
+  const originalAnchor = text.getAttribute('data-orig-anchor');
+  const curveAnchor = text.getAttribute('text-anchor');
+  const oldLock = text.getAttribute('data-ratiofixed');
+  const lock = element.getAttribute('data-ratiofixed');
+  const oldName = text.getAttribute('data-object-name');
+  const name = element.getAttribute('data-object-name');
   const originalX = text.getAttribute('data-origx')!;
   const originalY = text.getAttribute('data-origy')!;
 
+  if (lock !== null) text.setAttribute('data-ratiofixed', lock);
+
+  if (name) text.setAttribute('data-object-name', name);
+
+  if (originalAnchor) text.setAttribute('text-anchor', originalAnchor);
+  else text.removeAttribute('text-anchor');
+
+  text.removeAttribute('data-orig-anchor');
   text.removeAttribute('data-textpath');
   text.removeAttribute('data-origx');
   text.removeAttribute('data-origy');
@@ -156,9 +176,13 @@ function detachText(
   text.setAttribute('y', originalY);
   batchCmd.addSubCommand(
     new history.ChangeElementCommand(text, {
+      'data-object-name': oldName,
+      'data-orig-anchor': originalAnchor,
       'data-origx': originalX,
       'data-origy': originalY,
+      'data-ratiofixed': oldLock,
       'data-textpath': '1',
+      'text-anchor': curveAnchor,
       x: null,
       y: null,
     }),
@@ -180,7 +204,8 @@ function detachText(
 
   text.appendChild(tspan);
   batchCmd.addSubCommand(new history.InsertElementCommand(tspan));
-  tspan.textContent = textContent;
+  // Older curved labels may contain the editor's internal newline marker.
+  tspan.textContent = textContent?.replaceAll('\u0085', ' ') ?? '';
 
   if (!isSubCmd) {
     if (!batchCmd.isEmpty()) {

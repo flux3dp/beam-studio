@@ -7,9 +7,18 @@ interface SelectionSwitchProps extends SwitchProps {
   mixed?: boolean;
 }
 
+// Ant forwards button events to rc-switch, which owns horizontal arrows.
+// Keep the same key from nudging the artwork through the canvas shortcuts.
+const switchKeys = {
+  onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.stopPropagation();
+  },
+};
+
 const SelectionSwitch = ({ checked, mixed, ...props }: SelectionSwitchProps): React.JSX.Element => (
   <Switch
     {...props}
+    {...switchKeys}
     checked={checked}
     checkedChildren={mixed ? '−' : undefined}
     ref={(button) => {

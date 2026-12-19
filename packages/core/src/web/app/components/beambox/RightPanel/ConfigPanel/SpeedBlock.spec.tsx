@@ -371,6 +371,13 @@ describe('test SpeedBlock', () => {
         speed: { hasMultiValue, value },
       });
 
+    test('shows hundredths from typed speeds without changing the slider increment', () => {
+      setSpeedState(0.54);
+      render(<SpeedBlock />);
+      expect(screen.getByText('decimal: 4')).toBeInTheDocument();
+      expect(screen.getByText('value: 0.54')).toBeInTheDocument();
+    });
+
     beforeEach(() => {
       mockUseWorkarea.mockReturnValue('fbb1b');
       useLayerStore.setState({ hasVector: true, selectedLayers: ['layer1'] });

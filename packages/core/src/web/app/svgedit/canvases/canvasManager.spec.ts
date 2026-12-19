@@ -879,6 +879,31 @@ describe('canvasManager', () => {
     expect(svgContent.querySelectorAll('rect')).toHaveLength(2);
   });
 
+  test('duplicating a canvas keeps each layer transform and origin through redo', () => {
+    setUpDocument(['Cut', 'Star']);
+
+    const cut = layerManager.getLayerByName('Cut')!.getGroup();
+
+    cut.setAttribute('transform', 'translate(100,250) rotate(30)');
+    cut.setAttribute('transform-origin', '1000 1000');
+    duplicateCanvas('c0');
+
+    const expectPlacement = () => {
+      const copy = layerManager.getLayerByDisplayName('Cut')!.getGroup();
+
+      expect(copy).not.toBe(cut);
+      expect(copy).toHaveAttribute('transform', 'translate(100,250) rotate(30)');
+      expect(copy).toHaveAttribute('transform-origin', '1000 1000');
+      expect(layerManager.getLayerByDisplayName('Star')!.getGroup()).not.toHaveAttribute('transform');
+    };
+
+    expectPlacement();
+    undo();
+    expect(cut).toHaveAttribute('transform', 'translate(100,250) rotate(30)');
+    redo();
+    expectPlacement();
+  });
+
   test('duplicate gives the copies of a cross-layer group a group of their own', () => {
     const svgContent = setUpDocument(['Cut', 'Star']);
 

@@ -1,3 +1,14 @@
+/** An arbitrary SVG polygon has no center or regular side count to edit. */
+export const hasPolygonConstruction = (element: Element): boolean => {
+  const sides = Number(element.getAttribute('sides'));
+
+  return (
+    Number.isSafeInteger(sides) &&
+    sides >= 3 &&
+    ['cx', 'cy'].every((key) => element.hasAttribute(key) && Number.isFinite(Number(element.getAttribute(key))))
+  );
+};
+
 // Recover the transformed axes from the current vertices. Resizing can stretch
 // the two axes independently, so the original edge length alone is insufficient.
 export const resamplePolygon = (points: SVGPointList, cx: number, cy: number, sides: number): string => {

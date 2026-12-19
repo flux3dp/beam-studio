@@ -75,7 +75,7 @@ it('shares the pending download with the first editable import even if Ghost is 
   expect(mockPreprocess).not.toHaveBeenCalled();
   ready(true);
   expect(await pending).toBe(parts);
-  expect(mockPreprocess).toHaveBeenCalledWith(xml, true, expect.any(Function), true, false);
+  expect(mockPreprocess).toHaveBeenCalledWith(xml, true, expect.any(Function), true, 'plain');
   expect(mockConnect).not.toHaveBeenCalled();
   expect(mockUpload).not.toHaveBeenCalled();
 });
@@ -119,7 +119,7 @@ it('checks connectivity once if the pending web download fails offline', async (
 it('passes prepared layer transforms to WASM and bypasses the connection requirement', async () => {
   mockPreprocess.mockResolvedValue({ engine: 'wasm', parts });
   expect(await uploadAndDivideSvg(file, 'layer', lang, xml)).toBe(parts);
-  expect(mockPreprocess).toHaveBeenCalledWith(xml, true, expect.any(Function), false, false);
+  expect(mockPreprocess).toHaveBeenCalledWith(xml, true, expect.any(Function), false, 'plain');
   expect(mockConnect).not.toHaveBeenCalled();
   expect(mockUpload).not.toHaveBeenCalled();
 });
@@ -185,6 +185,18 @@ it.each(['color', 'layer', 'nolayer'] as const)(
   async (mode) => {
     mockPreprocess.mockResolvedValue({ engine: 'wasm', parts });
     await uploadAndDivideSvg(file, mode, lang, xml, true);
-    expect(mockPreprocess).toHaveBeenCalledWith(xml, mode === 'layer', expect.any(Function), true, mode === 'color');
+    expect(mockPreprocess).toHaveBeenCalledWith(
+      xml,
+      mode === 'layer',
+      expect.any(Function),
+      true,
+      mode === 'color' ? 'grouped' : 'plain',
+    );
   },
 );
+
+it('requests one contour per source shape for laser wireframes', async () => {
+  mockPreprocess.mockResolvedValue({ engine: 'wasm', parts });
+  await uploadAndDivideSvg(file, 'nolayer', lang, xml, true, true);
+  expect(mockPreprocess).toHaveBeenCalledWith(xml, false, expect.any(Function), true, 'wireframe');
+});

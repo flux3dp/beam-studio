@@ -432,7 +432,22 @@ import TextOptions from './index';
 
 describe('TextOptions', () => {
   const mockElem = document.createElement('g') as unknown as SVGElement;
-  const mockTextElement = document.createElement('text') as unknown as SVGTextElement;
+  let mockTextElement: SVGTextElement;
+
+  const createTextPath = () => {
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'textPath');
+
+    path.textContent = 'Beam';
+    text.setAttribute('font-family', 'Arial');
+    text.setAttribute('data-textpath', 'true');
+    text.appendChild(path);
+    // jsdom does not lay out SVG glyphs. Model four visible glyphs on a straight guide.
+    text.getNumberOfChars = () => path.textContent!.length;
+    text.getExtentOfChar = jest.fn((index: number) => ({ height: 100, width: 50, x: index * 50, y: 0 }) as DOMRect);
+
+    return text;
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -440,6 +455,7 @@ describe('TextOptions', () => {
     mockFontHistory = ['Arial', 'Times New Roman'];
     mockUseMissingGlyphs.mockReturnValue(null);
     mockElem.setAttribute('id', 'test-elem');
+    mockTextElement = document.createElement('text') as unknown as SVGTextElement;
     mockTextElement.setAttribute('font-family', 'Arial');
 
     useScreenStore.setState({ isMobile: false });
@@ -536,6 +552,17 @@ describe('TextOptions', () => {
       expect(options.map((o: any) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica']);
     });
 
+    test('matches SVG weight and italic when only the current tool has a PostScript name', () => {
+      const imported = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+
+      imported.setAttribute('font-weight', '700');
+      imported.setAttribute('font-style', 'italic');
+      mockGetFontWeight.mockReturnValue(700);
+      mockGetItalic.mockReturnValue(true);
+      render(<TextOptions elem={mockElem} textElements={[imported]} />);
+      expect(mockRequestFontByFamilyAndStyle).toHaveBeenCalledWith({ family: 'Arial', italic: true, weight: 700 });
+    });
+
     test('font family and style selects are named', () => {
       const { getByRole } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
 
@@ -550,15 +577,12 @@ describe('TextOptions', () => {
     });
 
     test('should render correctly for text path', () => {
-      const mockTextPath = document.createElement('textPath');
-
-      mockTextElement.setAttribute('data-textpath', 'true');
-      mockTextElement.appendChild(mockTextPath);
+      const pathText = createTextPath();
 
       mockGetStartOffset.mockReturnValue(10);
       mockGetVerticalAlign.mockReturnValue(VerticalAlign.MIDDLE);
 
-      const { container } = render(<TextOptions elem={mockElem} isTextPath textElements={[mockTextElement]} />);
+      const { container } = render(<TextOptions elem={mockElem} isTextPath textElements={[pathText]} />);
 
       expect(container).toMatchSnapshot();
     });
@@ -622,6 +646,17 @@ describe('TextOptions', () => {
       fireEvent.change(fontSizeInput!, { target: { value: '30' } });
 
       expect(mockSetFontSize).toHaveBeenCalledWith(300, [mockTextElement]);
+    });
+
+    test('checks both ends of the selected text path when committing a size change', () => {
+      const pathText = createTextPath();
+
+      const { container } = render(<TextOptions elem={mockElem} isTextPath textElements={[pathText]} />);
+
+      fireEvent.change(container.querySelector('input')!, { target: { value: '30' } });
+      expect(mockSetFontSize).toHaveBeenCalledWith(300, [pathText]);
+      expect(pathText.getExtentOfChar).toHaveBeenNthCalledWith(1, 0);
+      expect(pathText.getExtentOfChar).toHaveBeenNthCalledWith(2, 3);
     });
 
     test('should handle letter spacing change', () => {
@@ -736,15 +771,12 @@ describe('TextOptions', () => {
     });
 
     test('should render correctly for text path in mobile', () => {
-      const mockTextPath = document.createElement('textPath');
-
-      mockTextElement.setAttribute('data-textpath', 'true');
-      mockTextElement.appendChild(mockTextPath);
+      const pathText = createTextPath();
 
       mockGetStartOffset.mockReturnValue(10);
       mockGetVerticalAlign.mockReturnValue(VerticalAlign.MIDDLE);
 
-      const { container } = render(<TextOptions elem={mockElem} isTextPath textElements={[mockTextElement]} />);
+      const { container } = render(<TextOptions elem={mockElem} isTextPath textElements={[pathText]} />);
 
       expect(container).toMatchSnapshot();
     });

@@ -18,6 +18,7 @@ import {
   getTextContent,
   isFitText,
 } from './getters';
+import { editRuns, hasInlineRuns, inlineRows } from './inlineText';
 
 // SVG consumes one position per code point. All marks in one grapheme
 // must share the same baseline, including when the next glyph wraps.
@@ -37,16 +38,80 @@ const renderTextPath = (text: SVGTextElement, val?: string) => {
   }
 };
 
+// Replace direct SVG text nodes only when creating the first positioned spans.
+// Keep metadata and avoid a second traversal on ordinary edits.
+function removeDirectText(text: SVGTextElement) {
+  for (const node of Array.from(text.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) node.remove();
+  }
+}
+
 const renderTspan = (text: SVGTextElement, val?: string) => {
   const tspans = (Array.from(text.childNodes) as Element[]).filter(
     (child) => child.tagName === 'tspan',
   ) as SVGTextContentElement[];
+
+  if (!tspans.length && val !== undefined) removeDirectText(text);
+
   const lines = typeof val === 'string' ? val.split('\u0085') : tspans.map((tspan) => tspan.textContent ?? '');
   const isVertical = getIsVertical(text);
   const columnCount = isVertical ? null : getColumnCount(text);
+
+  textActions.setIsVertical(isVertical);
+
+  if (tspans.length && !isVertical && columnCount === null) {
+    // Editing characters doesn't require rebuilding the line layout. Preserve
+    // native SVG writing modes, absolute origins and relative line shifts.
+    if (hasInlineRuns(text, tspans)) {
+      if (val === undefined) return;
+
+      const rows = inlineRows(text);
+
+      if (rows.length === lines.length) {
+        rows.forEach((row, i) => editRuns(row, lines[i]));
+
+        return;
+      }
+
+      removeDirectText(text);
+    } else if (val !== undefined && lines.length === tspans.length) {
+      tspans.forEach((span, i) => {
+        if (span.childElementCount) editRuns(Array.from(span.childNodes), lines[i]);
+        else if (span.textContent !== lines[i]) span.textContent = lines[i];
+      });
+
+      return;
+    } else if (val !== undefined && lines.length < tspans.length) {
+      // Keep the matching suffix's own formatting when whole lines vanish.
+      let suffix = 0;
+
+      while (
+        suffix < lines.length &&
+        tspans[tspans.length - 1 - suffix].textContent === lines[lines.length - 1 - suffix]
+      ) {
+        suffix++;
+      }
+
+      const deleted = tspans.splice(lines.length - suffix, tspans.length - lines.length);
+
+      for (const span of deleted) span.remove();
+    }
+  }
+
   const lineSpacing = getLineSpacing(text);
   const charHeight = getFontSize(text);
   const letterSpacing = getLetterSpacing(text);
+  // Keep scalar line indents relative to the first line when text reflows
+  // or moves. Vertical positioning and table columns have their own layout.
+  const textX = text.getAttribute('x')!;
+  const firstX = tspans[0]?.getAttribute('x');
+  const preserveIndent =
+    !isVertical &&
+    columnCount === null &&
+    Number.isFinite(Number(textX)) &&
+    firstX != null &&
+    Number.isFinite(Number(firstX)) &&
+    tspans[0].getAttribute('letter-spacing') !== '0';
   const columnWidths = columnCount === null ? null : Array<number>(columnCount).fill(0);
   const renderedTspans: SVGTextContentElement[] = [];
   // A cell followed by empty cells for the rest of its row spans every column, e.g. the heading of
@@ -65,8 +130,6 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
 
   let isNewElementCreated = false;
 
-  textActions.setIsVertical(isVertical);
-
   for (let i = 0; i < Math.max(lines.length, tspans.length); i += 1) {
     if (i < lines.length) {
       let tspan: SVGTextContentElement;
@@ -79,7 +142,7 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
         isNewElementCreated = true;
       }
 
-      tspan.textContent = lines[i];
+      if (tspan.textContent !== lines[i]) tspan.textContent = lines[i];
 
       // Vertical layout places characters individually. Inheriting an SVG
       // letter-spacing as well would add space along the horizontal axis.
@@ -97,7 +160,10 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
       } else {
         if (tspan.getAttribute('letter-spacing') === '0') tspan.removeAttribute('letter-spacing');
 
-        tspan.setAttribute('x', text.getAttribute('x')!);
+        const priorX = preserveIndent && i > 0 ? tspan.getAttribute('x') : null;
+        const indent = priorX === null || priorX === firstX ? 0 : Number(priorX) - Number(firstX);
+
+        tspan.setAttribute('x', indent && Number.isFinite(indent) ? String(Number(textX) + indent) : textX);
         tspan.setAttribute(
           'y',
           (
@@ -159,6 +225,8 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
 
   textActions.setIsVertical(isVertical);
 
+  if (!existingTspans.length) removeDirectText(text);
+
   // Remove all existing tspans — we rebuild them
   for (const tspan of existingTspans) {
     tspan.remove();
@@ -180,7 +248,9 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
     const textX = Number(text.getAttribute('x'));
     const textY = Number(text.getAttribute('y'));
     const charSpacing = (1 + letterSpacing) * charHeight;
-    const charsPerColumn = charSpacing > 0 ? Math.max(1, Math.floor((fitTextSize - charHeight) / charSpacing) + 1) : 1;
+    // A mathematically exact fit can land one floating-point step below an integer.
+    const intervals = charSpacing > 0 ? (fitTextSize - charHeight) / charSpacing : 0;
+    const charsPerColumn = Math.max(1, Math.floor(intervals + Number.EPSILON * Math.abs(intervals) * 4) + 1);
 
     let columnIndex = 0;
 
@@ -395,7 +465,11 @@ export const renderText = (elem: SVGGElement | SVGTextElement, val?: string, sho
       selectorManager.resizeSelectors([textElem]);
     }
 
-    ObjectPanelController.updateDimensionValues(getBBox(textElem as SVGTextElement));
+    // A temporary selection owns its combined dimensions. Publishing each
+    // child's bounds here would leave the last box in the panel.
+    if (!textElem.closest('g[data-tempgroup="true"]')) {
+      ObjectPanelController.updateDimensionValues(getBBox(textElem as SVGTextElement));
+    }
   } else if (isPlainText && showGrips && textElem.closest('#svgcontent')) {
     // Interactive edits (canvas typing, panel textarea) change the size live, keep W/H in sync.
     // Skip texts outside the canvas, e.g. the offscreen editable source of a 3D text.

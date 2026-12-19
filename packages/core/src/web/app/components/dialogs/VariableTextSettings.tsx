@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { DesktopOutlined, FontColorsOutlined, LeftOutlined, RightOutlined, UploadOutlined } from '@ant-design/icons';
 import { Button, Col, Divider, Form, InputNumber, Row, Switch, Tooltip, Typography } from 'antd';
@@ -11,6 +11,7 @@ import DraggableModal from '@core/app/widgets/DraggableModal';
 import useI18n from '@core/helpers/useI18n';
 import { convertVariableText } from '@core/helpers/variableText';
 import dialog from '@core/implementations/dialog';
+import { VariableTextType } from '@core/interfaces/ObjectPanel';
 
 import styles from './VariableTextSettings.module.scss';
 
@@ -38,6 +39,8 @@ const VariableTextSettings = ({ onClose }: Props): React.ReactNode => {
   const end = Form.useWatch('end', form);
   const advanceBy = Form.useWatch('advanceBy', form);
   const csvFileName = Form.useWatch('csvFileName', form);
+  // Finalize affects all variable objects, even ones on hidden layers.
+  const [needsCsv] = useState(() => !!document.querySelector(`[data-vt-type="${VariableTextType.CSV}"]`));
 
   const loadCsv = async (): Promise<void> => {
     const file = await dialog.getFileFromDialog({ filters: [{ extensions: ['csv'], name: 'Comma-separated Values' }] });
@@ -53,16 +56,20 @@ const VariableTextSettings = ({ onClose }: Props): React.ReactNode => {
       return;
     }
 
+    const reportError = () => MessageCaller.openMessage({ content: t.file_error, level: MessageLevel.ERROR });
+
     Papa.parse(file, {
       complete: (results) => {
+        // Papa reports malformed quotes via complete. A single column can legitimately have no delimiter.
+        if (!results.data.length || results.errors.some((issue) => issue.type === 'Quotes')) {
+          reportError();
+
+          return;
+        }
+
         form.setFieldsValue({ csvContent: results.data, csvFileName: file.name });
       },
-      error: () => {
-        MessageCaller.openMessage({
-          content: t.file_error,
-          level: MessageLevel.ERROR,
-        });
-      },
+      error: reportError,
     });
   };
 
@@ -82,13 +89,22 @@ const VariableTextSettings = ({ onClose }: Props): React.ReactNode => {
     if (previewStateRef.current !== previewState.converting) return;
 
     previewStateRef.current = previewState.reverting;
-    (await previewRef.current)?.();
-    previewStateRef.current = previewState.idle;
+    try {
+      (await previewRef.current)?.();
+    } finally {
+      previewRef.current = null;
+      previewStateRef.current = previewState.idle;
+    }
   };
 
   useEffect(() => {
+    window.addEventListener('mouseup', handleRevert, true);
+    window.addEventListener('blur', handleRevert);
+
     return () => {
-      handleRevert();
+      window.removeEventListener('mouseup', handleRevert, true);
+      window.removeEventListener('blur', handleRevert);
+      void handleRevert();
     };
   }, []);
 
@@ -181,7 +197,7 @@ const VariableTextSettings = ({ onClose }: Props): React.ReactNode => {
             </div>
             <Form.Item>
               <Tooltip title={t.test_description}>
-                <Button block icon={<DesktopOutlined />} onMouseDown={handlePreview} onMouseUp={handleRevert}>
+                <Button block icon={<DesktopOutlined />} onMouseDown={handlePreview}>
                   {t.test}
                 </Button>
               </Tooltip>
@@ -190,6 +206,7 @@ const VariableTextSettings = ({ onClose }: Props): React.ReactNode => {
               <Tooltip placement="bottom" title={t.bake_description}>
                 <Button
                   block
+                  disabled={needsCsv && !csvFileName}
                   icon={<FontColorsOutlined />}
                   onClick={async () => {
                     await convertVariableText({ addToHistory: true, configs: form.getFieldsValue() });

@@ -36,6 +36,9 @@ interface Props {
   withDivider?: boolean;
 }
 
+// Keep the source per object during editing, without adding session data to exported artwork.
+const previousTypes = new WeakMap<SVGElement, VariableTextType>();
+
 const defaultTextConfigs: VariableTextConfig = {
   id: { hasMultiValue: false, value: '' },
   offset: { hasMultiValue: false, value: 0 },
@@ -81,6 +84,8 @@ const VariableTextBlock = ({ elems, id, withDivider = false }: Props) => {
 
   const onToggle = () => {
     if (isToggleOn) {
+      for (const elem of elems) previousTypes.set(elem, getVariableTextType(elem));
+
       svgCanvas.changeSelectedAttribute('data-vt-type', VariableTextType.NONE, elems);
       setIsToggleOn(false);
       setConfig((prev) => ({
@@ -90,7 +95,7 @@ const VariableTextBlock = ({ elems, id, withDivider = false }: Props) => {
     } else {
       const batchCmd = new history.BatchCommand('Turn on variable text');
       const elemsToInit = [];
-      let hasMultiValue = false;
+      const types = new Set<VariableTextType>();
       let cmd: IBatchCommand;
 
       undoManager.beginUndoableChange('data-vt-type', elems);
@@ -98,11 +103,14 @@ const VariableTextBlock = ({ elems, id, withDivider = false }: Props) => {
         const type = getVariableTextType(elem);
 
         if (type === VariableTextType.NONE) {
-          elem.setAttribute('data-vt-type', VariableTextType.NUMBER.toString());
+          const restored = previousTypes.get(elem) ?? VariableTextType.NUMBER;
+
+          types.add(restored);
+          elem.setAttribute('data-vt-type', restored.toString());
 
           if (!elem.getAttribute('data-vt-offset')) elemsToInit.push(elem);
-        } else if (type !== VariableTextType.NUMBER) {
-          hasMultiValue = true;
+        } else {
+          types.add(type);
         }
       }
 
@@ -121,7 +129,7 @@ const VariableTextBlock = ({ elems, id, withDivider = false }: Props) => {
       setConfig((prev) => {
         if (elemsToInit.length > 0) updateConfigs(prev, 'offset', () => 0);
 
-        return { ...prev, type: { hasMultiValue, value: VariableTextType.NUMBER } };
+        return { ...prev, type: { hasMultiValue: types.size > 1, value: [...types][0] ?? VariableTextType.NUMBER } };
       });
     }
   };

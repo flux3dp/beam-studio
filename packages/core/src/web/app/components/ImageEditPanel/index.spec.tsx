@@ -134,8 +134,13 @@ describe('ImageEditPanel', () => {
   const onClose = jest.fn();
   const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
 
+  let resize: () => void;
+
   beforeAll(() => {
     global.ResizeObserver = class {
+      constructor(callback: () => void) {
+        resize = callback;
+      }
       disconnect() {}
       observe() {}
       unobserve() {}
@@ -175,6 +180,24 @@ describe('ImageEditPanel', () => {
     fireEvent.click(getByText('Reset view'));
     expect(mockStage.scale).toHaveBeenLastCalledWith({ x: 0.5, y: 0.5 });
     expect(mockStage.position).toHaveBeenLastCalledWith(expect.objectContaining({ x: 30, y: 50 }));
+  });
+
+  it('refits on viewport changes without resizing an unchanged stage', () => {
+    const decoded = new Image();
+
+    Object.defineProperties(decoded, { naturalHeight: { value: 200 }, naturalWidth: { value: 300 } });
+    mockUseImage.mockReturnValue([decoded, 'loaded']);
+
+    const { getByTestId } = render(<ImageEditPanel image={image} onClose={onClose} src="blob:image" />);
+    const host = getByTestId('stage').parentElement!;
+
+    Object.defineProperties(host, { clientHeight: { value: 416 }, clientWidth: { value: 1010 } });
+    mockStage.size.mockClear();
+    act(() => resize());
+    expect(mockStage.position).toHaveBeenLastCalledWith({ x: 355, y: 108 });
+    expect(mockStage.scale).toHaveBeenLastCalledWith({ x: 1, y: 1 });
+    act(() => resize());
+    expect(mockStage.size).toHaveBeenCalledTimes(1);
   });
 
   it('OK after undoing all edits leaves the original bitmap untouched', async () => {

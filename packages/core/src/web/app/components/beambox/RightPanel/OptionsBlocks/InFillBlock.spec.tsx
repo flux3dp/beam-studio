@@ -35,6 +35,21 @@ import InFillBlock from './InFillBlock';
 const tOption = i18n.lang.beambox.right_panel.object_panel.option_panel;
 
 describe('should render correctly', () => {
+  test('omits a private hidden text guide even if its outline is closed', () => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    group.setAttribute('data-textpath-g', '1');
+    group.appendChild(path);
+    path.setAttribute('display', 'none');
+    isElemFillable.mockReturnValue(true);
+
+    const { container } = render(<InFillBlock elems={[path]} label="Path Infill" variant="text" />);
+
+    expect(container).toBeEmptyDOMElement();
+    expect(calcElemFilledInfo).not.toHaveBeenCalled();
+  });
   afterEach(() => {
     jest.resetAllMocks();
   });
@@ -169,6 +184,29 @@ describe('should render correctly', () => {
     expect(button).toHaveAttribute('aria-description', tOption.fill_desc);
     fireEvent.mouseEnter(button);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(tOption.fill_desc);
+  });
+
+  test('horizontal switch keys change infill without reaching the canvas shortcuts', () => {
+    isElemFillable.mockReturnValue(true);
+    calcElemFilledInfo.mockReturnValue({ isAllFilled: false, isAnyFilled: false });
+
+    const onKeyDown = jest.fn();
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    render(
+      <div onKeyDown={onKeyDown} role="group">
+        <InFillBlock elems={[rect]} />
+      </div>,
+    );
+
+    const control = screen.getByRole('switch');
+
+    fireEvent.keyDown(control, { key: 'ArrowRight', keyCode: 39 });
+    expect(setElemsFill).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(control, { key: 'ArrowLeft', keyCode: 37 });
+    expect(onKeyDown).not.toHaveBeenCalled();
+    fireEvent.keyDown(control, { key: 'Escape' });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
   });
 
   test('the tooltip also opens on keyboard focus', async () => {

@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Markeringen indeholder beskyttet grafik. Gem i stedet ikonet i Favoritter.',
     reason_text: 'Konvertér først en kopi af din tekst til stier.',
     reason_too_large: 'Markeringen er større end 1 MiB. Vælg en mindre markering.',
+    reason_unsupported: 'Vælg enkle vektorformer uden beskæring, masker eller filtre.',
     remove: 'Fjern',
     remove_confirm: 'Vil du fjerne "%s" fra Mine elementer?',
     remove_failed: 'Elementet kunne ikke fjernes.',

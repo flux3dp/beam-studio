@@ -13,12 +13,10 @@ jest.mock('./useBoxgenWorkarea', () => () => ({
 }));
 
 function Settings() {
-  const polygon = useBoxgenStore(({ boxData }) => boxData.sides !== undefined);
-
   return (
     <>
       <BoxSelector />
-      <Controller key={String(polygon)} />
+      <Controller />
     </>
   );
 }
@@ -60,4 +58,59 @@ test('switching modes restores a custom stock entry with its unit', () => {
   fireEvent.click(getByText('Polygonal prism'));
   fireEvent.click(getByText('Basic Box'));
   expect(getByText('4.75 mm')).toBeVisible();
+});
+
+test('validates joints against the committed width, including a single-digit width', () => {
+  useBoxgenStore.getState().reset();
+
+  const { container } = render(<Settings />);
+  const width = container.querySelector<HTMLInputElement>('input#width')!;
+
+  fireEvent.focus(width);
+  for (const value of ['1', '12', '125']) fireEvent.change(width, { target: { value } });
+  fireEvent.blur(width);
+  expect(useBoxgenStore.getState().boxData).toMatchObject({ joint: 'finger', teethLength: 40, width: 125 });
+
+  fireEvent.focus(width);
+  fireEvent.change(width, { target: { value: '8' } });
+  fireEvent.blur(width);
+  expect(useBoxgenStore.getState().boxData).toMatchObject({ joint: 'edge', width: 8 });
+});
+
+test('retains added stock even when it was never selected', async () => {
+  useBoxgenStore.getState().reset();
+
+  const { container, findByText, getByText } = render(<Settings />);
+  const open = () => fireEvent.mouseDown(container.querySelector('.ant-select-selector')!);
+
+  open();
+
+  const entry = document.querySelector('.ant-select-dropdown input[type="number"]')!;
+
+  for (const value of ['4.1', '4.2']) {
+    fireEvent.change(entry, { target: { value } });
+    fireEvent.keyDown(entry, { key: 'Enter' });
+  }
+
+  fireEvent.click(getByText('Polygonal prism'));
+  fireEvent.click(getByText('Basic Box'));
+  open();
+  expect(await findByText('4.1 mm')).toBeInTheDocument();
+  expect(await findByText('4.2 mm')).toBeInTheDocument();
+});
+
+test('reserves only the base thickness for a shallow open box', () => {
+  useBoxgenStore.getState().reset();
+
+  const { container, getByText } = render(<Settings />);
+
+  fireEvent.click(getByText('Inside'));
+  fireEvent.click(container.querySelector('button#cover')!);
+  fireEvent.change(container.querySelector('input#height')!, { target: { value: '8' } });
+  expect(useBoxgenStore.getState().boxData).toMatchObject({
+    cover: false,
+    height: 11,
+    joint: 'finger',
+    teethLength: 3,
+  });
 });

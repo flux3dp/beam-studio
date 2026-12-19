@@ -1,0 +1,179 @@
+diff --git a/src/svg_preprocessor/VERSION b/src/svg_preprocessor/VERSION
+index dbe59006..1817afea 100644
+--- a/src/svg_preprocessor/VERSION
++++ b/src/svg_preprocessor/VERSION
+@@ -1 +1 @@
+-2.8.1
++2.8.2
+diff --git a/src/svg_preprocessor/divider.cpp b/src/svg_preprocessor/divider.cpp
+index 1efe2125..d34e5d47 100644
+--- a/src/svg_preprocessor/divider.cpp
++++ b/src/svg_preprocessor/divider.cpp
+@@ -19,10 +19,10 @@ namespace {
+ const QSet<QString> inherited = {
+     "color", "fill", "fill-rule", "fill-opacity", "stroke", "stroke-width",
+     "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity",
+-    "stroke-dasharray", "stroke-dashoffset", "visibility", "clip-rule"};
++    "stroke-dasharray", "stroke-dashoffset", "visibility", "clip-rule", "image-rendering"};
+ const QSet<QString> extraStyles = {
+     "opacity", "display", "stop-color", "stop-opacity", "clip-path", "mask",
+-    "filter", "width", "height", "shape-rendering", "image-rendering",
++    "filter", "width", "height", "shape-rendering",
+     "text-rendering", "enable-background", "overflow", "pointer-events",
+     "vector-effect", "font-family", "font-size", "font-style", "font-weight", "will-change",
+     "text-decoration", "text-decoration-line", "text-anchor", "letter-spacing", "word-spacing", "dominant-baseline", "alignment-baseline"};
+@@ -70,6 +70,10 @@ Attrs attributes(const QXmlStreamAttributes& list) {
+                           "transform-origin", "mix-blend-mode", "pathLength", "paint-order"}) {
+     if (a.contains(key) && a.value(key) != "none" && a.value(key) != "normal") reject("effect", key);
+   }
++  // CSS keywords are ASCII case-insensitive. Do not fold identifiers or URL fragments.
++  for (auto key : {"visibility", "display", "image-rendering", "fill-rule", "clip-rule"}) {
++    if (a.contains(key)) a[key] = a.value(key).toLower();
++  }
+   for (auto key : {"fill-rule", "clip-rule", "stroke-linecap", "stroke-linejoin"}) {
+     const QString value = a.value(key);
+     if (!value.isEmpty() && value != "inherit" && value != "nonzero" && value != "evenodd" &&
+@@ -79,6 +83,22 @@ Attrs attributes(const QXmlStreamAttributes& list) {
+   return a;
+ }
+
++// pathData emits absolute M/L/C/Z commands. Under even-odd filling, an
++// identical subpath repeated an even number of times contributes no area.
++// Do not simplify, flatten or compare near-coincident geometry.
++bool cancelsEvenOdd(const QString& path) {
++  if (path.indexOf('M', 1) < 0) return false;
++  QSet<QStringView> odd;
++  for (qsizetype begin = 0; begin < path.size();) {
++    const auto next = path.indexOf('M', begin + 1);
++    const auto end = next < 0 ? path.size() : next;
++    const auto contour = QStringView(path).sliced(begin, end - begin);
++    if (!odd.remove(contour)) odd.insert(contour);
++    begin = end;
++  }
++  return odd.isEmpty();
++}
++
+ QString select(QString v, const Attrs& style) {
+   if (v.compare("currentColor", Qt::CaseInsensitive) == 0) v = style.value("color", "black");
+   return v;
+@@ -555,6 +575,13 @@ void Divider::paint(const QString& d, const State& state, const QString& fill,
+   bool emitted = false;
+   auto emitPath = [&](int part, bool filled, bool stroked) {
+     const bool gradient = (filled && f.startsWith("url(")) || (stroked && p.startsWith("url("));
++    const auto path = pathData(d, (stroked || gradient) ? QTransform() : state.map,
++                               nullptr, editableText ? &incompleteGeometry : nullptr, p == "none");
++    if (path.isEmpty()) return;
++    if (filled && s.value("fill-rule") == "evenodd" && cancelsEvenOdd(path)) {
++      if (!stroked) return;
++      filled = false;
++    }
+     auto paintValue = [&](QString value) {
+       return value.startsWith("url(") ? define(parts[part], ref(value), "paint") : value;
+     };
+@@ -590,9 +617,6 @@ void Divider::paint(const QString& d, const State& state, const QString& fill,
+       }
+       if (!gradient) out += attr("transform", matrix(state.map));
+     }
+-    const auto path = pathData(d, (stroked || gradient) ? QTransform() : state.map,
+-                               nullptr, editableText ? &incompleteGeometry : nullptr, p == "none");
+-    if (path.isEmpty()) return;
+     // A paint split emits the stroke first. Link that one contour only.
+     if (!emitted && guideIndex >= 0) {
+       out += attr("data-guide-index", QString::number(guideIndex));
+diff --git a/src/svg_preprocessor/divider.h b/src/svg_preprocessor/divider.h
+index 6eb3ed13..8924d632 100644
+--- a/src/svg_preprocessor/divider.h
++++ b/src/svg_preprocessor/divider.h
+@@ -42,6 +42,7 @@ struct Image {
+   QRectF box;
+   double opacity;
+   std::optional<QRectF> clip;
++  bool pixelated;
+   int threshold = 128;  // -1 for PWM, -2 for dithered grayscale
+ };
+
+diff --git a/src/svg_preprocessor/image.cpp b/src/svg_preprocessor/image.cpp
+index 9817f697..89eff845 100644
+--- a/src/svg_preprocessor/image.cpp
++++ b/src/svg_preprocessor/image.cpp
+@@ -125,7 +125,9 @@ void Divider::image(const Node& node, const State& state, double opacity) {
+     if (planning || placement.type() > QTransform::TxScale) reject("image", "unsupported slice");
+     clip = box;
+   }
+-  images.append(Image{decoded, map, box, opacity, clip, threshold});
++  const auto rendering = state.style.value("image-rendering");
++  const bool pixelated = rendering == "pixelated" || rendering == "crisp-edges";
++  images.append(Image{decoded, map, box, opacity, clip, pixelated, threshold});
+   ++count;
+ }
+
+@@ -154,7 +156,9 @@ QJsonObject Divider::bitmap() {
+       painter.setClipRect(item.box.translated(-box.topLeft()));
+     }
+     painter.setOpacity(item.opacity);
+-    if (std::hypot(map.m11(), map.m12()) > 1.001 || std::hypot(map.m21(), map.m22()) > 1.001) {
++    if (item.pixelated) painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
++    if (!item.pixelated &&
++        (std::hypot(map.m11(), map.m12()) > 1.001 || std::hypot(map.m21(), map.m22()) > 1.001)) {
+       magnify(painter, item, map, target);
+     } else {
+       painter.setWorldTransform(map);
+diff --git a/src/svg_preprocessor/test.mjs b/src/svg_preprocessor/test.mjs
+index 0960c509..592ed278 100644
+--- a/src/svg_preprocessor/test.mjs
++++ b/src/svg_preprocessor/test.mjs
+@@ -314,8 +314,7 @@ test('original greedy solver and GA return complete endpoint permutations', () =
+   }
+ });
+
+-test('transparent PNG sampling outside the source image reproduces the Cairo edge', () => {
+-  const result = run(image).bitmap;
++function pngRows(result) {
+   const bytes = Buffer.from(result.pngBase64, 'base64');
+   assert.equal(bytes[25], 6); // RGBA
+   assert.equal(bytes[28], 0); // no interlace
+@@ -325,8 +324,12 @@ test('transparent PNG sampling outside the source image reproduces the Cairo edg
+     if (bytes.toString('ascii', i + 4, i + 8) === 'IDAT') chunks.push(bytes.subarray(i + 8, i + 8 + size));
+     i += size + 12;
+   }
++  return inflateSync(Buffer.concat(chunks));
++}
++
++test('transparent PNG sampling outside the source image reproduces the Cairo edge', () => {
+   // The first pixel's predictor is zero for every PNG filter method.
+-  const data = inflateSync(Buffer.concat(chunks));
++  const data = pngRows(run(image).bitmap);
+   assert.equal(data[4], 65);
+   assert.deepEqual(Array.from(data.subarray(1, 4)), [255, 0, 0]);
+ });
+@@ -756,3 +759,30 @@ test('laser wireframes keep one dashed contour per occurrence and preserve fill-
+   assert.equal(run(body, 2).parts[1].svg.match(/<path/g).length, 3);
+   assert.deepEqual(run(body, 11), run(body, 3));
+ });
++
++
++test('pixelated rendering is inherited and opt-in without changing normal sampling', () => {
++  const crisp = run('<g image-rendering="pixelated">' + image + '</g>').bitmap;
++  assert.deepEqual(Array.from(pngRows(crisp).subarray(1, 5)), [255, 0, 0, 255]);
++  assert.deepEqual(run(image.replace('<image', '<image style="image-rendering:pixelated"')).bitmap, crisp);
++  const normal = image.replace('<image', '<image image-rendering="auto"');
++  assert.deepEqual(run('<g image-rendering="pixelated">' + normal + '</g>').bitmap, run(image).bitmap);
++});
++
++test('mixed-case visibility keywords honor inheritance and overrides', () => {
++  const body = '<g visibility="HIDDEN">' + shape + '<g visibility="Visible">' + line + '</g></g>' +
++    '<g display="None">' + shape + '</g>';
++  assert.equal(run(body, 2).shapeCount, 1);
++  assert.equal(run(body, 2).parts[0].svg, run(line, 2).parts[0].svg);
++});
++
++test('even-odd parity cancels only exact repeated fills, retaining strokes and odd repeats', () => {
++  const square = 'M0 0H10V10H0Z';
++  const pair = square + ' M0 0L10 0L10 10L0 10Z';
++  const path = (d, attrs = '') => '<path fill-rule="evenodd" fill="red" d="' + d + '" ' + attrs + '/>';
++  assert.equal(run(path(pair), 2).shapeCount, 0);
++  assert.equal(run(path(pair + square), 2).shapeCount, 1);
++  assert.equal(run(path(square + 'M0 0H10V9.999H0Z'), 2).shapeCount, 1);
++  assert.equal(run(path(pair).replace('evenodd', 'nonzero'), 2).shapeCount, 1);
++  assert.match(run(path(pair, 'stroke="blue"'), 3).parts[0].svg, /fill="none".*stroke="rgb/);
++});

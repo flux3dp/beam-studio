@@ -416,6 +416,7 @@ exports[`test variableText helper convertVariableText 1`] = `
             style="font: bold 20px Noto Sans"
             text-anchor="middle"
             x="123"
+            xml:space="preserve"
             y="72"
           >
             12:34:56

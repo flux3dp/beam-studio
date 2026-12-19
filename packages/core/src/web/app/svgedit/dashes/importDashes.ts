@@ -1,7 +1,7 @@
 import paper from 'paper';
 
-import { elementMatrix, readPaths, shapePath, walkIntervals } from './geometry';
-import { cuttingPattern, dashArray, dashOffset, dashShapes, readPattern } from './pattern';
+import { elementMatrix, initialDash, readPaths, shapePath, walkIntervals } from './geometry';
+import { cuttingPattern, dashArray, dashOffset, dashShapes, readDashOffset, readPattern } from './pattern';
 
 // FluxSVG's divide and divide_by_layer render with a 72 dpi user space, and additionally
 // multiply every dash and its offset by 254/72. The returned path still carries its CTM.
@@ -52,9 +52,22 @@ export function normalizeDividedDashes(root: Element): void {
     const matrix = ancestors.reduce((m, node) => elementMatrix(node, m), new paper.Matrix());
     const sx = Math.hypot(matrix.a, matrix.b);
     const sy = Math.hypot(matrix.c, matrix.d);
-    const phase = Number(elem.getAttribute(dashOffset)) / dividerScale;
+    const phase = readDashOffset(elem) / dividerScale;
 
     if (Math.abs(sx - sy) < 1e-7 && Math.abs(matrix.a * matrix.c + matrix.b * matrix.d) < 1e-7) {
+      const start = initialDash(cuttingPattern(pattern), phase);
+
+      // SVG restarts the pattern at every moveto. When every contour ends
+      // inside the initial gap there is no outline to insert or position.
+      if (start && start.slot % 2 && !elem.closest('defs,clipPath,mask,pattern')) {
+        const paths = readPaths(shapePath(elem)).children as paper.Path[];
+
+        if (paths.length && paths.every((path) => path.length < start.left)) {
+          elem.remove();
+          continue;
+        }
+      }
+
       elem.setAttribute(dashArray, pattern.map((n) => format(n * sx)).join(' '));
 
       if (phase) elem.setAttribute(dashOffset, format(phase * sx));
@@ -88,6 +101,8 @@ export function normalizeDividedDashes(root: Element): void {
           lengths[lengths.length - 1] += length;
         }
       });
+
+      if (!lengths.length || (lengths.length === 2 && lengths[0] === 0)) continue;
 
       const path = elem.ownerDocument.createElementNS(elem.namespaceURI, 'path');
 

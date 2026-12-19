@@ -35,7 +35,7 @@ const PwmBlock = ({ changeAttribute, elem }: Props): React.JSX.Element => {
 
   return isMobile ? (
     <ObjectPanelItem.Item
-      content={<Switch checked={isPwm} />}
+      content={<Switch aria-label={lang.pwm_engraving} checked={isPwm} />}
       id="pwm"
       label={lang.pwm_engraving}
       onClick={() => handlePwmClick(!isPwm)}
@@ -46,7 +46,7 @@ const PwmBlock = ({ changeAttribute, elem }: Props): React.JSX.Element => {
         {lang.pwm_engraving}
         <QuestionCircleOutlined className={styles.icon} onClick={() => browser.open(lang.pwm_engraving_link)} />
       </div>
-      <Switch checked={isPwm} onChange={handlePwmClick} size="small" />
+      <Switch aria-label={lang.pwm_engraving} checked={isPwm} onChange={handlePwmClick} size="small" />
     </div>
   );
 };

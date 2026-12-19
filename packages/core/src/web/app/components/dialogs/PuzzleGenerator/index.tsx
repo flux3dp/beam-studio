@@ -22,6 +22,7 @@ import Preview from './components/Preview';
 import TypeSelector from './components/TypeSelector';
 import type { ViewMode } from './constants';
 import { computeExportLayout, exportToCanvas } from './geometry';
+import { getHexBoardRadiusLimit } from './geometry/shapes/hexagon';
 import styles from './index.module.scss';
 import { getDefaultPuzzleStateById, getDefaultPuzzleType, getPuzzleTypeById, PUZZLE_TYPES } from './puzzleTypes.config';
 import type { NestedStateKey, PuzzleGeometry, PuzzleState, PuzzleStateUpdate, ShapeType } from './types';
@@ -65,19 +66,27 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
     [state.columns, state.rows, state.pieceSize],
   );
 
+  const halfSide = Math.min(puzzleDimensions.width, puzzleDimensions.height) / 2;
+  const invalidRadius = state.typeId === 'rectangle' && state.radius > halfSide;
+
   // Along the 45° diagonal a rounded corner loses (sqrt(2) - 1) * radius.
   // The outer arc must stay strictly outside the puzzle even at that point.
   const maxBoardRadius = useMemo(() => {
-    if (state.typeId !== 'rectangle' || !state.border.enabled) return null;
+    if (!state.border.enabled) return null;
 
-    const halfSide = Math.min(puzzleDimensions.width, puzzleDimensions.height) / 2;
+    if (state.typeId === 'hexagon') {
+      return getHexBoardRadiusLimit(puzzleDimensions.width, puzzleDimensions.height, state.radius, state.border.width);
+    }
+
+    if (state.typeId !== 'rectangle') return null;
+
     const radiusLimit = Math.min(state.radius, halfSide) + (2 + Math.SQRT2) * state.border.width;
 
     // The SVG generator already caps both radii at their shortest half-side.
     if (halfSide + state.border.width < radiusLimit) return null;
 
-    return Math.ceil(radiusLimit) - 1;
-  }, [state, puzzleDimensions]);
+    return (Math.ceil(radiusLimit * 100) - 1) / 100;
+  }, [halfSide, state, puzzleDimensions]);
   const invalidBoard = maxBoardRadius !== null && state.border.radius > maxBoardRadius;
 
   const handleTypeChange = useCallback(
@@ -156,6 +165,11 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
       footer={
         <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault || isExporting} onReset={handleReset} />}>
           {outside && <span role="alert">{topbar.alerts.outside_work_area_message}</span>}
+          {invalidRadius && (
+            <span role="alert">
+              {t.radius} ≤ {halfSide} mm
+            </span>
+          )}
           {invalidBoard && (
             <span role="alert">
               {t.board_radius} ≤ {maxBoardRadius} mm
@@ -164,7 +178,12 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}
           </Button>
-          <Button disabled={invalidBoard || panelTooLarge} loading={isExporting} onClick={handleImport} type="primary">
+          <Button
+            disabled={invalidBoard || invalidRadius || panelTooLarge}
+            loading={isExporting}
+            onClick={handleImport}
+            type="primary"
+          >
             {tGenerators.general.import_to_canvas}
           </Button>
         </GeneratorFooter>

@@ -4,7 +4,9 @@ import { promarkModels } from '@core/app/actions/beambox/constant';
 import DepthBlock from '@core/app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/DepthBlock';
 import GradientBlock from '@core/app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/GradientBlock';
 import PwmBlock from '@core/app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/PwmBlock';
-import ThresholdBlock from '@core/app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/ThresholdBlock';
+import ThresholdBlock, {
+  type SliderGesture,
+} from '@core/app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/ThresholdBlock';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { writableBitmap } from '@core/app/svgedit/bitmapInstances/changes';
 import { bitmapSource, href, originalUrl } from '@core/app/svgedit/bitmapInstances/model';
@@ -70,7 +72,7 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
   }, [elem]);
 
   const changeAttribute = useCallback(
-    (changes: { [key: string]: boolean | number | string }): void => {
+    (changes: { [key: string]: boolean | number | string }, gesture?: SliderGesture): void => {
       if (changes['xlink:href'] === '') return;
 
       const batchCommand: IBatchCommand = new history.BatchCommand('Image Option Panel');
@@ -114,7 +116,13 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
       }
 
       if (!batchCommand.isEmpty()) {
-        undoManager.addCommandToHistory(batchCommand);
+        if (gesture && gesture.revision === undoManager.getRevision()) {
+          undoManager.appendCommandToLast(batchCommand, 'Threshold', target);
+        } else {
+          undoManager.addCommandToHistory(batchCommand);
+        }
+
+        if (gesture) gesture.revision = undoManager.getRevision();
       }
 
       if (target !== elem) selectionManager.selectOnly([target as SVGElement], true);

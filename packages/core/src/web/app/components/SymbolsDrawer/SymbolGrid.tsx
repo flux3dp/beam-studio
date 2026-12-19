@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { EllipsisOutlined } from '@ant-design/icons';
-import type { MenuProps } from 'antd';
+import type { DropdownProps, MenuProps } from 'antd';
 import { Dropdown } from 'antd';
 import classNames from 'classnames';
 
@@ -10,6 +10,36 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './SymbolsDrawer.module.scss';
 import type { SelectModifiers } from './useMultiSelect';
+
+// The drawer and its portalled menus share the React key event path.
+// Keep menu state local so opening one menu doesn't rerender the grid.
+function ActionDropdown(props: DropdownProps) {
+  const [open, setOpen] = React.useState(false);
+  const trigger = React.useRef<HTMLElement | null>(null);
+
+  return (
+    <Dropdown
+      {...props}
+      menu={{
+        ...props.menu,
+        onKeyDown: (event) => {
+          if (event.key !== 'Escape') return;
+
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(false);
+          trigger.current?.focus({ preventScroll: true });
+        },
+      }}
+      onOpenChange={(value) => {
+        if (value && document.activeElement instanceof HTMLElement) trigger.current = document.activeElement;
+
+        setOpen(value);
+      }}
+      open={open}
+    />
+  );
+}
 
 export interface SymbolGridItem {
   id: string;
@@ -26,6 +56,7 @@ interface SymbolGridProps {
   items: SymbolGridItem[];
   onItemClick: (id: string, modifiers?: SelectModifiers) => void;
   onOpen: (item: SymbolGridItem) => void;
+  onSelectAll: () => void;
   selected: Set<string>;
 }
 
@@ -41,9 +72,24 @@ const SymbolGrid = ({
   items,
   onItemClick,
   onOpen,
+  onSelectAll,
   selected,
 }: SymbolGridProps) => {
   const { symbol: t } = useI18n();
+
+  const handleGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.target as Node)) return;
+
+    const selectAll = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a';
+
+    if (!selectAll && event.key !== 'Delete' && event.key !== 'Backspace') return;
+
+    // The canvas retains its selection behind the drawer. Deletion requires a menu action.
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (selectAll && !event.repeat) onSelectAll();
+  };
 
   if (!items.length) {
     return (
@@ -59,9 +105,15 @@ const SymbolGrid = ({
   }
 
   return (
-    <div aria-label={t.symbols} aria-multiselectable className={styles.grid} role="listbox">
+    <div
+      aria-label={t.symbols}
+      aria-multiselectable
+      className={styles.grid}
+      onKeyDown={handleGridKeyDown}
+      role="listbox"
+    >
       {items.map((item) => (
-        <Dropdown key={item.id} menu={{ items: getMenu(item) }} trigger={['contextMenu']}>
+        <ActionDropdown key={item.id} menu={{ items: getMenu(item) }} trigger={['contextMenu']}>
           <div
             aria-label={[item.name, item.sub].filter(Boolean).join(', ')}
             aria-selected={selected.has(item.id)}
@@ -99,7 +151,7 @@ const SymbolGrid = ({
               onContextMenu={(event) => event.stopPropagation()}
               onDoubleClick={(event) => event.stopPropagation()}
             >
-              <Dropdown menu={{ items: getMenu(item) }} placement="bottomRight" trigger={['click']}>
+              <ActionDropdown menu={{ items: getMenu(item) }} placement="bottomRight" trigger={['click']}>
                 <button
                   aria-label={t.more_actions}
                   className={styles['more-button']}
@@ -114,12 +166,12 @@ const SymbolGrid = ({
                 >
                   <EllipsisOutlined />
                 </button>
-              </Dropdown>
+              </ActionDropdown>
             </span>
             <div className={styles.name}>{item.name}</div>
             {item.sub && <div className={styles.sub}>{item.sub}</div>}
           </div>
-        </Dropdown>
+        </ActionDropdown>
       ))}
     </div>
   );

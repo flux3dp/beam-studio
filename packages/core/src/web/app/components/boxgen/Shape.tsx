@@ -1,19 +1,23 @@
 import * as THREE from 'three';
 
-import { BOLT_HEX_WIDTH, nutPocketDepth } from '@core/app/constants/boxgen-constants';
-import { Direction, Plotter, transpose } from '@core/helpers/boxgen/shapeHelper';
+import { nutPocketDepth, nutPocketWidth } from '@core/app/constants/boxgen-constants';
+import { Direction, Plotter, toothCount, transpose } from '@core/helpers/boxgen/shapeHelper';
 import type Vector2d from '@core/helpers/boxgen/vector2d';
 import type { IController, IPlaneShape } from '@core/interfaces/IBoxgen';
 
 const SLOT_BOLT_POS = 1;
-const getTeethData = (params: { height: number; sheetThickness: number; teethLength: number; width: number }) => {
+const getTeethData = (params: IController, wall = false) => {
   const { sheetThickness, teethLength } = params;
   const outerWidth = params.width;
   const outerHeight = params.height;
-  const innerWidth = outerWidth - sheetThickness * 2;
-  const innerHeight = outerHeight - sheetThickness * 2;
-  const xCount = Math.round(innerWidth / teethLength / 2);
-  const yCount = Math.round(innerHeight / teethLength / 2);
+  const xCount = toothCount(outerWidth, sheetThickness, teethLength);
+  const rows = toothCount(outerHeight, sheetThickness, teethLength);
+  // A shallow open box may fit one finger above its base but none between two caps.
+  // Center the matching tongue and slot in that usable height, on both wall edges.
+  const single =
+    wall && !params.cover && params.joint === 'finger' && rows < 1 && outerHeight - sheetThickness >= teethLength;
+  const yCount = single ? 1 : rows;
+  const yOffset = single ? -sheetThickness / 2 : 0;
 
   const xBegin = -outerWidth / 2 + (outerWidth - teethLength * (xCount * 2 - 1)) / 2;
   const yBegin = -outerHeight / 2 + (outerHeight - teethLength * (yCount * 2 - 1)) / 2;
@@ -33,6 +37,7 @@ const getTeethData = (params: { height: number; sheetThickness: number; teethLen
     xCount,
     xPos,
     yCount,
+    yOffset,
     yPos,
   };
 };
@@ -65,11 +70,8 @@ const drawConcave = (shape: THREE.Shape, params: IController, pos: { x: number; 
   const length = params.teethLength;
   const tSlotDiameter = Number(params.tSlotDiameter);
   const tSlotLength = Number(params.tSlotLength);
-  const boltType = `M${tSlotDiameter}`;
   const boltThickness = nutPocketDepth(tSlotDiameter);
-  const boltWidth = Object.keys(BOLT_HEX_WIDTH).includes(boltType)
-    ? 0.25 + (BOLT_HEX_WIDTH[boltType as keyof typeof BOLT_HEX_WIDTH] - tSlotDiameter) / 2
-    : 2;
+  const boltWidth = (nutPocketWidth(tSlotDiameter) - tSlotDiameter) / 2;
 
   plotter.lineTo(pos.x, pos.y);
   plotter.vecTo(norm, -thickness);
@@ -131,7 +133,8 @@ export const getTopBottomShape = (params: IController): IPlaneShape => {
 
   shape.lineTo(-innerWidth / 2, -innerHeight / 2);
 
-  return { height: params.height, shape, width: params.width };
+  // With no protruding teeth, a cap stops at the inside of the walls.
+  return { height: teeth.xCount ? outerHeight : innerHeight, shape, width: teeth.yCount ? outerWidth : innerWidth };
 };
 
 export const getFrontBackShape = (params: IController): IPlaneShape => {
@@ -139,7 +142,7 @@ export const getFrontBackShape = (params: IController): IPlaneShape => {
   const outerWidth = width;
   const outerHeight = height;
 
-  const teeth = getTeethData(params);
+  const teeth = getTeethData(params, true);
 
   const shape = new THREE.Shape();
 
@@ -154,7 +157,7 @@ export const getFrontBackShape = (params: IController): IPlaneShape => {
   shape.lineTo(outerWidth / 2, -outerHeight / 2);
 
   teeth.yPos.forEach((teethY) => {
-    drawConcave(shape, params, { x: outerWidth / 2, y: teethY }, Direction.DOWN);
+    drawConcave(shape, params, { x: outerWidth / 2, y: teeth.yOffset + teethY }, Direction.DOWN);
   });
 
   shape.lineTo(outerWidth / 2, outerHeight / 2);
@@ -166,7 +169,7 @@ export const getFrontBackShape = (params: IController): IPlaneShape => {
   shape.lineTo(-outerWidth / 2, outerHeight / 2);
 
   teeth.yPos.forEach((teethY) => {
-    drawConcave(shape, params, { x: -outerWidth / 2, y: -teethY }, Direction.UP);
+    drawConcave(shape, params, { x: -outerWidth / 2, y: teeth.yOffset - teethY }, Direction.UP);
   });
 
   shape.lineTo(-outerWidth / 2, -outerHeight / 2);
@@ -180,7 +183,7 @@ export const getLeftRightShape = (params: IController): IPlaneShape => {
   const outerHeight = height;
   const innerWidth = outerWidth - sheetThickness * 2;
 
-  const teeth = getTeethData(params);
+  const teeth = getTeethData(params, true);
 
   const shape = new THREE.Shape();
 
@@ -195,7 +198,7 @@ export const getLeftRightShape = (params: IController): IPlaneShape => {
   shape.lineTo(innerWidth / 2, -outerHeight / 2);
 
   teeth.yPos.forEach((teethY) => {
-    drawConvex(shape, params, { x: innerWidth / 2, y: teethY }, Direction.DOWN);
+    drawConvex(shape, params, { x: innerWidth / 2, y: teeth.yOffset + teethY }, Direction.DOWN);
   });
 
   shape.lineTo(innerWidth / 2, outerHeight / 2);
@@ -207,10 +210,10 @@ export const getLeftRightShape = (params: IController): IPlaneShape => {
   shape.lineTo(-innerWidth / 2, outerHeight / 2);
 
   teeth.yPos.forEach((teethY) => {
-    drawConvex(shape, params, { x: -innerWidth / 2, y: -teethY }, Direction.UP);
+    drawConvex(shape, params, { x: -innerWidth / 2, y: teeth.yOffset - teethY }, Direction.UP);
   });
 
   shape.lineTo(-innerWidth / 2, -outerHeight / 2);
 
-  return { height: params.height, shape, width: params.width };
+  return { height: outerHeight, shape, width: teeth.yCount ? outerWidth : innerWidth };
 };

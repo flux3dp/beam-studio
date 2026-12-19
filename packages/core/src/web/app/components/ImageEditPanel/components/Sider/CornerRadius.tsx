@@ -15,6 +15,15 @@ const CornerRadius = ({ image }: { image?: SVGElement }): React.JSX.Element => {
   const cornerRadius = useImageEditPanelStore((state) => state.cornerRadius);
   const setCornerRadius = useImageEditPanelStore((state) => state.setCornerRadius);
 
+  // InputNumber clamps out-of-range text after its blur callback. Record
+  // that final value now, so the subsequent preview cannot bypass history.
+  const commit = (event: React.SyntheticEvent<HTMLInputElement>) => {
+    const raw = event.currentTarget.value.trim();
+    const value = raw && Number.isFinite(Number(raw)) ? Number(raw) : cornerRadius;
+
+    setCornerRadius(Math.max(0, Math.min(100, value)), true);
+  };
+
   return (
     <div className={styles.wrapper}>
       <div className={styles.title}>{lang.shape_mask.title}</div>
@@ -36,11 +45,11 @@ const CornerRadius = ({ image }: { image?: SVGElement }): React.JSX.Element => {
               aria-label={lang.rounded_corner.radius}
               max={100}
               min={0}
-              onBlur={() => setCornerRadius(cornerRadius, true)}
+              onBlur={commit}
               onChange={(val) => {
                 if (val !== null) setCornerRadius(val, false);
               }}
-              onPressEnter={() => setCornerRadius(cornerRadius, true)}
+              onPressEnter={commit}
               step={1}
               suffix="%"
               value={cornerRadius}

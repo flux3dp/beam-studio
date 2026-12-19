@@ -5,8 +5,9 @@ import { MAX_NAME_LENGTH } from './constants';
 /** Trimmed and NFC-normalized: the stored form of a personal name */
 export const normalizeName = (name: string): string => name.trim().normalize('NFC');
 
-/** Case-insensitive comparison key of a name */
-export const getNameKey = (name: string): string => normalizeName(name).toLowerCase();
+// Greek lowercasing depends on word position. Fold final and medial sigma
+// alike for both name uniqueness and substring matching.
+export const getNameKey = (name: string): string => normalizeName(name).toLowerCase().replaceAll('ς', 'σ');
 
 /** User-perceived characters: an emoji or a letter with its marks counts once */
 export const countGraphemes = (text: string): number => {
@@ -18,7 +19,12 @@ export const countGraphemes = (text: string): number => {
 };
 
 export const isNameLengthValid = (name: string): boolean => {
-  const length = countGraphemes(normalizeName(name));
+  const normalized = normalizeName(name);
+
+  // Keep joiners and variation selectors in visible names such as emoji.
+  if (!/[^\s\p{Default_Ignorable_Code_Point}\p{Cc}]/u.test(normalized)) return false;
+
+  const length = countGraphemes(normalized);
 
   return length >= 1 && length <= MAX_NAME_LENGTH;
 };

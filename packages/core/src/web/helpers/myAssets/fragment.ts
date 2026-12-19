@@ -5,6 +5,9 @@
  * reading checks a stored fragment again, strictly, before anything of it reaches the canvas.
  */
 import NS from '@core/app/constants/namespaces';
+import { dashArray, dashOffset, readDashOffset, readPattern } from '@core/app/svgedit/dashes/pattern';
+import { renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
+import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 
 const SHAPE_ATTRIBUTES: Record<string, ReadonlyArray<string>> = {
   circle: ['cx', 'cy', 'r'],
@@ -83,6 +86,92 @@ const isValidAttribute = (tag: string, name: string, value: string): boolean => 
   return PRESENTATION_VALIDATORS[name]?.(value) ?? false;
 };
 
+// Snapshot only properties admitted by the fragment format. Inline styles
+// take precedence over presentation attributes, but no CSS enters storage.
+function copyInlineStyle(source: SVGElement, target: SVGElement) {
+  const { style, tagName } = source;
+
+  // Effects cannot be represented by a stored fragment, even when CSS
+  // uses a self-contained shape such as inset() rather than a URL.
+  if (
+    (style.clipPath && style.clipPath !== 'none') ||
+    (style.filter && style.filter !== 'none') ||
+    (style.maskImage && style.maskImage !== 'none') ||
+    style.display === 'none' ||
+    style.visibility === 'hidden' ||
+    style.visibility === 'collapse'
+  ) {
+    return false;
+  }
+
+  const transform =
+    source.hasAttribute('transform-origin') ||
+    source.hasAttribute('transform-box') ||
+    style.transform ||
+    style.transformOrigin ||
+    style.transformBox ||
+    style.translate ||
+    style.scale ||
+    style.rotate ||
+    style.offsetPath;
+
+  if (transform) {
+    try {
+      const { a, b, c, d, e, f } = renderedLocalMatrix(source);
+
+      target.setAttribute('transform', `matrix(${a} ${b} ${c} ${d} ${e} ${f})`);
+    } catch {
+      return false;
+    }
+  }
+
+  for (let i = 0; i < style.length; i++) {
+    const name = style.item(i);
+
+    if (
+      name === 'transform' ||
+      (!SHAPE_ATTRIBUTES[tagName].includes(name) && !Object.hasOwn(PRESENTATION_VALIDATORS, name))
+    ) {
+      continue;
+    }
+
+    const value = style.getPropertyValue(name);
+
+    if (!isValidAttribute(tagName, name, value)) return false;
+
+    // The editor's numeric geometry and dash fields use SVG user units.
+    target.setAttribute(name, value.replace(/px\b/gi, ''));
+  }
+
+  return true;
+}
+
+// Store physical dash lengths so both preview and output work without the
+// original pathLength calibration. Only calibrated, dashed geometry needs measurement.
+function resolveDashScale(source: Element, element: Element) {
+  if (!source.hasAttribute('pathLength') || !element.hasAttribute(dashArray)) return true;
+
+  const pattern = readPattern(element);
+
+  if (!pattern.length) return true;
+
+  const length = Number(source.getAttribute('pathLength'));
+
+  if (!(length > 0) || typeof (source as SVGGeometryElement).getTotalLength !== 'function') return false;
+
+  const scale = (source as SVGGeometryElement).getTotalLength() / length;
+  const scaled = pattern.map((value) => value * scale);
+  const offset = readDashOffset(element) * scale;
+
+  if (!(scale > 0) || !Number.isFinite(offset) || !scaled.every(Number.isFinite)) return false;
+
+  element.setAttribute(dashArray, scaled.join(' '));
+
+  if (element.hasAttribute(dashOffset)) element.setAttribute(dashOffset, String(offset));
+
+  return true;
+}
+
 /** What makes a selection impossible to keep as a fragment */
 export type FragmentIssue = 'protected' | 'text' | 'unsupported';
 
@@ -118,11 +207,24 @@ export const toFragmentElement = (source: Element): { element: Element } | { iss
 
   const element = document.createElementNS(NS.SVG, tag);
 
+  let styled = false;
+
   for (const { name, value } of Array.from(source.attributes)) {
+    // Object labels are plain metadata. They never enter the stored fragment.
+    if (name === 'data-object-name') continue;
+
     if (isDependency(name, value)) return { issue: 'unsupported' };
 
-    if (name === 'style' || name === 'visibility') {
-      if (/hidden|display\s*:\s*none/i.test(value)) return { issue: 'unsupported' };
+    if (
+      name === 'transform-origin' ||
+      name === 'transform-box' ||
+      (name === 'style' && value !== 'pointer-events:inherit')
+    ) {
+      styled = true;
+    }
+
+    if (name === 'visibility') {
+      if (/^(hidden|collapse)$/i.test(value.trim())) return { issue: 'unsupported' };
     } else if (SHAPE_ATTRIBUTES[tag].includes(name) || name in PRESENTATION_VALIDATORS) {
       if (!isValidAttribute(tag, name, value)) return { issue: 'unsupported' };
 
@@ -131,7 +233,20 @@ export const toFragmentElement = (source: Element): { element: Element } | { iss
     // anything else (ids, classes, data-*, editor state) stays behind
   }
 
+  if (styled && !copyInlineStyle(source as SVGElement, element)) return { issue: 'unsupported' };
+
   if (tag === 'path' && !element.getAttribute('d')) return { issue: 'unsupported' };
+
+  if (!resolveDashScale(source, element)) return { issue: 'unsupported' };
+
+  // Do not let recolouring turn an alpha-zero fill or stroke into a solid mark.
+  for (const key of ['fill', 'stroke']) {
+    const paint = element.getAttribute(key);
+
+    if (paint !== 'none' && isTransparentPaint(paint)) {
+      element.setAttribute(key, 'none');
+    }
+  }
 
   for (const child of Array.from(source.children)) {
     if (!SKIPPED_TAGS.has(child.tagName)) {

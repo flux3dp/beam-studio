@@ -1,4 +1,4 @@
-import { centerCrop, customPixelSize, moveCrop, resizeCrop, startCustomCrop } from './customCrop';
+import { centerCrop, customPixelSize, moveCrop, resizeCrop, setCropLocked, startCustomCrop } from './customCrop';
 
 const bounds = { height: 540, width: 780, x: 22, y: 11 };
 const pixelSize = { height: 1, width: 1 };
@@ -31,6 +31,17 @@ describe('custom crop geometry', () => {
     svg.innerHTML = '<use data-bitmap="1" width="1560" height="1080"/>';
 
     expect(customPixelSize(svg.firstElementChild as SVGImageElement, bounds)).toBeNull();
+  });
+
+  it('refits the original request to single pixels after unlocking the aspect ratio', () => {
+    const crop = resizeCrop(resizeCrop(original, 'width', 150), 'height', 100);
+    const locked = resizeCrop(setCropLocked(crop, true), 'width', 139);
+
+    expect(locked.box.width).toBe(138);
+    expect(setCropLocked({ ...locked, accepted: true }, false)).toMatchObject({
+      accepted: false,
+      box: { height: 93, width: 139 },
+    });
   });
 
   it('keeps the mathematical center across even and odd widths at a staged offset', () => {

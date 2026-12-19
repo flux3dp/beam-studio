@@ -81,6 +81,7 @@ describe('LineSpacingBlock', () => {
     try {
       for (const [size, style] of [
         ['12pt', ''],
+        ['12', 'transform: scaleY(1.5)'],
         ['12', 'font-size: 20px'],
       ]) {
         text.setAttribute('font-size', size);
@@ -91,6 +92,38 @@ describe('LineSpacingBlock', () => {
         expect(container.querySelector('#line-spacing-convert')).toBeNull();
         unmount();
       }
+    } finally {
+      text.ownerSVGElement?.remove();
+    }
+  });
+
+  test('excludes a CSS scale even when the SVG transform matrix is identity', () => {
+    const text = multiline();
+
+    // jsdom does not parse individual CSS transform properties yet.
+    Object.defineProperty(text.style, 'scale', { value: '1 1.5' });
+
+    const { container } = render(<LineSpacingBlock textElements={[text]} />);
+
+    expect(container.querySelector('#line-spacing-convert')).toBeNull();
+    text.ownerSVGElement?.remove();
+  });
+
+  test('only offers the converter while authored baselines match the stored spacing', async () => {
+    const text = multiline();
+    const [first, second] = Array.from(text.children);
+
+    first.setAttribute('y', '20');
+    second.setAttribute('y', '30');
+
+    const { container } = render(<LineSpacingBlock textElements={[text]} />);
+
+    try {
+      expect(container.querySelector('#line-spacing-convert')).toBeNull();
+      second.setAttribute('y', '25');
+      await waitFor(() => expect(container.querySelector('#line-spacing-convert')).toBeInTheDocument());
+      second.setAttribute('dy', '1em');
+      await waitFor(() => expect(container.querySelector('#line-spacing-convert')).toBeNull());
     } finally {
       text.ownerSVGElement?.remove();
     }

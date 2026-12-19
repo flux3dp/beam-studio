@@ -9,8 +9,16 @@ import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
-import { dashArray, dashed, dashOffset, dotted, hasComplexPath, readPattern } from '@core/app/svgedit/dashes/pattern';
+import {
+  dashArray,
+  dashed,
+  dashOffset,
+  dotted,
+  hasComplexPath,
+  physicalDashes,
+} from '@core/app/svgedit/dashes/pattern';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { getPaint, infillAttributes } from '@core/app/svgedit/operations/infill';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -54,13 +62,27 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
     const observer = new MutationObserver(refresh);
 
     elems.forEach((elem) =>
-      observer.observe(elem, { attributeFilter: ['fill', 'fill-opacity', dashArray, dashOffset] }),
+      observer.observe(elem, { attributeFilter: ['style', 'fill', 'fill-opacity', dashArray, dashOffset] }),
     );
 
     return () => observer.disconnect();
   }, [elems]);
 
-  const arrays = elems.map(readPattern);
+  const patterns = elems.map(physicalDashes);
+  const arrays = patterns.map((dash) => dash?.pattern ?? []);
+  const editPattern = (edit: (array: number[]) => number[], offset?: number) =>
+    apply((elem) => {
+      const dash = physicalDashes(elem);
+
+      if (!dash) return {} as Record<string, null | string>;
+
+      const array = edit(dash.pattern);
+      const phase = offset ?? dash.phase;
+
+      return array.some(Boolean)
+        ? { [dashArray]: array.join(' '), [dashOffset]: phase ? String(phase) : null }
+        : clearDashes();
+    });
   const active = arrays.some((array) => array.length > 0);
   const mixed = active && arrays.some((array) => !array.length);
   const presets = arrays.map(preset);
@@ -91,11 +113,8 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
     const filled = new Set(elems.filter((elem) => svgCanvas.calcElemFilledInfo(elem).isAnyFilled));
 
     apply((elem) => ({
-      ...(filled.has(elem) && {
-        fill: 'none',
-        'fill-opacity': '0',
-        stroke: elem.getAttribute('fill') || DEFAULT_VECTOR_COLOR,
-      }),
+      ...(filled.has(elem) &&
+        infillAttributes(elem as SVGElement, getPaint(elem, 'fill') || DEFAULT_VECTOR_COLOR, false)),
       [dashArray]: dashed.join(' '),
     }));
 
@@ -140,7 +159,7 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
             <span aria-hidden>{t.pattern}</span>
             <Select
               aria-label={t.pattern}
-              onChange={(value) => apply(() => ({ [dashArray]: (value === 'dotted' ? dotted : dashed).join(' ') }))}
+              onChange={(value) => editPattern(() => (value === 'dotted' ? dotted : dashed))}
               options={[
                 { label: t.dashed, value: 'dashed' },
                 { label: t.dotted, value: 'dotted' },
@@ -171,12 +190,10 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
               name,
               arrays.map((array) => array[i]),
               (value) =>
-                apply((elem) => {
-                  const array = readPattern(elem);
-
+                editPattern((array) => {
                   array[i] = value;
 
-                  return { [dashArray]: array.some(Boolean) ? array.join(' ') : elem.getAttribute(dashArray) };
+                  return array;
                 }),
               String(i),
               0,
@@ -184,8 +201,8 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
           })}
           {field(
             lang.offset,
-            elems.map((elem) => Number(elem.getAttribute(dashOffset))),
-            (value) => apply(() => ({ [dashOffset]: value ? String(value) : null })),
+            patterns.map((dash) => dash?.phase ?? 0),
+            (value) => editPattern((array) => array, value),
             'offset',
           )}
         </div>

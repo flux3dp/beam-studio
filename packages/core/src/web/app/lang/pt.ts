@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Esta seleção contém arte protegida. Salve o ícone nos Favoritos.',
     reason_text: 'Primeiro converta uma cópia do texto em caminhos.',
     reason_too_large: 'Esta seleção excede 1 MiB. Escolha uma seleção menor.',
+    reason_unsupported: 'Selecione formas vetoriais simples sem recortes, máscaras ou filtros.',
     remove: 'Remover',
     remove_confirm: 'Remover “%s” de Meus recursos?',
     remove_failed: 'Não foi possível remover este item.',

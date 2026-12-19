@@ -201,3 +201,28 @@ it('keeps the base drawing and drops active content and references before either
     /outside|onload|onclick|onerror|target|animate|<set|elsewhere/,
   );
 });
+
+it('keeps late definitions in place for sibling and positional CSS selectors', async () => {
+  const doc = await parse(
+    svg('', '<rect/><defs><clipPath id="clip"/></defs><style>rect:first-child{fill:red}</style>'),
+  );
+
+  expect(doc.documentElement.firstElementChild?.localName).toBe('rect');
+});
+
+it('repairs a bare root after a commented example and a quoted greater-than sign', async () => {
+  const doc = await parse('<!-- Example: <svg> --><svg aria-label="2 > 1" width="5" height="6"><rect/></svg>');
+
+  expect(doc.documentElement.namespaceURI).toBe(NS.SVG);
+  expect(doc.documentElement.getAttribute('aria-label')).toBe('2 > 1');
+});
+
+it('accepts a foreign parsererror field in metadata and literal declaration text in a description', async () => {
+  const data =
+    '<metadata><parsererror xmlns="urn:example">Legacy</parsererror></metadata>' +
+    '<desc><![CDATA[Example: <!ENTITY % sample "hello">]]></desc><rect width="5" height="8"/>';
+  const { doc } = await prepareSvg(file(svg('width="5" height="8"', data)));
+
+  expect(doc.querySelector('metadata')?.textContent).toBe('Legacy');
+  expect(doc.querySelector('rect')?.getAttribute('width')).toBe('5');
+});

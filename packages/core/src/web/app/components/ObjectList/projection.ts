@@ -138,13 +138,39 @@ const countMembers = (group: Element): number => {
   return count;
 };
 
+// A group can contain artwork overriding inherited visibility. Only hidden
+// groups need this walk. A display:none subtree cannot opt back in.
+function hasVisibleMember(group: Element, inherited: boolean): boolean {
+  for (let child = group.firstElementChild; child; child = child.nextElementSibling) {
+    if (!ARTWORK_TAGS.has(child.localName)) continue;
+
+    const { style } = child as SVGElement;
+
+    if ((style.display || child.getAttribute('display')) === 'none') continue;
+
+    const visibility = style.visibility || child.getAttribute('visibility');
+    const visible = !visibility || visibility === 'inherit' ? inherited : visibility === 'visible';
+
+    if (child.localName === 'g' || child.localName === 'a') {
+      if (hasVisibleMember(child, visible)) return true;
+    } else if (visible) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export const hiddenInList = (element: Element): boolean => {
   const style = (element as SVGElement).style;
 
-  return (
-    (style.display || element.getAttribute('display')) === 'none' ||
-    ['collapse', 'hidden'].includes(style.visibility || element.getAttribute('visibility') || '')
-  );
+  if ((style.display || element.getAttribute('display')) === 'none') return true;
+
+  const visibility = style.visibility || element.getAttribute('visibility');
+
+  if (visibility !== 'hidden' && visibility !== 'collapse') return false;
+
+  return !element.matches('g:not(.layer), a') || !hasVisibleMember(element, false);
 };
 
 export const readEntry = (element: SVGElement, layerKey: string, tagNames: TagNames): ObjectEntry => {

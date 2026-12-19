@@ -5,6 +5,7 @@ import progressCaller from '@core/app/actions/progress-caller';
 import { bitmapSource, href, isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import selectionManager from '@core/app/svgedit/selection';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
+import { svgLength } from '@core/app/svgedit/transform/svgLength';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
 import grayscale from '@core/helpers/grayscale';
 import i18n from '@core/helpers/i18n';
@@ -18,7 +19,7 @@ const fileName = 'image.png';
 const maxPixels = 1e8;
 const rasterUrl = /^(?:data:image\/(?:png|jpe?g|webp|gif|bmp);base64,|blob:)/i;
 const blocked = '[data-lock="true"], .lock, [data-stl], [data-stl-photo], [data-tempgroup], [mask]:not([mask="none"])';
-const settings = ['data-shading', 'data-threshold', 'data-fullcolor', 'width', 'height'];
+const settings = ['data-shading', 'data-threshold', 'data-fullcolor', 'width', 'height', 'style', 'transform'];
 
 const available = (element: Element): boolean => {
   if (isNounProjectElement(element) || element.closest(blocked)) return false;
@@ -93,8 +94,14 @@ const drawBitmap = async (file: Blob, frame?: { height: number; width: number })
     if (frame && !(frame.width > 0 && frame.height > 0)) throw new Error('Invalid frame');
 
     const ratio = frame ? frame.width / frame.height : w / h;
-    const width = frame ? Math.round(Math.max(w, h * ratio)) : w;
-    const height = frame ? Math.round(Math.max(h, w / ratio)) : h;
+    const paddedW = frame ? Math.max(w, h * ratio) : w;
+    const paddedH = frame ? Math.max(h, w / ratio) : h;
+    // On small pixel art a fractional padding pixel can visibly stretch
+    // the source. Use a bounded integer grid only for those tiny frames.
+    const tiny = Math.max(paddedW, paddedH) <= 128;
+    const factor = tiny && (!Number.isInteger(paddedW) || !Number.isInteger(paddedH)) ? 4 : 1;
+    const width = Math.round(paddedW * factor);
+    const height = Math.round(paddedH * factor);
 
     if (!(ratio > 0 && width * height <= maxPixels && Math.max(width, height) <= 32767)) {
       throw new Error('Invalid bitmap dimensions');
@@ -111,7 +118,15 @@ const drawBitmap = async (file: Blob, frame?: { height: number; width: number })
 
     // With an odd margin, drawing on a half pixel resamples the entire
     // native image and blurs even one-pixel details.
-    ctx.drawImage(bitmap, Math.floor((width - w) / 2), Math.floor((height - h) / 2));
+    const x = Math.floor((width - w * factor) / 2);
+    const y = Math.floor((height - h * factor) / 2);
+
+    if (factor === 1) {
+      ctx.drawImage(bitmap, x, y);
+    } else {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(bitmap, x, y, w * factor, h * factor);
+    }
 
     return { canvas, ctx };
   } finally {
@@ -144,9 +159,10 @@ export const replaceImageToFit = async (elem: SVGElement, pick: () => Promise<Bl
     const { a, b, c, d } = matrixToCanvas(elem);
     const scaleX = Math.hypot(a, b);
     const scaleY = Math.hypot(c, d);
+    const frame = elem.style.width || elem.style.height ? (elem as SVGGraphicsElement).getBBox() : null;
     const { canvas, ctx } = await drawBitmap(file, {
-      height: Number(elem.getAttribute('height')) * scaleY,
-      width: Number(elem.getAttribute('width')) * scaleX,
+      height: (frame?.height ?? svgLength(elem, 'height')) * scaleY,
+      width: (frame?.width ?? svgLength(elem, 'width')) * scaleX,
     });
     const original = await pngBlob(canvas);
 

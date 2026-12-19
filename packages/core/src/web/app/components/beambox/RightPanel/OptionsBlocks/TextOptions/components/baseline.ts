@@ -4,6 +4,7 @@ import {
   getColumnCount,
   getFontSize,
   getIsVertical,
+  getLineSpacing,
   isFitText,
   isParamsLabel,
 } from '@core/app/svgedit/text/textedit/getters';
@@ -12,8 +13,7 @@ export const pitchFontMm = (element: SVGTextElement): null | number => {
   if (
     !element.isConnected ||
     element.children.length < 2 ||
-    // getFontSize reads the numeric part of the presentation attribute. A CSS override
-    // or a relative/physical unit would give a different rendered size.
+    // Use only numeric or px sizes the spacing controls can round-trip.
     element.style.fontSize ||
     !/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(?:px)?$/i.test(element.getAttribute('font-size')?.trim() ?? '') ||
     element.hasAttribute('data-textpath') ||
@@ -21,24 +21,56 @@ export const pitchFontMm = (element: SVGTextElement): null | number => {
     getIsVertical(element) ||
     isFitText(element) ||
     isParamsLabel(element) ||
-    getColumnCount(element) !== null ||
-    Array.from(element.children).some(
-      (child) =>
-        child.localName !== 'tspan' ||
-        child.children.length ||
-        child.hasAttribute('font-size') ||
-        child.hasAttribute('style') ||
-        child.hasAttribute('transform'),
-    )
+    getColumnCount(element) !== null
   ) {
     return null;
+  }
+
+  // This converter edits a single ratio. Imported baselines may not match
+  // that ratio, or may be positioned relative to the preceding line.
+  const firstY = element.firstElementChild?.getAttribute('y');
+  const size = getFontSize(element);
+  const pitch = getLineSpacing(element) * size;
+  let index = 0;
+
+  for (let span = element.firstElementChild; span; span = span.nextElementSibling) {
+    const y = span.getAttribute('y');
+
+    if (
+      span.localName !== 'tspan' ||
+      span.childElementCount ||
+      span.hasAttribute('font-size') ||
+      span.hasAttribute('style') ||
+      span.hasAttribute('transform') ||
+      span.hasAttribute('dy') ||
+      (firstY === null) !== (y === null)
+    ) {
+      return null;
+    }
+
+    if (y !== null) {
+      // Both SVG baselines are rounded to hundredths of a scene unit.
+      const error = Math.abs(Number(y) - Number(firstY) - pitch * index);
+
+      if (!Number.isFinite(error) || error > 0.010001) return null;
+    }
+
+    index++;
+  }
+
+  // The SVG transform list excludes individual CSS transform properties.
+  // Inspect inline styles up to the canvas without requesting computed layout.
+  for (let node: Element | null = element; node && node.id !== 'svgcontent'; node = node.parentElement) {
+    const { style } = node as SVGElement;
+
+    if (style.scale || style.transform || style.rotate || style.zoom) return null;
   }
 
   const { a, b, c, d } = matrixToCanvas(element);
 
   if (![Math.hypot(a, b) - 1, Math.hypot(c, d) - 1, a * c + b * d].every((v) => Math.abs(v) < 1e-6)) return null;
 
-  const mm = getFontSize(element) / constant.dpmm;
+  const mm = size / constant.dpmm;
 
   return Number.isFinite(mm) && mm > 0 ? mm : null;
 };

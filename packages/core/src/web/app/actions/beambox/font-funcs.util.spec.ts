@@ -1,3 +1,4 @@
+import { displayedCharacters } from './font-funcs.util';
 jest.mock('@core/helpers/fonts/fontHelper', () => ({}));
 jest.mock('@core/helpers/is-web', () => () => false);
 
@@ -89,5 +90,16 @@ describe('pickFontDisplayName', () => {
   it('falls back to the family when the lookup has no name', () => {
     lookUp.mockReturnValue(undefined);
     expect(pickFontDisplayName({ family: 'Catalog Test Sans' } as any, undefined, lookUp)).toBe('Catalog Test Sans');
+  });
+});
+
+describe('displayed SVG characters', () => {
+  test.each([
+    ['  He   llo  ', 6, 'none', 'He llo'],
+    [' H  i ', 6, 'none', ' H  i '],
+    ['Hi ', 3, 'uppercase', 'HI '],
+    ['AB\tC', 4, 'lowercase', 'ab\tc'],
+  ] as const)('matches the visible glyphs of %s', (raw, count, transform, expected) => {
+    expect(displayedCharacters(raw, count, transform)).toBe(expected);
   });
 });

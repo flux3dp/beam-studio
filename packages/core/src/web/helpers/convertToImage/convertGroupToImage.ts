@@ -4,6 +4,7 @@ import history from '@core/app/svgedit/history/history';
 import selectionManager from '@core/app/svgedit/selection';
 import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
 
+import { rasterizeGenericSvgElement } from './rasterizeGenericSvgElement';
 import type { ConvertSvgToImageParams, ConvertToImageResult, MainConverterFunc } from './types';
 
 /**
@@ -12,9 +13,25 @@ import type { ConvertSvgToImageParams, ConvertToImageResult, MainConverterFunc }
  * @param mainConverter - The main `convertSvgToImage` function, injected as a dependency.
  */
 export const convertGroupToImage = async (
-  { parentCmd = new history.BatchCommand('Convert Group to Image'), svgElement }: ConvertSvgToImageParams,
+  { isToSelect, parentCmd = new history.BatchCommand('Convert Group to Image'), svgElement }: ConvertSvgToImageParams,
   mainConverter: MainConverterFunc,
 ): Promise<ConvertToImageResult> => {
+  // Rasterize ordinary vector groups as one scene. Splitting them into
+  // independent images loses inherited paint, clipping and group opacity.
+  // Embedded bitmaps can be composited in the same pass, preserving
+  // group opacity, clips, and the rotation pivot. Keep specialized handlers
+  // for editable text, linked resources and temporary selections.
+  if (
+    isToSelect &&
+    svgElement.getAttribute('data-tempgroup') !== 'true' &&
+    !svgElement.querySelector('text,use,foreignObject,[data-imageborder="true"]') &&
+    Array.from(svgElement.querySelectorAll('image')).every((image) =>
+      /^data:image\/(?:png|jpeg|webp|gif);/i.test(image.href?.baseVal ?? ''),
+    )
+  ) {
+    return rasterizeGenericSvgElement({ isToSelect, parentCmd, svgElement });
+  }
+
   const angle = getRotationAngle(svgElement);
   const children = [...Array.from(svgElement.children)];
   const imageElements: SVGImageElement[] = [];
@@ -74,5 +91,5 @@ export const convertGroupToImage = async (
     }
   }
 
-  return { imageElements, svgElements };
+  return imageElements.length ? { imageElements, svgElements } : undefined;
 };

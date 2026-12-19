@@ -154,6 +154,7 @@ import { syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { parseStlTransform } from '@core/app/svgedit/stl/transformAttr';
 import workareaManager from '@core/app/svgedit/workarea';
 import { pauseCapture } from '@core/helpers/browserCopies/signals';
+import { restoreRotarySources, type RotarySources } from '@core/helpers/image/rotarySource';
 import updateImageDisplay from '@core/helpers/image/updateImageDisplay';
 import { hasVariableText } from '@core/helpers/variableText';
 import type { CurveEngraving } from '@core/interfaces/ICurveEngraving';
@@ -161,6 +162,7 @@ import type { CurveEngraving } from '@core/interfaces/ICurveEngraving';
 interface MiscData {
   ce?: CurveEngraving;
   pnc?: ResumeConfig;
+  rotarySources?: RotarySources;
   vt?: VariableTextState;
 }
 
@@ -250,7 +252,8 @@ const generateBinarySourceBlockBuffer = (
   type: 'depthSource' | 'imageSource' | 'pointCloudSource' | 'stlSource',
   sources: { [id: string]: ArrayBuffer },
 ) => {
-  let tempbuffer = Buffer.alloc(0);
+  const chunks: Buffer[] = [];
+  let size = 0;
   const ids = Object.keys(sources);
 
   for (let i = 0; i < ids.length; i += 1) {
@@ -263,10 +266,11 @@ const generateBinarySourceBlockBuffer = (
     const dataBuf = Buffer.from(sources[id]);
     const dataSizeBuf = valueToVIntBuffer(dataBuf.length);
 
-    tempbuffer = Buffer.concat([tempbuffer, idSizeBuf, idBuf, dataSizeBuf, dataBuf]);
+    chunks.push(idSizeBuf, idBuf, dataSizeBuf, dataBuf);
+    size += idSizeBuf.length + idBuf.length + dataSizeBuf.length + dataBuf.length;
   }
 
-  return Buffer.concat([localHeaderTypeBuffer(type), valueToVIntBuffer(tempbuffer.length), tempbuffer]);
+  return Buffer.concat([localHeaderTypeBuffer(type), valueToVIntBuffer(size), ...chunks]);
 };
 
 const generateThumbnailBlockBuffer = (thumbnail: ArrayBuffer): Buffer => {
@@ -278,9 +282,9 @@ const generateThumbnailBlockBuffer = (thumbnail: ArrayBuffer): Buffer => {
   return blocBuffer;
 };
 
-const generateMiscDataBlockBuffer = (data: MiscData): Buffer => {
+const generateMiscDataBlockBuffer = (data: MiscData | string): Buffer => {
   const headerBuf = localHeaderTypeBuffer('miscData');
-  const contentBuf = Buffer.from(JSON.stringify(data));
+  const contentBuf = Buffer.from(typeof data === 'string' ? data : JSON.stringify(data));
   const lengthVintBuf = valueToVIntBuffer(contentBuf.length);
 
   return Buffer.concat([headerBuf, lengthVintBuf, contentBuf]);
@@ -306,7 +310,8 @@ const captureProjectExtras = () => {
 
   return {
     hasPhotoPlane: Boolean(document.querySelector(`#svgcontent [${PHOTO_3D_ATTR.marker}]`)),
-    miscDataBuffer: generateMiscDataBlockBuffer(miscData),
+    miscDataJSON: JSON.stringify(miscData),
+    rotarySources: undefined as RotarySources | undefined,
   };
 };
 
@@ -317,10 +322,13 @@ const generateBeamBuffer = (
   stlSources: { [id: string]: ArrayBuffer } = {},
   pointCloudSources: { [id: string]: ArrayBuffer } = {},
   depthSources: { [id: string]: ArrayBuffer } = {},
-  { hasPhotoPlane, miscDataBuffer } = captureProjectExtras(),
+  { hasPhotoPlane, miscDataJSON, rotarySources } = captureProjectExtras(),
 ): Buffer => {
   const signatureBuffer = Buffer.from([66, 101, 97, 109, 2]); // Bvg{version in uint} max to 255
   const svgBlockBuf = generateSvgBlockBuffer(svgString);
+  const miscDataBuffer = generateMiscDataBlockBuffer(
+    rotarySources ? { ...(JSON.parse(miscDataJSON) as MiscData), rotarySources } : miscDataJSON,
+  );
   const imageSourceBlockBuffer = generateBinarySourceBlockBuffer('imageSource', imageSources);
   const hasStl = Object.keys(stlSources).length > 0;
   const hasPointCloud = Object.keys(pointCloudSources).length > 0;
@@ -498,7 +506,7 @@ const readBlocks = (buf: Buffer) => {
 
   // Check the structures consumed immediately by the controllers. Older versions
   // may omit newer fields (e.g. the CSV file name or the print-and-cut mark type).
-  const { ce, pnc, vt } = data as MiscData;
+  const { ce, pnc, rotarySources, vt } = data as MiscData;
 
   if (
     ce != null &&
@@ -520,7 +528,7 @@ const readBlocks = (buf: Buffer) => {
   const text = utf8.decode(svg);
 
   return {
-    data: { ce, pnc, vt },
+    data: { ce, pnc, rotarySources, vt },
     depths: readSources(blocks.get(8)),
     images: readSources(blocks.get(2)),
     meshes: readSources(blocks.get(6)),
@@ -555,7 +563,7 @@ const prepareImages = async (
 // Sanitization drops origImage. A workarea change can then convert a printing layer to grayscale,
 // including creating a second symbol shared by all placements that need the other display mode.
 // Restore only URLs from the verified binary block and repaint each changed display once.
-const restoreImages = async (urls: Map<SVGImageElement, string>) => {
+const restoreImages = async (urls: Map<SVGImageElement, string>, warps: Map<SVGImageElement, string>) => {
   for (const [image, url] of urls) {
     for (const target of [image, getBitmapVariantImage(image)]) {
       if (!target) continue;
@@ -565,6 +573,10 @@ const restoreImages = async (urls: Map<SVGImageElement, string>) => {
       }
 
       target.setAttribute('origImage', url);
+
+      const warp = warps.get(image);
+
+      if (warp) target.setAttribute('data-trapezoid', warp);
 
       const fullColor = (target.closest('g.layer') ?? target).getAttribute('data-fullcolor') === '1';
 
@@ -721,6 +733,7 @@ const applyBeam = async (
   { data, depths, meshes, points, project, text }: ReturnType<typeof readBlocks>,
   urls: Map<SVGImageElement, string>,
   canApply: () => boolean,
+  warps: Map<SVGImageElement, string>,
 ): Promise<boolean> => {
   const command = new history.BatchCommand('Load Beam File');
   let resumeCapture: (() => void) | undefined;
@@ -741,7 +754,7 @@ const applyBeam = async (
 
     if (!applied) return false;
 
-    await restoreImages(urls);
+    await restoreImages(urls, warps);
 
     // The SVG swap is still reversible until the history command is published below.
     if (!canApply()) throw new Error('Project open cancelled during installation');
@@ -794,6 +807,7 @@ const applyBeam = async (
 const readBeam = async (file: File, canApply: () => boolean = () => true): Promise<boolean> => {
   const revision = currentFileManager.getRevision();
   const urls = new Map<SVGImageElement, string>();
+  const warpUrls: string[] = [];
   let loaded = false;
 
   try {
@@ -803,11 +817,16 @@ const readBeam = async (file: File, canApply: () => boolean = () => true): Promi
 
     if (currentFileManager.getRevision() !== revision || !canApply()) return false;
 
-    loaded = await applyBeam(blocks, urls, canApply);
+    const warps = restoreRotarySources(urls, blocks.data.rotarySources, warpUrls);
+
+    loaded = await applyBeam(blocks, urls, canApply, warps);
   } catch (error) {
     console.error('Failed to read the project', error);
   } finally {
-    if (!loaded) urls.forEach((url) => URL.revokeObjectURL(url));
+    if (!loaded) {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      warpUrls.forEach((url) => URL.revokeObjectURL(url));
+    }
   }
 
   if (loaded) Progress.popById('loading_image');

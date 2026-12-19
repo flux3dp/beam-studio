@@ -106,6 +106,16 @@ describe('Import color preferences', () => {
     expect(mockSetStorage).not.toHaveBeenCalled();
   });
 
+  test.each(['Enter', ' '])('opens a color edit from the keyboard with %s', (key) => {
+    render(<LayerColorConfigPanel onClose={jest.fn()} />);
+
+    const cell = editor().getByText(row.color);
+
+    expect(cell).toHaveAttribute('tabindex', '0');
+    fireEvent.keyDown(cell, { key });
+    expect(editor().getByDisplayValue(row.color)).toHaveFocus();
+  });
+
   test('standalone Save persists an RGB value on blur', () => {
     render(<LayerColorConfigPanel onClose={jest.fn()} />);
     edit('rgb(204, 51, 0)', false);

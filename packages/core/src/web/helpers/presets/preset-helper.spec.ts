@@ -1,9 +1,11 @@
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 
 const mockPopUp = jest.fn();
+const mockPopUpError = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({
   popUp: (...args) => mockPopUp(...args),
+  popUpError: (...args) => mockPopUpError(...args),
 }));
 
 const mockGetFileFromDialog = jest.fn();
@@ -30,6 +32,7 @@ jest.mock('@core/helpers/i18n', () => ({
         },
       },
     },
+    initialize: { connect_machine_ip: { invalid_format: 'Invalid format' } },
     topmenu: {
       file: {
         all_files: 'all_files',
@@ -167,11 +170,23 @@ describe('test preset-helper', () => {
     expect(getContet()).toEqual(JSON.stringify({ presets: mockPresets }));
   });
 
+  test.each([
+    '{',
+    '{"materials":[]}',
+    '{"presets":[{"name":"bad","power":168}]}',
+    '{"presets":[{"key":"a","isDefault":true},{"key":"a","isDefault":true}]}',
+  ])('rejects %s without replacing stored presets', async (source) => {
+    mockPopUp.mockImplementation(({ onConfirm }) => onConfirm());
+    await expect(importPresets(new File([source], 'bad.json'))).resolves.toBe(false);
+    expect(mockPopUpError).toHaveBeenCalledWith({ message: 'Invalid format' });
+    expect(mockSetStorage).not.toHaveBeenCalled();
+  });
+
   test('importPresets', async () => {
     const mockData = {
       presets: [
         { key: 'pre3', name: 'pre3_name', power: 70, speed: 70 },
-        { hide: false, isDefault: true, key: 'pre1' },
+        { hide: false, isDefault: true, key: 'pre1', power: 85, speed: 100 },
       ],
     };
     const mockFile = new File([JSON.stringify(mockData)], 'file_name');

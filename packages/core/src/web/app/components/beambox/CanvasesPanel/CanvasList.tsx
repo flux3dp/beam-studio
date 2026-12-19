@@ -6,6 +6,7 @@ import { match } from 'ts-pattern';
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { moveCanvas } from '@core/app/svgedit/canvases/canvasManager';
+import { useIsSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import workareaManager from '@core/app/svgedit/workarea';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 
@@ -38,6 +39,7 @@ export interface CanvasListProps {
  * Enter/Space shows the focused canvas; the list is a single Tab stop.
  */
 const CanvasList = ({ className, onActivated }: CanvasListProps): ReactNode => {
+  const editingSymbol = useIsSymbolEditing();
   const canvases = useCanvasesStore((state) => state.canvases);
   const activeCanvasId = useCanvasesStore((state) => state.activeCanvasId);
   const [focusedId, setFocusedId] = useState<null | string>(null);
@@ -78,7 +80,8 @@ const CanvasList = ({ className, onActivated }: CanvasListProps): ReactNode => {
     if (e.key === 'F2') {
       e.preventDefault();
       e.stopPropagation();
-      setRenamingId(canvasId);
+
+      if (!editingSymbol) setRenamingId(canvasId);
 
       return;
     }
@@ -148,7 +151,7 @@ const CanvasList = ({ className, onActivated }: CanvasListProps): ReactNode => {
           getMenuItems={getMenuItems}
           isActive={canvas.id === activeCanvasId}
           isFocusTarget={canvas.id === focusTarget}
-          isRenaming={canvas.id === renamingId}
+          isRenaming={!editingSymbol && canvas.id === renamingId}
           key={canvas.id}
           onActivate={activate}
           onFocus={setFocusedId}

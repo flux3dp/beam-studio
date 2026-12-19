@@ -1,3 +1,4 @@
+import { dpmm } from '@core/app/actions/beambox/constant';
 import fontFuncs, { convertTextToPathByFontkit, getFontObj } from '@core/app/actions/beambox/font-funcs';
 import NS from '@core/app/constants/namespaces';
 import importSvgString from '@core/app/svgedit/operations/import/importSvgString';
@@ -162,6 +163,12 @@ async function getDFromBarcodeSvgElement(svgElement: SVGElement, captions?: stri
       text.appendChild(tspan);
 
       if (captions) {
+        // JsBarcode uses one SVG unit per mm. Store editable metrics in canvas
+        // units and cancel the import scale so later font edits use the same unit.
+        text.setAttribute('font-size', String(Number(text.getAttribute('font-size')) * dpmm));
+        text.setAttribute('transform', `scale(${1 / dpmm})`);
+        tspan.setAttribute('x', String(Number(tspan.getAttribute('x')) * dpmm));
+        tspan.setAttribute('y', String(Number(tspan.getAttribute('y')) * dpmm));
         text.setAttribute('x', tspan.getAttribute('x')!);
         text.setAttribute('y', tspan.getAttribute('y')!);
         text.setAttribute('fill', 'black');
@@ -172,7 +179,9 @@ async function getDFromBarcodeSvgElement(svgElement: SVGElement, captions?: stri
 
       const outline = convertTextToPathByFontkit(text, fontObj, false);
 
-      if (outline) ds.push(String(outline.d));
+      if (!outline?.d) throw new Error('Unable to outline barcode caption');
+
+      ds.push(String(outline.d));
     });
   });
 

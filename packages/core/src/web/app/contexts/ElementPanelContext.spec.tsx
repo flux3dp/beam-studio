@@ -40,6 +40,12 @@ const SearchProbe = ({ term }: { term: string }) => {
       <button onClick={() => updateSearchContents(term)} type="button">
         search
       </button>
+      <button onClick={() => updateSearchContents('')} type="button">
+        clear search
+      </button>
+      <button onClick={() => updateSearchContents('Label')} type="button">
+        category
+      </button>
       <div data-testid="term">{contents[0]?.term}</div>
       <div data-testid="label">{contents[0]?.label}</div>
       <div data-testid="builtin-count">{contents[0]?.fileNames?.length ?? 0}</div>
@@ -72,6 +78,45 @@ describe('ElementPanelContext search', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  test.each([
+    ['Rounded square', ['basic/icon-square2']],
+    ['Ｆｌｏｗｅｒ', getSearchMapPaths('flower')!],
+  ] as const)('matches the built-in icons for %s', (term, expected) => {
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+
+    const { getByTestId } = search(term);
+
+    expect(getByTestId('file-names').textContent).toBe(expected.join(','));
+    expect(getNPIconsByTerm).not.toHaveBeenCalled();
+  });
+
+  test('clearing the results allows the same search to be submitted immediately', () => {
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+
+    const { getByTestId, getByText } = search('flower');
+    const results = getByTestId('file-names').textContent;
+
+    expect(results).toBeTruthy();
+    fireEvent.click(getByText('clear search'));
+    expect(getByTestId('file-names')).toBeEmptyDOMElement();
+    fireEvent.click(getByText('search'));
+    expect(getByTestId('file-names').textContent).toBe(results);
+  });
+
+  test('category matches do not leak between a plural keyword and the category name', () => {
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+
+    const { getByTestId, getByText } = search('labels');
+    const readPaths = () => getByTestId('file-names').textContent!.split(',');
+    const plural = readPaths();
+
+    expect(plural).toHaveLength(3);
+    fireEvent.click(getByText('category'));
+    expect(readPaths().sort()).toEqual(getSubTypePaths('basic', 'label').sort());
+    fireEvent.click(getByText('search'));
+    expect(readPaths()).toEqual(plural);
   });
 
   test.each(SearchExamples.builtin)('signed out, the example "%s" finds built-in icons', (term) => {
@@ -234,6 +279,13 @@ describe('ElementPanelContext search by category name', () => {
 
   const fileNamesOf = (getByTestId: (id: string) => HTMLElement) =>
     getByTestId('file-names').textContent!.split(',').filter(Boolean);
+
+  test('an exact localized shape name finds the same native shape without an online lookup', () => {
+    const { getByTestId } = search('圓角正方形');
+
+    expect(fileNamesOf(getByTestId)).toEqual(['basic/icon-square2']);
+    expect(getNPIconsByTerm).not.toHaveBeenCalled();
+  });
 
   test('a sub-category name finds its built-in icons, spaces around it ignored', () => {
     const { getByTestId } = search(' 角落 ');

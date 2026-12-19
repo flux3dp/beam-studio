@@ -257,6 +257,22 @@ test.each([
   expect(close).not.toHaveBeenCalled();
 });
 
+test('uses resolved coordinates for an absolute unit line with two crossings', () => {
+  const group = select('<line x1="825pt" y1="950" x2="1125pt" y2="950"');
+
+  Object.assign(el('a'), { x1: { baseVal: { value: 1100 } }, x2: { baseVal: { value: 1500 } } });
+  expect(captureTrim(group)).not.toBeNull();
+});
+
+test.each(['0 0', '0px, 0px', '0%'])('keeps an all-zero dash pattern %s trimmable', (value) => {
+  const group = select();
+
+  el('a').setAttribute('stroke-dasharray', value);
+  expect(captureTrim(group)).not.toBeNull();
+  el('a').setAttribute('stroke-dasharray', '0px 5px');
+  expect(captureTrim(group)).toBeNull();
+});
+
 test('accepts a solid RGB cutter whose blue channel is zero', () => {
   const group = select();
 
@@ -264,7 +280,7 @@ test('accepts a solid RGB cutter whose blue channel is zero', () => {
   expect(captureTrim(group)).not.toBeNull();
 });
 
-test.each(['none', 'transparent', 'rgba(255, 0, 0, 0)', '#00330000', 'url(#pattern)'])(
+test.each(['none', 'transparent', 'rgba(255, 0, 0, 0)', '#00330000', 'color(srgb 0.4 0.3 0.6 / 0)', 'url(#pattern)'])(
   'the selection highlight cannot make %s a solid cutter',
   (paint) => {
     const group = select();
@@ -301,4 +317,20 @@ test('tiny but distinct gaps keep separate markers and never read as zero length
   const width = Number(svg.getAttribute('viewBox')!.split(' ')[2]);
 
   expect(width).toBeCloseTo(0.2);
+});
+
+test('keeps descriptive metadata and respects transparent paint and restored visibility', () => {
+  const group = select();
+  const line = el('a');
+
+  line.setAttribute('visibility', 'hidden');
+  line.setAttribute('style', 'visibility:visible;fill:transparent');
+  line.innerHTML = '<title id="original">Score</title>';
+
+  const session = captureTrim(group);
+
+  expect(session).not.toBeNull();
+  expect(applyTrim(session!)).toBe(true);
+  expect(el('tail').textContent).toBe('Score');
+  expect(document.querySelectorAll('#original')).toHaveLength(1);
 });

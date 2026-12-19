@@ -46,6 +46,13 @@ describe('Layered cutting sheets', () => {
     });
   });
 
+  test('uses physical tolerances for pin clearance', () => {
+    const art = scene('alpine');
+
+    expect(typeof buildStack(art, { ...defaults, pin: 3.1, rim: 6.1 }, '')).toBe('object');
+    expect(buildStack(art, { ...defaults, pin: 3.101, rim: 6.1 }, '')).toBe('frame');
+  });
+
   test('an isolated square gets a bridge to the rim and identical layers collapse', () => {
     const art = mask(['1111111', '1111111', '1100011', '1100011', '1100011', '1111111', '1111111']);
 

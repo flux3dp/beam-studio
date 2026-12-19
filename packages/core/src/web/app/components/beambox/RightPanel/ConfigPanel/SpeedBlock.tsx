@@ -216,6 +216,9 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
   }, [isPrinting, hasVector, vectorSpeedLimit, minValue, maxValue, hasCurveEngraving, workarea, maxAngle]);
 
   const [preview, setPreview] = useState<null | number>(null);
+  // The slider steps by tenths. A typed value or preset may be more
+  // precise, especially at the low end of the speed range.
+  const displayPrecision = !isInch && Math.round(value * 10) / 10 !== value ? 4 : decimal;
   const warningId = useId();
   const openPreferencesRef = useRef<HTMLButtonElement>(null);
   const isVectorWarning = warningText !== '' && warningText === vectorSpeedWarning;
@@ -278,7 +281,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         <ConfigValueDisplay
           ariaDescribedBy={describedBy}
           ariaLabel={t.speed}
-          decimal={workarea === 'fbg1' && !isInch ? 0 : decimal}
+          decimal={workarea === 'fbg1' && !isInch ? 0 : displayPrecision}
           hasMultiValue={preview === null && hasMultiValue}
           inputId="speed-input"
           max={maxValue}
@@ -344,8 +347,8 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       return selectedOption.label;
     }
 
-    return units.convertUnit(value, fakeUnit, 'mm', decimal);
-  }, [decimal, hasMultiValue, sliderOptions, value, fakeUnit]);
+    return units.convertUnit(value, fakeUnit, 'mm', displayPrecision);
+  }, [displayPrecision, hasMultiValue, sliderOptions, value, fakeUnit]);
 
   return type === 'panel-item' ? (
     <Popover content={content} visible={visible}>

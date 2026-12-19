@@ -168,3 +168,19 @@ it('checks a divided panel next to a closed neighbour without writing virtual fa
   expect(scene.reconstructed).toBe(true);
   expect(changes(scene, scene)).toEqual({});
 });
+
+it('matches a straight-edge subdivision across the seam without comparing rounded coordinates', () => {
+  const scene = inspect([piece('M0 0H20V20H0Z'), piece('M10 0H0V20H20V0Z', 'split')]);
+
+  expect(scene.duplicates.size).toBe(1);
+  expect(issues(scene, 0, 1).map(({ kind }) => kind)).toEqual(['duplicate']);
+});
+
+it('checks nested material for further islands, keeping the findings on the outer part', () => {
+  const scene = inspect([piece('M0 0H50V50H0Z M5 5H45V45H5Z M10 10H40V40H10Z M15 15H35V35H15Z M20 20H30V30H20Z')]);
+
+  expect(issues(scene, 0, 1).map(({ kind, source }) => [kind, source.id])).toEqual([
+    ['island', 2],
+    ['island', 4],
+  ]);
+});

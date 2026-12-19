@@ -132,7 +132,8 @@ body {
   box-sizing: border-box;
 }
 
-a {
+// Keep editor link typography out of imported SVG text.
+a:where(:not(svg a)) {
   color: #000;
   font-size: 12px;
   text-decoration: underline;

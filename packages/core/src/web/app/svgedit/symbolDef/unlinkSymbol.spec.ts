@@ -44,6 +44,7 @@ jest.mock('@core/app/svgedit/transform/transformlist', () => ({
         appendItem: jest.fn((item) => items.push(item)),
         clear: jest.fn(() => items.splice(0)),
         getItem: (i: number) => items[i],
+        insertItemBefore: (item: (typeof items)[number], index: number) => items.splice(index, 0, item),
         items,
         get numberOfItems() {
           return items.length;
@@ -175,6 +176,18 @@ describe('unlinkSymbol', () => {
       expect(mockSetStartTransform).toHaveBeenLastCalledWith(null);
       expect(byId('u1').hasAttribute('transform')).toBe(false);
       expect(mockSetRotationAngle).not.toHaveBeenCalled();
+    });
+
+    test('places the parent translation before the existing child transform', () => {
+      const child = byId('u1-rect');
+
+      child.setAttribute('transform', 'translate(7 3)');
+      unlinkInstances([byId('u1')]);
+
+      const { items } = mockLists.get(child);
+
+      expect(items[0].setTranslate).toHaveBeenCalledWith(10, 20);
+      expect(items[1].matrix).toMatchObject({ e: 7, f: 3 });
     });
 
     test('a part without transform keeps its children as they are', () => {

@@ -9,6 +9,15 @@ export const isBitmapUse = (elem?: Element | null): boolean =>
 
 export const isBitmap = (elem?: Element | null): boolean => elem?.tagName === 'image' || isBitmapUse(elem);
 
+// Only the editor's layer and printing tints are replaceable. An artwork
+// filter can move pixels or clip them in the image's user coordinate system.
+export const hasBitmapArtworkFilter = (elem: Element): boolean => {
+  const filter = elem.getAttribute('filter')?.trim();
+  const id = filter && /^url\(\s*(['"]?)#([^'")\s]+)\1\s*\)$/i.exec(filter)?.[2];
+
+  return Boolean(id && !/^(?:filter#[\da-f]+|printing-color-filter-[cmy])$/i.test(id));
+};
+
 export const href = (elem: Element): string =>
   elem.getAttribute('href') ?? elem.getAttributeNS(NS.XLINK, 'href') ?? elem.getAttribute('xlink:href') ?? '';
 

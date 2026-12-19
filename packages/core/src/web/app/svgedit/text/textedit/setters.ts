@@ -13,7 +13,7 @@ import { recordReflow } from '../reflowHistory';
 
 import { getCurText } from './curText';
 import type { FitTextAlign } from './getters';
-import { getFitTextAlign, getIsVertical } from './getters';
+import { getFitTextAlign, getFitTextSize, getIsVertical, isFitText } from './getters';
 import { renderText } from './renderText';
 
 export const textContentEvents = eventEmitterFactory.createEventEmitter('text-content');
@@ -62,11 +62,39 @@ export const setFontPostscriptName = (val: string, isSubCmd: boolean, elems: SVG
 
 // Reflow of rotated text updates the baseline and pivot in addition to the
 // requested attribute. Record those changes in the same history entry.
-const changeTextMetrics = (elems: SVGTextElement[], attrs: Record<string, string>): void => {
+type TextAttributes = Record<string, string>;
+
+const changeTextMetrics = (
+  elems: SVGTextElement[],
+  changes: ((elem: SVGTextElement) => null | TextAttributes) | TextAttributes,
+): void => {
   const batch = new history.BatchCommand('Change text metrics');
+  const aligned: SVGTextElement[] = [];
 
   for (const elem of elems) {
+    const attrs = typeof changes === 'function' ? changes(elem) : changes;
+
+    if (!attrs) continue;
+
     const capture = recordReflow(elem);
+
+    // A whole-object size edit should also reach lines with imported overrides.
+    // Record just the overrides so undo restores their individual values.
+    if ('font-size' in attrs) {
+      for (const span of elem.querySelectorAll<SVGTSpanElement>('tspan[font-size], tspan[style]')) {
+        const size = changeAttribute(span, { 'font-size': null });
+
+        if (size) batch.addSubCommand(size);
+
+        if (span.style.fontSize) {
+          const style = span.getAttribute('style');
+
+          span.style.removeProperty('font-size');
+          batch.addSubCommand(new history.ChangeElementCommand(span, { style }));
+        }
+      }
+    }
+
     const command = changeAttribute(elem, attrs);
 
     if (!command) continue;
@@ -74,10 +102,12 @@ const changeTextMetrics = (elems: SVGTextElement[], attrs: Record<string, string
     renderText(elem);
     capture(command);
     batch.addSubCommand(command);
+
+    if ('data-fit-text-align' in attrs) aligned.push(elem);
   }
 
   if (!batch.isEmpty()) {
-    if ('data-fit-text-align' in attrs) batch.onAfter = () => elems.forEach((elem) => renderText(elem));
+    if (aligned.length) batch.onAfter = () => aligned.forEach((elem) => renderText(elem));
 
     undoManager.addCommandToHistory(batch);
   }
@@ -98,6 +128,8 @@ export const setFontWeight = (fontWeight: number, isSubCmd: boolean, textElems: 
   return cmd.isEmpty() ? null : cmd;
 };
 
+const anchorRatio = { end: 1, justify: 0.5, middle: 0.5, start: 0 } as const;
+
 export const setIsVertical = (val: boolean, textElems: SVGTextElement[]): void => {
   const command = new history.BatchCommand('Set Vertical');
 
@@ -106,7 +138,17 @@ export const setIsVertical = (val: boolean, textElems: SVGTextElement[]): void =
 
     if (oldValue === val) continue;
 
-    const subCommand = changeAttribute(text, { 'data-verti': val.toString() });
+    const attrs: Record<string, string> = { 'data-verti': val.toString() };
+
+    if (isFitText(text)) {
+      // Horizontal x includes the alignment offset. Vertical x stays at the
+      // same column regardless of alignment, which now acts along y.
+      const offset = (anchorRatio[getFitTextAlign(text)] - 0.5) * getFitTextSize(text);
+
+      attrs.x = String(Number(text.getAttribute('x')) + (val ? -offset : offset));
+    }
+
+    const subCommand = changeAttribute(text, attrs);
 
     if (subCommand) {
       command.addSubCommand(subCommand);
@@ -147,9 +189,8 @@ export const setLetterSpacing = (val: number, textElems: SVGTextElement[]): void
 };
 
 export const setLineSpacing = (val: number, textElems: SVGTextElement[]): void => {
-  changeElementsAttribute(textElems, { 'data-line-spacing': val.toString() });
+  changeTextMetrics(textElems, { 'data-line-spacing': val.toString() });
   initCursor(textElems);
-  updateRotation(textElems);
 };
 
 /**
@@ -167,23 +208,24 @@ export const setTextContent = (val: string): void => {
   textContentEvents.emit('changed');
 };
 
-export const setFitTextAlign = (text: SVGTextElement, align: FitTextAlign): void => {
-  const currentAlign = getFitTextAlign(text);
+export const setFitTextAlign = (texts: SVGTextElement | SVGTextElement[], align: FitTextAlign): void => {
+  changeTextMetrics(Array.isArray(texts) ? texts : [texts], (text): null | TextAttributes => {
+    const currentAlign = getFitTextAlign(text);
 
-  if (currentAlign === align) return;
+    if (currentAlign === align) return null;
 
-  const isVertical = getIsVertical(text);
-  const attrs: Record<string, string> = { 'data-fit-text-align': align };
+    const isVertical = getIsVertical(text);
+    const attrs: Record<string, string> = { 'data-fit-text-align': align };
 
-  if (!isVertical) {
-    const anchorRatio = { end: 1, justify: 0.5, middle: 0.5, start: 0 } as const;
-    const oldRatio = anchorRatio[currentAlign];
-    const newRatio = anchorRatio[align];
-    const width = Number.parseFloat(text.getAttribute('data-fit-text-size') || '0');
-    const currentX = Number.parseFloat(text.getAttribute('x') || '0');
+    if (!isVertical) {
+      const oldRatio = anchorRatio[currentAlign];
+      const newRatio = anchorRatio[align];
+      const width = getFitTextSize(text);
+      const currentX = Number.parseFloat(text.getAttribute('x') || '0');
 
-    attrs.x = (currentX + (newRatio - oldRatio) * width).toString();
-  }
+      attrs.x = (currentX + (newRatio - oldRatio) * width).toString();
+    }
 
-  changeTextMetrics([text], attrs);
+    return attrs;
+  });
 };

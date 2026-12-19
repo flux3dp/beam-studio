@@ -58,3 +58,50 @@ it('retains a local guide and its start offset on an editable label', () => {
   expect(text.firstElementChild?.getAttribute('href')).toBe('#guide');
   expect(text.textContent).toBe('A B');
 });
+
+it('respects inherited xml:space and a local reset', () => {
+  const text = label('   A   B  ');
+
+  text.parentElement!.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+  expect(prepareEditableText(text)).toBe(true);
+  expect(text.textContent).toBe('   A   B  ');
+  text.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'default');
+  expect(prepareEditableText(text)).toBe(true);
+  expect(text.textContent).toBe('A B');
+});
+
+it.each(['25.4mm', '2.54cm', '1in', '6pc', '72pt'])('measures baseline spacing against a %s font size', (size) => {
+  const text = label('<tspan x="7">A</tspan><tspan x="7" dy="18">B</tspan>');
+
+  text.parentElement!.setAttribute('font-size', size);
+  expect(prepareEditableText(text)).toBe(true);
+  expect(Number(text.getAttribute('data-line-spacing'))).toBeCloseTo(0.25);
+});
+
+it('leaves positioned lines with a first-character shift for individual run measurement', () => {
+  const text = label('<tspan x="25" y="35">AB</tspan><tspan x="25" dy="10">CD</tspan>');
+
+  text.setAttribute('dx', '10');
+  expect(prepareEditableText(text)).toBe(false);
+  expect(text.childElementCount).toBe(2);
+});
+
+it.each([
+  ['120%', 'start', 'M0 0H50', false],
+  ['120%', 'end', 'M0 0H50', true],
+  ['120%', 'start', 'M0 0H50Z', true],
+  ['99%', 'start', 'M0 0H50', true],
+] as const)('checks label visibility at %s with %s anchor on %s', (offset, anchor, d, visible) => {
+  const text = label(`<textPath href="#guide" startOffset="${offset}">ART</textPath>`);
+  const guide = text.ownerDocument.createElementNS(text.namespaceURI, 'path');
+
+  guide.id = 'guide';
+  guide.setAttribute('d', d);
+  text.before(guide);
+  text.removeAttribute('x');
+  text.removeAttribute('y');
+  text.setAttribute('text-anchor', anchor);
+  expect(prepareEditableText(text)).toBe(true);
+  expect(text.isConnected).toBe(visible);
+  expect(guide.isConnected).toBe(true);
+});

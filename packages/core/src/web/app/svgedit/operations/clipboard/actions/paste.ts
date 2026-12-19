@@ -215,7 +215,7 @@ const pasteIntoBatch = async (
     batchCmd.addSubCommand(new history.InsertElementCommand(copy));
     (svgCanvas as any).restoreRefElems(copy);
     promise.then(() => {
-      if (copy.isConnected) updateElementColor(copy);
+      if (copy.isConnected) updateElementColor(copy, { preserveFillOpacity: true, preserveStrokeWidth: true });
     });
 
     if (to2d) {

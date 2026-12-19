@@ -443,27 +443,34 @@ const path = require('path');
   // Returns:
   // The path d attribute or undefined if the element type is unknown.
   svgedit.utilities.getPathDFromElement = function (elem) {
-    // Possibly the cubed root of 6, but 1.81 works best
-    var num = 1.81;
-    var d, a, rx, ry;
+    // A quarter ellipse's cubic controls are kappa radii from the endpoints.
+    var kappa = (4 * (Math.SQRT2 - 1)) / 3;
+    var d, num, rx, ry;
     switch (elem.tagName) {
       case 'ellipse':
       case 'circle':
-        a = $(elem).attr(['rx', 'ry', 'cx', 'cy']);
-        var cx = a.cx,
-          cy = a.cy;
-        rx = a.rx;
-        ry = a.ry;
-        if (elem.tagName == 'circle') {
-          rx = ry = $(elem).attr('r');
+        var cx = elem.cx.baseVal.value;
+        var cy = elem.cy.baseVal.value;
+        rx = elem.tagName === 'circle' ? elem.r.baseVal.value : elem.rx.baseVal.value;
+        ry = elem.tagName === 'circle' ? rx : elem.ry.baseVal.value;
+        // Avoid a layout read on plain or detached shapes. The animated length
+        // API reports the attribute rather than an inline CSS override.
+        var style = elem.style;
+        if (elem.isConnected && (style.r || style.rx || style.ry || style.cx || style.cy)) {
+          var box = elem.getBBox();
+          rx = box.width / 2;
+          ry = box.height / 2;
+          cx = box.x + rx;
+          cy = box.y + ry;
         }
 
+        // The first dash on SVG ellipses starts at three o'clock, clockwise.
         d = svgedit.utilities.getPathDFromSegments([
-          ['M', [cx - rx, cy]],
-          ['C', [cx - rx, cy - ry / num, cx - rx / num, cy - ry, cx, cy - ry]],
-          ['C', [cx + rx / num, cy - ry, cx + rx, cy - ry / num, cx + rx, cy]],
-          ['C', [cx + rx, cy + ry / num, cx + rx / num, cy + ry, cx, cy + ry]],
-          ['C', [cx - rx / num, cy + ry, cx - rx, cy + ry / num, cx - rx, cy]],
+          ['M', [cx + rx, cy]],
+          ['C', [cx + rx, cy + ry * kappa, cx + rx * kappa, cy + ry, cx, cy + ry]],
+          ['C', [cx - rx * kappa, cy + ry, cx - rx, cy + ry * kappa, cx - rx, cy]],
+          ['C', [cx - rx, cy - ry * kappa, cx - rx * kappa, cy - ry, cx, cy - ry]],
+          ['C', [cx + rx * kappa, cy - ry, cx + rx, cy - ry * kappa, cx + rx, cy]],
           ['Z', []],
         ]);
         break;
@@ -471,27 +478,36 @@ const path = require('path');
         d = elem.getAttribute('d');
         break;
       case 'line':
-        a = $(elem).attr(['x1', 'y1', 'x2', 'y2']);
-        d = 'M' + a.x1 + ',' + a.y1 + 'L' + a.x2 + ',' + a.y2;
+        // SVG path coordinates cannot contain length units.
+        d = 'M' + elem.x1.baseVal.value + ',' + elem.y1.baseVal.value +
+          'L' + elem.x2.baseVal.value + ',' + elem.y2.baseVal.value;
         break;
       case 'polyline':
         d = 'M' + elem.getAttribute('points');
         break;
       case 'polygon':
-        d = 'M' + elem.getAttribute('points').trim().replace(/ /g, ' L') + ' Z';
+        // Additional coordinate pairs following moveto are implicit lineto commands.
+        d = 'M' + elem.getAttribute('points') + ' Z';
         break;
       case 'rect':
-        var r = $(elem).attr(['rx', 'ry']);
+        var horizontal = elem.hasAttribute('rx') ? elem.rx?.baseVal.value ?? Number(elem.getAttribute('rx')) : null;
+        var vertical = elem.hasAttribute('ry') ? elem.ry?.baseVal.value ?? Number(elem.getAttribute('ry')) : null;
+        if (elem.isConnected && (elem.style.rx || elem.style.ry)) {
+          var computed = getComputedStyle(elem);
+          if (/px$/.test(computed.rx)) horizontal = parseFloat(computed.rx);
+          if (/px$/.test(computed.ry)) vertical = parseFloat(computed.ry);
+        }
         var b = elem.getBBox();
         var x = b.x,
           y = b.y,
           w = b.width,
           h = b.height;
-        rx = Math.min(w / 2, r.rx);
-        ry = Math.min(h / 2, r.ry || rx);
-        num = 4 - num; // Why? Because!
+        // A missing radius inherits the other value before each axis is clipped.
+        rx = Math.min(w / 2, Number(horizontal ?? vertical));
+        ry = Math.min(h / 2, Number(vertical ?? horizontal));
+        num = 1 / (1 - kappa);
 
-        if (!rx && !ry) {
+        if (!(rx > 0 && ry > 0)) {
           // Regular rect
           d = svgedit.utilities.getPathDFromSegments([
             ['M', [x, y]],
@@ -534,8 +550,7 @@ const path = require('path');
   svgedit.utilities.getExtraAttributesForConvertToPath = function (elem) {
     var attrs = {};
     // TODO: make this list global so that we can properly maintain it
-    // TODO: what about @transform, @clip-rule, @fill-rule, etc?
-    $.each(['marker-start', 'marker-end', 'marker-mid', 'filter', 'clip-path'], function () {
+    $.each(['marker-start', 'marker-end', 'marker-mid', 'filter', 'clip-path', 'pathLength', 'transform-origin', 'transform-box'], function () {
       var a = elem.getAttribute(this);
       if (a) {
         attrs[this] = a;
@@ -572,6 +587,13 @@ const path = require('path');
       path.setAttribute('transform', eltrans);
     }
 
+    if (elem.hasAttribute('style')) {
+      for (const prop of ['transform', 'transform-origin', 'transform-box', 'translate', 'rotate', 'scale', 'clip-path']) {
+        const value = elem.style.getPropertyValue(prop);
+        if (value) path.style.setProperty(prop, value, elem.style.getPropertyPriority(prop));
+      }
+    }
+
     var id = elem.id;
     var parent = elem.parentNode;
     if (elem.nextSibling) {
@@ -587,7 +609,7 @@ const path = require('path');
       // Replace the current element with the converted one
 
       // Reorient if it has a matrix
-      if (eltrans) {
+      if (eltrans && !path.style.transform && !path.style.transformOrigin && !path.hasAttribute('transform-origin')) {
         var tlist = svgedit.transformlist.getTransformList(path);
         if (svgedit.math.hasMatrixTransform(tlist)) {
           pathActions.resetOrientation(path);
@@ -776,17 +798,17 @@ const path = require('path');
    * @param {function()} getNextId - function the get the next unique ID.
    * @returns {Element}
    */
-  svgedit.utilities.copyElem = function (el, getNextId) {
-    // manually create a copy of the element
-    var new_el = document.createElementNS(el.namespaceURI, el.nodeName);
-    $.each(el.attributes, function (i, attr) {
-      if (attr.localName != '-moz-math-font-style') {
-        new_el.setAttributeNS(attr.namespaceURI, attr.nodeName, attr.value);
-      }
-    });
+  svgedit.utilities.copyElem = function (el, getNextId, parentRefs) {
+    var refs = parentRefs || (el.childElementCount ? editorContext_?.createCopiedReferences?.() : undefined);
+    // Copy attributes (including namespaces) in the DOM. Rebuild children
+    // below so references and prepared paths get fresh identities.
+    var new_el = document.importNode(el, false);
+    new_el.removeAttribute('-moz-math-font-style');
     // set the copied element's new id
+    var previousId = new_el.id;
     new_el.removeAttribute('id');
     new_el.id = getNextId();
+    refs?.record(previousId, new_el);
 
     // Opera's "d" value needs to be reset for Opera/Win/non-EN
     // Also needed for webkit (else does not keep curved segments on clone)
@@ -801,24 +823,25 @@ const path = require('path');
     }
 
     // now create copies of all children
-    $.each(el.childNodes, function (i, child) {
+    for (var child = el.firstChild; child; child = child.nextSibling) {
       switch (child.nodeType) {
         case 1: // element node
-          new_el.appendChild(svgedit.utilities.copyElem(child, getNextId));
+          new_el.appendChild(svgedit.utilities.copyElem(child, getNextId, refs));
           break;
         case 3: // text node
-          new_el.textContent = child.nodeValue;
+          new_el.appendChild(document.createTextNode(child.nodeValue));
           break;
         default:
           break;
       }
-    });
+    }
 
     if ($(el).data('gsvg')) {
       $(new_el).data('gsvg', new_el.firstChild);
     } else if (new_el.tagName == 'image') {
       svgedit.utilities.preventClickDefault(new_el);
     }
+    if (!parentRefs) refs?.resolve();
     return new_el;
   };
 
@@ -828,45 +851,49 @@ const path = require('path');
    * @param {function()} getNextId - function the get the next unique ID.
    * @returns {Element}
    */
-  svgedit.utilities.copyElemData = function (elData, getNextId) {
+  svgedit.utilities.copyElemData = function (elData, getNextId, parentRefs) {
+    var refs = parentRefs || (elData.childNodes?.length ? editorContext_?.createCopiedReferences?.() : undefined);
     // manually create a copy of the element
     var new_el = document.createElementNS(
       elData.namespaceURI,
       elData.nodeName === 'STYLE' ? elData.nodeName?.toLowerCase() : elData.nodeName,
     );
 
-    $.each(elData.attributes, function (i, attr) {
+    // The serialized record already contains every attribute. Register
+    // local links here instead of reading all attributes back from the DOM.
+    var nextId = getNextId();
+    for (var i = 0; i < elData.attributes.length; i++) {
+      var attr = elData.attributes[i];
+      if (attr.nodeName === 'id') {
+        refs?.recordId(attr.value, nextId);
+        continue;
+      }
       new_el.setAttributeNS(attr.namespaceURI, attr.nodeName, attr.value);
-    });
-    // set the copied element's new id
-    new_el.removeAttribute('id');
-    new_el.id = getNextId();
-
-    // Opera's "d" value needs to be reset for Opera/Win/non-EN
-    // Also needed for webkit (else does not keep curved segments on clone)
-    if (svgedit.browser.isWebkit() && elData.nodeName == 'path') {
-      // new_el.setAttribute('d', elData.d);
+      refs?.recordLink(attr.nodeName, attr.value, new_el);
     }
+    new_el.id = nextId;
+    if (new_el.localName === 'style') refs?.recordStyle(new_el);
 
-    // now create copies of all children
-    $.each(elData.childNodes, function (i, childData) {
+    for (var j = 0; j < elData.childNodes.length; j++) {
+      var childData = elData.childNodes[j];
       switch (childData.nodeType) {
         case 1: // element node
-          new_el.appendChild(svgedit.utilities.copyElemData(childData, getNextId));
+          new_el.appendChild(svgedit.utilities.copyElemData(childData, getNextId, refs));
           break;
         case 3: // text node
-          new_el.textContent = childData.nodeValue;
+          new_el.appendChild(document.createTextNode(childData.nodeValue));
           break;
         default:
           break;
       }
-    });
+    }
 
     if (elData.dataGSVG) {
       $(new_el).data('gsvg', new_el.firstChild);
     } else if (new_el.tagName == 'image') {
       svgedit.utilities.preventClickDefault(new_el);
     }
+    if (!parentRefs) refs?.resolve();
     return new_el;
   };
 

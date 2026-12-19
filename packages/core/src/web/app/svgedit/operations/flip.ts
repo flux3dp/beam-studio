@@ -6,15 +6,19 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand, ICommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { GROUP_ANGLES_ATTR, GROUP_IDS_ATTR, reflectGroupAngles } from '../group/crossLayerGroup';
 import changeAttribute from '../history/changeAttribute';
 import undoManager from '../history/undoManager';
 import { isSymbolInstance } from '../symbolDef/getters';
 import { recalculateDimensions, setStartTransform } from '../transform/recalculate';
 import { getRotationAngle, setRotationAngle } from '../transform/rotation';
+import { rotationPivot } from '../transform/shapeFrame';
 import { getTransformList } from '../transform/transformlist';
 import { getBBox } from '../utils/getBBox';
+import { hasRenderedTransform, placementAttributes, renderedLocalMatrix } from '../utils/renderedLocalMatrix';
 
 import { moveElements } from './move';
+import { scaleFromPoint } from './scaleFromPoint';
 
 const { svgedit } = window;
 
@@ -29,6 +33,47 @@ interface Point {
   y: number;
 }
 
+// A rotation about P maps the unrotated center C to C'. Negating its
+// angle about C + C' - P keeps C' fixed. Leading translations move the
+// entire rotation frame, so remove them from C for this calculation.
+function reflectedRotation(element: SVGGraphicsElement, center: Point): string | undefined {
+  const list = element.transform?.baseVal;
+
+  if (!list?.numberOfItems) return;
+
+  let { x, y } = center;
+  let rotation: SVGTransform | undefined;
+  const parts: string[] = [];
+
+  for (let i = 0; i < list.numberOfItems; i++) {
+    const item = list.getItem(i);
+
+    if (item.type === 2) {
+      const { e, f } = item.matrix;
+
+      if (!rotation) {
+        x -= e;
+        y -= f;
+      }
+
+      parts.push(`translate(${e} ${f})`);
+    } else if (item.type === 4 && !rotation && item.angle % 360) {
+      rotation = item;
+
+      const pivot = rotationPivot(item);
+      const { a, b, c, d, e, f } = item.matrix;
+      const px = x + a * x + c * y + e - pivot.x;
+      const py = y + b * x + d * y + f - pivot.y;
+
+      parts.push(`rotate(${-item.angle} ${px} ${py})`);
+    } else {
+      return;
+    }
+  }
+
+  return rotation ? parts.join(' ') : undefined;
+}
+
 /** Each axis is 1 (keep) or -1 (mirror). */
 interface FlipParams {
   horizon: number;
@@ -39,17 +84,6 @@ const addSubCommand = (batchCmd: IBatchCommand, cmd?: ICommand | null) => {
   if (!cmd || ('isEmpty' in cmd && (cmd as IBatchCommand).isEmpty())) return;
 
   batchCmd.addSubCommand(cmd);
-};
-
-/** Map a point from a group's parent coordinate system into the group's own. */
-const toLocalPoint = ({ x, y }: Point, group: SVGGraphicsElement): Point => {
-  const tlist = getTransformList(group);
-
-  if (!tlist || tlist.numberOfItems === 0) return { x, y };
-
-  const inverse = svgedit.math.transformListToTransform(tlist).matrix.inverse();
-
-  return svgedit.math.transformPoint(x, y, inverse);
 };
 
 /** Mirror the raster data of an image in place (both the display href and the original source). */
@@ -95,9 +129,18 @@ export const flipElement = async (
   const oldTransform = elem.getAttribute('transform') ?? '';
 
   setRotationAngle(elem, 0);
-  recalculateDimensions(elem);
+  setStartTransform(oldTransform);
+
+  // Absorbing a matrix changes the geometry as well as the transform. Restore
+  // both together on undo, before putting the original rotation back.
+  const baked = recalculateDimensions(elem);
+
+  addSubCommand(batchCmd, baked);
+
+  const beforeRotation = baked ? elem.getAttribute('transform') : oldTransform;
+
   setRotationAngle(elem, -angle);
-  addSubCommand(batchCmd, new history.ChangeElementCommand(elem, { transform: oldTransform }));
+  addSubCommand(batchCmd, new history.ChangeElementCommand(elem, { transform: beforeRotation }));
 
   const bbox = getBBox(elem);
   const cx = bbox.x + bbox.width / 2;
@@ -106,32 +149,7 @@ export const flipElement = async (
   if (elem.tagName === 'image') {
     addSubCommand(batchCmd, await flipImage(elem as SVGImageElement, params));
   } else {
-    setStartTransform(elem.getAttribute('transform'));
-
-    const svgroot = document.getElementById('svgroot') as unknown as SVGSVGElement;
-    const tlist = getTransformList(elem)!;
-    const translateOrigin = svgroot.createSVGTransform();
-    const scale = svgroot.createSVGTransform();
-    const translateBack = svgroot.createSVGTransform();
-
-    translateOrigin.setTranslate(-cx, -cy);
-    scale.setScale(horizon, vertical);
-    translateBack.setTranslate(cx, cy);
-
-    // Mirror about the element's own center: [translateBack][scale][translateOrigin].
-    if (svgedit.math.hasMatrixTransform(tlist)) {
-      const pos = angle ? 1 : 0;
-
-      tlist.insertItemBefore(translateOrigin, pos);
-      tlist.insertItemBefore(scale, pos);
-      tlist.insertItemBefore(translateBack, pos);
-    } else {
-      tlist.appendItem(translateBack);
-      tlist.appendItem(scale);
-      tlist.appendItem(translateOrigin);
-    }
-
-    addSubCommand(batchCmd, recalculateDimensions(elem));
+    addSubCommand(batchCmd, scaleFromPoint(elem, { x: cx, y: cy }, horizon, vertical));
   }
 
   // Then mirror the element's position across the shared center.
@@ -154,20 +172,63 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
   const params = { horizon, vertical };
 
   for (const elem of selectedElements) {
-    const bbox = getBBox(elem);
+    // A shear is baked into path geometry on the first flip. Measure its
+    // actual outline both before and after baking so the pivot stays fixed.
+    const bbox = getBBox(elem, { useShapeBounds: true });
     const centers: Point[] = [{ x: bbox.x + bbox.width / 2, y: bbox.y + bbox.height / 2 }];
+    // Read exceptional child frames before the first write. A group may
+    // contain many styled children, and each pending edit invalidates layout.
+    let frames: Map<SVGGraphicsElement, DOMMatrix> | undefined;
+
+    if (elem.tagName === 'g') {
+      for (const child of elem.querySelectorAll<SVGGraphicsElement>('[transform-origin],[style*="transform"]')) {
+        if (!hasRenderedTransform(child) || !child.getScreenCTM) continue;
+
+        frames ??= new Map();
+        frames.set(child, renderedLocalMatrix(child));
+      }
+    }
+
     // `exitAngle` marks the second visit of a group, after all its children were flipped.
-    const stack: Array<{ elem: SVGGraphicsElement; exitAngle?: number }> = [{ elem }];
+    const stack: Array<{ elem: SVGGraphicsElement; exitAngle?: number; exitTransform?: string }> = [{ elem }];
 
     while (stack.length > 0) {
-      const { elem: current, exitAngle } = stack.pop()!;
+      const { elem: current, exitAngle, exitTransform } = stack.pop()!;
 
       if (exitAngle !== undefined) {
         centers.pop();
 
-        if (exitAngle !== 0) setRotationAngle(current, -exitAngle, { parentCmd: batchCmd });
+        if (exitTransform) addSubCommand(batchCmd, changeAttribute(current, { transform: exitTransform }));
+        else if (exitAngle !== 0) setRotationAngle(current, -exitAngle, { parentCmd: batchCmd });
 
         continue;
+      }
+
+      const frame = frames?.get(current);
+
+      if (frame) {
+        // Mirror the complete rendered mapping in the parent's frame. The
+        // pivot is already included and cannot be applied again on the child.
+        const { x, y } = centers[centers.length - 1];
+        const mirror = `matrix(${horizon} 0 0 ${vertical} ${(1 - horizon) * x} ${(1 - vertical) * y})`;
+
+        addSubCommand(batchCmd, changeAttribute(current, placementAttributes(current, mirror, frame)));
+        continue;
+      }
+
+      // An ellipse is symmetric about both local axes. Reflect only its
+      // rotation when it is the entire selection, including off-center pivots.
+      if (
+        current === elem &&
+        (current.tagName === 'ellipse' || current.tagName === 'circle') &&
+        horizon * vertical < 0
+      ) {
+        const reflected = reflectedRotation(current, centers[0]);
+
+        if (reflected) {
+          addSubCommand(batchCmd, changeAttribute(current, { transform: reflected }));
+          continue;
+        }
       }
 
       // an instance keeps its transform (docs/prd/symbol.md §5.2): it is mirrored as a whole,
@@ -178,12 +239,47 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
       }
 
       const angle = getRotationAngle(current);
+      const reflected =
+        current === elem && angle && horizon * vertical < 0 ? reflectedRotation(current, centers[0]) : undefined;
 
       if (angle !== 0) setRotationAngle(current, 0, { parentCmd: batchCmd });
 
-      stack.push({ elem: current, exitAngle: angle });
-      centers.push(toLocalPoint(centers[centers.length - 1], current));
+      // A shear maps the parent's mirror axis to an oblique local line.
+      // Reflect the entire mapping instead of flipping children on local axes.
+      const list = getTransformList(current);
+      const matrix = list?.numberOfItems ? svgedit.math.transformListToTransform(list).matrix : null;
+      const center = centers[centers.length - 1];
+
+      if (matrix && (matrix.b || matrix.c)) {
+        const { a, b, c, d, e, f } = matrix;
+        const values = [
+          horizon * a,
+          vertical * b,
+          horizon * c,
+          vertical * d,
+          horizon * e + (1 - horizon) * center.x,
+          vertical * f + (1 - vertical) * center.y,
+        ];
+
+        addSubCommand(batchCmd, changeAttribute(current, { transform: `matrix(${values.join(' ')})` }));
+
+        if (angle) setRotationAngle(current, -angle, { parentCmd: batchCmd });
+
+        continue;
+      }
+
+      stack.push({ elem: current, exitAngle: angle, exitTransform: reflected });
+      centers.push(matrix ? svgedit.math.transformPoint(center.x, center.y, matrix.inverse()) : center);
       Array.from(current.children).forEach((child) => stack.push({ elem: child as SVGGraphicsElement }));
+    }
+
+    if (horizon * vertical < 0 && elem.getAttribute('data-tempgroup') === 'true') {
+      reflectGroupAngles(Array.from(elem.children)).forEach(({ elem: member, oldAngles, oldIds }) => {
+        addSubCommand(
+          batchCmd,
+          new history.ChangeElementCommand(member, { [GROUP_ANGLES_ATTR]: oldAngles, [GROUP_IDS_ATTR]: oldIds }),
+        );
+      });
     }
 
     const elemSelector = selector.getSelectorManager().requestSelector(elem);

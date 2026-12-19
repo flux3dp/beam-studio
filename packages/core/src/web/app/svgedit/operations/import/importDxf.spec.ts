@@ -33,7 +33,7 @@ const mockLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getCurrentLayer: () => ({ appendChildren: (elems: Element[]) => mockLayer.append(...elems) }),
   // every DXF layer already shows on the canvas being edited
-  getLayerByDisplayName: (name: string) => ({ getName: () => name }),
+  getLayerByDisplayName: (name: string) => ({ getGroup: () => mockLayer, getName: () => name }),
   setCurrentLayer: () => true,
   setSelectedLayers: (...args: unknown[]) => mockSetSelectedLayers(...args),
 }));
@@ -49,8 +49,25 @@ jest.mock('@core/helpers/api/alert-config', () => ({
   read: (...args: unknown[]) => mockReadAlertConfig(...args),
   write: jest.fn(),
 }));
-jest.mock('@core/helpers/layer/deleteLayer', () => ({ removeDefaultLayerIfEmpty: jest.fn() }));
-jest.mock('@core/helpers/layer/layer-helper', () => ({ createLayer: jest.fn() }));
+
+const mockChangeLayersColor = jest.fn();
+const mockCreateLayer = jest.fn();
+const mockIsUnused = jest.fn();
+
+jest.mock(
+  '@core/helpers/layer/changeLayersColor',
+  () =>
+    (...args: unknown[]) =>
+      mockChangeLayersColor(...args),
+);
+jest.mock('@core/helpers/layer/deleteLayer', () => ({
+  isUnusedImportLayer: (...args: unknown[]) => mockIsUnused(...args),
+  removeDefaultLayerIfEmpty: jest.fn(),
+}));
+jest.mock('@core/helpers/layer/layer-config-helper', () => ({}));
+jest.mock('@core/helpers/layer/layer-helper', () => ({
+  createLayer: (...args: unknown[]) => mockCreateLayer(...args),
+}));
 
 const mockParseString = jest.fn();
 const mockToSVG = jest.fn();
@@ -84,6 +101,7 @@ jest.mock('@core/app/svgedit/utils/getBBox', () => ({ getBBox: () => ({ height: 
 jest.mock('@core/app/svgedit/utils/href', () => ({ setHref: jest.fn() }));
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import i18n from '@core/helpers/i18n';
 import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 
@@ -127,6 +145,61 @@ describe('test importDxf', () => {
     },
   );
 
+  it.each([
+    ['data-lock', 'true'],
+    ['display', 'none'],
+    ['data-ref', '1'],
+  ])('creates an editable destination for a matching layer with %s=%s', async (key, value) => {
+    mockLayer.setAttribute(key, value);
+    mockCreateLayer.mockReturnValueOnce({ name: 'Cut 2' });
+    mockParseString.mockReturnValue(parsedWithUnit(4));
+    mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
+
+    try {
+      expect(await importDxf(makeDxfBlob())).toBe('imported');
+      expect(mockCreateLayer).toHaveBeenCalledWith('Cut', expect.objectContaining({ hexCode: '#000000' }));
+      expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Cut 2']);
+    } finally {
+      mockLayer.removeAttribute(key);
+    }
+  });
+
+  it.each([true, false])('uses the source color on an untouched default layer only (unused %s)', async (unused) => {
+    const name = i18n.lang.beambox.right_panel.layer_panel.layer1;
+
+    mockParseString.mockReturnValue(parsedWithUnit(4));
+    mockIsUnused.mockReturnValueOnce(unused);
+    mockChangeLayersColor.mockReturnValue(new BatchCommand('Color'));
+    mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
+    mockToSVG.mockReturnValue({
+      bbox: { height: 10, width: 20 },
+      outputLayers: { [name]: { ...convertedLayer, rgbCode: '#FFFF00' } },
+    });
+
+    expect(await importDxf(makeDxfBlob())).toBe('imported');
+    expect(mockSetSelectedLayers).toHaveBeenCalledWith([name]);
+
+    if (unused) expect(mockChangeLayersColor).toHaveBeenCalledWith([name], '#FFFF00');
+    else expect(mockChangeLayersColor).not.toHaveBeenCalled();
+
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it('respects source order for numeric layer names', async () => {
+    const layerNames = ['Score', '12', 'Cut'];
+
+    mockParseString.mockReturnValue(parsedWithUnit(4));
+    mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
+    mockToSVG.mockReturnValue({
+      bbox: { height: 10, width: 20 },
+      layerNames,
+      outputLayers: Object.fromEntries(layerNames.map((name) => [name, convertedLayer])),
+    });
+
+    expect(await importDxf(makeDxfBlob())).toBe('imported');
+    expect(mockSetSelectedLayers).toHaveBeenCalledWith(layerNames);
+  });
+
   it('reuses unit and text choices within one import, with no standalone history steps', async () => {
     const batch = {};
     const parentCmd = new BatchCommand('Import Files');
@@ -142,6 +215,22 @@ describe('test importDxf', () => {
     expect(mockToSVG.mock.calls.filter(([, scale, include]) => scale === 254 && include)).toHaveLength(2);
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
     expect(parentCmd.isEmpty()).toBe(false);
+  });
+
+  it('keeps the only label of a later drawing when the first drawing offered no text choice', async () => {
+    mockParseString.mockReturnValue(parsedWithUnit(4));
+    mockToSVG.mockReturnValueOnce({
+      bbox: { height: 5, width: 10 },
+      geometry: { height: 0, width: 0 },
+      outputLayers: { Cut: convertedLayer },
+      textCount: 1,
+    });
+
+    const batch = { selection: { factor: 1, omitCenterlines: false } };
+
+    await expect(importDxf(makeDxfBlob(), { batch })).resolves.toBe('imported');
+    expect(mockToSVG).toHaveBeenLastCalledWith(expect.anything(), 10, true);
+    expect(mockShowDxfDpiSelector).not.toHaveBeenCalled();
   });
 
   it('still offers the dialog without a preview when the drawing cannot be measured', async () => {

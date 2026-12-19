@@ -18,10 +18,10 @@ jest.mock('../layer/layer-helper', () => ({ sortLayerNamesByPosition: () => [] }
 jest.mock('../layer/moveToLayer', () => jest.fn());
 jest.mock('../path/convertToPath', () => ({}));
 jest.mock('./convertGroupToImage', () => ({
-  convertGroupToImage: ({ svgElement }: { svgElement: SVGElement }) => ({
+  convertGroupToImage: jest.fn(({ svgElement }: { svgElement: SVGElement }) => ({
     imageElements: [],
     svgElements: [...svgElement.querySelectorAll('rect')],
-  }),
+  })),
 }));
 jest.mock('./convertUseToImage', () => ({}));
 jest.mock('./getLayerTitles', () => ({ getLayerTitles: () => [] }));
@@ -37,6 +37,7 @@ jest.mock('./combineImagesIntoSingleElement', () => ({ combineImagesIntoSingleEl
 import history from '@core/app/svgedit/history/history';
 
 import { combineImagesIntoSingleElement } from './combineImagesIntoSingleElement';
+import { convertGroupToImage } from './convertGroupToImage';
 import { convertSvgToImage } from './index';
 
 test('To Image keeps the source object name on the final bitmap', async () => {
@@ -70,4 +71,24 @@ test('removes converted nested groups but retains wrappers containing unconverte
   await convertSvgToImage({ svgElement: root.firstElementChild as SVGGElement });
   expect(root.querySelectorAll('g')).toHaveLength(1);
   expect(root.querySelector('g > foreignObject')).not.toBeNull();
+});
+
+test('reuses the rasterized image and replaces a named group with hidden children as one object', async () => {
+  const root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+  root.innerHTML = '<g data-object-name="Panel"><title>Panel</title><rect/><rect display="none"/></g><image/>';
+
+  const group = root.firstElementChild as SVGGElement;
+  const image = root.lastElementChild as SVGImageElement;
+
+  jest.clearAllMocks();
+  jest
+    .mocked(convertGroupToImage)
+    .mockResolvedValueOnce({ imageElements: [image], rasterized: true, svgElements: [group] });
+  await convertSvgToImage({ svgElement: group });
+  expect(combineImagesIntoSingleElement).not.toHaveBeenCalled();
+  expect(history.InsertElementCommand).not.toHaveBeenCalled();
+  expect(Array.from(root.children)).toEqual([image]);
+  expect(image).toHaveAttribute('data-object-name', 'Panel');
+  expect(group.children).toHaveLength(3);
 });

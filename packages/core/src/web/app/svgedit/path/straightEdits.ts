@@ -1,6 +1,8 @@
 import constant from '@core/app/actions/beambox/constant';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
+import { renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { cornerAttribute } from '@core/app/svgedit/vertexCorners/model';
+import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 import type { IPathNodePoint, ISegment, ISVGPath } from '@core/interfaces/ISVGPath';
 
 import type Path from './Path';
@@ -54,7 +56,20 @@ function editFrame(path: Path): Frame | null {
     return null;
   }
 
-  const matrix = matrixToCanvas(elem);
+  // The SVG transform list omits transform-origin. Resolve the local
+  // matrix only for these nodes and keep their parent in drawing units.
+  let matrix: DOMMatrix;
+
+  if (elem.hasAttribute('transform-origin') || elem.style.transformOrigin || elem.style.transform) {
+    try {
+      matrix = matrixToCanvas(elem.parentElement).multiply(renderedLocalMatrix(elem));
+    } catch {
+      return null;
+    }
+  } else {
+    matrix = matrixToCanvas(elem);
+  }
+
   const det = matrix.a * matrix.d - matrix.b * matrix.c;
 
   if (!det || !Number.isFinite(det)) return null;
@@ -71,10 +86,9 @@ export function solidOutline(elem: SVGPathElement): boolean {
   const alpha = style.strokeOpacity || elem.getAttribute('stroke-opacity') || '1';
 
   if (
-    fill !== 'none' ||
+    (!isTransparentPaint(fill) && style.fillOpacity !== '0') ||
     stroke?.startsWith('url(') ||
-    stroke === 'none' ||
-    stroke === 'transparent' ||
+    isTransparentPaint(stroke) ||
     Number.parseFloat(width) <= 0 ||
     Number.parseFloat(alpha) <= 0
   ) {
@@ -104,6 +118,17 @@ export function solidOutline(elem: SVGPathElement): boolean {
       const value = paint.getPropertyValue(name) || node.getAttribute(name);
 
       if (!value || value === 'none') continue;
+
+      // SVG paints an all-zero dash array as a continuous stroke.
+      if (
+        name === 'stroke-dasharray' &&
+        value
+          .trim()
+          .split(/[\s,]+/)
+          .every((part) => Number.parseFloat(part) === 0)
+      ) {
+        continue;
+      }
 
       // The editor clips the whole layer to the current canvas.
       if (name === 'clip-path' && node.matches('g.layer') && value.replaceAll('"', '') === 'url(#scene_mask)') continue;
@@ -210,6 +235,15 @@ export function positionedPath(path: Path, target: PositionTarget, mm: Point): n
   const y = node.y + localY;
 
   if (!finitePoint({ x, y })) return null;
+
+  // Coincident endpoints can still enclose a curve, but a straight path
+  // needs at least one distinct anchor after the edit.
+  if (
+    path.nodePoints.every((point) => point === node || Math.hypot(point.x - x, point.y - y) < 1e-9) &&
+    path.segs.every(({ type }) => type === 1 || type === 2 || type === 4)
+  ) {
+    return null;
+  }
 
   // Match PathNodePoint.move without mutating the live graph before history is recorded.
   // The closed start owns both M and its return endpoint. A quadratic handle can

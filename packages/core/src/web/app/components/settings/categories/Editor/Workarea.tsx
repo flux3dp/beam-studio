@@ -71,11 +71,16 @@ function Workarea({ unitInputProps }: Props): React.JSX.Element {
 
           if (getPreference('guide_y0') > maxY) setPreference('guide_y0', maxY);
 
+          const annotations = { ...getPreference('model-annotation') };
+          const key = newModel as keyof typeof annotation;
+
+          // An unannotated model must not leave an own key with value
+          // undefined. Such keys make an otherwise reverted draft dirty.
+          if (annotation[key]) annotations[key] = annotation[key];
+          else delete annotations[key];
+
           setPreference('model', newModel);
-          setPreference('model-annotation', {
-            ...getPreference('model-annotation'),
-            [newModel]: annotation[newModel as keyof typeof annotation],
-          });
+          setPreference('model-annotation', annotations);
         }}
         options={workareaOptions}
       />

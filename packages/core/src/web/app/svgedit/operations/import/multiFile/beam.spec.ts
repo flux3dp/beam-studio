@@ -263,3 +263,47 @@ test('separate output canvases never share the same destination layer', async ()
   layerManager.setActiveCanvas('c0');
   expect(layerManager.getLayerElementByName('Cut')!.querySelectorAll('rect')).toHaveLength(1);
 });
+
+test.each(['name', 'settings'] as const)('preserves locks and opacity when merging by %s', async (mergeBy) => {
+  const [design] = await readBeamDesigns(
+    beam(
+      ['', 'opacity="1"', 'opacity=".15"', 'opacity="0.15"', 'data-lock="true"', 'visibility="hidden"']
+        .map((attr) => layer('Panel', attr))
+        .join(''),
+    ),
+  );
+
+  const elements = createBeamInserter([design], mergeBy)(design, new BatchCommand('Import'));
+  const groups = elements.map((element) => element.parentElement!);
+
+  expect(new Set(groups).size).toBe(4);
+  expect(groups[0]).toBe(groups[1]);
+  expect(groups[2]).toBe(groups[3]);
+  expect(Number(groups[2].getAttribute('opacity'))).toBe(0.15);
+  expect(groups[4].getAttribute('data-lock')).toBe('true');
+  expect(groups[5].getAttribute('display')).toBe('none');
+});
+
+test('moves a clipped outline with its source transform without clipping siblings or replacing explicit paint', async () => {
+  const [design] = await readBeamDesigns(
+    beam(
+      '<defs><clipPath id="cut"><rect width="8" height="8"/></clipPath></defs>' +
+        layer(
+          'Logo',
+          'fill="none" stroke="black" clip-path="url(#cut)" transform="translate(5 9)"',
+          '<rect width="20" height="20"/><path fill="red" d="M0 0h1v1z"/>',
+        ) +
+        layer('Logo', 'clip-path="url(#scene_mask)"'),
+    ),
+  );
+  const [outline, sibling] = createBeamInserter([design], 'name')(design, new BatchCommand('Import'));
+
+  expect(outline.parentElement).toBe(sibling.parentElement);
+  expect(outline.getAttribute('transform')).toBe('translate(5 9)');
+  expect(outline.getAttribute('clip-path')).toBe(`url(#${design.defs[0].id})`);
+  expect(outline.querySelector('rect')?.getAttribute('fill')).toBe('none');
+  expect(outline.querySelector('rect')?.getAttribute('stroke')).toBeTruthy();
+  expect(outline.querySelector('path')?.getAttribute('fill')).not.toBe('none');
+  expect(sibling.tagName).toBe('rect');
+  expect(sibling.closest('[clip-path]')).toBeNull();
+});

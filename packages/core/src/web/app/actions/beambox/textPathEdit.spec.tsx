@@ -123,6 +123,50 @@ describe('test textPathEdit', () => {
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 
+  test.each([null, 'end'])('detaching restores the original %s anchor and the current name', (anchor) => {
+    document.body.innerHTML = textPathHtml;
+
+    const group = document.querySelector('g')!;
+    const text = group.querySelector('text')!;
+
+    group.setAttribute('data-object-name', 'Product');
+    group.setAttribute('data-ratiofixed', 'true');
+    text.setAttribute('text-anchor', 'middle');
+
+    if (anchor) text.setAttribute('data-orig-anchor', anchor);
+
+    text.querySelector('textPath')!.textContent = 'ABC\u0085DEF';
+    textPathEdit.detachText(group);
+    expect(text.getAttribute('text-anchor')).toBe(anchor);
+    expect(text).not.toHaveAttribute('data-orig-anchor');
+    expect(text).toHaveAttribute('data-object-name', 'Product');
+    expect(text).toHaveAttribute('data-ratiofixed', 'true');
+    expect(text.querySelector('tspan')!.textContent).toBe('ABC DEF');
+    expect(mockChangeElementCommand).toHaveBeenCalledWith(
+      text,
+      expect.objectContaining({
+        'data-object-name': null,
+        'data-orig-anchor': anchor,
+        'data-ratiofixed': null,
+        'text-anchor': 'middle',
+      }),
+    );
+  });
+
+  test('maps a full rotation on a two-lap circle to the start of its second lap', () => {
+    document.body.innerHTML = textPathHtml;
+
+    const group = document.querySelector('g')!;
+
+    group.querySelector('path')!.setAttribute('data-text-guide-wrap', '1');
+    textPathEdit.setStartOffset(100, group);
+    expect(mockSvgCanvas.changeSelectedAttribute).toHaveBeenCalledWith(
+      'startOffset',
+      '50%',
+      Array.from(group.querySelectorAll('textPath')),
+    );
+  });
+
   test('editPath', () => {
     document.body.innerHTML = textPathHtml;
 

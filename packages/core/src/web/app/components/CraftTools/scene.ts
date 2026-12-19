@@ -17,6 +17,7 @@ import selectionManager from '@core/app/svgedit/selection';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
+import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 import { getPromarkInfo } from '@core/helpers/device/promark/promark-info';
 import { isFilled } from '@core/helpers/layer/check-cut-layer-fill';
 import { getData } from '@core/helpers/layer/layer-config-helper';
@@ -63,17 +64,19 @@ function read(node: SVGGraphicsElement, group: SVGGElement, selected: boolean, l
       '[data-lock="true"],.lock,[data-imageborder],[data-stl],[data-bitmap-instance],[data-text-guide],[mask],[data-text-guide-frame],[data-vt-type],g:not(.layer)[clip-path]',
     ) ||
     node.hasAttribute('clip-path') ||
-    (style.strokeDasharray && style.strokeDasharray !== 'none')
+    (style.strokeDasharray &&
+      style.strokeDasharray !== 'none' &&
+      style.strokeDasharray.split(/[\s,]+/).some((length) => Number.parseFloat(length) !== 0))
   ) {
     return null;
   }
 
   for (let parent: Element | null = node; parent && parent !== group; parent = parent.parentElement) {
-    const css = getComputedStyle(parent);
+    const css = parent === node ? style : getComputedStyle(parent);
 
     if (
-      parent.getAttribute('visibility') === 'hidden' ||
-      (parent as SVGElement).style.visibility === 'hidden' ||
+      // A descendant can override visibility, but not an ancestor's display or opacity.
+      (parent === node && (style.visibility === 'hidden' || style.visibility === 'collapse')) ||
       css.display === 'none' ||
       css.opacity === '0' ||
       (css.clipPath && css.clipPath !== 'none') ||
@@ -85,7 +88,10 @@ function read(node: SVGGraphicsElement, group: SVGGElement, selected: boolean, l
 
   const fill = node.localName !== 'line' && isFilled(node, style);
 
-  if (!fill && (style.stroke === 'none' || style.strokeOpacity === '0' || Number.parseFloat(style.strokeWidth) === 0)) {
+  if (
+    !fill &&
+    (isTransparentPaint(style.stroke) || style.strokeOpacity === '0' || Number.parseFloat(style.strokeWidth) === 0)
+  ) {
     return null;
   }
 

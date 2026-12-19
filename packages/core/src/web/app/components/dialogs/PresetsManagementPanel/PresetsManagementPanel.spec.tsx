@@ -391,6 +391,21 @@ describe('test PresetsManagementPanel', () => {
       expect(baseElement.querySelectorAll('[data-selected]')).toHaveLength(3);
     });
 
+    test('deleting a draft frees its name without carrying changes into a new copy', async () => {
+      const { findByText, getByTestId, getByText } = render(
+        <PresetsManagementPanel currentModule={LayerModule.LASER_UNIVERSAL} onClose={mockOnClose} />,
+      );
+
+      fireEvent.click(getByText('custom1', { selector: '[data-selected]' }));
+      fireEvent.change(getByTestId('power'), { target: { value: '87' } });
+      fireEvent.click(getByTestId('delete'));
+      fireEvent.click(getByText('Preset 1', { selector: '[data-selected]' }));
+      fireEvent.click(getByTestId('duplicate'));
+      expect(mockPromptDialog.mock.calls[0][0].onYes('custom1')).toBe(true);
+      expect(await findByText('custom1', { selector: '[data-selected]' })).toHaveAttribute('data-selected', 'true');
+      expect(getByTestId('power')).toHaveValue('30');
+    });
+
     test('duplicate copies the displayed values into an editable custom preset', async () => {
       const mockSavePresetList = jest.spyOn(presetHelper, 'savePresetList');
       const { findByText, getByRole, getByTestId, queryByText } = render(
@@ -561,7 +576,11 @@ describe('test PresetsManagementPanel', () => {
     );
 
     mockShowRadioSelectDialog.mockImplementation(({ options }) => options[0].value);
-    mockPromptDialog.mockImplementation(({ onYes }) => onYes('new_preset_name'));
+    mockPromptDialog.mockImplementation(({ onYes }) => {
+      expect(onYes('   ')).toBe(false);
+      expect(onYes(' name1  ')).toBe(false);
+      expect(onYes(' new_preset_name ')).toBe(true);
+    });
     fireEvent.click(getByText(i18n.lang.beambox.right_panel.laser_panel.preset_management.add_new));
     await waitFor(() => {
       expect(baseElement.querySelector('#new_preset_name')).toBeTruthy();

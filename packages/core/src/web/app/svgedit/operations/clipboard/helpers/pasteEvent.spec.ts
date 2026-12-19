@@ -7,6 +7,7 @@ import { importDxfFromText } from '@core/app/svgedit/operations/import/importDxf
 import { ensureModeForImport } from '@core/app/svgedit/operations/import/innerEngravingGate';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
+import updateElementColor from '@core/helpers/color/updateElementColor';
 import imageData from '@core/helpers/image-data';
 import type { IImageDataResult } from '@core/interfaces/IImage';
 
@@ -29,6 +30,7 @@ jest.mock('@core/app/svgedit/operations/import/importDxfFromClipboard', () => ({
 }));
 jest.mock('@core/app/svgedit/operations/import/innerEngravingGate', () => ({ ensureModeForImport: jest.fn() }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: jest.fn() }));
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
 jest.mock('@core/helpers/image-data', () => jest.fn());
 jest.mock('../actions/paste', () => ({ pasteWithDefaultPosition: jest.fn() }));
 
@@ -36,7 +38,6 @@ const svgCanvas = {
   addSvgElementFromJson: jest.fn(),
   call: jest.fn(),
   getNextId: jest.fn(() => 'pasted'),
-  updateElementColor: jest.fn(),
 };
 const handleFile = jest.fn();
 const paste = (data: Record<string, string>, files?: File[]) =>
@@ -199,6 +200,62 @@ describe('canvas paste event', () => {
     expect(mockLayer.childElementCount).toBe(0);
     cmd.apply(undefined);
     expect(mockLayer.childElementCount).toBe(1);
+  });
+
+  it('uses the natural frame and pastes embedded images as one undoable edit', async () => {
+    jest
+      .mocked(imageData)
+      .mockImplementationOnce(async (_source, opts) =>
+        opts.onComplete!({ ...decoded, naturalSize: { height: 300, width: 3000 } }),
+      );
+    await paste({ 'text/html': html['text/html'] + "<img src='data:image/png;base64,QQ=='>" });
+    expect(svgCanvas.addSvgElementFromJson).toHaveBeenCalledTimes(2);
+    expect(imageData).toHaveBeenCalledTimes(2);
+    expect(updateElementColor).toHaveBeenCalledTimes(2);
+    for (const child of Array.from(mockLayer.children)) {
+      expect(updateElementColor).toHaveBeenCalledWith(child, { grayscalePrepared: true });
+    }
+    expect(svgCanvas.addSvgElementFromJson.mock.calls[0][0].attr).toMatchObject({ height: 300, width: 3000 });
+    expect(svgCanvas.addSvgElementFromJson.mock.calls[1][0].attr).toMatchObject({ x: 3000 });
+    expect(undoManager.addCommandToHistory).toHaveBeenCalledTimes(1);
+
+    const cmd = jest.mocked(undoManager.addCommandToHistory).mock.calls[0][0];
+
+    cmd.unapply(undefined);
+    expect(mockLayer.childElementCount).toBe(0);
+    cmd.apply(undefined);
+    expect(mockLayer.childElementCount).toBe(2);
+  });
+
+  it('prepares full-color previews serially without a grayscale conversion or a second color pass', async () => {
+    mockLayer.setAttribute('data-fullcolor', '1');
+    await paste({ 'text/html': html['text/html'].repeat(2) });
+    expect(imageData).toHaveBeenCalledTimes(2);
+    expect(imageData).toHaveBeenCalledWith('blob:pasted', expect.objectContaining({ grayscale: undefined }));
+    expect(updateElementColor).not.toHaveBeenCalled();
+    expect(mockLayer.querySelectorAll('image[data-fullcolor="1"][display-fullcolor="1"]')).toHaveLength(2);
+  });
+
+  it('drops the prepared preview if the layer changes color mode during decode', async () => {
+    jest.mocked(imageData).mockImplementationOnce(async (_source, opts) => {
+      mockLayer.setAttribute('data-fullcolor', '1');
+      await opts.onComplete!(decoded);
+    });
+    await paste(html);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:pasted');
+    expect(svgCanvas.addSvgElementFromJson).not.toHaveBeenCalled();
+  });
+
+  it('releases an unfinished multi-image paste on a document switch', async () => {
+    jest.mocked(imageData).mockImplementationOnce(async (_source, opts) => opts.onComplete!(decoded));
+    jest.mocked(imageData).mockImplementationOnce(async (_source, opts) => {
+      notifyDocumentReplaced();
+      await opts.onComplete!(decoded);
+    });
+    await paste({ 'text/html': html['text/html'].repeat(2) });
+    expect(svgCanvas.addSvgElementFromJson).not.toHaveBeenCalled();
+    expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
   });
 
   it('keeps HTML photos on the 3D file route', async () => {

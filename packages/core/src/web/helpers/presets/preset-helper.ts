@@ -268,6 +268,30 @@ export const resetPresetList = (): void => {
   reloadPresets();
 };
 
+// Validate the complete import before replacing the stored catalogue or
+// clearing a draft. Built-ins are references to model-specific defaults.
+function validCatalogue(value: unknown): value is Preset[] {
+  if (!Array.isArray(value)) return false;
+
+  const keys = new Set<string>();
+
+  return value.every((entry) => {
+    if (!entry || typeof entry !== 'object') return false;
+
+    const preset = entry as Preset;
+
+    const id = preset.isDefault ? preset.key : preset.name;
+
+    if (typeof id !== 'string' || !id.trim() || keys.has(id)) return false;
+
+    keys.add(id);
+
+    const power = preset.power;
+
+    return power === undefined || (Number.isFinite(power) && power >= 0 && power <= 100);
+  });
+}
+
 export const importPresets = async (file?: Blob): Promise<boolean> => {
   const fileBlob =
     file ??
@@ -285,12 +309,38 @@ export const importPresets = async (file?: Blob): Promise<boolean> => {
 
           reader.onloadend = (evt) => {
             const configString = evt.target!.result as string;
-            const newConfigs = JSON.parse(configString);
-            const { customizedLaserConfigs, defaultLaserConfigsInUse, presets } = newConfigs as any;
+            const invalid = () => {
+              alertCaller.popUpError({ message: i18n.lang.initialize.connect_machine_ip.invalid_format });
+              resolve(false);
+            };
+            let catalogue: unknown;
 
-            if (presets) {
-              setStorage('presets', presets);
-            } else if (customizedLaserConfigs && defaultLaserConfigsInUse) {
+            try {
+              catalogue = JSON.parse(configString);
+            } catch {
+              return invalid();
+            }
+
+            if (!catalogue || typeof catalogue !== 'object') return invalid();
+
+            const { customizedLaserConfigs, defaultLaserConfigsInUse, presets } = catalogue as Record<string, unknown>;
+
+            if (validCatalogue(presets)) {
+              setStorage(
+                'presets',
+                presets.map((preset) => {
+                  if (!preset.isDefault) return preset;
+
+                  const { hide, isDefault, key } = preset;
+
+                  return { hide, isDefault, key };
+                }),
+              );
+            } else if (
+              validCatalogue(customizedLaserConfigs) &&
+              defaultLaserConfigsInUse &&
+              typeof defaultLaserConfigsInUse === 'object'
+            ) {
               // For version <= 2.3.9
               const configNames = new Set(
                 customizedLaserConfigs.filter((config: any) => !config.isDefault).map((config: any) => config.name),
@@ -311,6 +361,8 @@ export const importPresets = async (file?: Blob): Promise<boolean> => {
               setStorage('customizedLaserConfigs', customizedLaserConfigs);
               setStorage('defaultLaserConfigsInUse', defaultLaserConfigsInUse);
               removeFromStorage('presets');
+            } else {
+              return invalid();
             }
 
             reloadPresets(true);

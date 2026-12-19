@@ -4,11 +4,12 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import workareaManager from '@core/app/svgedit/workarea';
 import { blobUrlToDataUrl } from '@core/helpers/image/originalColors';
 
-import { SymbolAttr } from '../constants';
+import { SYMBOL_FORMAT_VERSION, SymbolAttr } from '../constants';
 import { getDefLayerNames, getSymbolDef, getSymbolName } from '../getters';
 import { getReferencedIds, HREF_ATTRS, replaceReferences } from '../utils/references';
 
 export { getReferencedIds, replaceReferences };
+export { replaceIdsInCss } from '../utils/references';
 
 /**
  * The symbol file (docs/prd/symbol.md §6.3): one SVG text file per symbol, holding the definition,
@@ -43,21 +44,6 @@ export interface ParsedSymbolFile {
   thumbnail: string;
   workarea: null | string;
 }
-
-/**
- * Rewrites the ids in CSS text, as selectors (#id) and in url(#id), to the ids in `idMap`: the CSS
- * of an imported SVG symbol is scoped by the symbol id and points at the defs inside the symbol
- */
-export const replaceIdsInCss = (css: string, idMap: Map<string, string>): string =>
-  // Plain hex colours are values, even if an imported selector has the same spelling.
-  css.replace(
-    /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)|#(-?[A-Za-z_][\w-]*)(?=[^{}]*\{)/g,
-    (match, urlId: string | undefined, selectorId: string) => {
-      const id = urlId ?? selectorId;
-
-      return idMap.has(id) ? match.replace('#' + id, '#' + idMap.get(id)) : match;
-    },
-  );
 
 /** Every element of the defs `def` refers to, directly or through another one, in document order */
 export const collectReferencedDefs = (def: Element): Element[] => {
@@ -301,6 +287,23 @@ const sanitizeSymbolFile = (root: Element): void => {
   });
 };
 
+// Group titles and other metadata cannot produce artwork. Walk only group
+// containers, so graphics inside defs and clip paths don't count as content.
+function hasArtwork(root: Element): boolean {
+  const groups = [root];
+
+  while (groups.length) {
+    const group = groups.pop()!;
+
+    for (const child of group.children) {
+      if (child.tagName === 'g') groups.push(child);
+      else if (CONTENT_TAGS.has(child.tagName)) return true;
+    }
+  }
+
+  return false;
+}
+
 /** Reads a symbol file; null when it is not one or its version is not supported */
 export const parseSymbolFile = (text: string): null | ParsedSymbolFile => {
   const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
@@ -321,6 +324,11 @@ export const parseSymbolFile = (text: string): null | ParsedSymbolFile => {
 
   if (!def) return null;
 
+  // Keep reading unversioned definitions in legacy files. Explicit versions must match.
+  const version = def.getAttribute(SymbolAttr.version);
+
+  if (version !== null && version !== SYMBOL_FORMAT_VERSION) return null;
+
   // the content of a layer group is canvas objects only: anything else a file carries there (a
   // title, a desc) is no drawing and cannot be laid out for editing, so it is left out. A layer
   // group left empty goes too.
@@ -329,7 +337,7 @@ export const parseSymbolFile = (text: string): null | ParsedSymbolFile => {
       .filter((child) => !CONTENT_TAGS.has(child.tagName))
       .forEach((child) => child.remove());
 
-    if (!group.children.length) group.remove();
+    if (!hasArtwork(group)) group.remove();
   });
 
   // a definition without a layer group has no content the app can place: replacing a symbol with it

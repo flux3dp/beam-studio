@@ -10,6 +10,9 @@ export interface Point {
   y: number;
 }
 
+/** The center and two transformed radius vectors describe an affine ellipse. */
+export type CircularOutline = Point[] | { center: Point; u: Point; v: Point };
+
 export interface Rect {
   height: number;
   width: number;
@@ -95,8 +98,7 @@ export const getRectCorners = ({ height, width, x, y }: Rect): Point[] => [
 
 /**
  * Bounding box of the original plus all copies, without measuring the canvas.
- * `shapes` holds, per selected object, the corners of its own box after its transform (rotation included),
- * so for each copy this is the same box `getBBox` with rotation would report for it.
+ * Each outline contains either transformed vertices or the axes of an ellipse.
  */
 export const getCircularArrayBounds = ({
   angles,
@@ -109,37 +111,66 @@ export const getCircularArrayBounds = ({
   center: Point;
   rotateCopies: boolean;
   selectionCenter: Point;
-  shapes: Point[][];
+  shapes: CircularOutline[];
 }): null | Rect => {
-  const originals = shapes.flat();
-
-  if (!originals.length) return null;
-
   // The size line is rendered even when the copy limit blocks creation.
   // Accumulate bounds without passing thousands of corners as arguments.
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  const include = ({ x, y }: Point) => {
+  const include = (x: number, y: number) => {
     minX = Math.min(minX, x);
     minY = Math.min(minY, y);
     maxX = Math.max(maxX, x);
     maxY = Math.max(maxY, y);
   };
 
-  originals.forEach(include);
-  angles.forEach((angle) => {
+  const includeTurn = (cos: number, sin: number) => {
+    for (const shape of shapes) {
+      if (Array.isArray(shape)) {
+        for (const point of shape) {
+          const dx = point.x - center.x;
+          const dy = point.y - center.y;
+
+          include(center.x + dx * cos - dy * sin, center.y + dx * sin + dy * cos);
+        }
+      } else {
+        const { center: p, u, v } = shape;
+        const x = center.x + (p.x - center.x) * cos - (p.y - center.y) * sin;
+        const y = center.y + (p.x - center.x) * sin + (p.y - center.y) * cos;
+        const rx = Math.hypot(u.x * cos - u.y * sin, v.x * cos - v.y * sin);
+        const ry = Math.hypot(u.x * sin + u.y * cos, v.x * sin + v.y * cos);
+
+        include(x - rx, y - ry);
+        include(x + rx, y + ry);
+      }
+    }
+  };
+
+  includeTurn(1, 0);
+
+  if (minX === Infinity) return null;
+
+  const left = minX,
+    right = maxX,
+    top = minY,
+    bottom = maxY;
+
+  for (const angle of angles) {
     if (rotateCopies) {
-      originals.forEach((point) => include(rotatePoint(point, center, angle)));
+      const radians = (angle * Math.PI) / 180;
+
+      includeTurn(Math.cos(radians), Math.sin(radians));
     } else {
       const moved = rotatePoint(selectionCenter, center, angle);
       const dx = moved.x - selectionCenter.x;
       const dy = moved.y - selectionCenter.y;
 
-      originals.forEach(({ x, y }) => include({ x: x + dx, y: y + dy }));
+      include(left + dx, top + dy);
+      include(right + dx, bottom + dy);
     }
-  });
+  }
 
   return { height: maxY - minY, width: maxX - minX, x: minX, y: minY };
 };

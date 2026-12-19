@@ -143,7 +143,9 @@ export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragmen
           fragment.append(empty);
         }
       } else {
-        paragraph.push(line);
+        // A line containing the Markdown hard-break marker keeps consecutive
+        // soft breaks inside one paragraph, distinct from empty paragraphs.
+        paragraph.push(line === '  ' ? '' : line);
       }
     }
   }
@@ -221,7 +223,7 @@ export const readEditor = (root: HTMLElement, assets: FileNotes['images']): File
     const flush = () => {
       const text = run.replace(/\n+$/, '');
 
-      if (text) parts.push(escapeLineStart(text));
+      if (text) parts.push(escapeLineStart(parent.localName === 'h2' ? text : text.replace(/\n(?=\n)/g, '\n  ')));
 
       run = '';
     };

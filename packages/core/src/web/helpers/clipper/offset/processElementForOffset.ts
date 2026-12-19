@@ -1,7 +1,8 @@
+import { SVGPathData } from 'svg-pathdata';
 import { match } from 'ts-pattern';
 
-import { getRotationAngle } from '@core/app/svgedit/transform/rotation';
-import { getBBox } from '@core/app/svgedit/utils/getBBox';
+import { getTransformList } from '@core/app/svgedit/transform/transformlist';
+import { hasRenderedTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 
 import type ClipperBase from '../clipper';
@@ -14,6 +15,18 @@ let svgedit: any;
 getSVGAsync(({ Edit }) => {
   svgedit = Edit;
 });
+
+// The point sampler accepts absolute pairs and explicit control points.
+// Leave simple paths alone. Its arc branch already expands all shorthand.
+export function prepareOffsetPath(source: string, matrix: null | SVGMatrix): string {
+  if (!matrix && (!/[chlmqstvHVST]/.test(source) || /[aA]/.test(source))) return source;
+
+  const path = new SVGPathData(source).toAbs().normalizeHVZ(false).normalizeST();
+
+  if (matrix) path.matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
+
+  return path.encode();
+}
 
 export async function processElementForOffset(
   elem: SVGElement,
@@ -38,13 +51,17 @@ export async function processElementForOffset(
       return { isUnsupported: true, success: true };
     }
 
-    const bbox = getBBox(elem, { ignoreTransform: true });
-    const rotation = {
-      angle: getRotationAngle(elem),
-      cx: bbox.x + bbox.width / 2,
-      cy: bbox.y + bbox.height / 2,
-    };
-    const paths = ClipperLib.dPathToPointPathsAndScale(dPath, rotation, SCALE_FACTOR) as Path[];
+    // Offset distances are in canvas units. Apply the entire transform before
+    // flattening, including off-center rotations and any nonuniform scaling.
+    const transforms = getTransformList(elem as SVGGraphicsElement);
+    const matrix = hasRenderedTransform(elem)
+      ? renderedLocalMatrix(elem)
+      : transforms?.numberOfItems
+        ? svgedit.math.transformListToTransform(transforms).matrix
+        : null;
+    const path = prepareOffsetPath(dPath, matrix);
+
+    const paths = ClipperLib.dPathToPointPathsAndScale(path, { angle: 0 }, SCALE_FACTOR) as Path[];
 
     if (!paths || paths.length === 0 || paths.some((path) => !path || path.length === 0)) {
       console.warn('No scalable path points found or empty subpath for element:', elem);

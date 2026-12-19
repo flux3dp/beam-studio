@@ -18,7 +18,9 @@ function sliceAlong(
 ): ModelPlan {
   const index = AXES.indexOf(axis);
   const { thickness } = settings;
-  const count = Math.max(1, Math.round(target / thickness));
+  const requested = target / thickness;
+  // Decimal settings such as 53.3 / 2.6 can land one ULP below a half layer.
+  const count = Math.max(1, Math.round(requested + Number.EPSILON * requested));
 
   if (count > MAX_LAYERS || !(target > 0) || !Number.isFinite(count)) throw new SliceError('layers');
 

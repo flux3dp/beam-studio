@@ -27,6 +27,8 @@ const LaserInputs = ({
   const tLaserPanel = useI18n().beambox.right_panel.laser_panel;
   const t = tLaserPanel.preset_management;
 
+  const maxStep = (passes: number) => 10 / Math.max(1, passes - 1);
+
   return (
     <div className={styles.inputs}>
       <div>
@@ -40,7 +42,7 @@ const LaserInputs = ({
             max={100}
             min={0}
             onChange={(value) => handleChange('power', value)}
-            precision={0}
+            precision={1}
             value={preset.power ?? baseConfig.power}
           />
         </div>
@@ -68,7 +70,14 @@ const LaserInputs = ({
             disabled={preset.isDefault}
             max={100}
             min={0}
-            onChange={(value) => handleChange('repeat', value)}
+            onChange={(value) => {
+              if (value !== null && value > 1 && (preset.focusStep ?? 0) > maxStep(value)) {
+                handleChange('zStep', maxStep(value));
+                handleChange('focusStep', maxStep(value));
+              }
+
+              handleChange('repeat', value);
+            }}
             precision={0}
             value={preset.repeat ?? baseConfig.repeat}
           />
@@ -98,7 +107,7 @@ const LaserInputs = ({
             data-testid="focusStep"
             disabled={preset.isDefault || preset.repeat <= 1}
             isInch={isInch}
-            max={10}
+            max={maxStep(preset.repeat ?? 1)}
             min={0}
             onChange={(value) => {
               /**

@@ -24,7 +24,7 @@ exports[`LaserInputs should render correctly 1`] = `
           </p>
           <p>
             precision: 
-            0
+            1
           </p>
           <input
             data-testid="power"

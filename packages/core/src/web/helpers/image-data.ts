@@ -25,6 +25,7 @@ export const imageData = async (
     onError?: (error: unknown) => void;
     purpose?: string;
     type?: string;
+    useBrowserDecoder?: boolean;
     width?: number;
   },
 ) => {
@@ -34,7 +35,7 @@ export const imageData = async (
   // using jimp is slower, but generate correct white for full color image
   // using new Image() is faster, but generated white somehow chage from (255, 255, 255) into (252, 254, 255)
   // now we use jimp for full color image, and use new Image() for grayscale image
-  if (opts.grayscale === undefined) {
+  if (opts.grayscale === undefined && !opts.useBrowserDecoder) {
     const url = typeof source === 'string' ? source : URL.createObjectURL(source);
     let exifrData;
 
@@ -118,6 +119,7 @@ export const imageData = async (
       canvas: resultCanvas,
       data: resultImageData,
       imageBinary: resultImageData.data,
+      naturalSize: { height: image.bitmap.height, width: image.bitmap.width },
       pngBase64,
       size,
     });
@@ -139,12 +141,15 @@ export const imageData = async (
       ctx.drawImage(img, 0, 0, size.width, size.height);
 
       const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const gray = grayScale(imageData.data, opts.grayscale);
-      const imageBinary = new Uint8ClampedArray(gray.buffer, gray.byteOffset, gray.byteLength);
+      let imageBinary = imageData.data;
 
-      imageData.data.set(imageBinary);
+      if (opts.grayscale) {
+        const gray = grayScale(imageData.data, opts.grayscale);
 
-      ctx.putImageData(imageData, 0, 0);
+        imageBinary = new Uint8ClampedArray(gray.buffer, gray.byteOffset, gray.byteLength);
+        imageData.data.set(imageBinary);
+        ctx.putImageData(imageData, 0, 0);
+      }
 
       const pngBase64 = canvas.toDataURL('image/png');
 
@@ -153,6 +158,7 @@ export const imageData = async (
         canvas,
         data: imageData,
         imageBinary,
+        naturalSize: { height: img.naturalHeight, width: img.naturalWidth },
         pngBase64,
         size,
       });

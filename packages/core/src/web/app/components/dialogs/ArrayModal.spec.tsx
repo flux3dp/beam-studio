@@ -206,6 +206,17 @@ describe('ArrayModal', () => {
     expect(getConfirmButton(getByText)).toBeEnabled();
   });
 
+  it.each(['12..5', '3mm', '2,0,1'])('rejects malformed pitch %s until corrected', async (pitch) => {
+    const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+    setValue(container, 'dx', pitch);
+    fireEvent.blur(getByTestId('dx'));
+    expect(getConfirmButton(getByText)).toBeDisabled();
+    expect(await getLatestGeneratePreview()()).toBeNull();
+    setValue(container, 'dx', '12,5');
+    expect(getConfirmButton(getByText)).toBeEnabled();
+  });
+
   describe('manual spacing', () => {
     it.each([1.9921 * 254, 506])('keeps a quarter-inch gap for a %f px selection through Create', async (width) => {
       setStorage('default-units', 'inches');
@@ -457,7 +468,10 @@ describe('ArrayModal', () => {
       const { container } = render(<ArrayModal onClose={jest.fn()} />);
 
       expect(mockGetSelectedElements).toHaveBeenCalledWith(true);
-      expect(mockGetBBoxFromElements).toHaveBeenCalledWith(expect.any(Array), { ignoreRotation: false });
+      expect(mockGetBBoxFromElements).toHaveBeenCalledWith(expect.any(Array), {
+        ignoreRotation: false,
+        useShapeBounds: true,
+      });
       expect(getValue(container, 'column')).toBe('3');
       expect(getValue(container, 'row')).toBe('3');
       expect(getValue(container, 'dx')).toBe('104.000');
@@ -835,6 +849,15 @@ describe('ArrayModal', () => {
       unmount();
     });
 
+    test('commits the whole expression in the end angle field', () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      setValue(container, 'end-angle', '90+90');
+      fireEvent.blur(within(container).getByTestId('end-angle'));
+      expect(Number(getValue(container, 'end-angle'))).toBe(180);
+    });
+
     test('blocks repeated angles but allows distinct multi-turn placements', () => {
       const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
 
@@ -878,6 +901,15 @@ describe('ArrayModal', () => {
         },
         { addToHistory: false, onProgress: undefined },
       );
+    });
+
+    test('restores the last valid center when leaving an unfinished coordinate', () => {
+      const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      setValue(container, 'center-x', '-');
+      fireEvent.blur(getByTestId('center-x'));
+      expect(getValue(container, 'center-x')).toBe('150');
     });
 
     test('shows the size of the whole circular array and warns outside the work area', () => {

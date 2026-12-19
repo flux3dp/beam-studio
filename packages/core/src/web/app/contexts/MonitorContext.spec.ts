@@ -49,7 +49,20 @@ const retryAfterAbort = async (rerunnable: boolean | undefined, later?: Partial<
   // the same error again, so the popup stays, but for another run this panel has not polled yet
   jest.mocked(DeviceMaster.getReport).mockResolvedValue({ ...report, ...later });
 
-  await jest.mocked(Alert.popUp).mock.calls[0][0].onRetry!();
+  const popup = jest.mocked(Alert.popUp).mock.calls[0][0];
+
+  if (st_id === 48) {
+    // The pause dialog has a dedicated Resume action. Dismissal must
+    // keep the job paused, and an abort still uses the retry callback.
+    expect(popup.buttons).toEqual([
+      expect.objectContaining({ autoFocus: true, isDismiss: true }),
+      expect.objectContaining({ onClick: expect.any(Function), type: 'primary' }),
+    ]);
+    await popup.buttons![1].onClick!();
+  } else {
+    await popup.onRetry!();
+  }
+
   await new Promise(process.nextTick);
 };
 

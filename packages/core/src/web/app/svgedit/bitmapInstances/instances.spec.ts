@@ -49,7 +49,7 @@ const photo = (id: string) => {
   image.setAttribute('data-object-name', 'Family');
   image.setAttribute('data-shading', 'true');
   image.setAttribute('data-threshold', '254');
-  image.setAttribute('filter', 'url(#filterRed)');
+  image.setAttribute('filter', 'url(#filter#FF0000)');
   setHref(image, preview);
 
   return image;
@@ -116,7 +116,7 @@ test('100 placements hold one source, copy itself does not change the document, 
   expect(first.id).toBe('a');
   expect(first.tagName).toBe('use');
   expect(originalUrl(first)).toBe(original);
-  expect(first.getAttribute('filter')).toBe('url(#filterRed)');
+  expect(first.getAttribute('filter')).toBe('url(#filter#FF0000)');
   expect(bitmapSource(first)?.hasAttribute('filter')).toBe(false);
   command.unapply();
   expect(document.body.innerHTML).toBe(before);
@@ -182,6 +182,46 @@ test('a clipboard snapshot survives a changed source, including a separately mov
   expect(originalUrl(later)).toBe('blob:later');
   expect(originalUrl(pasted)).toBe(original);
   expect(currentBitmap(later)).toBe(later);
+});
+
+test.each([
+  ['style', 'width: 140px; height: 190px'],
+  ['style', 'clip-path: url(#crop)'],
+  ['style', 'mask: url(#window)'],
+  ['style', 'filter: url(#offset)'],
+  ['clip-path', 'url(#crop)'],
+  ['mask', 'url(#window)'],
+  ['filter', 'url(#filterRed)'],
+])('preserves the coordinate system of a grouped image with %s=%s', (name, value) => {
+  const group = document.createElementNS(NS.SVG, 'g');
+  const plain = photo('plain');
+
+  source.setAttribute(name, value);
+  plain.setAttribute('style', 'pointer-events:inherit');
+  group.append(source, plain);
+  layer.appendChild(group);
+
+  const { paste, refs } = copied(group);
+  const copy = paste(new BatchCommand(), 'b');
+
+  expect(Object.keys(refs)).toHaveLength(1);
+  expect(copy.querySelector('image')?.getAttribute(name)).toBe(value);
+  expect(copy.querySelectorAll(BITMAP_USE)).toHaveLength(1);
+  expect(currentBitmap(source)).toBe(source);
+  expect(isBitmapUse(currentBitmap(plain))).toBe(true);
+});
+
+test('pasting cannot promote a live image that gained a mask after it was copied', () => {
+  const { paste } = copied();
+
+  source.setAttribute('mask', 'url(#window)');
+
+  const copy = paste(new BatchCommand(), 'b');
+
+  expect(isBitmapUse(copy)).toBe(true);
+  expect(copy.hasAttribute('mask')).toBe(false);
+  expect(currentBitmap(source)).toBe(source);
+  expect(source.getAttribute('mask')).toBe('url(#window)');
 });
 
 test('copying a mixed group handles its image leaves only and does not mutate 3D or vector symbols', () => {

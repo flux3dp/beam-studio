@@ -4,6 +4,9 @@ import Constant from '@core/app/actions/beambox/constant';
 import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import { changeElementsAttribute } from '@core/app/svgedit/history/changeAttribute';
+import { rectangleScale } from '@core/app/svgedit/transform/shapeFrame';
+import { svgLength } from '@core/app/svgedit/transform/svgLength';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -39,13 +42,26 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
   }, [dimensionValuesRx, roundedCorner]);
 
   // A single radius must fit both axes. SVG otherwise clips rx and ry independently.
-  const shortSide = Math.min(Number(elem?.getAttribute('width')), Number(elem?.getAttribute('height')));
-  const maxRadius = !roundedCorner && shortSide > 0 ? shortSide / (2 * Constant.dpmm) : undefined;
+  const getMaxRadius = (scale = rectangleScale(elem as SVGElement)) => {
+    if (roundedCorner || !elem) return undefined;
+
+    const { style } = elem as SVGElement;
+    const bounds = style?.width || style?.height ? (elem as SVGRectElement).getBBox() : undefined;
+    const shortSide = Math.min(
+      (bounds?.width ?? svgLength(elem, 'width')) * scale.x,
+      (bounds?.height ?? svgLength(elem, 'height')) * scale.y,
+    );
+
+    return shortSide > 0 ? shortSide / (2 * Constant.dpmm) : undefined;
+  };
 
   const handleRoundedCornerChange = (val: null | number) => {
     if (val === null) return;
 
-    val = Math.min(val, maxRadius ?? val) * Constant.dpmm;
+    // A sibling size field can edit the SVG without rerendering this option.
+    const scale = rectangleScale(elem as SVGElement);
+
+    val = Math.min(val, getMaxRadius(scale) ?? val) * Constant.dpmm;
     setRx(val);
 
     if (roundedCorner) {
@@ -54,7 +70,27 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
       return;
     }
 
-    svgCanvas.changeSelectedAttribute('rx', val, [elem]);
+    // The generic attribute editor recenters rotations. A radius change must
+    // leave an explicitly positioned pivot alone.
+    const inline = (elem as SVGElement)?.style;
+
+    if (inline?.getPropertyValue('rx') || inline?.getPropertyValue('ry')) {
+      const style = document.createElement('span').style;
+
+      style.cssText = inline.cssText;
+      style.removeProperty('rx');
+      style.removeProperty('ry');
+      changeElementsAttribute(
+        [elem],
+        { rx: String(val / scale.x), ry: String(val / scale.y), style: style.cssText || null },
+        { addToHistory: true },
+      );
+    } else if (elem?.hasAttribute('ry') || elem?.hasAttribute('transform') || scale.x !== scale.y) {
+      changeElementsAttribute([elem], { rx: String(val / scale.x), ry: String(val / scale.y) }, { addToHistory: true });
+    } else {
+      svgCanvas.changeSelectedAttribute('rx', val / scale.x, [elem]);
+    }
+
     updateDimensionValues({ rx: val });
   };
 
@@ -63,7 +99,7 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
       <ObjectPanelItem.Number
         id="rounded-corner"
         label={lang.rounded_corner}
-        max={maxRadius}
+        max={getMaxRadius()}
         min={0}
         updateValue={(val) => {
           handleRoundedCornerChange(val);
@@ -77,9 +113,9 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
           <OptionPanelIcons.RoundedCorner />
         </div>
         <OptionsInput
+          cancelOnEscape
           id="rounded-corner"
           isInch={isInch}
-          max={maxRadius}
           min={0}
           onChange={handleRoundedCornerChange}
           precision={2}

@@ -190,7 +190,7 @@ export const captureOrigin = () => {
         canvas === layerManager.getActiveCanvasId()
       );
     },
-    previous: Boolean(useSampleGrids.getState()[canvas]),
+    previous: Boolean(useSampleGrids.getState()[canvas]?.frame.isConnected),
     root,
     target: captureTarget(),
   };

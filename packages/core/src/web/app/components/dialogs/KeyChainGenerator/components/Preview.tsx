@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { PreviewHeading } from '@core/app/components/Generators/GeneratorDialog';
 
 import { PX_TO_MM_RATIO } from '../constants';
+import { exportSize } from '../exportSize';
 import useKeychainShapeStore from '../useKeychainShapeStore';
 
 import styles from './Preview.module.scss';
@@ -13,7 +14,7 @@ const Preview = (): React.JSX.Element => {
   const shape = useKeychainShapeStore((s) => s.shape);
   const viewMode = useKeychainShapeStore((s) => s.viewMode);
   const sizeRatio = useKeychainShapeStore((s) => s.sizeRatio);
-  const { bounds: { height = 0, width = 0 } = {} } = shape ?? {};
+  const bounds = shape?.bounds;
 
   useEffect(() => {
     const { applyOptions, buildBaseShape } = useKeychainShapeStore.getState();
@@ -47,13 +48,14 @@ const Preview = (): React.JSX.Element => {
     }
   }, [svgElement]);
 
-  const dimensionsMm = useMemo(
-    () => ({
-      height: (height * sizeRatio) / PX_TO_MM_RATIO,
-      width: (width * sizeRatio) / PX_TO_MM_RATIO,
-    }),
-    [height, width, sizeRatio],
-  );
+  const size =
+    shape && viewMode === 'exploded'
+      ? exportSize(shape, sizeRatio)
+      : {
+          height: (bounds?.height ?? 0) * sizeRatio,
+          width: (bounds?.width ?? 0) * sizeRatio,
+        };
+  const dimensionsMm = { height: size.height / PX_TO_MM_RATIO, width: size.width / PX_TO_MM_RATIO };
 
   return (
     <div className={styles.container}>

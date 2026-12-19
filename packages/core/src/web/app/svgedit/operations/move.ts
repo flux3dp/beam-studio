@@ -5,9 +5,16 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import changeAttribute from '../history/changeAttribute';
 import undoManager from '../history/undoManager';
 import selectionManager from '../selection';
 import { recalculateDimensions, setStartTransform } from '../transform/recalculate';
+import {
+  hasIndividualTransform,
+  hasInlineGeometry,
+  placementAttributes,
+  renderedLocalMatrix,
+} from '../utils/renderedLocalMatrix';
 
 // TODO: decouple with svgcanvas
 
@@ -43,11 +50,6 @@ export function moveElements(
     const selected = elems[i];
 
     if (selected) {
-      setStartTransform(selected.getAttribute('transform'));
-
-      const svgroot = document.getElementById('svgroot') as unknown as SVGSVGElement;
-      const xform = svgroot.createSVGTransform();
-      const tlist = svgedit.transformlist.getTransformList(selected);
       let x = 0;
       let y = 0;
 
@@ -59,6 +61,69 @@ export function moveElements(
         x = dx[i];
         y = dy[i];
       }
+
+      // CSS overrides the transform attribute. Translate in the parent frame
+      // ahead of that transform, leaving the authored transform-origin intact.
+      const style = selected.hasAttribute('style') && (selected as SVGElement).style;
+
+      if (style && hasIndividualTransform(style)) {
+        if (!x && !y) continue;
+
+        const element = selected as SVGElement;
+        let matrix: DOMMatrix;
+
+        try {
+          matrix = renderedLocalMatrix(element);
+        } catch {
+          continue;
+        }
+
+        const command = changeAttribute(element, placementAttributes(element, `translate(${x} ${y})`, matrix));
+
+        if (command) batchCmd.addSubCommand(command);
+
+        continue;
+      }
+
+      if (style && style.transform && style.transform !== 'none') {
+        if (!x && !y) continue;
+
+        const original = selected.getAttribute('style');
+        let transform: string;
+
+        try {
+          // Keep repeated nudges constant in size. Relative lengths need CSS
+          // resolution, so leave them in the declaration if they cannot be parsed.
+          transform = new DOMMatrix().translate(x, y).multiply(new DOMMatrix(style.transform)).toString();
+        } catch {
+          transform = `translate(${x}px, ${y}px) ${style.transform}`;
+        }
+        style.setProperty('transform', transform, style.getPropertyPriority('transform'));
+        batchCmd.addSubCommand(new history.ChangeElementCommand(selected, { style: original }));
+        continue;
+      }
+
+      // A user-space clip must move in the same coordinate system as its
+      // owner. Baking a translation into the owner's x/y leaves the clip behind.
+      if (
+        selected.hasAttribute('clip-path') ||
+        (style && (style.clipPath || hasInlineGeometry(selected as SVGElement)))
+      ) {
+        if (!x && !y) continue;
+
+        const transform = `translate(${x} ${y}) ${selected.getAttribute('transform') ?? ''}`.trim();
+        const command = changeAttribute(selected, { transform });
+
+        if (command) batchCmd.addSubCommand(command);
+
+        continue;
+      }
+
+      setStartTransform(selected.getAttribute('transform'));
+
+      const svgroot = document.getElementById('svgroot') as unknown as SVGSVGElement;
+      const xform = svgroot.createSVGTransform();
+      const tlist = svgedit.transformlist.getTransformList(selected);
 
       xform.setTranslate(x, y);
 
@@ -92,9 +157,9 @@ export function moveSelectedElements(
   dy: number | number[],
   undoable = true,
 ): IBatchCommand | null {
-  // if single values, scale them to the zoom
+  // Record and notify once after all selectors have been resized.
   const selectedElements = selectionManager.getSelectedElements();
-  const batchCmd = moveElements(dx, dy, selectedElements, undoable);
+  const batchCmd = moveElements(dx, dy, selectedElements, false, true);
   const selectorManager = selector.getSelectorManager();
 
   selectedElements.forEach((elem: Element) => {

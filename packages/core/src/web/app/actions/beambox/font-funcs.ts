@@ -37,7 +37,15 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { appendDecorationPaths, type DecorationAdvance, decorationLines } from './font-decorations';
-import { getGlyphCharRanges, loadGoogleFont, loadWebFont, memoize, pickFontDisplayName } from './font-funcs.util';
+import {
+  displayedCharacters,
+  getGlyphCharRanges,
+  loadGoogleFont,
+  loadWebFont,
+  memoize,
+  pickFontDisplayName,
+} from './font-funcs.util';
+import { outlinePresentation } from './font-outline';
 import {
   checkMissingGlyphs as checkMissingGlyphsWithLoader,
   getLoadedFontObj,
@@ -423,17 +431,59 @@ export const convertTextToPathByFontkit = (
       }
     });
 
-    const tSpans = textElem.querySelectorAll('tspan');
+    const root = textElem as SVGTextElement;
+    // Imported SVG can place characters directly under <text>. Use the
+    // root's character positions for mixed content, and never outline a nested
+    // span twice. Normal editor rows keep their own per-span positioning.
+    const direct =
+      !textPaths.length &&
+      Array.from(root.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
+    const rows: SVGTextPositioningElement[] = direct
+      ? [root]
+      : Array.from(root.querySelectorAll<SVGTSpanElement>('tspan:not(tspan tspan, textPath tspan)'));
 
-    tSpans.forEach((tspan) => {
-      const text = tspan.textContent;
+    if (!rows.length && !textPaths.length && allText.trim()) rows.push(root);
+
+    rows.forEach((tspan) => {
       const charCount = tspan.getNumberOfChars();
+
+      if (!charCount) return;
+
+      const style = getComputedStyle(tspan);
+      const size = Number.parseFloat(style.fontSize) || fontSize;
+      const ratio = size / fontObj.unitsPerEm;
+      const vertical = style.writingMode?.startsWith('vertical');
+      const baseline = vertical ? ((fontObj.ascent + fontObj.descent) * ratio) / 2 : 0;
+      const rotated = vertical || root.hasAttribute('rotate') || tspan.hasAttribute('rotate');
+      const stretch =
+        (tspan.hasAttribute('textLength') ? tspan : root).getAttribute('lengthAdjust') === 'spacingAndGlyphs';
+      const original = tspan.textContent ?? '';
+      const text = displayedCharacters(original, charCount, style.textTransform);
+      const decoration = tspan.style.textDecorationLine ? tspan : root;
+      const rowLines = decorationLines(
+        decoration.style.textDecorationLine ||
+          tspan.getAttribute('text-decoration') ||
+          root.getAttribute('text-decoration'),
+        fontObj,
+        size * glyphScaleY,
+      );
+
+      if (rowLines.length && decoration.style.textDecorationLine) {
+        const thickness = getComputedStyle(decoration).textDecorationThickness;
+
+        // Chromium paints auto CSS decorations at a tenth of an em. Preserve
+        // font metrics for from-font and for the editor's SVG attributes.
+        if (thickness === 'auto' || thickness?.endsWith('px')) {
+          const width = thickness === 'auto' ? size / 10 : Number.parseFloat(thickness);
+
+          for (const line of rowLines) line.width = width * glyphScaleY;
+        }
+      }
+
       // Vertical text positions every character absolutely, making each its own text chunk; the
       // browser shapes chunks in isolation, so nothing ligates and arabic loses its cursive joining.
       const isPerCharPositioned = Math.max(tspan.x.baseVal.numberOfItems, tspan.y.baseVal.numberOfItems) > 1;
-      const runs = isPerCharPositioned
-        ? Array.from(text!).map((char) => fontObj.layout(char))
-        : [fontObj.layout(text!)];
+      const runs = isPerCharPositioned ? Array.from(text).map((char) => fontObj.layout(char)) : [fontObj.layout(text)];
       const glyphs: fontkit.Glyph[] = [];
       const positions: fontkit.GlyphPosition[] = [];
 
@@ -451,7 +501,9 @@ export const convertTextToPathByFontkit = (
       }
 
       const charRanges = getGlyphCharRanges(glyphs);
-      const advances = lines.length ? Array.from<DecorationAdvance | undefined>({ length: glyphs.length }) : undefined;
+      const advances = rowLines.length
+        ? Array.from<DecorationAdvance | undefined>({ length: glyphs.length })
+        : undefined;
 
       d.push(
         ...glyphs.map((char, idx) => {
@@ -463,22 +515,22 @@ export const convertTextToPathByFontkit = (
           const start = tspan.getStartPositionOfChar(firstChar);
           const end = tspan.getEndPositionOfChar(lastChar);
 
-          if (advances) advances[idx] = { angle: 0, end, start };
+          const angle = rotated ? (tspan.getRotationOfChar(firstChar) * Math.PI) / 180 : 0;
 
-          // The glyph is drawn from its left edge. Decide per character rather than per run: the
-          // browser has resolved bidi, so a latin word or digit run inside rtl text runs the other way.
-          const { x, y } = start.x > end.x ? end : start;
+          if (advances) advances[idx] = { angle, end, start };
 
-          return toSvg(
-            char.path
-              .translate(pos.xOffset, pos.yOffset)
-              .scale(sizeRatio, -sizeRatio * glyphScaleY)
-              .translate(x, y),
-          );
+          const advance = angle
+            ? (end.x - start.x) * Math.cos(angle) + (end.y - start.y) * Math.sin(angle)
+            : end.x - start.x;
+          const { x, y } = advance < 0 ? end : start;
+          const scaleX = stretch && pos.xAdvance && advance ? Math.abs(advance / pos.xAdvance) : ratio;
+          const path = char.path.translate(pos.xOffset, pos.yOffset).scale(scaleX, -ratio * glyphScaleY);
+
+          return toSvg((angle ? path.rotate(angle) : path).translate(x - baseline, y));
         }),
       );
 
-      if (advances) appendDecorationPaths(d, advances, lines, pathPerChar, isSingleLine);
+      if (advances) appendDecorationPaths(d, advances, rowLines, pathPerChar, isSingleLine);
     });
 
     return { d: pathPerChar ? d : d.join(' '), glyphs: d, transform: textElem.getAttribute('transform') };
@@ -769,11 +821,11 @@ const createPathElement = (d: string, textAttr: AttributeMap) => {
   const path = document.createElementNS(NS.SVG, 'path');
 
   setAttributes(path, {
+    'stroke-dasharray': 'none',
+    'stroke-opacity': '1',
     ...textAttr,
     d,
     id: svgCanvas.getNextId(),
-    'stroke-dasharray': 'none',
-    'stroke-opacity': '1',
   });
   path.addEventListener('mouseover', svgCanvas.handleGenerateSensorArea);
   path.addEventListener('mouseleave', svgCanvas.handleGenerateSensorArea);
@@ -844,10 +896,8 @@ const convertTextToPath = async (
 
     const textAttr = getAttributes(textElement, ['data-ratiofixed', 'fill', 'fill-opacity', 'stroke', 'stroke-width']);
 
-    if (splitText) {
-      for (const key of ['opacity', 'data-object-name']) {
-        if (textElement.hasAttribute(key)) textAttr[key] = textElement.getAttribute(key)!;
-      }
+    if (splitText && textElement.hasAttribute('data-object-name')) {
+      textAttr['data-object-name'] = textElement.getAttribute('data-object-name')!;
     }
 
     const isFilled = calculateFilled(textElement); // for ghost
@@ -910,9 +960,9 @@ const convertTextToPath = async (
 
       if (splitText && typeof d === 'string' && !d.trim()) throw new Error(LANG.text_to_path.retry);
 
-      if (transform) {
-        textAttr.transform = transform;
-      }
+      const { attributes, keepFrame } = outlinePresentation(textElement as SVGTextElement, transform, !!moveElement);
+
+      Object.assign(textAttr, attributes);
 
       if (splitText && glyphs) {
         const parts = isSingleLine ? glyphs.filter((part) => part.trim()) : weldGlyphGroups(glyphs);
@@ -933,14 +983,15 @@ const convertTextToPath = async (
       for (const path of frame ? [frame] : paths) {
         textElement.parentNode!.insertBefore(path, anchor);
         batchCmd.addSubCommand(new history.InsertElementCommand(path));
-        updateElementColor(path);
+        updateElementColor(path, { preserveFillOpacity: true });
 
         if (moveElement) {
           // output of fluxsvg will locate at (0,0), so move it.
           moveElements([moveElement.x], [moveElement.y], [path], false);
         }
 
-        recalculateDimensions(path);
+        // Baking placement into d alone would leave user-space effects behind.
+        if (!keepFrame) recalculateDimensions(path);
       }
     } else {
       if (!batchCmd.isEmpty()) batchCmd.unapply();

@@ -3,7 +3,13 @@ jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
 const mockPopUp = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: any[]) => mockPopUp(...args) }));
-jest.mock('@core/app/svgedit/layer/layerManager', () => ({}));
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  createLayer: jest.fn(),
+  getLayerByName: jest.fn(),
+  getLayerElementByName: jest.fn(),
+}));
+
+jest.mock('@core/helpers/layer/layer-helper', () => ({ showUnavailableLayer: jest.fn() }));
 jest.mock('@core/app/svgedit/workarea', () => ({}));
 jest.mock('@core/helpers/color/updateLayerColor', () => jest.fn());
 jest.mock('@core/helpers/color/updateLayerColorFilter', () => jest.fn());
@@ -25,7 +31,16 @@ jest.mock('../redefine', () => ({ redefineSymbol: jest.fn() }));
 
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 
-import { addExtraDefs, askLayerConflict, askNameConflict, copyLayerParams } from './addToDocument';
+import layerManager from '@core/app/svgedit/layer/layerManager';
+import { showUnavailableLayer } from '@core/helpers/layer/layer-helper';
+
+import {
+  addExtraDefs,
+  addSymbolFileToDocument,
+  askLayerConflict,
+  askNameConflict,
+  copyLayerParams,
+} from './addToDocument';
 import type { ParsedSymbolFile } from './symbolFile';
 
 describe('symbol insert prompts', () => {
@@ -41,6 +56,27 @@ describe('symbol insert prompts', () => {
     await expect(askLayerConflict('Cut')).resolves.toBe('symbol');
     expect(mockPopUp).toHaveBeenCalledTimes(2);
   });
+
+  test.each(['display="none"', 'data-lock="true"'])(
+    'refuses placement before creating layers when a reused layer has %s',
+    async (attrs) => {
+      const [def, layer] = parseDefs(
+        '<symbol><g data-symbol-layer="New"><rect /></g><g data-symbol-layer="Cut"><rect /></g></symbol><g ' +
+          attrs +
+          ' />',
+      );
+
+      mockFindDefs.mockReturnValue(document.createElementNS('http://www.w3.org/2000/svg', 'defs'));
+      useGlobalPreferenceStore.setState({ 'symbol-layer-conflict': 'canvas' });
+      (layerManager.getLayerByName as jest.Mock).mockReturnValueOnce(null).mockReturnValueOnce({});
+      (layerManager.getLayerElementByName as jest.Mock).mockReturnValue(layer);
+
+      await expect(addSymbolFileToDocument({ def } as ParsedSymbolFile, { forPlacement: true })).resolves.toBeNull();
+      expect(showUnavailableLayer).toHaveBeenCalledTimes(1);
+      expect(layerManager.createLayer).not.toHaveBeenCalled();
+      expect(mockGetNextId).not.toHaveBeenCalled();
+    },
+  );
 
   test('take a fixed preference without asking', async () => {
     useGlobalPreferenceStore.setState({ 'symbol-layer-conflict': 'canvas', 'symbol-name-conflict': 'replace' });

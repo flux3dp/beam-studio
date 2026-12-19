@@ -346,3 +346,11 @@ describe('ZoomableTopBar', () => {
     });
   });
 });
+
+it('uses a focusable menu button between the zoom controls', () => {
+  const { getByRole } = render(<ZoomableTopBar handleReset={jest.fn()} handleZoomByScale={jest.fn()} zoomScale={1} />);
+  const trigger = getByRole('button', { name: '100%' });
+
+  expect(trigger.tabIndex).toBe(0);
+  expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+});

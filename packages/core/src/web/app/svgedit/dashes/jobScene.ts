@@ -8,7 +8,15 @@ import { tryDashOutlines } from '@core/helpers/swiftray-editor/client';
 import type { DashOutline } from '@core/helpers/swiftray-editor/engine';
 
 import { DashDensityError, elementMatrix, segmentPath, shapePath } from './geometry';
-import { cuttingPattern, dashArray, dashedShapeSelector, dashOffset, hasDashedShapes, readPattern } from './pattern';
+import {
+  cuttingPattern,
+  dashArray,
+  dashedShapeSelector,
+  dashOffset,
+  hasDashedShapes,
+  readDashOffset,
+  readPattern,
+} from './pattern';
 
 // Detached paths already contain calibrated cuts. Re-parsing them through the general SVG
 // serializer rounds relative coordinates and can erase short cuts on scaled elements.
@@ -79,7 +87,7 @@ function queueOutline(elem: Element, matrix: paper.Matrix, pending: PendingOutli
   path.setAttribute('fill', 'none');
   path.setAttribute('stroke-width', '1');
 
-  const offset = Number(elem.getAttribute(dashOffset));
+  const offset = readDashOffset(elem);
 
   pending.push({
     outline: {

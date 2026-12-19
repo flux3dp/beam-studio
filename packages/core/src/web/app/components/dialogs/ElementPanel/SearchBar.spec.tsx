@@ -95,6 +95,20 @@ describe('test SearchBar', () => {
     expect(mockUpdateSearchContents).toHaveBeenNthCalledWith(3, '');
   });
 
+  it('returns focus to Search when the keyboard Back button disappears', () => {
+    const header = (contentType: ContentType) => (
+      <ElementPanelContext value={{ contentType, searchKey: '' } as any}>
+        {contentType === ContentType.Search && <button type="button">Back</button>}
+        <SearchBar />
+      </ElementPanelContext>
+    );
+    const { getByRole, rerender } = render(header(ContentType.Search));
+
+    getByRole('button', { name: 'Back' }).focus();
+    rerender(header(ContentType.MainType));
+    expect(getByRole('button', { name: 'Search' })).toHaveFocus();
+  });
+
   it('should send any text to the search, keep focus and show no toast', () => {
     const errorSpy = jest.spyOn(message, 'error');
     const { getByRole } = render(

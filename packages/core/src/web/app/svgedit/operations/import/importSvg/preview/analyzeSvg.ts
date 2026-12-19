@@ -1,3 +1,5 @@
+import { SVGPathData } from 'svg-pathdata';
+
 import NS from '@core/app/constants/namespaces';
 import { resolveLocalHref } from '@core/app/svgedit/utils/href';
 import { normalizeStaticStyles } from '@core/helpers/svg-preprocessing/staticStyles';
@@ -21,6 +23,7 @@ const defaults = {
   fill: 'black',
   'fill-opacity': '1',
   stroke: 'none',
+  'stroke-linecap': 'butt',
   'stroke-opacity': '1',
   'stroke-width': '1',
   visibility: 'visible',
@@ -32,8 +35,9 @@ function namedGroup(node: Element) {
     node.id.trim() ||
     (node.getAttributeNS(NS.INKSCAPE, 'groupmode') === 'layer' && node.getAttributeNS(NS.INKSCAPE, 'label')?.trim()) ||
     (node.getAttribute('class') === 'layer' &&
-      node.firstElementChild?.localName === 'title' &&
-      node.firstElementChild.textContent?.trim())
+      Array.from(node.children)
+        .find((child) => child.localName === 'title')
+        ?.textContent?.trim())
   );
 }
 
@@ -47,7 +51,7 @@ function staticCopy(input: Document) {
     for (const attr of Array.from(node.attributes)) {
       if (attr.localName !== 'href' || attr.value.trim().startsWith('#')) continue;
 
-      if (node.localName === 'image' && /^data:image\/(png|jpeg|webp);base64,/i.test(attr.value)) continue;
+      if (node.localName === 'image' && /^data:image\/(png|jpeg|jpg|webp|bmp);base64,/i.test(attr.value)) continue;
 
       node.removeAttributeNode(attr);
     }
@@ -62,12 +66,51 @@ const positive = (value: string) => Number.parseFloat(value) > 0;
 function estimate(doc: Document, printing: boolean, result: SvgAnalysis, serialize: () => string) {
   const layers = new Set<number>();
   const colors = new Set<string>();
+  const unpainted = new Set<Element>();
+  const paths = new Map<Element, 'empty' | 'line' | 'shape'>();
+  let pathCharacters = 0;
   const vectors = new Map<Element, { fill: boolean; stroke: boolean }>();
   const context = document.createElement('canvas').getContext('2d');
   let knownColors = Boolean(context);
   let mixed = false;
   let nextLayer = 0;
   let visits = 0;
+
+  // Match the divider for moves, line-only subpaths and incomplete commands.
+  // Bound parsing separately from the use-visit budget, reusing each classification.
+  function classifyPath(node: Element) {
+    const cached = paths.get(node);
+
+    if (cached) return cached;
+
+    // A points list has the same implicit line segments as a path's first move.
+    const d = node.localName === 'path' ? (node.getAttribute('d') ?? '') : 'M' + node.getAttribute('points');
+
+    pathCharacters += d.length;
+
+    if (pathCharacters > 2_000_000 || d.length > 65_536) throw new Error('SVG preview complexity');
+
+    let line = false;
+    let kind: 'empty' | 'line' | 'shape' = 'empty';
+
+    for (const command of SVGPathData.parse(d)) {
+      if (command.type === SVGPathData.MOVE_TO) {
+        line = false;
+      } else if (command.type !== SVGPathData.CLOSE_PATH) {
+        if (line || !(command.type & SVGPathData.LINE_COMMANDS)) {
+          kind = 'shape';
+          break;
+        }
+
+        line = true;
+        kind = 'line';
+      }
+    }
+
+    paths.set(node, kind);
+
+    return kind;
+  }
 
   function color(value: string) {
     if (!value || !context || !knownColors) return;
@@ -97,6 +140,17 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
       if (value && value !== 'inherit') style[key] = value;
     }
 
+    // Markers can be rasterized and filters can suppress entire shapes.
+    if (
+      ['marker', 'marker-start', 'marker-mid', 'marker-end', 'filter'].some((key) => {
+        const value = node.getAttribute(key);
+
+        return value && value !== 'none';
+      })
+    ) {
+      mixed = true;
+    }
+
     if (tag === 'use') {
       const target = resolveLocalHref(node, doc);
 
@@ -106,6 +160,10 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
     }
 
     if (tag === 'svg' || tag === 'g' || tag === 'a' || (instance && tag === 'symbol')) {
+      // A nested SVG clips to its viewport by default. Counting the clipped
+      // artwork would require layout, which the detached preview avoids.
+      if (tag === 'svg' && depth > 0 && node.getAttribute('overflow') !== 'visible') mixed = true;
+
       // Only the outermost named group creates a part. Repeated labels get distinct suffixes.
       const part = !layer && tag === 'g' && namedGroup(node) ? ++nextLayer : layer;
 
@@ -114,7 +172,12 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
       return;
     }
 
-    if (style.visibility === 'hidden' || style.visibility === 'collapse') return;
+    if (style.visibility === 'hidden' || style.visibility === 'collapse') {
+      // A visible child can restore part of the label during run layout.
+      if (tag === 'text' && node.querySelector('[visibility="visible"]')) mixed = true;
+
+      return;
+    }
 
     if (tag === 'image') mixed = true;
 
@@ -132,13 +195,29 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
 
     if (tag === 'circle' && !positive(node.getAttribute('r') ?? '')) return;
 
-    if (tag === 'ellipse' && (!positive(node.getAttribute('rx') ?? '') || !positive(node.getAttribute('ry') ?? ''))) {
+    if (tag === 'ellipse') {
+      const rx = node.getAttribute('rx') ?? 'auto';
+      const ry = node.getAttribute('ry') ?? 'auto';
+
+      if (!positive(rx === 'auto' ? ry : rx) || !positive(ry === 'auto' ? rx : ry)) return;
+    }
+
+    if (
+      tag === 'line' &&
+      style['stroke-linecap'] === 'butt' &&
+      (node.getAttribute('x1') ?? '0') === (node.getAttribute('x2') ?? '0') &&
+      (node.getAttribute('y1') ?? '0') === (node.getAttribute('y2') ?? '0')
+    ) {
       return;
     }
 
-    if (tag === 'path' && !node.getAttribute('d')?.trim()) return;
+    const points = tag === 'polygon' || tag === 'polyline';
 
-    if ((tag === 'polygon' || tag === 'polyline') && !node.getAttribute('points')?.trim()) return;
+    if (points && !node.getAttribute('points')?.trim()) return;
+
+    const path = (tag === 'path' || points) && classifyPath(node);
+
+    if (path === 'empty') return;
 
     const paint = (value: string) => {
       const resolved = value === 'currentcolor' ? style.color : value;
@@ -149,9 +228,21 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
     const stroke = positive(style['stroke-opacity']) && positive(style['stroke-width']) ? paint(style.stroke) : '';
 
     // The divider suppresses literal hex white on shapes, before normalizing other color spellings.
-    if (tag === 'line' || (!text && /^#f{3}(?:f{3})?$/.test(fill))) fill = '';
+    if (tag === 'line' || (path === 'line' && !stroke) || (!text && /^#f{3}(?:f{3})?$/.test(fill))) fill = '';
 
-    if (!fill && !stroke) return;
+    // Runs can restore paint even on a transparent parent. Check before
+    // dropping an unpainted label, without measuring individual glyphs.
+    if (text && node.querySelector('[fill], [stroke], [fill-opacity], [stroke-opacity], [stroke-width]')) {
+      knownColors = false;
+
+      if (!fill && !stroke) mixed = true;
+    }
+
+    if (!fill && !stroke) {
+      if (!text) unpainted.add(node);
+
+      return;
+    }
 
     layers.add(layer);
     color(stroke);
@@ -160,13 +251,14 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
       // Editable labels keep their fill and are assigned once, by stroke when present.
       if (!stroke) color(fill);
 
-      if (node.querySelector('tspan[fill], tspan[stroke]')) knownColors = false;
-
       return;
     }
 
     color(fill);
-    vectors.set(node, { fill: Boolean(fill), stroke: Boolean(stroke) });
+
+    const previous = vectors.get(node);
+
+    vectors.set(node, { fill: Boolean(fill || previous?.fill), stroke: Boolean(stroke || previous?.stroke) });
   }
 
   visit(doc.documentElement, defaults, 0, 0);
@@ -182,6 +274,10 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
   if (printing || !vectors.size) return;
 
   result.hasFill = Array.from(vectors.values()).some(({ fill }) => fill);
+
+  // Repainting a shared definition would reveal invisible instances. In
+  // this case retain the original preview with the computed layer hints.
+  if (Array.from(unpainted).some((node) => vectors.has(node))) return;
 
   if (result.layers === 1 && layers.has(0) && !doc.querySelector('use, text')) {
     for (const [node, { fill, stroke }] of vectors) {

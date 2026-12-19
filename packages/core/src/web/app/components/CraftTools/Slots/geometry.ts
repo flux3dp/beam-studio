@@ -12,6 +12,7 @@ interface Vertex extends Point {
 
 interface Feature {
   depth: number;
+  edgePoints?: Vertex[];
   id: string;
   kind: 'hole' | 'slot' | 'tab';
   nodes: Vertex[];
@@ -110,7 +111,29 @@ function inspect(piece: Piece): Drawing {
     }
 
     if (closed) {
-      features.push(...detect(nodes, id + '-' + contours.length));
+      const prefix = id + '-' + contours.length;
+      let corners = nodes;
+
+      // A straight edge may have additional anchors. Keep them in the output
+      // and in collision checks, using just the four turns for hole detection.
+      if (nodes.length > 4 && nodes.every((v) => v.line)) {
+        const turns = nodes.filter((p, i) => {
+          const before = nodes[(i + nodes.length - 1) % nodes.length];
+          const after = nodes[(i + 1) % nodes.length];
+          const a = subtract(p, before);
+          const b = subtract(after, p);
+
+          return dot(a, b) <= 0 || Math.abs(cross(a, b)) > eps * (length(a) + length(b));
+        });
+
+        if (turns.length === 4) corners = turns;
+      }
+
+      const found = detect(corners, prefix);
+
+      if (corners !== nodes && found[0]) found[0].edgePoints = nodes.filter((node) => !corners.includes(node));
+
+      features.push(...found);
     } else {
       skipped++;
       // A missing closing segment should never participate in collision checks.
@@ -232,7 +255,69 @@ function validate(edges: Edge[]) {
   return null;
 }
 
-export function resize(drawings: Drawing[], settings: Settings, excluded: Set<string>, bed: ToolProps['bed']) {
+// Only inspect stationary pieces near a moving edge. Cache their immutable
+// geometry for this dialog, so typing a size never reparses the whole sheet.
+export function stationaryEdges(pieces: Piece[]) {
+  const stationary = pieces.filter((piece) => !piece.selected);
+  const cache = new Map<Piece, Edge[]>();
+
+  return (edges: Edge[]) => {
+    let left = Infinity,
+      top = Infinity,
+      right = -Infinity,
+      bottom = -Infinity;
+
+    for (const { a, b, p, q } of edges) {
+      if (a === p && b === q) continue;
+
+      left = Math.min(left, a.x, b.x, p.x, q.x);
+      right = Math.max(right, a.x, b.x, p.x, q.x);
+      top = Math.min(top, a.y, b.y, p.y, q.y);
+      bottom = Math.max(bottom, a.y, b.y, p.y, q.y);
+    }
+
+    if (left > right) return;
+
+    for (const piece of stationary) {
+      if (
+        piece.x > right + eps ||
+        piece.x + piece.width < left - eps ||
+        piece.y > bottom + eps ||
+        piece.y + piece.height < top - eps
+      ) {
+        continue;
+      }
+
+      let fixed = cache.get(piece);
+
+      if (!fixed) {
+        fixed = [];
+        for (const nodes of scan([piece])[0].contours) {
+          for (let i = 0; i < nodes.length; i++) {
+            const b = nodes[i];
+
+            if (!i && !b.line && b.indices.length === 1) continue;
+
+            const a = nodes[(i + nodes.length - 1) % nodes.length];
+
+            fixed.push({ a, b, p: a, q: b });
+          }
+        }
+        cache.set(piece, fixed);
+      }
+
+      for (const edge of fixed) edges.push(edge);
+    }
+  };
+}
+
+export function resize(
+  drawings: Drawing[],
+  settings: Settings,
+  excluded: Set<string>,
+  bed: ToolProps['bed'],
+  addStationary?: ReturnType<typeof stationaryEdges>,
+) {
   const { original, slot, target, tolerance } = settings;
   const matches = (value: number) => Math.abs(value - original) <= tolerance + eps;
   const changes: Record<string, string> = Object.create(null);
@@ -306,9 +391,14 @@ export function resize(drawings: Drawing[], settings: Settings, excluded: Set<st
       for (const f of row) if ((f.kind === 'tab') !== preferTabs) rejected.add(f);
     }
 
-    const candidates = enabled.filter((item) => !rejected.has(item.feature));
+    // A shared shoulder rules out a second depth adjustment, not a width change.
+    for (const item of enabled) {
+      if (rejected.has(item.feature)) item.depth = false;
+    }
 
-    shared += enabled.length - candidates.length;
+    const candidates = enabled.filter((item) => item.depth || item.width);
+
+    shared += rejected.size;
     for (const { depth, feature, width } of candidates) {
       const [a, b, c, d] = feature.nodes;
       const selected = !excluded.has(feature.id);
@@ -327,6 +417,16 @@ export function resize(drawings: Drawing[], settings: Settings, excluded: Set<st
         move(b, scale(offset, -1));
         move(c, offset);
         move(d, offset);
+
+        if (feature.edgePoints) {
+          const axis = unit(subtract(c, b));
+
+          for (const point of feature.edgePoints) {
+            const u = dot(subtract(point, b), axis) / feature.width;
+
+            move(point, scale(offset, 2 * u - 1));
+          }
+        }
       }
     }
 
@@ -365,6 +465,8 @@ export function resize(drawings: Drawing[], settings: Settings, excluded: Set<st
     }
     changes[id] = SVG.encode(output);
   }
+
+  if (!outside) addStationary?.(edges);
 
   const issue = outside ? 'outside' : validate(edges);
 

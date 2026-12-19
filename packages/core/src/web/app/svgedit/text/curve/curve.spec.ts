@@ -74,19 +74,38 @@ beforeEach(() => {
   Object.assign(text, { getComputedTextLength: () => 100, getStartPositionOfChar: () => ({ x: 20, y: 90 }) });
 });
 
+test('the arc stays centered on a right-to-left baseline', () => {
+  Object.assign(text, { getEndPositionOfChar: () => ({ x: -80, y: 90 }), getNumberOfChars: () => 4 });
+  expect(measureText(text)).toMatchObject({ advance: 100, cx: -30, cy: 90 });
+});
+
 test('arc midpoint follows the baseline, with opposite sweeps and a minimum longer than the text', () => {
   const metrics = measureText(text);
 
   expect(metrics).toMatchObject({ cx: 70, cy: 90, diameter: 10 });
   expect(metrics.min * 10 * Math.PI).toBeGreaterThanOrEqual(metrics.advance);
   expect((metrics.min - 0.1) * 10 * Math.PI).toBeLessThan(metrics.advance);
-  expect(arcCurve(metrics, metrics.min, false).d).toBe('M70 122 A16 16 0 0 1 70 90 A16 16 0 0 1 70 122');
-  expect(arcCurve(metrics, metrics.min, true).d).toBe('M70 58 A16 16 0 0 0 70 90 A16 16 0 0 0 70 58');
+  expect(arcCurve(metrics, metrics.min, false).d).toBe('M70 122 A16 16 0 0 1 70 90 A16 16 0 0 1 70 122Z');
+  expect(arcCurve(metrics, metrics.min, true).d).toBe('M70 58 A16 16 0 0 0 70 90 A16 16 0 0 0 70 58Z');
   expect(arcCurve(metrics, 10, false).d).toContain('A50 50 0 0 1');
   expect(arcCurve(metrics, 10, true).d).toContain('A50 50 0 0 0');
   expect(supportsCurve(text)).toBe(true);
   text.append(text.firstElementChild!.cloneNode(true));
   expect(supportsCurve(text)).toBe(false);
+});
+
+test('a full arc gets two laps, a leading anchor and a recoverable original alignment', () => {
+  const metrics = measureText(text);
+  const curve = arcCurve(metrics, metrics.min, false);
+
+  text.setAttribute('text-anchor', 'end');
+
+  const group = makeCurveGroup(text, curve, 'dial');
+
+  expect(group.querySelector('path')).toHaveAttribute('data-text-guide-wrap', '1');
+  expect(group.querySelector('path')).toHaveAttribute('d', curve.d + ' ' + curve.d);
+  expect(group.querySelector('text')).toHaveAttribute('text-anchor', 'start');
+  expect(group.querySelector('text')).toHaveAttribute('data-orig-anchor', 'end');
 });
 
 test('preview is detached, apply preserves order, typography and source layer, one undo/redo swaps the label', () => {
@@ -254,4 +273,28 @@ test('clamps an open start to the remaining advance and lets a closed one cross 
     if (original) Object.defineProperty(SVGElement.prototype, 'getTotalLength', original);
     else Reflect.deleteProperty(SVGElement.prototype, 'getTotalLength');
   }
+});
+
+test('does not offer guides hidden by their own or their parent inline style', () => {
+  path.style.display = 'none';
+  expect(canPickPath(path)).toBe(false);
+  path.style.removeProperty('display');
+  path.parentElement!.style.visibility = 'hidden';
+  expect(canPickPath(path)).toBe(false);
+});
+
+test('carries a styled run without printing metadata or applying the initial offset twice', () => {
+  text.innerHTML = '<title>Internal name</title><tspan font-weight="700" font-style="italic">AB</tspan>';
+  text.setAttribute('dx', '40');
+  Object.assign(text, { dx: { baseVal: [{ value: 40 }] }, x: { baseVal: [{ value: 20 }] } });
+
+  const group = makeCurveGroup(text, { d: 'M0 0H400' }, 'guide');
+  const result = group.querySelector('text')!;
+
+  expect(result.textContent).toBe('AB');
+  expect(result.getAttribute('font-weight')).toBe('700');
+  expect(result.getAttribute('font-style')).toBe('italic');
+  expect(result.getAttribute('data-origx')).toBe('60');
+  expect(result.hasAttribute('dx')).toBe(false);
+  expect(text.getAttribute('dx')).toBe('40');
 });

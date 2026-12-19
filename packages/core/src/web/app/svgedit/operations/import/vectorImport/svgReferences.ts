@@ -18,9 +18,8 @@ export function normalizeReferences(doc: Document): boolean {
     changed = true;
   };
 
-  const selectsHref = Array.from(doc.querySelectorAll('style')).some((style) =>
-    /\[\s*href\b/i.test(style.textContent ?? ''),
-  );
+  const styles = Array.from(doc.querySelectorAll('style'));
+  const selectsHref = styles.some((style) => /\[\s*href\b/i.test(style.textContent ?? ''));
 
   for (const node of doc.querySelectorAll('use, linearGradient, radialGradient, pattern, textPath, image')) {
     if (node.namespaceURI !== NS.SVG) continue;
@@ -40,6 +39,14 @@ export function normalizeReferences(doc: Document): boolean {
 
     // The editor only accepts local references. Images still pass through uploadPlainSVG's file checks.
     if (href.startsWith('#') || node.localName === 'image') setLink(node, href);
+  }
+
+  // Moving or injecting definitions changes structural and sibling selectors
+  // before the detached CSS cascade. Local division resolves forward references.
+  if (
+    styles.some((style) => /:(?:first|last|only|nth(?:-last)?)-(?:child|of-type)\b|[+~]/i.test(style.textContent ?? ''))
+  ) {
+    return changed;
   }
 
   // Cairo resolves some resources while walking the artwork, before a late defs section arrives.

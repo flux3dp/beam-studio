@@ -185,15 +185,28 @@ const packFilter = (labels: Int8Array | Int32Array, selected: (label: number) =>
   return maskFilter(mask);
 };
 
-export const getMagicWandFilter = (source: ImageData, { tolerance, x, y }: Point & { tolerance: number }) => {
+export const getMagicWandFilter = (
+  source: ImageData,
+  { tolerance, x, y }: Point & { tolerance: number },
+  onWouldClear?: () => void,
+) => {
   const sample = samplePixel(source, { x, y });
 
   if (sample === null) return null;
 
   const labels = new Int8Array(source.width * source.height);
 
-  markMatches(source, sample, tolerance, labels);
+  const hasOtherColors = markMatches(source, sample, tolerance, labels);
+
   fillRegion(labels, source.width, sample, 1);
+
+  // Only unmatched colors or disconnected runs can survive a direct click.
+  // Reuse the flood labels rather than creating a full preview selection.
+  if (!hasOtherColors && !labels.includes(-1)) {
+    onWouldClear?.();
+
+    return null;
+  }
 
   return packFilter(labels, (label) => label === 1);
 };

@@ -203,6 +203,10 @@ export const cloneLayer = (
         clonedStlObjects.push(...createClonedStlObjects(child, copiedElem));
       }
     }
+    // Ungroup must keep the artwork on the copy, even for nested groups.
+    newLayerElem
+      .querySelectorAll('[data-original-layer]')
+      .forEach((child) => child.removeAttribute('data-original-layer'));
     // the copies sit on another layer than their definition and would share instance ids with the
     // originals, so they become plain groups; the new layer's insertion records them as they end up
     newLayerElem.querySelectorAll<SVGGElement>(instanceSelector).forEach((group) => unlinkInstanceGroup(group));
@@ -318,7 +322,7 @@ export const showMergeAlert = async (baseLayerName: string, layerNames: string[]
 
   if (!base) return false;
 
-  if (base.getAttribute('data-lock') === 'true') {
+  if (base.getAttribute('data-lock') === 'true' || base.getAttribute('display') === 'none') {
     showUnavailableLayer(baseLayerName);
 
     return false;

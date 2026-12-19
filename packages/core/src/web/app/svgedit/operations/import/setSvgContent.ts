@@ -18,6 +18,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import selectionManager from '../../selection';
 
 import { parseProjectSvg } from './parseProjectSvg';
+import { prepareProjectLayers } from './projectLayerPresentation';
 
 let svgedit: {
   browser: { isGecko: () => boolean };
@@ -150,6 +151,7 @@ const postContentChange = (resetView = true) => {
 
 /** Install a detached project. Never leave a failed swap in the DOM or the drawing cache. */
 const installProject = (newDoc: Document, resetView: boolean): IBatchCommand => {
+  prepareProjectLayers(newDoc.documentElement);
   svgCanvas.prepareSvg(newDoc);
 
   const next = document.adoptNode(newDoc.documentElement);

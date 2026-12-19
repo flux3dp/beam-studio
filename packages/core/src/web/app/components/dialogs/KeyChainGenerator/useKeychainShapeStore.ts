@@ -21,6 +21,7 @@ import {
 } from './categories';
 import type { KeychainViewMode } from './constants';
 import { PX_TO_MM_RATIO } from './constants';
+import { measureEmboss } from './exportSize';
 import type { KeyChainCategory, KeyChainShape, KeyChainState } from './types';
 
 interface StoreState {
@@ -30,6 +31,7 @@ interface StoreState {
   // Counter incremented at the start of every async buildBaseShape call
   // — used to bail out of stale builds.
   buildVersion: number;
+  builtText: KeyChainState['customShapeText'] | null;
   // Resolved category (with active variant's svgContent/options merged in)
   category: KeyChainCategory;
   // Paper.js cache for inner path, path for other layer decoration elements (e.g. text-body glyphs)
@@ -50,6 +52,7 @@ const initialState: StoreState = {
   baseline: null,
   basePath: null,
   buildVersion: 0,
+  builtText: null,
   category: getDefaultCategory(),
   innerPath: null,
   project: null,
@@ -128,6 +131,7 @@ const useKeychainShapeStore = create(
       if (!basePath || !project) {
         const emptyShape = createEmptyShape(project);
 
+        emptyShape.missingText = Boolean(category.isCustomShape && state.customShapeText.text.trim());
         set({ shape: emptyShape, sizeRatio: 1 });
 
         return emptyShape;
@@ -163,13 +167,14 @@ const useKeychainShapeStore = create(
         bounds,
         decorations,
         designSvg,
+        embossBounds: decorations.emboss.length ? measureEmboss(explodedSvg) : innerPathClone?.bounds,
         explodedSvg,
         innerPath: innerPathClone,
         invalidPunch,
         resultBasePath,
       };
 
-      set({ shape });
+      if (get().state === state) set({ shape });
 
       return shape;
     },
@@ -242,7 +247,7 @@ const useKeychainShapeStore = create(
         );
 
         // Stale: another buildBaseShape call has started since this one — discard our result
-        if (get().buildVersion !== buildVersion) {
+        if (get().buildVersion !== buildVersion || get().state.customShapeText !== customShapeText) {
           result.basePath?.remove();
           result.innerPath?.remove();
           result.project.remove();
@@ -259,6 +264,7 @@ const useKeychainShapeStore = create(
 
         set({
           basePath: result.basePath,
+          builtText: customShapeText,
           category,
           innerPath: result.innerPath,
           project: result.project,

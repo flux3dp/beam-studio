@@ -1,10 +1,10 @@
 # SVG preprocessing comparison
 
-## Verify the bundled 2.8.0 engine
+## Verify the bundled 2.8.3 engine
 
 The vector planner keeps boundary strokes within 0.001 device pixel of the workspace. The [boundary preview PRD](../../docs/prd/wasm-vector-preview-boundaries.md) covers the rounding case and the required clipping controls.
 
-Use Qt 6.12.1 WebAssembly singlethread and Emscripten 5.0.5. The bundled engine builds directly from [Swiftray 3fab458d](https://github.com/flux3dp/swiftray/commit/3fab458d0b0175389df183956b589c275ee4d9d4) on `codex/svg-preprocessing-v2`. That revision already includes all three patches. For this revision skip the patch commands and start at the build step below.
+Use Qt 6.12.1 WebAssembly singlethread and Emscripten 5.0.5. The 2.8.0 base is [Swiftray 3fab458d](https://github.com/flux3dp/swiftray/commit/3fab458d0b0175389df183956b589c275ee4d9d4) on `codex/svg-preprocessing-v2`. That revision includes the first three patches. Start with the [2.8.1 import patch](patches/2.8.1-svg-import.patch) below. It adds flag 8 for laser wireframes, resolves omitted ellipse radii and ignores zero-width text strokes and empty contours during editable import.
 
 To reproduce the changes from the older baseline, start with a clean Swiftray checkout at [dce360fd822179f686dcfb831b95842d08d4f43e](https://github.com/flux3dp/swiftray/commit/dce360fd822179f686dcfb831b95842d08d4f43e). Its unmodified 2.7.0 build matches the original module SHA-256 `c7d15112d3bf1f6d332a44ac4a4f425a86020544214fac52a728b5c5f2408b0c`. The [2.7.1 patch](patches/2.7.1-boundary-strokes.patch) ports Swiftray desktop commit `c52001f8` to the standalone planner. The [2.7.2 patch](patches/2.7.2-path-order.patch) optimizes genetic path ordering and adds a layer progress callback. The [2.8.0 patch](patches/2.8.0-color-groups.patch) adds opt-in [source group membership](../../docs/prd/svg-color-groups.md) to color division with flag 4, including editable text with flags 6. Apply the three patches in order in that clean source checkout. From the Beam Studio root, with the SDK activated and `QT_WASM` set to the Qt singlethread directory, run
 
@@ -17,7 +17,28 @@ git -C ../swiftray apply --check "$PWD/tools/svg-preprocessing/patches/2.8.0-col
 git -C ../swiftray apply "$PWD/tools/svg-preprocessing/patches/2.8.0-color-groups.patch"
 ```
 
-Build and test either source tree with the same toolchain.
+For either 2.8.0 source tree, apply the 2.8.1 patch first.
+
+```sh
+git -C ../swiftray apply --check "$PWD/tools/svg-preprocessing/patches/2.8.1-svg-import.patch"
+git -C ../swiftray apply "$PWD/tools/svg-preprocessing/patches/2.8.1-svg-import.patch"
+```
+
+Starting from the resulting 2.8.1 source or [Swiftray 84325453](https://github.com/flux3dp/swiftray/commit/8432545368413465bde5f4f314dd0b96e697ef57), apply the [2.8.2 import patch](patches/2.8.2-svg-import.patch). It preserves pixelated image sampling on request, recognizes mixed-case visibility keywords, and excludes exact even-odd cancellations.
+
+```sh
+git -C ../swiftray apply --check "$PWD/tools/svg-preprocessing/patches/2.8.2-svg-import.patch"
+git -C ../swiftray apply "$PWD/tools/svg-preprocessing/patches/2.8.2-svg-import.patch"
+```
+
+Starting from the resulting 2.8.2 source or [Swiftray ca43c7dc](https://github.com/flux3dp/swiftray/commit/ca43c7dc3bc7a5c3b86c401084136c5bde939605), apply the [2.8.3 import patch](patches/2.8.3-svg-import.patch). It reads direct layer titles following metadata and skips zero-length lines with butt caps.
+
+```sh
+git -C ../swiftray apply --check "$PWD/tools/svg-preprocessing/patches/2.8.3-svg-import.patch"
+git -C ../swiftray apply "$PWD/tools/svg-preprocessing/patches/2.8.3-svg-import.patch"
+```
+
+Build and test with the same toolchain.
 
 ```sh
 sh ../swiftray/src/svg_preprocessor/build.sh "$QT_WASM" "$PWD/../swiftray/build/svg"
@@ -26,7 +47,7 @@ node tools/svg-preprocessing/verify-vector-boundaries.mjs ../swiftray/build/svg
 shasum -a 256 ../swiftray/build/svg/swiftray-svg.wasm
 ```
 
-The module SHA-256 after the boundary patch alone is `6baa57bfed035dbfef44cb246379eebe8e130ca6659312b69841315cabef38d3`. After 2.7.2 it is `2ac7d1cad75a7ab7101839d54dc858d43586fabaed140a755cfb876b0da7e8ef`. After 2.8.0 it is `6d9ec8f7da5d57781420b1925d9b1461b56dd1b9cb713714b2cc2d2311805ea4`. Follow [Refresh the local engine](#refresh-the-local-engine) for installation. Run `node tools/svg-preprocessing/verify-vector-boundaries.mjs` without a path to verify the bundled copy. When refreshing from a newer upstream, check which patches are already included.
+The module SHA-256 after the boundary patch alone is `6baa57bfed035dbfef44cb246379eebe8e130ca6659312b69841315cabef38d3`. After 2.7.2 it is `2ac7d1cad75a7ab7101839d54dc858d43586fabaed140a755cfb876b0da7e8ef`. After 2.8.0 it is `6d9ec8f7da5d57781420b1925d9b1461b56dd1b9cb713714b2cc2d2311805ea4`. After 2.8.1 it is `5497c047947fe692a3715953030aa283155534cbb72d7beab2c923e0c48cf9d8`. After 2.8.2 it is `0ca4890f8f84bfdf567ca0a12a97d5c04f894c4841d2834a3b245db90a51cc74`. After 2.8.3 it is `fa75b641606f538def10e2d41c9617e4990f16a3444e83f88e3b421087157ee7`. Follow [Refresh the local engine](#refresh-the-local-engine) for installation. Run `node tools/svg-preprocessing/verify-vector-boundaries.mjs` without a path to verify the bundled copy. When refreshing from a newer upstream, check which patches are already included.
 
 To verify path order, progress, record limits and worker recovery offline, start `node tools/svg-preprocessing/serve.mjs` and run `node tools/svg-preprocessing/verify-worker.mjs` in a second terminal. See the [path order PRD](../../docs/prd/wasm-path-order.md) for the reference cases and timing caveats.
 

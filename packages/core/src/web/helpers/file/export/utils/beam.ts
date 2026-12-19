@@ -8,6 +8,7 @@ import workareaManager from '@core/app/svgedit/workarea';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import beamFileHelper from '@core/helpers/beam-file-helper';
 import { prepareArtworkPreview } from '@core/helpers/image/prepareArtworkPreview';
+import { collectRotarySources } from '@core/helpers/image/rotarySource';
 import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -108,10 +109,13 @@ export const generateBeamBuffer = async ({
   const depthSource = getDepthSources();
   const pointCloudSource = getPointCloudSources();
   const stlSource = getStlSources();
-  const [imageSource, cover] = await Promise.all([
+  const [imageSource, cover, rotary] = await Promise.all([
     svgCanvas.getImageSource(),
     thumbnail ? generateBeamThumbnail() : undefined,
+    svgString.includes(' data-trapezoid="') ? collectRotarySources() : undefined,
   ]);
+
+  if (rotary && Object.keys(rotary).length) extras.rotarySources = rotary;
 
   return beamFileHelper.generateBeamBuffer(
     svgString,

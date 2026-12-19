@@ -143,6 +143,20 @@ describe('getCircularArrayBounds', () => {
     });
   });
 
+  test('does not inflate the orbital span of a circle rotated 45 degrees', () => {
+    const r = 20 * Math.SQRT1_2;
+    const circle = { center: { x: 50, y: 0 }, u: { x: r, y: r }, v: { x: -r, y: r } };
+
+    expect(
+      roundRect(getCircularArrayBounds({ ...base, angles: [90, 180, 270], rotateCopies: true, shapes: [circle] })),
+    ).toEqual({
+      height: 140,
+      width: 140,
+      x: -70,
+      y: -70,
+    });
+  });
+
   test('returns null without shapes', () => {
     expect(getCircularArrayBounds({ ...base, angles: [90], rotateCopies: true, shapes: [] })).toBeNull();
   });

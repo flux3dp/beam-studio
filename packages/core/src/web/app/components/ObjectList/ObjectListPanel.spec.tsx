@@ -225,6 +225,16 @@ describe('ObjectListPanel', () => {
     expect(row('Front plate, Text, Mark')).toHaveAttribute('aria-selected', 'true');
   });
 
+  test('a single group member uses the selection that expands cross-layer groups', () => {
+    element('photo').setAttribute('data-group-ids', 'pair');
+    element('oval').setAttribute('data-group-ids', 'pair');
+    renderPanel();
+    fireEvent.click(row('Image, Mark'));
+
+    expect(mockMultiSelect).toHaveBeenCalledWith([element('photo')]);
+    expect(mockSelectOnly).not.toHaveBeenCalled();
+  });
+
   test('a drawing tool hands over to Select before the list selects', () => {
     mockMouseMode = 'rect';
     renderPanel();
@@ -259,6 +269,22 @@ describe('ObjectListPanel', () => {
     reportSelection([element('oval')]);
     fireEvent.click(row('Oval, Cut'), { ctrlKey: true });
     expect(mockClearSelection).toHaveBeenCalled();
+  });
+
+  test('a new drawing selection replaces the old range anchor in the list', () => {
+    renderPanel();
+    fireEvent.click(row('Cut, 2 objects'));
+    fireEvent.click(row('Front plate, Text, Mark'));
+    reportSelection([element('label')]);
+    reportSelection([element('photo')]);
+
+    fireEvent.click(row('Oval, Cut'), { shiftKey: true });
+    expect(mockMultiSelect).toHaveBeenLastCalledWith([element('photo'), element('label'), element('oval')]);
+    reportSelection([element('photo'), element('label'), element('oval')]);
+    fireEvent.click(row('Front plate, Text, Mark'), { shiftKey: true });
+    expect(mockMultiSelect).toHaveBeenLastCalledWith([element('photo'), element('label')]);
+    reportSelection([]);
+    expect(useObjectListStore.getState().anchorKey).toBeNull();
   });
 
   test('Shift+Down keeps extending from where the range started', () => {

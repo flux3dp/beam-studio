@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Valinta sisältää suojattuja kuvioita. Tallenna kuvake sen sijaan Suosikkeihin.',
     reason_text: 'Muunna ensin kopio tekstistä poluiksi.',
     reason_too_large: 'Valinta ylittää 1 MiB. Valitse pienempi valinta.',
+    reason_unsupported: 'Valitse yksinkertaisia vektorimuotoja, joissa ei ole rajauksia, maskeja tai suodattimia.',
     remove: 'Poista',
     remove_confirm: 'Poistetaanko ”%s” Omista aineistoista?',
     remove_failed: 'Kohdetta ei voitu poistaa.',

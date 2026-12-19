@@ -186,6 +186,20 @@ describe('Rotary object preview', () => {
     cy.get('#document-rotary-thickness').should('have.value', '2.00');
   });
 
+  it('accepts minimum ring thickness and initializes the taper from the cylinder', () => {
+    cy.viewport(1220, 628);
+    cy.changeWorkarea('Ador', false);
+    cy.get('#rotaryMaster').click();
+    cy.contains('#rotaryModeSelect label', 'Chuck').click();
+    fill('diameter', 80);
+    cy.get('[data-testid="rotary-ring"]').click();
+    fill('diameter', 17.02);
+    cy.get('#document-rotary-thickness').should('have.value', '0.01');
+    cy.get('[data-testid="rotary-cone"]').click();
+    cy.get('#document-rotary-diameter').should('have.value', '80.00');
+    cy.get('#document-rotary-right').should('have.value', '60.00');
+  });
+
   it('shares cone measurements and placement without editing source paths', () => {
     cy.viewport(1220, 628);
     cy.changeWorkarea('Ador', false);

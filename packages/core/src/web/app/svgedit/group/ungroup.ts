@@ -28,8 +28,10 @@ export const ungroupElement = (elem: Element): null | { batchCmd: IBatchCommand;
     const children = [];
 
     console.log(`Ungrouped ${elem.childNodes.length} nodes`);
-    while (elem.firstChild) {
-      let child = elem.firstChild as Element;
+    for (const child of Array.from(elem.children)) {
+      // Non-rendering metadata stays with the group's undo record, outside the new selection.
+      if (['desc', 'metadata', 'title'].includes(child.localName)) continue;
+
       const oldNextSibling = child.nextSibling;
       const oldParent = child.parentNode!;
 
@@ -39,25 +41,14 @@ export const ungroupElement = (elem: Element): null | { batchCmd: IBatchCommand;
         continue;
       }
 
-      // Remove child title elements
-      if (child.tagName === 'title') {
-        const { nextSibling } = child;
-
-        batchCmd.addSubCommand(new history.RemoveElementCommand(child, nextSibling, oldParent));
-        oldParent.removeChild(child);
-
-        continue;
-      }
-
       const originalLayer = layerManager.getLayerByName(child.getAttribute('data-original-layer')!);
 
       if (originalLayer && originalLayer.getGroup() !== parent) {
         originalLayer.appendChildren([child as SVGElement]);
+        updateElementColor(child, { preserveStrokeWidth: true });
       } else {
-        child = parent.insertBefore(child, anchor);
+        parent.insertBefore(child, anchor);
       }
-
-      if (originalLayer) updateElementColor(child);
 
       children.push(child);
       batchCmd.addSubCommand(new history.MoveElementCommand(child, oldNextSibling, oldParent));

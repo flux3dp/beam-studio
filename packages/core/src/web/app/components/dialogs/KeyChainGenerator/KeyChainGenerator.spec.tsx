@@ -66,6 +66,22 @@ describe('test KeyChainGenerator', () => {
     mockExportToCanvas.mockResolvedValue(undefined);
   });
 
+  it('checks standalone emboss parts with a fixed physical gap', () => {
+    const bounds = { height: 800, width: 405, x: 32, y: 50 };
+    const embossBounds = { height: 100, width: 180, x: 44, y: 200 };
+
+    mockStore.shape = { ...mockStore.shape, ...{ bounds, embossBounds } };
+    mockStore.sizeRatio = 2;
+
+    const { rerender } = render(<KeyChainGenerator onClose={jest.fn()} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/outside the work area/);
+    mockStore.sizeRatio = 1.95;
+    rerender(<KeyChainGenerator onClose={jest.fn()} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    mockStore.sizeRatio = 1;
+  });
+
   it('compares the scaled outline to the bed while keeping manual placement possible', () => {
     mockStore.shape = { bounds: { height: 800, width: 405 } };
     mockStore.sizeRatio = 5;

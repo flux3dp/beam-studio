@@ -1,6 +1,7 @@
 import type { Font } from 'fontkit';
 
 import fontFuncs, { getFontObj } from '@core/app/actions/beambox/font-funcs';
+import { getBundledFont } from '@core/helpers/fonts/bundledFonts';
 import getDefaultFont from '@core/helpers/fonts/getDefaultFont';
 
 import { RECIPES } from '../recipes';
@@ -20,7 +21,9 @@ export const getDefaultFontRef = (): FontRef => {
  * another face is never outlined in its place.
  */
 export const loadFont = async ({ postscriptName }: FontRef): Promise<Font | null> => {
-  const descriptor = fontFuncs.getFontOfPostscriptName(postscriptName);
+  // Outline the packaged face directly, even when the web font catalog
+  // also advertises the same PostScript name through a remote URL.
+  const descriptor = getBundledFont(postscriptName) ?? fontFuncs.getFontOfPostscriptName(postscriptName);
 
   if (descriptor?.postscriptName !== postscriptName) return null;
 

@@ -2,6 +2,8 @@ import * as LayerHelper from '@core/helpers/layer/layer-helper';
 
 import layerManager from '../layer/layerManager';
 
+const temporaryVisibility = new WeakMap<Element, null | string>();
+
 /**
  * Notes on the element where it sits, before it is moved out of its layer into a transient group
  * (the temporary group of a multi-selection, the wrapper of a cross-layer group while nesting).
@@ -20,7 +22,10 @@ export const rememberLayerPosition = (elem: Element): void => {
   // Only a cross-layer group brings along a member of a hidden layer. Outside its layer it would
   // show, so it is hidden by itself. Not display="none": that zeroes its bbox, which
   // pushGroupProperties needs when it applies a rotation.
-  if (originalLayer.elem.getAttribute('display') === 'none') elem.setAttribute('visibility', 'hidden');
+  if (originalLayer.elem.getAttribute('display') === 'none') {
+    temporaryVisibility.set(elem, elem.getAttribute('visibility'));
+    elem.setAttribute('visibility', 'hidden');
+  }
 };
 
 /**
@@ -37,5 +42,13 @@ export const returnToLayer = (elem: Element): void => {
   else targetLayer.appendChild(elem);
 
   elem.removeAttribute('data-next-sibling');
-  elem.removeAttribute('visibility');
+
+  const visibility = temporaryVisibility.get(elem);
+
+  if (visibility !== undefined) {
+    if (visibility === null) elem.removeAttribute('visibility');
+    else elem.setAttribute('visibility', visibility);
+
+    temporaryVisibility.delete(elem);
+  }
 };

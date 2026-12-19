@@ -5,7 +5,8 @@ import { LINKTYPE_CORNER, LINKTYPE_SMOOTH, LINKTYPE_SYMMETRIC } from '@core/app/
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import type TextEdit from '@core/app/svgedit/text/textedit';
-import { cornerAttribute, readCorners, writeCorners } from '@core/app/svgedit/vertexCorners/model';
+import { hasRenderedTransform } from '@core/app/svgedit/utils/renderedLocalMatrix';
+import { cornerAttribute, readCorners, shapeModel, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 import { type CornerModel, editSource, nodeEditPath, splitArc } from '@core/app/svgedit/vertexCorners/utils/geometry';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { ICommand } from '@core/interfaces/IHistory';
@@ -72,6 +73,10 @@ export default class Path implements ISVGPath {
 
   private cornerModel: CornerModel | null = null;
 
+  private inlineSource = false;
+
+  private previousStyle?: string;
+
   private lastCorners: null | string = null;
 
   private lastNodeTypes: null | string = null;
@@ -79,6 +84,8 @@ export default class Path implements ISVGPath {
   private lastSegInfo: null | string = null;
 
   private topologyChanged = false;
+
+  private splitSegments?: Set<number>;
 
   segs: Segment[];
 
@@ -118,7 +125,10 @@ export default class Path implements ISVGPath {
   }
 
   reloadGeometry(): void {
-    this.cornerModel = readCorners(this.elem);
+    this.splitSegments = undefined;
+    this.inlineSource = Boolean(this.elem.style.getPropertyValue('d'));
+    this.previousStyle = undefined;
+    this.cornerModel = this.inlineSource ? shapeModel(this.elem) : readCorners(this.elem);
     this.geometry = this.elem;
 
     // Restoring an exact sharp d can also restore shorthand or an implicit closing edge.
@@ -128,6 +138,7 @@ export default class Path implements ISVGPath {
 
     if (this.cornerModel) {
       this.geometry = this.elem.cloneNode(false) as ISVGPathElement;
+      this.geometry.style.removeProperty('d');
       this.geometry.setAttribute('d', nodeEditPath(this.cornerModel.source));
       this.geometry.removeAttribute(cornerAttribute);
     }
@@ -160,6 +171,12 @@ export default class Path implements ISVGPath {
     if (this.cornerModel) {
       const source = this.geometry.getAttribute('d')!;
 
+      if (this.inlineSource) {
+        this.previousStyle = this.elem.getAttribute('style') ?? '';
+        this.elem.style.removeProperty('d');
+        this.inlineSource = false;
+      }
+
       if (Object.keys(this.cornerModel.corners).length) {
         writeCorners(this.elem, editSource(this.cornerModel, source, this.topologyChanged));
       } else {
@@ -180,6 +197,34 @@ export default class Path implements ISVGPath {
     const segList = this.geometry.pathSegList;
     const segInfo = readNodeInfo(this.elem, 'data-segInfo');
     const nodeTypes = readNodeInfo(this.elem, 'data-nodeTypes');
+    const splits = this.splitSegments;
+
+    if (splits) {
+      // A split inserts a grip after the segment's start, even on a closing
+      // edge. Walk the old indices backwards once for a multi-node split.
+      let offset = splits.size;
+      const shift = (info: Record<number, unknown>, index: number) => {
+        if (info[index] !== undefined) info[index + offset] = info[index];
+        else delete info[index + offset];
+      };
+
+      for (let i = this.segs.length - 1; i >= 0 && offset; i--) {
+        const seg = this.segs[i];
+
+        shift(segInfo, i);
+
+        if (seg.endPoint && !seg.mate) shift(nodeTypes, seg.endPoint.index);
+
+        if (splits.has(i)) {
+          offset--;
+
+          if (seg.startPoint) delete nodeTypes[seg.startPoint.index + 1 + offset];
+
+          shift(segInfo, i);
+        }
+      }
+      this.splitSegments = undefined;
+    }
 
     const len = segList.numberOfItems;
 
@@ -356,6 +401,12 @@ export default class Path implements ISVGPath {
       }
     }
 
+    if (splits) {
+      if (this.elem.hasAttribute('data-nodeTypes')) this.saveNodeTypeInfo();
+
+      if (this.elem.hasAttribute('data-segInfo')) this.saveSegmentControlPointInfo();
+    }
+
     return this;
   }
 
@@ -463,6 +514,11 @@ export default class Path implements ISVGPath {
     }
 
     svgedit.path.insertItemBefore(this.geometry, newseg, index);
+
+    if (this.elem.hasAttribute('data-nodeTypes') || this.elem.hasAttribute('data-segInfo')) {
+      this.splitSegments ??= new Set();
+      this.splitSegments.add(index);
+    }
   }
 
   stripCurvesAtNode(nodeIndex: number): void {
@@ -668,11 +724,17 @@ export default class Path implements ISVGPath {
       this.saveSegmentControlPointInfo();
       this.endChanges('Delete Path Control Point');
     } else if (this.selected_pts.length > 0) {
+      const count = this.nodePoints.length;
+
       this.deleteNodePoints(this.selected_pts);
+
+      if (this.nodePoints.length === count) return;
+
       this.clearSelection();
 
       if (this.segs.length > 0) {
-        // Deleting an earlier subpath reindexes the remaining quadratic segments.
+        // Record the reindexed metadata before history captures the deletion.
+        this.saveNodeTypeInfo();
         this.saveSegmentControlPointInfo();
         this.endChanges('Delete Path Node Point(s)');
       } else {
@@ -734,6 +796,18 @@ export default class Path implements ISVGPath {
     this.hideAllNodes();
     for (let i = 0; i < sortedIndices.length; i += 1) {
       const nodePoint = this.nodePoints[sortedIndices[i]];
+
+      // A two-anchor loop with no surviving handles would become a
+      // line from the remaining anchor to itself.
+      if (
+        nodePoint.next &&
+        nodePoint.prev === nodePoint.next &&
+        !nodePoint.next.isSelected &&
+        !nodePoint.next.controlPoints.length
+      ) {
+        continue;
+      }
+
       const { segChanges, segIndexToRemove } = nodePoint.delete();
 
       this.applySegChanges(segChanges);
@@ -912,6 +986,7 @@ export default class Path implements ISVGPath {
         d: lastD,
         'data-nodeTypes': this.lastNodeTypes,
         'data-segInfo': this.lastSegInfo,
+        ...(this.previousStyle !== undefined && { style: this.previousStyle }),
       },
       text,
     );
@@ -928,6 +1003,7 @@ export default class Path implements ISVGPath {
       svgCanvas.addCommandToHistory(cmd);
     }
 
+    this.previousStyle = undefined;
     this.storeD();
     svgCanvas.call('changed', [elem]);
 
@@ -1128,9 +1204,11 @@ export default class Path implements ISVGPath {
     // Both are in the same local coordinate system.
     const curve = elem.parentElement?.matches('g[data-textpath-g][transform]');
 
-    if (curve || elem.hasAttribute('transform') || svgedit.utilities.getRotationAngle(elem)) {
+    const rendered = curve || hasRenderedTransform(elem);
+
+    if (rendered || elem.hasAttribute('transform') || svgedit.utilities.getRotationAngle(elem)) {
       // Legacy text-on-path groups expose their painted path for direct node editing.
-      const matrix: SVGMatrix = curve ? matrixToCanvas(elem) : svgedit.math.getMatrix(elem);
+      const matrix: SVGMatrix = rendered ? matrixToCanvas(elem) : svgedit.math.getMatrix(elem);
 
       this.matrix = matrix;
       this.imatrix = matrix.inverse();

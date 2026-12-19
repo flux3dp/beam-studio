@@ -81,6 +81,26 @@ const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { nam
 const drawing = () => document.querySelector<SVGSVGElement>('svg[role="img"]')!;
 const result = () => drawing().querySelector('path:not([stroke-dasharray])')!.getAttribute('d')!;
 
+test('the preview reads the visible inline path instead of stale attribute geometry', async () => {
+  const element = await open();
+  const visible = 'M0 0H400V100H0Z';
+
+  element.setAttribute('style', 'stroke:red');
+
+  // jsdom does not implement the CSS d property.
+  const read = element.style.getPropertyValue.bind(element.style);
+  const css = jest
+    .spyOn(element.style, 'getPropertyValue')
+    .mockImplementation((key) => (key === 'd' ? `path("${visible}")` : read(key)));
+
+  try {
+    expect(capturePath(element)?.source).toBe(visible);
+    expect(element.getAttribute('d')).toBe(wave);
+  } finally {
+    css.mockRestore();
+  }
+});
+
 test('standard uses the existing fit and the same anchor count as the node editor', () => {
   const normal = buildPreview(wave, identity, 'standard');
   const direct = simplifyPathD(wave, { angle: 0, cx: 0, cy: 0 });

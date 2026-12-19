@@ -96,7 +96,8 @@ export const exportAsSVG = async (): Promise<void> => {
       for (const layer of layers) {
         const clipPath = layer.getAttribute('clip-path');
 
-        if (clipPath === null) continue;
+        // Strip the application's bed clip only. A user clip is part of the design.
+        if (clipPath?.replaceAll(/['"]/g, '').trim() !== 'url(#scene_mask)') continue;
 
         register(() => layer.setAttribute('clip-path', clipPath));
         layer.removeAttribute('clip-path');
@@ -105,7 +106,26 @@ export const exportAsSVG = async (): Promise<void> => {
       // the canvas being edited of a multi-canvas document; BVG export keeps the whole document
       return removeNPElementsWrapper(() =>
         switchSymbolWrapper(() =>
-          svgCanvas.getSvgString({ canvasId: useCanvasesStore.getState().activeCanvasId, unit: 'mm' }),
+          withExportChanges(async (restore) => {
+            // The vector definitions are active now. Their cached screen previews
+            // hold document-local blob URLs that cannot travel in a standalone SVG.
+            for (const preview of document.querySelectorAll('defs > symbol[data-origin-symbol]')) {
+              const parent = preview.parentNode!;
+              const next = preview.nextSibling;
+              const origin = document.getElementById(preview.getAttribute('data-origin-symbol')!);
+
+              if (origin?.getAttribute('data-image-symbol') !== preview.id) continue;
+
+              restore(() => {
+                parent.insertBefore(preview, next);
+                origin.setAttribute('data-image-symbol', preview.id);
+              });
+              origin.removeAttribute('data-image-symbol');
+              preview.remove();
+            }
+
+            return svgCanvas.getSvgString({ canvasId: useCanvasesStore.getState().activeCanvasId, unit: 'mm' });
+          }),
         ),
       );
     });

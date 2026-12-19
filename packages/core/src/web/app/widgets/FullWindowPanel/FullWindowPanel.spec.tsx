@@ -75,3 +75,43 @@ describe('test FullWindowPanel', () => {
     expect(queryByText('Mobile Contents')).not.toBeInTheDocument();
   });
 });
+
+it('traps forward and reverse tab at the boundaries of a modal editing panel and restores focus', () => {
+  useScreenStore.setState({ isMobile: false });
+
+  const outside = document.createElement('button');
+
+  document.body.append(outside);
+  outside.focus();
+
+  const { getByRole, getByText, unmount } = render(
+    <FullWindowPanel
+      mobileTitle="Edit image"
+      renderContents={() => (
+        <>
+          <button disabled type="button">
+            Disabled
+          </button>
+          <button type="button">First</button>
+          <button type="button">Last</button>
+          <button hidden type="button">
+            Hidden
+          </button>
+        </>
+      )}
+      trapFocus
+    />,
+  );
+  const first = getByText('First');
+  const last = getByText('Last');
+
+  expect(getByRole('dialog')).toHaveFocus();
+  last.focus();
+  fireEvent.keyDown(last, { key: 'Tab' });
+  expect(first).toHaveFocus();
+  fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+  expect(last).toHaveFocus();
+  unmount();
+  expect(outside).toHaveFocus();
+  outside.remove();
+});

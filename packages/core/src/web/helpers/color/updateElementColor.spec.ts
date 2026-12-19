@@ -10,7 +10,6 @@ jest.mock('@core/app/stores/globalPreferenceStore', () => ({
 }));
 jest.mock('@core/helpers/image/updateImageDisplay', () => jest.fn().mockResolvedValue(undefined));
 jest.mock('@core/app/svgedit/bitmapInstances/display', () => ({}));
-jest.mock('@core/app/svgedit/bitmapInstances/model', () => ({ isBitmap: () => true, isBitmapUse: () => false }));
 jest.mock('@core/helpers/color/printingColorFilter', () => jest.fn());
 jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({}));
 

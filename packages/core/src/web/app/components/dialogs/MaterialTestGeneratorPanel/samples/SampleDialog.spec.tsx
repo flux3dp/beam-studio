@@ -1,7 +1,9 @@
 import React from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import MessageCaller from '@core/app/actions/message-caller';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import storage from '@core/implementations/storage';
 
 import type { SampleGrid } from './session';
@@ -139,4 +141,30 @@ test('saves two different samples in one dialog without reporting a concurrent c
   }
 
   expect(storage.get('presets').map(({ speed }) => speed)).toEqual([70, 72]);
+  fireEvent.click(screen.getByTestId('sample-1-1'));
+  expect(screen.getByTestId('apply-sample')).toBeVisible();
+  expect(screen.getByText(/→ beamo · Cut · Maple/)).toBeVisible();
+
+  storage.set('presets', []);
+  fireEvent.click(screen.getByTestId('sample-2-3'));
+  expect(screen.queryByTestId('apply-sample')).toBeNull();
+});
+
+test('shows the target preset label and retires the Undo action after the next command', async () => {
+  const toast = jest.spyOn(MessageCaller, 'openMessage').mockResolvedValue(undefined);
+  let current = true;
+
+  mockTarget.mockReturnValue({ name: 'Design', preset: 'wood_3mm_cutting', values });
+  mockApply.mockReturnValue({ canUndo: () => current, name: 'Design', undo: jest.fn() });
+  render(<SampleDialog grid={buildGrid()} onClose={jest.fn()} />);
+  fireEvent.click(screen.getByTestId('sample-1-1'));
+  fireEvent.change(screen.getByTestId('sample-name'), { target: { value: 'Maple' } });
+  fireEvent.click(screen.getByTestId('save-sample'));
+  expect(await screen.findByText(/Wood - 3mm Cutting → beamo · Cut · Maple/)).toBeVisible();
+  fireEvent.click(screen.getByTestId('apply-sample'));
+  render(<>{toast.mock.calls[0][0].content}</>);
+  expect(screen.getByText('Undo')).toBeVisible();
+  current = false;
+  act(() => useHistoryStore.setState(({ version }) => ({ version: version + 1 })));
+  expect(screen.queryByText('Undo')).toBeNull();
 });

@@ -4,6 +4,7 @@ import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import type { BooleanMode, Operand, Request } from '@core/helpers/swiftray-boolean/engine';
 
 import { elementMatrix, shapePath } from '../dashes/geometry';
+import { renderedLocalMatrix } from '../utils/renderedLocalMatrix';
 
 import { getArrangeSelection } from './arrangeSelection';
 
@@ -69,6 +70,64 @@ function stackingOrder(group: SVGElement): SVGElement[] {
   });
 }
 
+// Both engines need the effective SVG corner radii. Keep ordinary operands
+// on the no-clone path and never write resolved values back to the artwork.
+function withCorners(el: SVGElement): SVGElement {
+  if (el.localName !== 'rect') return el;
+
+  const x = el.style.getPropertyValue('rx');
+  const y = el.style.getPropertyValue('ry');
+
+  if (!x && !y) return el;
+
+  const rect = el.cloneNode(true) as SVGRectElement;
+
+  if (x) rect.setAttribute('rx', x);
+
+  if (y) rect.setAttribute('ry', y);
+
+  return rect;
+}
+
+function needsRenderedTransform(el: SVGElement) {
+  return el.style.transform || el.style.transformOrigin || el.hasAttribute('transform-origin');
+}
+
+export function paperOperand(el: SVGElement) {
+  let operand = withCorners(el);
+
+  if (el.localName === 'path' && el.style.getPropertyValue('d')) {
+    operand = el.cloneNode(true) as SVGElement;
+    operand.setAttribute('d', shapePath(el));
+    operand.style.removeProperty('d');
+  }
+
+  if (needsRenderedTransform(el)) {
+    const { a, b, c, d, e, f } = renderedLocalMatrix(el);
+
+    if (operand === el) operand = el.cloneNode(true) as SVGElement;
+
+    operand.style.removeProperty('transform');
+    operand.style.removeProperty('transform-origin');
+    operand.removeAttribute('transform-origin');
+    operand.setAttribute('transform', `matrix(${a} ${b} ${c} ${d} ${e} ${f})`);
+  }
+
+  if (operand.localName === 'rect') {
+    // Paper imports an omitted radius as zero instead of mirroring the other.
+    const rx = operand.getAttribute('rx');
+    const ry = operand.getAttribute('ry');
+
+    if (Boolean(rx) !== Boolean(ry)) {
+      if (operand === el) operand = el.cloneNode(true) as SVGElement;
+
+      operand.setAttribute(rx ? 'ry' : 'rx', (rx || ry)!);
+    }
+  }
+
+  return operand;
+}
+
 export function captureBoolean(group: SVGElement, mode: BooleanMode) {
   if (!group.matches('g[data-tempgroup="true"]') || group.style.transform) return null;
 
@@ -80,9 +139,9 @@ export function captureBoolean(group: SVGElement, mode: BooleanMode) {
   const operands: Operand[] = [];
 
   for (const element of [elements[0], ...elements.slice(1).reverse()]) {
-    if (!element.matches('path,rect,polygon,ellipse,circle,polyline') || element.style.transform) return null;
+    if (!element.matches('path,rect,polygon,ellipse,circle,polyline') || needsRenderedTransform(element)) return null;
 
-    const d = shapePath(element);
+    const d = shapePath(withCorners(element));
 
     if (!d) return null;
 

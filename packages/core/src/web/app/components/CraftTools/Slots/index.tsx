@@ -5,7 +5,7 @@ import { Button, Checkbox, Empty, InputNumber, Segmented, theme } from 'antd';
 
 import type { ToolProps } from '../types';
 
-import { resize, scan } from './geometry';
+import { resize, scan, stationaryEdges } from './geometry';
 import styles from './Slots.module.scss';
 
 const amount = (value: number) => String(Number(value.toFixed(3)));
@@ -17,6 +17,7 @@ export default function Slots({ bed, onApply, onTrial, pieces, zh }: ToolProps) 
   const selection = useMemo(() => pieces.filter((piece) => piece.selected), [pieces]);
   const [useSelection, setUseSelection] = useState(selection.length > 0);
   const source = useSelection ? selection : pieces;
+  const addStationary = useMemo(() => stationaryEdges(pieces), [pieces]);
   const drawings = useMemo(() => scan(source), [source]);
   const [original, setOriginal] = useState<null | number>(3);
   const [target, setTarget] = useState<null | number>(4);
@@ -55,8 +56,9 @@ export default function Slots({ bed, onApply, onTrial, pieces, zh }: ToolProps) 
         },
         excluded,
         bed,
+        useSelection ? addStationary : undefined,
       ),
-    [bed, depth, drawings, excluded, original, slot, tab, target, tolerance, valid, width],
+    [addStationary, useSelection, bed, depth, drawings, excluded, original, slot, tab, target, tolerance, valid, width],
   );
   const { changes, highlights, issue, shared, skipped } = result;
   const active = highlights.filter((item) => item.selected);

@@ -1056,6 +1056,19 @@ test('re-entering through the text path group restores the group once and leaves
 });
 
 describe('Pen endpoint gestures', () => {
+  const translation = (e: number): DOMMatrix =>
+    ({
+      a: 1,
+      b: 0,
+      c: 0,
+      d: 1,
+      e,
+      f: 0,
+      inverse: () => translation(-e),
+      multiply: (m: DOMMatrix) => translation(e + m.e),
+      transformPoint: ({ x, y }: { x: number; y: number }) => ({ x: x + e, y }),
+    }) as DOMMatrix;
+
   test.each([
     [10, 100, 'M140 10L100 10L10 10L50 10'],
     [10, 140, 'M100 10L140 10L10 10L50 10'],
@@ -1241,18 +1254,6 @@ describe('Pen endpoint gestures', () => {
   test('maps transformed artwork into the survivor’s local coordinates, keeping its transform', () => {
     const line = addPath('M10 10H50');
     const other = addPath('M20 10H60', 'second');
-    const translation = (e: number): DOMMatrix =>
-      ({
-        a: 1,
-        b: 0,
-        c: 0,
-        d: 1,
-        e,
-        f: 0,
-        inverse: () => translation(-e),
-        multiply: (m: DOMMatrix) => translation(e + m.e),
-        transformPoint: ({ x, y }: { x: number; y: number }) => ({ x: x + e, y }),
-      }) as DOMMatrix;
     const mockMatrix = jest
       .spyOn(curveModel, 'matrixToCanvas')
       .mockImplementation((elem) => translation(elem === line ? 100 : 200));
@@ -1375,6 +1376,85 @@ describe('Pen endpoint gestures', () => {
     expect(mockAddHistory).toHaveBeenCalledTimes(1);
   });
 
+  test('respects visibility overrides and skips clipped Pen targets', () => {
+    const line = addPath('M10 10H50');
+
+    setMouseMode('path');
+    line.setAttribute('visibility', 'hidden');
+    expect(actions.penTarget(50, 10)).toBeNull();
+    line.style.visibility = 'visible';
+    expect(actions.penTarget(50, 10)?.element).toBe(line);
+    line.setAttribute('clip-path', 'url(#mask)');
+    expect(actions.penTarget(50, 10)).toBeNull();
+    line.removeAttribute('clip-path');
+    line.style.clipPath = 'circle(5px)';
+    expect(actions.penTarget(50, 10)).toBeNull();
+  });
+
+  test('updates cached Pen targets when an outline becomes fully transparent', () => {
+    const line = addPath('M10 10H50');
+
+    setMouseMode('path');
+    expect(actions.penTarget(50, 10)?.element).toBe(line);
+    line.setAttribute('opacity', '0');
+    expect(actions.penTarget(50, 10)).toBeNull();
+    line.style.opacity = '0.2';
+    expect(actions.penTarget(50, 10)?.element).toBe(line);
+    line.style.opacity = '0';
+    expect(actions.penTarget(50, 10)).toBeNull();
+  });
+
+  test('extends a styled endpoint in local coordinates after cancelling viewport translation', () => {
+    const line = addPath('M10 10H50');
+    const parentMatrix = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(translation(0));
+
+    line.style.transform = 'translateX(100px)';
+    line.getScreenCTM = () => translation(130);
+    getLayer().getScreenCTM = () => translation(30);
+    try {
+      setMouseMode('path');
+      expect(actions.penTarget(50, 10)).toBeNull();
+      expect(actions.penTarget(150, 10)?.element).toBe(line);
+      drawPoint(150, 10);
+      drawPoint(180, 60);
+      actions.finishPath();
+      expect(line.getAttribute('d')).toBe('M10 10L50 10L80 60');
+      expect(line.style.transform).toBe('translateX(100px)');
+    } finally {
+      parentMatrix.mockRestore();
+    }
+  });
+
+  test('freezes a fill-box percentage placement before extending and restores it on undo', () => {
+    const line = addPath('M10 10H50');
+    const parentMatrix = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(translation(0));
+
+    line.style.transformBox = 'fill-box';
+    line.style.transform = 'translateX(250%)';
+    line.getScreenCTM = () => translation(130);
+    getLayer().getScreenCTM = () => translation(30);
+
+    try {
+      setMouseMode('path');
+      drawPoint(150, 10);
+      drawPoint(180, 60);
+      actions.finishPath();
+      expect(line.getAttribute('d')).toBe('M10 10L50 10L80 60');
+      expect(line.getAttribute('transform')).toBe('matrix(1 0 0 1 100 0)');
+      expect(line.style.transformBox).toBe('');
+
+      const [command] = mockAddHistory.mock.calls[0];
+
+      command.unapply(handler);
+      expect(line.style.transform).toBe('translateX(250%)');
+      expect(line.style.transformBox).toBe('fill-box');
+      command.apply(handler);
+      expect(line.getAttribute('transform')).toBe('matrix(1 0 0 1 100 0)');
+    } finally {
+      parentMatrix.mockRestore();
+    }
+  });
+
   test('the Pen cannot extend a path protected by the editor lock class', () => {
     const locked = addPath('M10 10H50');
 
@@ -1466,6 +1546,25 @@ describe('straight node edits', () => {
     expect(path.nodePoints.map(({ linkType }) => linkType)).toEqual(types);
   });
 
+  test('rejects a position that collapses the last straight edge without an undo step', () => {
+    const path = select('M500 700L1100 1100', [1]);
+    const before = path.elem.getAttribute('d');
+
+    actions.positionNode(selectedPosition(path)!, { x: 50, y: 70 });
+    expect(path.elem.getAttribute('d')).toBe(before);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test('rejects an invisible color when confirming a cut', () => {
+    const path = select(arch, [1, 2]);
+    const cut = selectedCut(path)!;
+
+    path.elem.setAttribute('stroke', 'rgba(0, 0, 0, 0)');
+    expect(selectedCut(path)).toBeNull();
+    actions.cutSegment(cut);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
   test('skips cuts of an outline with invisible zero-width stroke', () => {
     const path = select(arch, [1, 2]);
     const cut = selectedCut(path)!;
@@ -1521,6 +1620,15 @@ describe('straight node edits', () => {
   ] as const)('rejects unsupported cuts in %s', (d, indices) => {
     expect(selectedCut(select(d, [...indices]))).toBeNull();
     expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test('accepts a continuous all-zero dash array when cutting an interior edge', () => {
+    const path = select(arch, [1, 2]);
+
+    path.elem.setAttribute('stroke-dasharray', '0 0');
+    expect(selectedCut(path)).not.toBeNull();
+    actions.cutSegment(selectedCut(path)!);
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
   });
 
   test.each([
@@ -1876,6 +1984,72 @@ test('removing a compound interior edge leaves the other contour intact and resp
   ]);
 });
 
+test('an inline path supplies the grip geometry and is captured in node edit history', () => {
+  const elem = addPath('M0 0L100 0');
+  const style = 'stroke:red';
+  const read = elem.style.getPropertyValue.bind(elem.style);
+
+  elem.setAttribute('style', style);
+
+  // jsdom does not implement the CSS d property.
+  const css = jest
+    .spyOn(elem.style, 'getPropertyValue')
+    .mockImplementation((key) =>
+      key === 'd' && elem.getAttribute('d') === 'M0 0L100 0' ? 'path("M0 0L150 0")' : read(key),
+    );
+
+  try {
+    actions.toEditMode(elem);
+
+    const path = getPath();
+
+    path.addPtsToSelection([0]);
+    expect(path.nodePoints[1].x).toBe(150);
+    actions.setNodePosition(nodePosition(path)!, 'x', 2);
+    expect(path.nodePoints.map(({ x }) => x)).toEqual([20, 150]);
+    expect(elem.style.stroke).toBe('red');
+
+    const [command] = mockAddHistory.mock.calls[0];
+
+    command.unapply(handler);
+    expect(elem.getAttribute('d')).toBe('M0 0L100 0');
+  } finally {
+    css.mockRestore();
+  }
+});
+
+test('an endpoint edit freezes the original fill-box frame and undo restores its pivot', () => {
+  const elem = addPath('M0 0L100 0');
+  const matrix = { a: 2, b: 0, c: 0, d: 2, e: -50, f: 0, inverse: () => ({ a: 0.5, d: 0.5, e: 25 }) } as DOMMatrix;
+  const transform = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(matrix);
+
+  elem.style.transform = 'scale(2)';
+  elem.style.transformOrigin = 'center';
+  elem.style.transformBox = 'fill-box';
+  elem.getScreenCTM = () => matrix;
+  getLayer().getScreenCTM = () => ({ inverse: () => ({ multiply: () => matrix }) }) as DOMMatrix;
+
+  try {
+    actions.toEditMode(elem);
+
+    const path = getPath();
+
+    path.addPtsToSelection([0]);
+    actions.setNodePosition(nodePosition(path)!, 'x', 1);
+    expect(elem.getAttribute('transform')?.trim()).toBe('matrix(2 0 0 2 -50 0)');
+    expect(path.nodePoints.map(({ x }) => x)).toEqual([30, 100]);
+    expect(elem.style.transformBox).toBe('');
+
+    const [command] = mockAddHistory.mock.calls[0];
+
+    command.unapply(handler);
+    expect(elem.style.transformOrigin).toBe('center');
+    expect(elem.style.transformBox).toBe('fill-box');
+  } finally {
+    transform.mockRestore();
+  }
+});
+
 test('single coordinate edit moves the closed start and rejects stale input', () => {
   const elem = addPath('M0 0L20 0L20 20L0 20L0 0Z');
 
@@ -2138,4 +2312,57 @@ it('simplifies in path coordinates without applying the SVG rotation twice', () 
   actions.simplifyPath(path);
   expect(mockSimplifyPathD).toHaveBeenCalledWith('M0 0L20 10', { angle: 0, cx: 0, cy: 0 });
   expect(path.getAttribute('transform')).toBe('rotate(45 10 5)');
+});
+
+test.each([0, 1])('deleting grip %i cannot leave a closed two-arc path with zero length', (index) => {
+  const d = 'M0 0A30 20 30 0 1 60 0A30 20 30 0 1 0 0Z';
+  const elem = addPath(d);
+
+  actions.toEditMode(elem);
+  getPath().selectPt(index);
+  getPath().onDelete({ renderText: jest.fn() }, { detachText: jest.fn() });
+  expect(elem.getAttribute('d')).toBe(d);
+  expect(getPath().nodePoints).toHaveLength(2);
+  expect(mockAddHistory).not.toHaveBeenCalled();
+});
+
+test('the node deletion command owns its reindexed handle settings through replay', () => {
+  const elem = addPath('M0 0C10 10 15 0 20 0C25 0 30 10 40 10');
+
+  elem.setAttribute('data-nodeTypes', '{"0":0,"1":2,"2":0}');
+  actions.toEditMode(elem);
+  getPath().selectPt(1);
+  getPath().onDelete({ renderText: jest.fn() }, { detachText: jest.fn() });
+  expect(elem.getAttribute('data-nodeTypes')).toBe('{"0":0,"1":0}');
+
+  const [command] = mockAddHistory.mock.calls[0];
+
+  command.unapply(handler);
+  expect(getPath().nodePoints.map(({ linkType }) => linkType)).toEqual([0, 2, 0]);
+  command.apply(handler);
+  expect(getPath().nodePoints.map(({ linkType }) => linkType)).toEqual([0, 0]);
+});
+
+test('splitting earlier edges keeps later anchor types and quadratic handle ownership', () => {
+  const elem = addPath('M0 0L10 0L20 0L0 0Z M30 0C35 0 38 0 40 0C42 0 45 5 50 10Q55 20 60 0');
+
+  assignAttributes(elem, { 'data-nodeTypes': '{"4":2}', 'data-segInfo': '{"8":1}' });
+  actions.toEditMode(elem);
+
+  const path = getPath();
+
+  path.addSeg(6, 0.25);
+  path.addSeg(3, 0.5);
+  path.init();
+  path.endChanges('Insert grips');
+  expect(path.nodePoints[6]).toMatchObject({ linkType: 2, x: 40 });
+  expect(path.segs[10].controlPoints[0].nodePoint?.index).toBe(8);
+
+  const [command] = mockAddHistory.mock.calls[0];
+
+  command.unapply(handler);
+  expect(path.nodePoints[4]).toMatchObject({ linkType: 2, x: 40 });
+  command.apply(handler);
+  expect(path.nodePoints[6]).toMatchObject({ linkType: 2, x: 40 });
+  expect(path.segs[10].controlPoints[0].nodePoint?.index).toBe(8);
 });

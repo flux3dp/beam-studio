@@ -167,8 +167,7 @@ let isFocusKept = false;
 
 /**
  * Run a selection change that must leave keyboard focus where it is: a shape added from the
- * keyboard on the canvas stays selected with focus on the canvas. Any other selection change still
- * takes focus away from the control that had it.
+ * keyboard on the canvas stays selected with focus on the canvas.
  */
 export const keepFocusDuring = (change: () => void): void => {
   isFocusKept = true;
@@ -183,6 +182,10 @@ export const keepFocusDuring = (change: () => void): void => {
 useSelectedElementStore.subscribe(
   (state) => state.selectedElement,
   () => {
-    if (!isFocusKept) (document.activeElement as HTMLElement).blur();
+    const active = document.activeElement;
+
+    // Previewing an operation can update the canvas selection on each keystroke.
+    // Blurring the dialog field here commits partial numbers and loses the next key.
+    if (!isFocusKept && active instanceof HTMLElement && !active.closest('[role="dialog"]')) active.blur();
   },
 );

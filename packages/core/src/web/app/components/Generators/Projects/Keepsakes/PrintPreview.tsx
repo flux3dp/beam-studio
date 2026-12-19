@@ -15,18 +15,39 @@ interface PrintPreviewProps {
 // draft, Paper geometry, remembered settings, or exported artwork.
 export default function PrintPreview({ disabled, locale, onChange }: PrintPreviewProps) {
   const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File>();
   const [photo, setPhoto] = useState('');
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    onChange(photo);
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    let active = true;
+
+    image.src = url;
+    image.decode().then(
+      () => {
+        if (!active) return;
+
+        setPhoto(url);
+        onChange(url);
+      },
+      () => {
+        if (!active) return;
+
+        setError(true);
+        setFile(undefined);
+      },
+    );
 
     return () => {
-      if (photo) URL.revokeObjectURL(photo);
-
+      active = false;
+      URL.revokeObjectURL(url);
       onChange('');
     };
-  }, [photo, onChange]);
+  }, [file, onChange]);
 
   return (
     <div className={styles.photo}>
@@ -43,7 +64,8 @@ export default function PrintPreview({ disabled, locale, onChange }: PrintPrevie
           const valid = /^image\/(jpeg|png|webp)$/.test(file.type) && file.size <= 12 * 1024 * 1024 && file.size > 0;
 
           setError(!valid);
-          setPhoto(valid ? URL.createObjectURL(file) : '');
+          setPhoto('');
+          setFile(valid ? file : undefined);
         }}
         ref={input}
         type="file"
@@ -52,12 +74,19 @@ export default function PrintPreview({ disabled, locale, onChange }: PrintPrevie
         {locale ? '預覽照片' : 'Preview photo'}
       </Button>
       {photo && (
-        <Button disabled={disabled} onClick={() => setPhoto('')} type="text">
+        <Button
+          disabled={disabled}
+          onClick={() => {
+            setPhoto('');
+            setFile(undefined);
+          }}
+          type="text"
+        >
           {locale ? '移除' : 'Remove'}
         </Button>
       )}
       {error ? (
-        <small role="alert">JPEG, PNG, WebP · ≤ 12 MiB</small>
+        <small role="alert">{locale ? '無法讀取照片。' : 'Unable to read photo.'} JPEG, PNG, WebP · ≤ 12 MiB</small>
       ) : (
         <small>
           {locale

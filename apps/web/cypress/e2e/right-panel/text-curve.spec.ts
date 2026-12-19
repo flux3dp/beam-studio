@@ -81,6 +81,47 @@ function drag(target: string, dx: number, dy: number, resizing = true) {
 }
 
 describe('editable text curves', () => {
+  it('keeps a decimal comma in the diameter and ignores hidden guide candidates', () => {
+    draftCurve('<rect id="curve-source" x="40" y="80" width="1200" height="400" style="display:none"/>');
+    cy.get('#curve-diameter').clear().type('65,5').blur().should('have.value', '65.5');
+    cy.contains('#text-curve-panel label', 'Paths').click();
+    cy.contains('#text-curve-panel button', 'Apply').should('be.disabled');
+  });
+
+  it('restores the first glyph of rotated text when a line spacing edit is undone', () => {
+    startEditor();
+    cy.window().then((win) => {
+      win.document
+        .querySelector('#svgcontent > g.layer')!
+        .insertAdjacentHTML(
+          'beforeend',
+          '<text id="curve-label" x="1200" y="1200" fill="#333" font-family="Arial" font-size="200" ' +
+            'transform="rotate(40 1450 1300)"><tspan x="1200" y="1200">Base</tspan>' +
+            '<tspan x="1200" y="1400">Lower</tspan></text>',
+        );
+      (win as unknown as { svgCanvas: { selectAll(): void } }).svgCanvas.selectAll();
+    });
+    cy.showPanel('objects');
+    const position = (el: SVGTextElement) => el.getStartPositionOfChar(0).matrixTransform(el.getScreenCTM()!);
+
+    cy.get<SVGTextElement>(label).then((elements) => {
+      const before = position(elements[0]);
+
+      cy.get('#line_spacing').type('{selectall}2').blur();
+      cy.get(label).should('have.attr', 'data-line-spacing', '2');
+      cy.get('[title^="Undo ("]').first().click();
+      cy.get<SVGTextElement>(label).should((elements) => {
+        const restored = elements[0];
+
+        expect(restored.getAttribute('data-line-spacing') || '1').to.equal('1');
+        const after = position(restored);
+
+        expect(after.x).to.be.closeTo(before.x, 0.1);
+        expect(after.y).to.be.closeTo(before.y, 0.1);
+      });
+    });
+  });
+
   for (const tag of ['rect', 'ellipse'] as const) {
     it('wraps a label across the seam and converts the chosen ' + tag + ' only on Apply', () => {
       const geometry =
@@ -136,7 +177,10 @@ describe('editable text curves', () => {
         const before = bounds(text);
         const group = text.parentElement as unknown as SVGGElement;
         const path = group.querySelector('path')!;
-        const length = path.getTotalLength();
+        // The hidden guide has two laps to lay out text across the seam.
+        // Edit Path must still expose a single complete circle.
+        expect(path.getAttribute('data-text-guide-wrap')).to.equal('1');
+        const length = path.getTotalLength() / 2;
         const pts = [0, 0.25, 0.5, 0.75, 1].map((t) =>
           path.getPointAtLength(t * length).matrixTransform(group.getScreenCTM()!),
         );

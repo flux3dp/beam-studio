@@ -54,6 +54,24 @@ describe('check-cut-layer-fill', () => {
     expect(doLayersContainsVector([layer])).toBe(true);
   });
 
+  test('distinguishes the visible filled runs and selected members on the source layer', () => {
+    const layer = setup(
+      '',
+      '<title>Design</title><g display="none"><rect/></g><symbol><rect/></symbol><path d="M5 5L10 10"/><rect fill="color(srgb 1 1 1)"/>',
+    );
+
+    expect(doesLayerContainFill(layer)).toBe(false);
+    layer.insertAdjacentHTML(
+      'afterend',
+      '<g data-tempgroup="true"><rect fill="#333" data-original-layer="Other"/></g>',
+    );
+    expect(doesLayerContainFill(layer)).toBe(false);
+    document.querySelector('[data-original-layer]')!.setAttribute('data-original-layer', 'Design');
+    expect(doesLayerContainFill(layer)).toBe(true);
+    expect(doesLayerContainFill(setup('', '<text fill="none"><tspan fill="black">SALE</tspan></text>'))).toBe(true);
+    expect(doesLayerContainFill(setup('', '<path d="M0 0L1 1 1 0"/>'))).toBe(true);
+  });
+
   test('canvas shapes', () => {
     expect(doesLayerContainFill(setup('', '<rect fill="none" /><path fill="#333" fill-opacity="0" />'))).toBe(false);
     expect(doesLayerContainFill(setup('', '<rect fill="none" /><path fill="#333" />'))).toBe(true);

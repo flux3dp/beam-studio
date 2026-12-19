@@ -195,3 +195,16 @@ describe('getLeftRightShape', () => {
     ]);
   });
 });
+
+test('matches side fingers and slots above the base of a thick, shallow open box', () => {
+  const params = { ...baseParams, cover: false, height: 18, sheetThickness: 10, teethLength: 3 };
+
+  for (const wall of [getFrontBackShape(params), getLeftRightShape(params)]) {
+    const points = getPts(wall.shape);
+
+    for (const x of [-20, -10, 10, 20]) {
+      expect(points).toContainEqual([x, -6.5]);
+      expect(points).toContainEqual([x, -3.5]);
+    }
+  }
+});

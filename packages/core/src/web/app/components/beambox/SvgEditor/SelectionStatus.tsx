@@ -30,7 +30,17 @@ const getSelectedMembers = (): Element[] => {
   return selectedElements.length ? selectedElements : [selectedElement];
 };
 
-const isSameSet = (a: Element[], b: Element[]): boolean => a.length === b.length && a.every((elem) => b.includes(elem));
+const isSameSet = (a: Element[], b: Element[]): boolean => {
+  if (a.length !== b.length) return false;
+
+  if (a.every((elem, index) => elem === b[index])) return true;
+
+  const selected = new Set(b);
+
+  return a.every((elem) => selected.has(elem));
+};
+
+const owner = (members: Element[]) => (members.length === 1 ? members[0].parentElement : null);
 
 const getMessage = (lang: ILang, members: Element[]): string => {
   const t = lang.beambox.accessibility;
@@ -64,6 +74,8 @@ const SelectionStatus = (): React.JSX.Element => {
     let baseline = getSelectedMembers();
     // the set last seen, to tell a change of membership from any other store update
     let current = baseline;
+    let baselineOwner = owner(baseline);
+    let currentOwner = baselineOwner;
     let timer: null | ReturnType<typeof setTimeout> = null;
     let isPointerDown = false;
     let isWaitingForPointer = false;
@@ -82,17 +94,20 @@ const SelectionStatus = (): React.JSX.Element => {
       const members = getSelectedMembers();
 
       current = members;
+      currentOwner = owner(members);
 
       if (isSilent) {
         isSilent = false;
         baseline = members;
+        baselineOwner = currentOwner;
 
         return;
       }
 
-      if (isSameSet(members, baseline)) return;
+      if (baselineOwner === currentOwner && isSameSet(members, baseline)) return;
 
       baseline = members;
+      baselineOwner = currentOwner;
 
       const text = getMessage(langRef.current, members);
 
@@ -112,9 +127,10 @@ const SelectionStatus = (): React.JSX.Element => {
 
       const members = getSelectedMembers();
 
-      if (isSameSet(members, current)) return;
+      if (currentOwner === owner(members) && isSameSet(members, current)) return;
 
       current = members;
+      currentOwner = owner(members);
       schedule();
     };
 

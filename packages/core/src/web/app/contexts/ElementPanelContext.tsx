@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import React, { createContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import { findShapePath } from '@core/app/components/dialogs/ElementPanel/Element/elementName';
 import type { CategoryMatch, MainType, SubType } from '@core/app/constants/element-panel-constants';
 import Elements, {
   ContentType,
@@ -87,7 +88,6 @@ export interface History {
 
 interface ICache {
   [ContentType.MainType]: { [key in SubType]?: Content };
-  [ContentType.Search]: { [key: string]: Content };
   [ContentType.SubType]: { [key in SubType]?: Content };
 }
 
@@ -126,7 +126,7 @@ export const ElementPanelContext = createContext<ElementPanelContextType>({
   addedCount: 0,
   addToHistory: () => {},
   allTypes: MainTypes,
-  cacheRef: { current: { [ContentType.MainType]: {}, [ContentType.Search]: {}, [ContentType.SubType]: {} } },
+  cacheRef: { current: { [ContentType.MainType]: {}, [ContentType.SubType]: {} } },
   contents: [],
   contentType: ContentType.MainType,
   getNPIcons: async () => {},
@@ -176,8 +176,8 @@ export const ElementPanelProvider = ({
   const [searchKey, setSearchKey] = useState<string | undefined>(undefined);
   const [contents, setContents] = useState<Content[]>([]);
   const historyIcons = (useStorageStore((state) => state['elements-history']) || []).slice(0, previewCount);
-  const cacheRef = useRef<ICache>({ [ContentType.MainType]: {}, [ContentType.Search]: {}, [ContentType.SubType]: {} });
-  const searchRef = useRef({ term: '', timer: null as NodeJS.Timeout | null });
+  const cacheRef = useRef<ICache>({ [ContentType.MainType]: {}, [ContentType.SubType]: {} });
+  const lastSearch = useRef<null | { term: string; time: number }>(null);
   const contentRef = useRef(0);
   const allTypes = useMemo(() => (hasLogin ? [...MainTypes, ...NPTypes] : MainTypes), [hasLogin]);
   const selectingRef = useRef(false);
@@ -323,10 +323,7 @@ export const ElementPanelProvider = ({
     updateMainTabContents();
 
     // Search the shown keyword again, so signing in adds the account-only icons and signing out drops them
-    if (searchRef.current.timer) {
-      clearTimeout(searchRef.current.timer);
-      searchRef.current.timer = null;
-    }
+    lastSearch.current = null;
 
     updateSearchContents();
     // eslint-disable-next-line hooks/exhaustive-deps
@@ -380,52 +377,34 @@ export const ElementPanelProvider = ({
    */
   const showKeywordResults = (term: string, categoryMatches: CategoryMatch[], label?: string) => {
     const content: Content = label ? { label, term } : { term };
-    const key = resolveSearchKey(term);
+    // Only the keyword paths are shared across plurals and aliases. Category
+    // matches belong to this query. getSearchMapPaths already caches its paths.
+    const paths = getSearchMapPaths(resolveSearchKey(term));
+    const categories = categoryMatches.length ? getCategoryPaths(categoryMatches) : [];
 
-    if (cacheRef.current[ContentType.Search][key]) {
-      const { fileNames } = cacheRef.current[ContentType.Search][key];
+    content.fileNames = categories.length ? [...new Set([...(paths ?? []), ...categories])] : paths;
 
-      content.fileNames = fileNames;
-    } else {
-      const searchMapPaths = getSearchMapPaths(key);
-      const categoryPaths = getCategoryPaths(categoryMatches);
-
-      if (categoryPaths.length > 0) {
-        content.fileNames = [...new Set([...(searchMapPaths ?? []), ...categoryPaths])];
-      } else if (searchMapPaths) {
-        content.fileNames = searchMapPaths;
-      }
-    }
-
-    // Overwrite cache to clear old search results
-    cacheRef.current[ContentType.Search][key] = content;
     updateContent([content]);
-    getNPIcons(cacheRef.current[ContentType.Search][key]);
+    getNPIcons(content);
   };
 
   const updateSearchContents = (term = searchKey) => {
     if (contentType !== ContentType.Search) return;
 
-    const query = (term ?? '').trim().normalize('NFC');
+    const query = (term ?? '').trim().normalize('NFKC');
 
     if (!query) {
+      lastSearch.current = null;
       updateContent([]);
 
       return;
     }
 
-    if (searchRef.current.timer) {
-      if (searchRef.current.term === query) {
-        return;
-      }
+    const now = performance.now();
 
-      clearTimeout(searchRef.current.timer);
-    }
+    if (lastSearch.current?.term === query && now - lastSearch.current.time < 1000) return;
 
-    searchRef.current.term = query;
-    searchRef.current.timer = setTimeout(() => {
-      searchRef.current.timer = null;
-    }, 1000);
+    lastSearch.current = { term: query, time: now };
 
     const labelMatches = matchCategoryLabels(
       query,
@@ -462,6 +441,20 @@ export const ElementPanelProvider = ({
       showKeywordResults(localizedKey, matchEnglishCategories(localizedKey), query);
 
       return;
+    }
+
+    if (!isEnglishKeyword) {
+      const locale = i18n.getActiveLang();
+      const shape = findShapePath(query, i18n.lang, locale) ?? (locale !== 'en' && findShapePath(query, LangEn, 'en'));
+
+      if (shape) {
+        const content = { fileNames: [shape], localOnly: !isEnglishText, term: query };
+
+        updateContent([content]);
+        getNPIcons(content);
+
+        return;
+      }
     }
 
     // 4. Other text that neither the built-in keywords nor the Noun Project can search: explain inline

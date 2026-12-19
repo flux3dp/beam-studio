@@ -353,6 +353,54 @@ describe('appendUseElement on a multi-canvas document', () => {
     expect(layer.getAttribute('data-repeat')).toBe('2');
   });
 
+  test.each([
+    ['data-lock', 'true'],
+    ['display', 'none'],
+    ['data-ref', '1'],
+  ])('keeps a source layer separate from its protected namesake with %s=%s', (key, value) => {
+    setUp();
+
+    const original = layerManager.getCurrentLayer()!;
+    const options = { layerName: 'Layer 1', layerNames: new Map<string, string>(), type: 'layer' } as const;
+
+    original.getGroup().setAttribute(key, value);
+    appendUseElement(makeSymbol(), options);
+    appendUseElement(makeSymbol(), options);
+    expect(original.getGroup().querySelector('use')).toBeNull();
+    expect(layerManager.getCurrentLayer()!.getGroup().querySelectorAll('use')).toHaveLength(2);
+    expect(mockCreateLayer).toHaveBeenCalledTimes(1);
+  });
+
+  test('separates loose artwork from a named source matching the active layer, including redo', async () => {
+    setUp();
+    window.svgedit.transformlist ??= { removeElementFromListMap: jest.fn() };
+
+    const first = layerManager.getCurrentLayer()!;
+    const parentCmd = new BatchCommand('Import');
+    const part = svgPart('<path d="M1 2h3"/>');
+
+    await processOutputData(
+      // The divider emits loose artwork first, followed by its named layers.
+      Object.fromEntries([
+        ['nolayer', part],
+        ['Layer 1', part],
+      ]),
+      part,
+      { parentCmd, targetModule: LayerModule.LASER_UNIVERSAL, type: 'layer' },
+      'layer',
+    );
+
+    const second = layerManager.getCurrentLayer()!;
+    const counts = () => [first, second].map((layer) => layer.getGroup().querySelectorAll('use').length);
+
+    expect(first).not.toBe(second);
+    expect(counts()).toEqual([1, 1]);
+    parentCmd.unapply();
+    expect(first.getGroup().querySelector('use')).toBeNull();
+    parentCmd.apply();
+    expect(counts()).toEqual([1, 1]);
+  });
+
   test('a later part named Layer 1 reuses the empty configured layer on Back', async () => {
     setUp();
     window.svgedit.transformlist ??= { removeElementFromListMap: jest.fn() };
@@ -382,6 +430,8 @@ describe('appendUseElement on a multi-canvas document', () => {
 
   test.each([
     ['Draw#P15S30', '15', '30'],
+    ['Plate#12#P35S30', '35', '30'],
+    ['Plate#section#s24p0', '0', '24'],
     ['Draw#P0S20', '0', '20'],
     ['Draw#s21.23p18.56', '18.6', '21.2'],
     ['Draw#P-4S0', '0', '0.5'],

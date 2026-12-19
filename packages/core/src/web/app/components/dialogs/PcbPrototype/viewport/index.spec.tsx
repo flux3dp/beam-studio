@@ -31,12 +31,12 @@ describe('PCB preview interactions', () => {
   it('measures hole centers and saves protected areas in CAD coordinates across previews', () => {
     const add = jest.fn();
 
-    render(
+    const preview = (drills: Hole[]) => (
       <Viewport
         flip="x"
         geometry={geometry}
         highlight={[]}
-        holes={holes}
+        holes={drills}
         onAddZone={add}
         onSide={jest.fn()}
         opposite={geometry}
@@ -44,8 +44,9 @@ describe('PCB preview interactions', () => {
         sides={['top', 'bottom']}
         zh={false}
         zones={[]}
-      />,
+      />
     );
+    const { rerender } = render(preview(holes));
 
     const svg = screen.getByRole('img', { name: 'Bottom · Copper left' });
     const point = (clientX: number, clientY: number) =>
@@ -53,6 +54,8 @@ describe('PCB preview interactions', () => {
 
     const hover = () => fireEvent(svg, new MouseEvent('pointermove', { bubbles: true, clientX: 375, clientY: 244 }));
 
+    fireEvent.wheel(svg, { deltaX: 25, deltaY: 0 });
+    expect(screen.getByText('100%')).toBeInTheDocument();
     hover();
     expect(screen.getByText('X 4.100 Y 6.200 mm')).toBeInTheDocument();
     click('Measure');
@@ -62,6 +65,16 @@ describe('PCB preview interactions', () => {
     point(100, 247);
     expect(screen.getByText('Centers 28.000 mm · Clearance 27.200 mm')).toBeInTheDocument();
 
+    rerender(preview([{ ...holes[0], x: 8 }, holes[1]]));
+    expect(screen.queryByText(/Centers 28/)).not.toBeInTheDocument();
+    rerender(preview(holes));
+    click('Protect');
+    point(376, 246);
+    svg.focus();
+    expect(svg).toHaveFocus();
+    fireEvent.keyDown(svg, { key: 'Escape' });
+    expect(screen.queryByText('Click the opposite corner')).not.toBeInTheDocument();
+    expect(add).not.toHaveBeenCalled();
     click('Protect');
     point(376, 246);
     point(326, 226);

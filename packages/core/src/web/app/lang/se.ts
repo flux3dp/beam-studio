@@ -4118,6 +4118,7 @@ const lang: ILang = {
     reason_protected: 'Markeringen innehåller skyddade motiv. Spara ikonen i Favoriter i stället.',
     reason_text: 'Konvertera först en kopia av texten till banor.',
     reason_too_large: 'Markeringen är större än 1 MiB. Välj en mindre markering.',
+    reason_unsupported: 'Välj enkla vektorformer utan beskärning, masker eller filter.',
     remove: 'Ta bort',
     remove_confirm: 'Ta bort ”%s” från Mina tillgångar?',
     remove_failed: 'Det gick inte att ta bort objektet.',

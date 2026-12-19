@@ -19,7 +19,7 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (cb: any) => cb({ Canvas: { getCurrentDrawing: () => ({ copyElem: mockCopyElem }) } }),
 }));
 
-import { copyWithNewIds } from './copyContent';
+import { copySiblingsWithNewIds, copyWithNewIds } from './copyContent';
 
 describe('copyWithNewIds', () => {
   beforeEach(() => {
@@ -73,4 +73,25 @@ describe('copyWithNewIds', () => {
     expect(rect.getAttribute('clip-path')).toBe('url(#copy_2)');
     expect(rect.getAttribute('fill')).toBe('url(#gradient_9)');
   });
+});
+
+it('renews forward references between siblings together', () => {
+  const source = document.createElement('div');
+
+  source.innerHTML = '<svg><use href="#item"/><rect id="item"/></svg>';
+
+  const [use, target] = copySiblingsWithNewIds(Array.from(source.firstElementChild!.children));
+
+  expect(target.id).not.toBe('item');
+  expect(use.getAttribute('href')).toBe('#' + target.id);
+});
+
+it('connects a duplicate text guide to its new sibling source', () => {
+  const source = document.createElement('div');
+
+  source.innerHTML = '<svg><path id="art"/><g><path data-text-guide="art"/></g></svg>';
+
+  const [art, group] = copySiblingsWithNewIds(Array.from(source.firstElementChild!.children));
+
+  expect(group.firstElementChild?.getAttribute('data-text-guide')).toBe(art.id);
 });

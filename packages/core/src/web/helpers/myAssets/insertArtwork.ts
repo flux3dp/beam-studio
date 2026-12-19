@@ -2,6 +2,7 @@
  * Inserting saved artwork: an independent, editable copy on the current layer, at its saved
  * physical size. It does not go through the icon importer, which scales content to 500 scene units.
  */
+import changeAttribute from '@core/app/svgedit/history/changeAttribute';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -14,7 +15,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { parseFragment } from './fragment';
-import { isUsableLaserLayer } from './layers';
+import { isUsableLaserLayer, layerFrame, prependFrame } from './layers';
 import type { ArtworkBounds, ArtworkRecord } from './types';
 
 let svgCanvas: ISVGCanvas;
@@ -49,16 +50,36 @@ export const insertArtwork = (record: ArtworkRecord, placement?: PlaceNewContent
 
   [copy, ...Array.from(copy.querySelectorAll('*'))].forEach((elem) => {
     elem.id = svgCanvas.getNextId();
+
+    // ParseFragment returns plain presentation attributes, in document order.
+    // Resolve a group stroke once per child for the destination layer's colour pass.
+    if (elem !== copy && !elem.hasAttribute('stroke')) {
+      const inherited = elem.parentElement?.getAttribute('stroke');
+
+      if (inherited) elem.setAttribute('stroke', inherited);
+    }
   });
+
+  const fromCanvas = layerFrame(layer)?.inverse();
+
   layer.appendChild(copy);
 
   try {
-    updateElementColor(copy);
+    updateElementColor(copy, { preserveFillOpacity: true, preserveStrokeWidth: true });
 
     const batchCmd = new history.BatchCommand('Insert Saved Artwork');
 
     batchCmd.addSubCommand(new history.InsertElementCommand(copy));
     placeNewContent([copy as SVGGraphicsElement], batchCmd, placement);
+
+    // Placement operates in scene units. Cancel any destination layer frame
+    // afterwards so reinserting on the source layer cannot double its scale.
+    if (fromCanvas) {
+      const adjust = changeAttribute(copy, { transform: prependFrame(copy, fromCanvas) });
+
+      if (adjust) batchCmd.addSubCommand(adjust);
+    }
+
     undoManager.addCommandToHistory(batchCmd);
     selectionManager.selectOnly([copy]);
   } catch (error) {

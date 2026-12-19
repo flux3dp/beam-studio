@@ -93,6 +93,28 @@ const sharedPlacement = () => {
   return use;
 };
 
+test('resolves SVG frame lengths without stretching an inline-sized image', async () => {
+  image.setAttribute('width', '300px');
+  image.setAttribute('height', '200px');
+  Object.assign(image, { height: { baseVal: { value: 200 } }, width: { baseVal: { value: 300 } } });
+  await replaceImageToFit(image, pick);
+  expect([canvas.width, canvas.height]).toEqual([600, 400]);
+});
+
+test('uses the visible frame when the inline CSS overrides the SVG attributes', async () => {
+  image.style.width = '100px';
+  Object.assign(image, { getBBox: () => ({ height: 200, width: 100 }) });
+  await replaceImageToFit(image, pick);
+  expect([canvas.width, canvas.height]).toEqual([400, 800]);
+});
+
+test('preserves the aspect of a tiny replacement without blurring individual pixels', async () => {
+  mockDecode.mockResolvedValueOnce({ ...mockBitmap, height: 3, width: 3 });
+  await replaceImageToFit(image, pick);
+  expect([canvas.width, canvas.height]).toEqual([18, 12]);
+  expect(drawImage).toHaveBeenCalledWith(expect.anything(), 3, 0, 12, 12);
+});
+
 test('fit centres the oriented pixels on a transparent surface and commits both sources in a single command', async () => {
   const use = sharedPlacement();
 

@@ -56,6 +56,7 @@ jest.mock('../utils/getBBox', () => ({
     return { height, width, x, y };
   },
 }));
+jest.mock('./scaleFromPoint', () => ({ scaleFromPoint: jest.fn() }));
 jest.mock('./move', () => ({ moveElements: (...args: any[]) => mockMoveElements(...args) }));
 
 import { flipSelectedElements } from './flip';
@@ -101,6 +102,32 @@ describe('flipSelectedElements', () => {
     jest.clearAllMocks();
     mockRecalculateDimensions.mockReturnValue(null);
     mockMoveElements.mockReturnValue(null);
+  });
+
+  test.each(['ellipse', 'g'])('retains a translated external pivot when reflecting a %s', async (tag) => {
+    // Center (40, 30) rotated by 90° around (20, 30) and then translated
+    // by (100, 50) maps to (120, 100) both before and after reflection.
+    const element = el(tag, {
+      'data-angle': '90',
+      'data-bbox': '130 70 20 20',
+      transform: 'translate(100,50) rotate(90 20 30)',
+    });
+    const items = [
+      { matrix: translateMatrix(100, 50), type: 2 },
+      { angle: 90, matrix: { a: 0, b: 1, c: -1, d: 0, e: 50, f: 10 }, type: 4 },
+    ];
+
+    Object.assign(element, {
+      transform: { baseVal: { getItem: (i: number) => items[i], numberOfItems: items.length } },
+    });
+    mockGetSelectedElements.mockReturnValue([element]);
+    await flipSelectedElements(-1, 1);
+
+    const [, x, y] = element.getAttribute('transform')!.match(/^translate\(100 50\) rotate\(-90 (\S+) (\S+)\)$/)!;
+
+    expect(Number(x)).toBeCloseTo(40);
+    expect(Number(y)).toBeCloseTo(50);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 
   test('flips nested groups around the shared center, restores rotation, emits changed once', async () => {

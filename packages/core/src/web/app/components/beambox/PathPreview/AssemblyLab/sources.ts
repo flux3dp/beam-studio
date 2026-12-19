@@ -43,14 +43,47 @@ function transform(node: Element, parent: DOMMatrix) {
   return result;
 }
 
+// The mapping belongs to the viewport, not each outline. A <use> can
+// override its target viewport size, but the viewBox must apply only once.
+function viewport(node: Element, base: DOMMatrix, instance?: Element) {
+  const offset = base.translate(
+    Number.parseFloat(node.getAttribute('x') || '0'),
+    Number.parseFloat(node.getAttribute('y') || '0'),
+  );
+  const view = (node as SVGSVGElement | SVGSymbolElement).viewBox?.baseVal;
+
+  if (!view?.width || !view.height) return offset;
+
+  const { height, width, x: left, y: top } = view;
+  const w = Number.parseFloat(instance?.getAttribute('width') || node.getAttribute('width') || '0');
+  const h = Number.parseFloat(instance?.getAttribute('height') || node.getAttribute('height') || '0');
+
+  if (!(w > 0 && h > 0)) return offset;
+
+  const ratio = node.getAttribute('preserveAspectRatio')?.trim() || 'xMidYMid meet';
+
+  if (ratio.startsWith('none')) {
+    offset.scaleSelf(w / width, h / height);
+  } else {
+    const k = ratio.includes('slice') ? Math.max(w / width, h / height) : Math.min(w / width, h / height);
+    const x = ratio.includes('xMin') ? 0 : ratio.includes('xMax') ? 1 : 0.5;
+    const y = ratio.includes('YMin') ? 0 : ratio.includes('YMax') ? 1 : 0.5;
+
+    offset.translateSelf(x * (w - width * k), y * (h - height * k)).scaleSelf(k);
+  }
+
+  return offset.translateSelf(-left, -top);
+}
+
 function hidden(node: Element) {
   const style = (node as SVGElement).style;
+  const opacity = style?.opacity || node.getAttribute('opacity');
 
   return (
-    node.matches('[display="none"],[visibility="hidden"],[opacity="0"],[data-stl],[data-bitmap-instance]') ||
+    node.matches('[display="none"],[visibility="hidden"],[data-stl],[data-bitmap-instance]') ||
     style?.display === 'none' ||
     style?.visibility === 'hidden' ||
-    style?.opacity === '0'
+    (!!opacity && Number.parseFloat(opacity) <= 0)
   );
 }
 
@@ -75,7 +108,7 @@ export async function collectSources(root: Element, canvasIds: string[], signal:
     start = performance.now();
   };
 
-  async function read(node: Element, base: DOMMatrix, paint: Paint, result: Outline[], level = 0) {
+  async function read(node: Element, base: DOMMatrix, paint: Paint, result: Outline[], level = 0, instance?: Element) {
     if (--budget < 0 || level > 64) throw new RangeError('Excessive assembly tree');
 
     if (performance.now() - start >= 6) await pause();
@@ -111,35 +144,16 @@ export async function collectSources(root: Element, canvasIds: string[], signal:
         Number.parseFloat(node.getAttribute('x') || '0'),
         Number.parseFloat(node.getAttribute('y') || '0'),
       );
-      const view = (target as unknown as SVGSymbolElement).viewBox?.baseVal;
-      const w = Number.parseFloat(node.getAttribute('width') || '0');
-      const h = Number.parseFloat(node.getAttribute('height') || '0');
 
-      if (view?.width && view.height && w > 0 && h > 0) {
-        const ratio = target.getAttribute('preserveAspectRatio') || 'xMidYMid meet';
-        const k = ratio.includes('slice')
-          ? Math.max(w / view.width, h / view.height)
-          : Math.min(w / view.width, h / view.height);
-
-        if (ratio === 'none') {
-          offset.scaleSelf(w / view.width, h / view.height);
-        } else {
-          const x = ratio.includes('xMin') ? 0 : ratio.includes('xMax') ? 1 : 0.5;
-          const y = ratio.includes('YMin') ? 0 : ratio.includes('YMax') ? 1 : 0.5;
-
-          offset.translateSelf(x * (w - view.width * k), y * (h - view.height * k)).scaleSelf(k);
-        }
-
-        offset.translateSelf(-view.x, -view.y);
-      }
-
-      await read(target, offset, { dashed, fill, stroke, wire }, result, level + 1);
+      await read(target, offset, { dashed, fill, stroke, wire }, result, level + 1, node);
 
       return;
     }
 
     if (node.matches('g,svg,symbol,a')) {
-      for (const child of node.children) await read(child, matrix, { dashed, fill, stroke, wire }, result, level + 1);
+      const local = node.localName === 'svg' || node.localName === 'symbol' ? viewport(node, matrix, instance) : matrix;
+
+      for (const child of node.children) await read(child, local, { dashed, fill, stroke, wire }, result, level + 1);
 
       return;
     }
@@ -242,7 +256,7 @@ export async function collectSources(root: Element, canvasIds: string[], signal:
       let index = 0;
 
       for (const item of layer.children) {
-        if (!item.matches(dashShapes + ',use,g')) continue;
+        if (!item.matches(dashShapes + ',use,g,svg')) continue;
 
         const outer = getGroupIds(item)[0];
         const group = !!outer || item.localName === 'g';

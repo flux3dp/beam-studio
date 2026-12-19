@@ -90,14 +90,15 @@ export default function TableSettingForm({
 
     // swap the selected value of invalid entries with the first available option
     invalidEntries.forEach(([key, { selected }]) => {
-      modifiedTableSetting[key].selected = 2;
+      const current = modifiedTableSetting[key];
+      const replacement = options
+        .map(({ value }) => modifiedTableSetting[value])
+        .find((detail) => detail?.selected === 2);
 
-      const [replacedKey] = Object.entries(modifiedTableSetting).find(([, { selected }]) => selected === 2) as [
-        TableParams,
-        Detail,
-      ];
+      if (!current || !replacement) return;
 
-      modifiedTableSetting[replacedKey].selected = selected;
+      current.selected = 2;
+      replacement.selected = selected;
     });
 
     handleChange(modifiedTableSetting);
@@ -173,7 +174,7 @@ export default function TableSettingForm({
         );
       }
 
-      const precision = useInch || detail.allowDecimal ? 4 : 0;
+      const precision = useInch || detail.allowDecimal ? 4 : Number.isInteger(detail.min) ? 0 : 1;
       const step = detail.allowDecimal ? 0.0001 : useInch ? 25.4 : 1;
 
       return (

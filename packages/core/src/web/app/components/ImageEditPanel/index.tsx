@@ -99,6 +99,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   const [zoomScale, setZoomScale] = useState(1);
   const divRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage | null>(null);
+  const fitted = useRef(true);
   const maskRef = useRef<Konva.Group>(null);
   const imageRef = useRef<Konva.Image>(null);
 
@@ -130,9 +131,11 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     });
   }, [lang, onClose, setWandPreview]);
 
-  const { handleWheel, handleZoomByScale, isDragging } = useKonvaCanvas(stageRef as any, {
-    onScaleChanged: setZoomScale,
-  });
+  const onScaleChanged = useCallback((scale: number) => {
+    fitted.current = false;
+    setZoomScale(scale);
+  }, []);
+  const { handleWheel, handleZoomByScale, isDragging } = useKonvaCanvas(stageRef as any, { onScaleChanged });
 
   const handleExitDrawing = useCallback(() => {
     // A quick click can finish before the stage has re-rendered the first point.
@@ -205,7 +208,9 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
           if (next) setWandPreview(next);
           else MessageCaller.openMessage({ content: lang.magic_wand.sample_hint, level: MessageLevel.WARNING });
         } else {
-          const filter = getMagicWandFilter(data, { tolerance, x, y });
+          const filter = getMagicWandFilter(data, { tolerance, x, y }, () =>
+            MessageCaller.openMessage({ content: lang.magic_wand.empty_warning, level: MessageLevel.WARNING }),
+          );
 
           if (filter) addFilter(filter);
         }
@@ -213,7 +218,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
         reportImageEditError(error);
       }
     },
-    [addFilter, lang.magic_wand.sample_hint, setWandPreview],
+    [addFilter, lang.magic_wand.sample_hint, lang.magic_wand.empty_warning, setWandPreview],
   );
 
   const handleMouseDown = useCallback(
@@ -279,9 +284,13 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
         const scale = stage.scale();
         const position = stage.position();
+        const wasFitted = fitted.current;
         let canvas: HTMLCanvasElement;
 
         try {
+          // A resize while Konva prepares the original pixels must not
+          // reapply the viewport's display scale to the saved bitmap.
+          fitted.current = false;
           stage.scale({ x: 1, y: 1 });
           stage.position({ x: 0, y: 0 });
 
@@ -307,6 +316,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
           canvas = stage.toCanvas(imageSize);
         } finally {
           if (stageRef.current === stage) {
+            fitted.current = wasFitted;
             stage.scale(scale);
             stage.position(position);
           }
@@ -330,14 +340,55 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     }
   }, [imageStatus, onClose]);
 
+  const fitStage = useCallback(
+    (stage: Konva.Stage, clientWidth: number, clientHeight: number) => {
+      const { height, width } = imageSize;
+
+      if (!width || !height) return;
+
+      const scale = Math.min(
+        1,
+        Math.max(1, clientWidth - IMAGE_PADDING * 2) / width,
+        Math.max(1, clientHeight - IMAGE_PADDING * 2) / height,
+      );
+      const x = Math.max(IMAGE_PADDING, (clientWidth - width * scale) / 2);
+      const y = Math.max(IMAGE_PADDING, (clientHeight - height * scale) / 2);
+
+      setZoomScale(scale);
+      stage.position({ x, y });
+      stage.scale({ x: scale, y: scale });
+    },
+    [imageSize],
+  );
+
+  const handleReset = useCallback(() => {
+    const stage = stageRef.current;
+    const host = divRef.current;
+
+    fitted.current = true;
+
+    if (stage && host) fitStage(stage, host.clientWidth, host.clientHeight);
+  }, [fitStage]);
+
   useLayoutEffect(() => {
     const stage = stageRef.current;
     const host = divRef.current;
 
     if (!host || !stage) return;
 
+    let width = -1;
+    let height = -1;
     const resize = () => {
-      stage.size({ height: host.clientHeight, width: host.clientWidth });
+      const { clientHeight, clientWidth } = host;
+
+      if (width === clientWidth && height === clientHeight) return;
+
+      width = clientWidth;
+      height = clientHeight;
+      stage.size({ height, width });
+
+      if (fitted.current) fitStage(stage, width, height);
+
       stage.batchDraw();
     };
     const observer = new ResizeObserver(resize);
@@ -346,30 +397,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     observer.observe(host);
 
     return () => observer.disconnect();
-  }, []);
-
-  const handleReset = useCallback(() => {
-    const stage = stageRef.current;
-    const host = divRef.current;
-    const { height, width } = imageSize;
-
-    if (!stage || !host || !width || !height) return;
-
-    const { clientHeight, clientWidth } = host;
-    const scale = Math.min(
-      1,
-      Math.max(1, clientWidth - IMAGE_PADDING * 2) / width,
-      Math.max(1, clientHeight - IMAGE_PADDING * 2) / height,
-    );
-    const x = Math.max(IMAGE_PADDING, (clientWidth - width * scale) / 2);
-    const y = Math.max(IMAGE_PADDING, (clientHeight - height * scale) / 2);
-
-    setZoomScale(scale);
-    stage.position({ x, y });
-    stage.scale({ x: scale, y: scale });
-  }, [imageSize]);
-
-  useLayoutEffect(handleReset, [handleReset]);
+  }, [fitStage]);
 
   useNewShortcutsScope();
   useEffect(() => {
@@ -408,12 +436,16 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
                 )}
                 <Stage
                   draggable={isDragging}
+                  onDragStart={() => {
+                    fitted.current = false;
+                  }}
                   onMouseDown={handleMouseDown}
                   onMouseLeave={handleExitDrawing}
                   onMouseMove={handleMouseMove}
                   onMouseUp={handleExitDrawing}
                   onWheel={(event) => {
                     handleExitDrawing();
+                    fitted.current = false;
                     handleWheel(event);
                   }}
                   pixelRatio={1}
@@ -443,6 +475,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
       )}
       renderMobileContents={() => null}
       renderMobileFixedContent={() => null}
+      trapFocus
     />
   );
 }

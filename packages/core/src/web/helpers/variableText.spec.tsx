@@ -262,6 +262,17 @@ describe('test variableText helper', () => {
     expect(getRealCurrent(5, 30, 19)).toBe(30);
   });
 
+  test('uses the text editor line separator for CSV content and undo history', async () => {
+    document.body.innerHTML = '<svg><text data-vt-type="3"><tspan>%0</tspan></text></svg>';
+
+    const label = document.querySelector('text');
+
+    mockGetState.mockReturnValue({ csvContent: [['North\r\nWest\nEast']], current: 0, end: 1, start: 0 });
+    await convertVariableText({ addToHistory: true });
+    expect(mockRenderText).toHaveBeenCalledWith(label, 'North\u0085West\u0085East');
+    expect(mockChangeTextCommand).toHaveBeenCalledWith(label, '%0', 'North\u0085West\u0085East');
+  });
+
   test('convertVariableText', async () => {
     let revert: (() => void) | null;
     let expectedResult: HTMLElement;

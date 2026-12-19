@@ -3,8 +3,10 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { changeAttribute } from '../history/changeAttribute';
 import { handleHistoryActionOptions } from '../history/utils/handleHistoryActionOptions';
 import { getBBox } from '../utils/getBBox';
+import { placementAttributes, renderedLocalMatrix } from '../utils/renderedLocalMatrix';
 
 import { getTransformList } from './transformlist';
 
@@ -49,12 +51,42 @@ export const setRotationAngle = (
 
   if (!tlist) return;
 
-  // only remove the real rotational transform if present (i.e. at index=0)
-  if (tlist.numberOfItems > 0) {
-    const xform = tlist.getItem(0);
+  // CSS transform takes precedence over the SVG attribute. Preserve its full
+  // placement as a matrix beneath the editable rotation in one history step.
+  if (elem.style?.transform || elem.style?.transformOrigin || elem.hasAttribute('transform-origin')) {
+    const previous = elem.style?.transform ? 0 : getRotationAngleFromTransformList(tlist);
 
-    if (String(xform.type) === '4') {
-      tlist.removeItem(0);
+    if (value === previous) return;
+
+    let matrix;
+
+    try {
+      matrix = renderedLocalMatrix(elem);
+    } catch {
+      return;
+    }
+
+    const { a, b, c, d, e, f } = matrix;
+    const x = a * cx + c * cy + e;
+    const y = b * cx + d * cy + f;
+    // The rendered matrix already includes the pivot. Remove the old SVG
+    // angle around the visible center before applying the edited angle.
+    const frame = previous
+      ? new DOMMatrix().translate(x, y).rotate(-previous).translate(-x, -y).multiply(matrix)
+      : matrix;
+    const rotation = value ? `rotate(${value} ${x} ${y})` : '';
+    const cmd = changeAttribute(elem, placementAttributes(elem, rotation, frame));
+
+    handleHistoryActionOptions(cmd, { addToHistory, parentCmd });
+
+    return;
+  }
+
+  // Replace the same rotation that getRotationAngle reports, even after a translation.
+  for (let i = 0; i < tlist.numberOfItems; i++) {
+    if (tlist.getItem(i).type === SVGTransform.SVG_TRANSFORM_ROTATE) {
+      tlist.removeItem(i);
+      break;
     }
   }
 

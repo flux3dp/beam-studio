@@ -1,6 +1,8 @@
 import { SVGPathData as SVG } from 'svg-pathdata';
 
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
+import { svgLength } from '@core/app/svgedit/transform/svgLength';
+import { hasRenderedTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 
 interface Point {
   x: number;
@@ -21,11 +23,17 @@ const at = ({ end, start }: Segment, t: number) => ({
 
 function readLocal(element: SVGElement): null | Segment {
   if (element.localName === 'line') {
-    const values = ['x1', 'y1', 'x2', 'y2'].map((key) => element.getAttribute(key)?.trim() ?? '0');
+    const axes = ['x1', 'y1', 'x2', 'y2'];
 
-    if (values.some((value) => !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value))) return null;
+    for (const key of axes) {
+      const value = element.getAttribute(key)?.trim();
 
-    const [x1, y1, x2, y2] = values.map(Number);
+      if (value != null && !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?(?:px|pt|pc|mm|cm|in|q)?$/i.test(value)) {
+        return null;
+      }
+    }
+
+    const [x1, y1, x2, y2] = axes.map((key) => svgLength(element, key));
 
     return { end: { x: x2, y: y2 }, start: { x: x1, y: y1 } };
   }
@@ -52,7 +60,11 @@ function readSegment(element: SVGElement) {
       return null;
     }
 
-    const matrix = matrixToCanvas(element);
+    // The editable selection has no group transform. Honor the rendered
+    // pivot for the individual line without reading layout for ordinary SVG.
+    const localMatrix =
+      hasRenderedTransform(element) || element.style.offsetPath ? renderedLocalMatrix(element) : undefined;
+    const matrix = localMatrix ? matrixToCanvas(element.parentElement).multiply(localMatrix) : matrixToCanvas(element);
     const start = matrix.transformPoint(local.start);
     const end = matrix.transformPoint(local.end);
     const length = distance(start, end);
@@ -60,7 +72,7 @@ function readSegment(element: SVGElement) {
 
     if (!Number.isFinite(length) || length <= tolerance || !Number.isFinite(determinant) || !determinant) return null;
 
-    return { end, local, start };
+    return { end, local, localMatrix, start };
   } catch {
     // A malformed import must not prevent other selection actions from rendering.
     return null;
@@ -119,6 +131,7 @@ export function planTrim(elements: SVGElement[]) {
     first: { end: at(line.local, first), start: line.local.start },
     last: { end: line.local.end, start: at(line.local, last) },
     length,
+    localMatrix: line.localMatrix,
     removed,
     retained: [
       ...segments.filter((_, i) => i !== target),

@@ -90,7 +90,7 @@
       'systemLanguage',
       'transform',
     ],
-    clipPath: ['class', 'clipPathUnits', 'id', 'transform'],
+    clipPath: ['class', 'clip-path', 'clip-rule', 'clipPathUnits', 'id', 'style', 'transform'],
     defs: [],
     style: ['type'],
     desc: [],
@@ -129,7 +129,8 @@
       'systemLanguage',
       'transform',
     ],
-    feGaussianBlur: ['class', 'color-interpolation-filters', 'id', 'requiredFeatures', 'stdDeviation'],
+    feGaussianBlur: ['class', 'edgeMode', 'requiredFeatures', 'stdDeviation'],
+    feDropShadow: ['dx', 'dy', 'flood-color', 'flood-opacity', 'stdDeviation', 'style'],
     filter: [
       'class',
       'color-interpolation-filters',
@@ -145,6 +146,15 @@
       'y',
     ],
     feColorMatrix: ['id', 'color-interpolation-filters', 'values', 'type'],
+    feOffset: ['dx', 'dy'],
+    feMorphology: ['operator', 'radius'],
+    feComposite: ['in2', 'operator', 'k1', 'k2', 'k3', 'k4'],
+    feMerge: [],
+    feMergeNode: ['in'],
+    feBlend: ['in2', 'mode'],
+    feComponentTransfer: [],
+    feDisplacementMap: ['in2', 'scale', 'xChannelSelector', 'yChannelSelector'],
+    feFlood: ['flood-color', 'flood-opacity', 'style'],
     foreignObject: [
       'class',
       'font-size',
@@ -196,6 +206,7 @@
       'font-size',
       'font-style',
       'font-weight',
+      'letter-spacing',
       'text-anchor',
       'data-color',
       'data-fullcolor',
@@ -363,6 +374,7 @@
       'data-stl-transform',
     ],
     line: [
+      'data-ratiofixed',
       'data-original-layer',
       'data-object-name',
       'data-group-angles',
@@ -420,13 +432,31 @@
       'markerUnits',
       'markerWidth',
       'orient',
+      'overflow',
       'preserveAspectRatio',
       'refX',
       'refY',
       'systemLanguage',
       'viewBox',
     ],
-    mask: ['class', 'height', 'id', 'maskContentUnits', 'maskUnits', 'width', 'x', 'y'],
+    mask: [
+      'class',
+      'fill',
+      'fill-opacity',
+      'fill-rule',
+      'height',
+      'id',
+      'mask-type',
+      'maskContentUnits',
+      'maskUnits',
+      'stroke',
+      'stroke-opacity',
+      'stroke-width',
+      'style',
+      'width',
+      'x',
+      'y',
+    ],
     metadata: ['class', 'id'],
     path: [
       'data-text-guide',
@@ -477,6 +507,7 @@
       'patternContentUnits',
       'patternTransform',
       'patternUnits',
+      'preserveAspectRatio',
       'requiredFeatures',
       'style',
       'systemLanguage',
@@ -487,6 +518,13 @@
       'y',
     ],
     polygon: [
+      'shape',
+      'sides',
+      'cx',
+      'cy',
+      'edge',
+      'orient',
+      'angle_offset',
       'data-ratiofixed',
       'data-original-layer',
       'data-object-name',
@@ -558,6 +596,7 @@
       'transform',
     ],
     radialGradient: [
+      'fr',
       'class',
       'cx',
       'cy',
@@ -629,10 +668,13 @@
       'id',
       'height',
       'mask',
+      'opacity',
+      'overflow',
       'preserveAspectRatio',
       'requiredFeatures',
       'style',
       'systemLanguage',
+      'transform',
       'viewBox',
       'width',
       'x',
@@ -641,7 +683,7 @@
       'xmlns:xlink',
       'y',
     ],
-    switch: ['class', 'id', 'requiredFeatures', 'systemLanguage'],
+    switch: ['class', 'id', 'requiredFeatures', 'systemLanguage', 'transform'],
     symbol: [
       'data-bitmap',
       'class',
@@ -685,11 +727,14 @@
       'data-single-line',
       'data-np',
       'data-textpath',
+      'data-orig-anchor',
       'data-origx',
       'data-origy',
       'class',
       'clip-path',
       'clip-rule',
+      'dx',
+      'dy',
       'fill',
       'fill-opacity',
       'fill-rule',
@@ -755,6 +800,7 @@
       'data-original-layer',
       'data-group-angles',
       'data-group-ids',
+      'baseline-shift',
       'class',
       'clip-path',
       'clip-rule',
@@ -784,6 +830,7 @@
       'style',
       'systemLanguage',
       'text-anchor',
+      'text-decoration',
       'textLength',
       'transform',
       'vector-effect',
@@ -893,9 +940,56 @@
     semantics: [],
   };
 
+  // Preserve SVG geometry and text calibration on editable project objects.
+  $.each(['circle', 'ellipse', 'line', 'path', 'polygon', 'polyline', 'rect'], function (_, tag) {
+    svgWhiteList_[tag].push('display', 'pathLength');
+  });
+  $.each(['text', 'tspan'], function (_, tag) {
+    svgWhiteList_[tag].push('display', 'textLength', 'lengthAdjust', 'rotate');
+  });
+
+  $.each(['svg', 'switch', 'marker', 'textPath'], function (_, tag) {
+    svgWhiteList_[tag].push(
+      'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-dasharray', 'stroke-dashoffset',
+      'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke-width',
+      'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor'
+    );
+  });
+  svgWhiteList_.textPath.push('textLength', 'lengthAdjust');
+  svgWhiteList_.marker.push('style');
+  $.each(['g','svg','symbol'], function (_,tag) {
+    svgWhiteList_[tag].push('word-spacing','marker-start','marker-mid','marker-end');
+  });
+  svgWhiteList_.switch.push('style');
+  $.each(['text', 'textPath', 'tspan'], function (_, tag) {
+    svgWhiteList_[tag].push(
+      'font-variant', 'direction', 'unicode-bidi', 'writing-mode', 'word-spacing',
+      'alignment-baseline', 'dominant-baseline', 'white-space'
+    );
+  });
+
+  // Filters route intermediate results by name, without external hrefs.
+  $.each(['feFuncR', 'feFuncG', 'feFuncB', 'feFuncA'], function (_, tag) {
+    svgWhiteList_[tag] = ['id', 'type', 'tableValues', 'slope', 'intercept', 'amplitude', 'exponent', 'offset'];
+  });
+  var filterPrimitives = [
+    'feComponentTransfer', 'feDisplacementMap',
+    'feOffset', 'feGaussianBlur', 'feDropShadow', 'feColorMatrix', 'feMorphology',
+    'feComposite', 'feMerge', 'feBlend', 'feFlood'
+  ];
+  $.each(filterPrimitives, function (_, tag) {
+    svgWhiteList_[tag].push('id', 'in', 'result', 'x', 'y', 'width', 'height', 'color-interpolation-filters');
+  });
+
   // Produce a Namespace-aware version of svgWhitelist
   var svgWhiteListNS_ = {};
   $.each(svgWhiteList_, function (elt, atts) {
+    // Retain conditional rendering when a switch chooses its first
+    // supported child. Dropping the condition can activate a hidden branch.
+    if (atts.indexOf('requiredFeatures') >= 0) atts.push('requiredExtensions');
+
+    if (atts.indexOf('transform') >= 0) atts.push('transform-origin', 'visibility', 'color');
+
     var attNS = {};
     $.each(atts, function (i, att) {
       if (att.indexOf(':') >= 0) {
@@ -908,15 +1002,159 @@
     svgWhiteListNS_[elt] = attNS;
   });
 
+  // CSS angles and lengths cannot be copied verbatim to SVG transform
+  // lists. Resolve absolute transforms without mounting an untrusted node.
+  function inlineTransform(style) {
+    if (!style || !style.transform || (style.transformBox && style.transformBox !== 'view-box')) return null;
+    var origin = (style.transformOrigin || '0px 0px').split(/\s+/);
+    if (
+      origin.length !== 2 ||
+      !origin.every(function (v) {
+        return /^[-+]?(?:\d+\.?\d*|\.\d+)px$/.test(v);
+      })
+    )
+      return null;
+
+    try {
+      var matrix = new DOMMatrix(style.transform);
+      if (!matrix.is2D) return null;
+      var x = parseFloat(origin[0]);
+      var y = parseFloat(origin[1]);
+      var values = [
+        matrix.a,
+        matrix.b,
+        matrix.c,
+        matrix.d,
+        matrix.e + x - matrix.a * x - matrix.c * y,
+        matrix.f + y - matrix.b * x - matrix.d * y,
+      ];
+      return values.every(Number.isFinite) ? 'matrix(' + values.join(' ') + ')' : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  // Check every reference, including quoted or chained filter URLs. Escapes,
+  // comment tokens and unresolved variables could hide a non-local target.
+  function localPaint(value) {
+    if (/\\|\/\*|(?:var|image(?:-set)?|src|attr|paint|expression)\(/i.test(value)) return false;
+    if (!/url\(/i.test(value)) return true;
+    var remainder = value.replace(/url\(\s*(?:"#[^"]+"|'#[^']+'|#[^\s"'()]+)\s*\)/gi, '');
+    return !/url\(/i.test(remainder);
+  }
+
+  // Use the browser's winning declarations, including priority and duplicate
+  // declarations. Never copy the style text or arbitrary custom properties.
+  function rewriteStyle(node, allowed, inherited) {
+    var style = node.style;
+    var variables = inherited;
+    var canTransform = Object.hasOwn(allowed, 'transform') && style.transform;
+    // Individual CSS transforms compose with (rather than replace) an SVG transform.
+    // When they share an origin, the browser needs the origin until layout.
+    var translate = style.translate;
+    var rotate = style.rotate;
+    var scale = style.scale;
+    var motion = style.getPropertyValue('offset-path');
+    var matrix = canTransform && !motion && !translate && !rotate && !scale && !node.hasAttribute('transform-origin') && inlineTransform(style);
+    var names = [];
+    for (var i = 0; i < style.length; i++) {
+      var name = style.item(i);
+      if (name.startsWith('--')) {
+        if (variables === inherited) variables = Object.create(inherited || null);
+        variables[name] = style.getPropertyValue(name).trim();
+      } else if (name !== 'transform' && Object.hasOwn(allowed, name) && allowed[name] === null) {
+        names.push(name);
+      }
+    }
+
+    names.forEach(function (name) {
+      var value = style.getPropertyValue(name);
+      // Resolve a direct numeric variable or fallback without evaluating
+      // arbitrary CSS tokens, nested substitutions, or URL-bearing values.
+      var ref = /^var\(\s*(--[\w-]+)\s*(?:,([^()]+))?\)$/.exec(value);
+      if (ref) {
+        value = ((variables && variables[ref[1]]) || ref[2] || '').trim();
+        if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:%|px)?$/i.test(value)) return;
+      }
+      // CSS d is a path() function. The SVG attribute accepts only the path data.
+      if (name === 'd') {
+        if (value === 'none') value = '';
+        else {
+          var path = /^path\(\s*(["'])([Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.+,\s-]+)\1\s*\)$/.exec(value);
+          if (!path) return;
+          value = path[2];
+        }
+      }
+      if (name === 'transform-origin' && matrix) return;
+      node.setAttribute(name, value);
+    });
+
+    // A detached project has no layout box. Keep only parsed 2D transform
+    // declarations when their percentages need the eventual rendered box.
+    var transform = canTransform && !matrix && style.transform;
+    var box = style.transformBox;
+    var origin = style.transformOrigin;
+    // Keep CSS-only declarations through their parsed properties. A motion
+    // path must be literal geometry, never a URL or an unresolved expression.
+    var distance = style.getPropertyValue('offset-distance');
+    var direction = style.getPropertyValue('offset-rotate');
+    var canText = Object.hasOwn(allowed, 'font-family');
+    var textCase = canText && style.getPropertyValue('text-transform');
+    var features = canText && style.getPropertyValue('font-feature-settings');
+    var adjust = canText && style.getPropertyValue('font-size-adjust');
+    var shadow = canText && style.getPropertyValue('text-shadow');
+    var spaces = canText && style.getPropertyValue('white-space');
+    node.removeAttribute('style');
+    if (canText) {
+      if (/^(?:none|[+]?(?:\d+\.?\d*|\.\d+))$/.test(adjust)) node.style.setProperty('font-size-adjust', adjust);
+      if (shadow && localPaint(shadow) && !/url\(/i.test(shadow)) node.style.setProperty('text-shadow', shadow);
+      if (/^(?:pre|pre-wrap|break-spaces|pre-line|normal|nowrap)$/.test(spaces)) node.style.whiteSpace = spaces;
+      if (/^(?:uppercase|lowercase|capitalize|none)$/.test(textCase)) node.style.setProperty('text-transform', textCase);
+      if (/^(?:normal|["'][\w ]{4}["'](?:\s+(?:on|off|\d+))?(?:,\s*["'][\w ]{4}["'](?:\s+(?:on|off|\d+))?)*)$/.test(features)) {
+        node.style.setProperty('font-feature-settings', features);
+      }
+    }
+    if (Object.hasOwn(allowed, 'transform')) {
+      if (/^path\(\s*(["'])[Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.+,\s-]+\1\s*\)$/.test(motion)) {
+        node.style.setProperty('offset-path', motion);
+        if (/^[-+.\de]+(?:%|px)?$/i.test(distance)) node.style.setProperty('offset-distance', distance);
+        if (/^(?:auto|reverse|(?:(?:auto|reverse) )?[-+.\de]+(?:deg|grad|rad|turn))$/i.test(direction)) {
+          node.style.setProperty('offset-rotate', direction);
+        }
+      }
+      if (translate && /^[-+.\de% px]+$/i.test(translate)) node.style.translate = translate;
+      if (rotate && /^[-+.\de]+(?:deg|grad|rad|turn)$/i.test(rotate)) node.style.rotate = rotate;
+      if (scale && /^[-+.\de% ]+$/i.test(scale)) node.style.scale = scale;
+      if (box && /^(?:fill|stroke|view)-box$/.test(box)) node.style.transformBox = box;
+    }
+    if (matrix) {
+      node.setAttribute('transform', matrix);
+    } else if (
+      transform &&
+      /^(?:(?:matrix|rotate|scale[xy]?|skew[xy]?|translate[xy]?)\([-+.\de%, pxradgturn]*\)\s*)+$/i.test(transform) &&
+      (!box || /^(?:fill|stroke|view)-box$/.test(box)) &&
+      (!origin || /^[-+.\d% px]+$/.test(origin))
+    ) {
+      node.style.transform = transform;
+      if (origin) node.style.transformOrigin = origin;
+    }
+    return variables;
+  }
+
   // Function: svgedit.sanitize.sanitizeSvg
   // Sanitizes the input node and its children
   // It only keeps what is allowed from our whitelist defined above
   //
   // Parameters:
   // node - The DOM element to be checked (we'll also check its children)
-  svgedit.sanitize.sanitizeSvg = function (node) {
+  svgedit.sanitize.sanitizeSvg = function (node, variables) {
     // Cleanup text nodes
-    if (node.nodeType == 3 && node.parentNode && node.parentNode.tagName !== 'tspan') {
+    // Spaces between text runs separate words. Older projects used line breaks
+    // to pretty-print the children of text elements, not as editable content.
+    if (node.nodeType === 3 && node.parentNode) {
+      var tag = node.parentNode.tagName;
+      if (tag === 'tspan') return;
+      if ((tag === 'text' || tag === 'textPath') && !/^[ \t]*[\r\n]\s*$/.test(node.nodeValue)) return;
       // 3 == TEXT_NODE
       // Trim whitespace
       node.nodeValue = node.nodeValue.replace(/^\s+|\s+$/g, '');
@@ -945,6 +1183,12 @@
     var i;
     // if this element is supported, sanitize it
     if (typeof allowedAttrs !== 'undefined') {
+      // SVG 2 gives plain href precedence. The editor stores local use
+      // targets in the xlink namespace, which also passes the checks below.
+      if (node.nodeName === 'use' && node.hasAttribute('href')) {
+        var localUse = node.getAttribute('href').trim();
+        if (/^#[^\s#]+$/.test(localUse)) node.setAttributeNS(NS.XLINK, 'xlink:href', localUse);
+      }
       var seAttrs = [];
       i = node.attributes.length;
       while (i--) {
@@ -985,20 +1229,9 @@
           }
         }
 
-        // For the style attribute, rewrite it in terms of XML presentational attributes
-        if (attrName == 'style') {
-          var props = attr.value.split(';'),
-            p = props.length;
-          while (p--) {
-            var nv = props[p].split(':');
-            var styleAttrName = $.trim(nv[0]);
-            var styleAttrVal = $.trim(nv[1]);
-            // Now check that this attribute is supported
-            if (allowedAttrs.indexOf(styleAttrName) >= 0) {
-              node.setAttribute(styleAttrName, styleAttrVal);
-            }
-          }
-          node.removeAttribute('style');
+        if (attrName === 'style' && node.hasAttribute('style')) {
+          if (attr.value === 'pointer-events:inherit' || !node.style) node.removeAttribute('style');
+          else variables = rewriteStyle(node, allowedAttrsNS, variables);
         }
       }
 
@@ -1032,14 +1265,7 @@
         ['clip-path', 'fill', 'filter', 'marker-end', 'marker-mid', 'marker-start', 'mask', 'stroke'],
         function (i, attr) {
           var val = node.getAttribute(attr);
-          if (val) {
-            val = svgedit.utilities.getUrlFromAttr(val);
-            // simply check for first character being a '#'
-            if (val && val[0] !== '#') {
-              node.setAttribute(attr, '');
-              node.removeAttribute(attr);
-            }
-          }
+          if (val && !localPaint(val)) node.removeAttribute(attr);
         },
       );
 
@@ -1051,7 +1277,7 @@
       // recurse to children
       i = node.childNodes.length;
       while (i--) {
-        svgedit.sanitize.sanitizeSvg(node.childNodes.item(i));
+        svgedit.sanitize.sanitizeSvg(node.childNodes.item(i), variables);
       }
     }
     // else (element not supported), remove it
@@ -1074,7 +1300,7 @@
       // call sanitizeSvg on each of those children
       i = children.length;
       while (i--) {
-        svgedit.sanitize.sanitizeSvg(children[i]);
+        svgedit.sanitize.sanitizeSvg(children[i], variables);
       }
     }
   };

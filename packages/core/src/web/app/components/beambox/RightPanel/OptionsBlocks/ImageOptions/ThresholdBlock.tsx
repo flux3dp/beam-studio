@@ -1,4 +1,4 @@
-import React, { memo, use, useCallback, useId, useMemo } from 'react';
+import React, { memo, use, useCallback, useId, useMemo, useRef } from 'react';
 
 import { ConfigProvider, InputNumber, Slider } from 'antd';
 import { Popover } from 'antd-mobile';
@@ -23,8 +23,12 @@ const config = {
   precision: 0,
 };
 
+export interface SliderGesture {
+  revision?: number;
+}
+
 interface Props {
-  changeAttribute: (changes: { [key: string]: boolean | number | string }) => void;
+  changeAttribute: (changes: { [key: string]: boolean | number | string }, gesture?: SliderGesture) => void;
   generateImageData: (isShading: boolean, threshold: number) => Promise<string>;
   threshold: number;
 }
@@ -36,6 +40,7 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
   const thresholdVisible = useMemo(() => activeKey === 'threshold', [activeKey]);
   const { checkIsLatestCall, getNextCallID } = useAsyncTask();
   const descriptionId = useId();
+  const gesture = useRef<SliderGesture | undefined>(undefined);
 
   // antd Slider does not forward aria props to its handle, so set them on the rendered handle
   const describeSliderHandle = useCallback(
@@ -49,21 +54,37 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
   );
 
   const handleThresholdChange = useCallback(
-    async (val: null | number) => {
-      if (val === null) return;
+    async (value: null | number, drag?: SliderGesture) => {
+      if (value === null || !Number.isFinite(value)) return;
+
+      const val = Math.round(value);
 
       const callID = getNextCallID();
       const pngBase64 = await generateImageData(false, val);
 
       if (checkIsLatestCall(callID)) {
-        changeAttribute({
-          'data-threshold': val,
-          'xlink:href': pngBase64,
-        });
+        changeAttribute(
+          {
+            'data-threshold': val,
+            'xlink:href': pngBase64,
+          },
+          drag,
+        );
       }
     },
     [changeAttribute, checkIsLatestCall, generateImageData, getNextCallID],
   );
+
+  // Keep the preview live. The last async render may finish after pointer release.
+  const sliderProps = {
+    onChange: (value: number) => {
+      gesture.current ??= {};
+      void handleThresholdChange(value, gesture.current);
+    },
+    onChangeComplete: () => {
+      gesture.current = undefined;
+    },
+  };
 
   return isMobile ? (
     <Popover
@@ -72,6 +93,7 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
           <span className={styles.label}>{lang.threshold_short}</span>
           <ConfigProvider theme={{ token: { borderRadius: 100 } }}>
             <InputNumber
+              aria-label={lang.threshold}
               className={styles.input}
               controls={false}
               onChange={handleThresholdChange}
@@ -80,13 +102,7 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
               {...config}
             />
           </ConfigProvider>
-          <Slider
-            className={styles.slider}
-            marks={{ 128: '128' }}
-            onChange={handleThresholdChange}
-            value={threshold}
-            {...config}
-          />
+          <Slider className={styles.slider} marks={{ 128: '128' }} {...sliderProps} value={threshold} {...config} />
           <p className={styles['help-text-inline']}>{lang.threshold_desc}</p>
         </div>
       }
@@ -108,15 +124,17 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
         </div>
         <OptionsInput
           aria-describedby={descriptionId}
+          aria-label={lang.threshold}
           className={styles.input}
           onChange={handleThresholdChange}
+          outOfRange="clamp"
           value={threshold}
           {...config}
         />
       </div>
       <div ref={describeSliderHandle}>
         <ConfigProvider theme={sliderTheme}>
-          <Slider onChange={handleThresholdChange} value={threshold} {...config} />
+          <Slider {...sliderProps} value={threshold} {...config} />
         </ConfigProvider>
       </div>
     </>

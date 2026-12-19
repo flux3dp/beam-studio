@@ -322,6 +322,27 @@ describe('selectedElementStore', () => {
       input.remove();
     });
 
+    it('keeps a dialog field focused when a preview replaces the selected object', () => {
+      const dialog = document.createElement('div');
+      const input = document.createElement('input');
+
+      dialog.setAttribute('role', 'dialog');
+      dialog.appendChild(input);
+      document.body.appendChild(dialog);
+      input.focus();
+
+      try {
+        const { setSelectedElement } = useSelectedElementStore.getState();
+
+        setSelectedElement(makeElem('image'));
+        setSelectedElement(null);
+        setSelectedElement(makeElem('use'));
+        expect(input).toHaveFocus();
+      } finally {
+        dialog.remove();
+      }
+    });
+
     it('should leave focus where it is for a change made in keepFocusDuring, and only for that one', () => {
       const canvas = document.createElement('div');
 
