@@ -1,6 +1,6 @@
 import paper from 'paper';
 
-import { laminatedHeights, policeWord, profiles } from './profiles';
+import { laminatedHeights, patrolBand, profiles } from './profiles';
 
 beforeAll(() => paper.setup(document.createElement('canvas')));
 beforeEach(() => jest.clearAllMocks());
@@ -95,16 +95,16 @@ test('passenger glazing replaces the cargo panel while keeping the cab and perim
 });
 
 test('stencil is readable on both faces and fits the shell door', () => {
-  const front = policeWord(40, 30, false);
-  const back = policeWord(40, 30, true);
+  const front = patrolBand(25, 30, false, 40);
+  const back = patrolBand(25, 30, true, 40);
 
-  expect(front).toHaveLength(7);
+  expect(front).toHaveLength(8);
   for (const [i, path] of back.entries()) {
     path.scale(-1, 1, new paper.Point(40, 30));
     expect(path.pathData).toBe(front[i].pathData);
     expect(path.bounds.left).toBeGreaterThan(27);
     expect(path.bounds.right).toBeLessThan(53);
-    expect(path.bounds.height).toBeCloseTo(6);
+    expect(path.getIntersections(path)).toHaveLength(0);
   }
 });
 

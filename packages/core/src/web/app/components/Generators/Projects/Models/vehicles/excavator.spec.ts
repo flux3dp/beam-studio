@@ -26,7 +26,7 @@ describe.each([0, 1])('Excavator construction %i', (construction) => {
 
     expect(kit.widthMm).toBeLessThanOrEqual(300);
     expect(kit.heightMm).toBeLessThanOrEqual(210);
-    expect(kit.parts).toHaveLength(19);
+    expect(kit.parts).toHaveLength(construction ? 19 : 20);
     expect(kit.parts!.flatMap(({ cuts }) => cuts).sort((a, b) => a - b)).toEqual(kit.cut.map((_, i) => i));
     expect(raised.cut).toEqual(kit.cut);
     expect(raised.engrave).toEqual(kit.engrave);
@@ -45,11 +45,11 @@ describe.each([0, 1])('Excavator construction %i', (construction) => {
 
     for (const [i, p] of cuts.entries()) {
       expect(p.closed).toBe(true);
-      expect(p.getIntersections(p)).toHaveLength(0);
+      expect(p.getIntersections(p).map((hit) => [i, hit.point, p.pathData])).toEqual([]);
       expect(cuts.slice(i + 1).some((q) => p.intersects(q))).toBe(false);
     }
     for (const mark of kit.engrave.map(path)) {
-      expect(cuts.some((p) => p.intersects(mark))).toBe(false);
+      expect(cuts.filter((p) => p.intersects(mark)).map((p) => [mark.pathData, p.pathData])).toEqual([]);
       expect(cuts.filter((p) => p.contains(mark.bounds.center))).toHaveLength(1);
     }
     for (const part of kit.parts!) {
@@ -128,6 +128,54 @@ describe.each([0, 1])('Excavator construction %i', (construction) => {
       }
     }
   });
+});
+
+test.each([
+  { fit: 0, length: 92, stock: 6, width: 34 },
+  { fit: 0.25, length: 160, stock: 2, width: 64 },
+  { fit: 0.15, length: 105, stock: 3.1, width: 41 },
+])('the headrest, feet and cab sightlines match the chassis at %o', (dims) => {
+  const { fit, stock } = dims;
+  const shell = create({ ...dims, construction: 0 });
+  const cuts = shell.cut.map(path);
+  const seat = shell.parts!.find((p) => p.name === 'Seat back')!;
+  const floor = shell.parts!.find((p) => p.name === 'Floor')!;
+  const backrest = cuts[seat.cuts[0]];
+  const deck = cuts[floor.cuts.at(-1)!];
+  const tips = backrest.segments
+    .map(({ point }) => point)
+    .filter((p) => Math.abs(p.y - backrest.bounds.bottom) < 0.001)
+    .sort((a, b) => a.x - b.x);
+
+  expect(tips).toHaveLength(4);
+  expect(floor.cuts).toHaveLength(3);
+  expect(seat.position[2] - backrest.bounds.height / 20).toBeCloseTo(floor.position[2] - stock / 2);
+  for (const [i, slot] of floor.cuts
+    .slice(0, 2)
+    .map((index) => cuts[index])
+    .entries()) {
+    const offset = slot.bounds.center.subtract(deck.bounds.center).divide(10);
+    const start = tips[i * 2].x;
+    const end = tips[i * 2 + 1].x;
+
+    expect(end - start).toBeCloseTo(40);
+    expect(slot.bounds.width / 10).toBeCloseTo(stock + fit);
+    expect(slot.bounds.height / 10).toBeCloseTo(4 + fit);
+    expect(offset.x).toBeCloseTo(seat.position[0]);
+    expect((start + end) / 20 - backrest.bounds.center.x / 10).toBeCloseTo(offset.y);
+  }
+
+  const stack = create({ ...dims, construction: 1 });
+  const seatX = seat.position[0];
+
+  for (const ply of stack.parts!.slice(1, 5)) {
+    const blank = path(stack.cut[ply.cuts.at(-1)!]);
+    const x = blank.bounds.center.x + (ply.position[1] < 0 ? 1 : -1) * seatX * 10;
+    const y = blank.bounds.top;
+
+    expect(blank.contains(new paper.Point(x, y + 180))).toBe(true);
+    expect(blank.contains(new paper.Point(x, y + 90))).toBe(false);
+  }
 });
 
 test('the full 1° pose sweep clears the tires and ground, allowing for pin play', () => {

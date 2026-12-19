@@ -1,6 +1,7 @@
 import { contour, rect } from '../../Workshop/geometry';
 
 import { snap, suburbanSlopes } from './catalog';
+import { hipStation } from './hip';
 
 const foot = 6;
 const tenon = 5;
@@ -31,13 +32,15 @@ export function joints(stock: number, fit: number, height: number) {
     return [-1, 1].flatMap((sign) => sockets(x + sign * edgeKey(w), y, d));
   }
 
-  function wall(x: number, y: number, w: number, end: boolean, rise: number, ridge = 0, crown = 0) {
+  function wall(x: number, y: number, w: number, end: boolean, rise: number, ridge = 0, crown = 0, hipHeight = 0) {
     const base = y + height;
     const mid = x + w / 2;
     const key = edgeKey(w);
     let path = `M${x} ${y}`;
 
-    if (crown) {
+    if (hipHeight) {
+      for (const side of [-1, 1]) path += `H${mid + side * hipStation - 2.5}v-${hipHeight}h5v${hipHeight}`;
+    } else if (crown) {
       const step = w / 9;
 
       for (let i = 0; i < 9; i++) {

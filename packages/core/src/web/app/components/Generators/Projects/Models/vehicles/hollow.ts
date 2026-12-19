@@ -6,6 +6,7 @@ import { contour, gap, rect } from '../../Workshop/geometry';
 
 import { coachwork } from './bodywork';
 import { dimensions } from './catalog';
+import { closeBody } from './closures';
 import { cabin } from './equipment';
 
 type Parts = NonNullable<Plan['parts']>;
@@ -19,7 +20,7 @@ export function hollowBody(values: Values, parts: Parts, marks: paper.Path[], ad
   const roof = front - rear;
   const sill = h - 14 - t;
   const ground = wheel / 2 - 7.5;
-  const { body, extra, lettering, trim, windows } = coachwork(values);
+  const { body, extra, lettering, panels, trim, windows } = coachwork(values);
 
   const slots: paper.Path[] = [];
   const drills = [inset, l - inset].map(
@@ -29,7 +30,9 @@ export function hollowBody(values: Values, parts: Parts, marks: paper.Path[], ad
   const roofTabs = [rear + roof / 4, front - roof / 4];
 
   for (const x of floorTabs) slots.push(rect(x - 5 - fit / 2, sill - fit / 2, 10 + fit, t + fit));
-  for (const x of roofTabs) slots.push(rect(x - 3 - fit / 2, 3 - fit / 2, 6 + fit, t + fit));
+
+  if (crown) for (const x of roofTabs) slots.push(rect(x - 3 - fit / 2, 3 - fit / 2, 6 + fit, t + fit));
+
   for (const x of [4, l - 4 - t]) slots.push(rect(x - fit / 2, h - 10 - fit / 2, t + fit, 6 + fit));
 
   const a = Math.SQRT1_2;
@@ -42,7 +45,7 @@ export function hollowBody(values: Values, parts: Parts, marks: paper.Path[], ad
         copy.scale(-1, 1, body.bounds.center);
       }
 
-      copy.translate(new paper.Point(side === 1 ? l + gap : 0, crown));
+      copy.translate(new paper.Point(side === 1 ? body.bounds.width + gap : 0, -h - gap));
 
       return copy;
     };
@@ -63,9 +66,17 @@ export function hollowBody(values: Values, parts: Parts, marks: paper.Path[], ad
   }
 
   hollowBridges(values, parts, marks, add, color);
+  closeBody(values, h, panels, parts, marks, add, color);
 }
 
-export function hollowBridges(values: Values, parts: Parts, marks: paper.Path[], add: Add, color: string) {
+export function hollowBridges(
+  values: Values,
+  parts: Parts,
+  marks: paper.Path[],
+  add: Add,
+  color: string,
+  floorSlots: paper.Path[] = [],
+) {
   const { length: l, stock: t, style, wheel, width: w } = values;
   const { cab, crown, height: h, roofEnd: front, roofStart: rear } = dimensions(values);
   const roof = front - rear;
@@ -95,7 +106,7 @@ export function hollowBridges(values: Values, parts: Parts, marks: paper.Path[],
 
       return p;
     });
-  const floor = bridge(0, y, l, floorTabs, 10, translate(equipment.floorSlots, 0, y));
+  const floor = bridge(0, y, l, floorTabs, 10, translate([...equipment.floorSlots, ...floorSlots], 0, y));
   const row = y + w + gap;
   const top = bridge(
     roofX,
@@ -108,7 +119,11 @@ export function hollowBridges(values: Values, parts: Parts, marks: paper.Path[],
 
   parts.push(
     { ...part('Floor', floor, t, [0, 0, ground + 14 + t / 2]), color, spread: [0, 0, -16] },
-    { ...part('Roof', top, t, [(rear + front - l) / 2, 0, ground + h - 3 - t / 2]), color, spread: [0, 0, 18] },
+    {
+      ...part('Roof', top, t, [(rear + front - l) / 2, 0, ground + h - (crown || style === 6 ? 3 : 0) - t / 2]),
+      color,
+      spread: [0, 0, 18],
+    },
   );
   // Paired racing stripes, pickup bed rails, camper vents or taxi roof sign.
   for (const sign of [-1, 1]) {
@@ -166,7 +181,7 @@ export function hollowBridges(values: Values, parts: Parts, marks: paper.Path[],
     const cuts = bridge(34, row, right - left, [tab - left], 6, translate(equipment.cabSlots, 34, row));
 
     parts.push({
-      ...part('Cab roof', cuts, t, [(left + right - l) / 2, 0, ground + h - cab.y - 3 - t / 2]),
+      ...part('Cab roof', cuts, t, [(left + right - l) / 2, 0, ground + h - cab.y - t / 2]),
       color,
       spread: [0, 0, 18],
     });

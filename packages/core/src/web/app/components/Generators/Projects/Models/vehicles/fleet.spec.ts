@@ -44,10 +44,10 @@ describe.each([0, 1])('Fleet construction %i', (construction) => {
       const kit = create({ construction, style });
       const sides = skins(kit);
       const cuts = kit.cut.map(path);
-      const shellExtras: Record<number, number> = { 4: 2, 5: 3, 7: 1, 8: 3, 9: 4, 10: 1, 11: 2 };
-      const additional = construction ? 0 : (shellExtras[style] ?? 0);
+      const shellExtras: Record<number, number> = { 4: 8, 5: 7, 7: 6, 8: 8, 9: 10, 10: 10, 11: 10 };
+      const additional = construction ? 2 : (shellExtras[style] ?? 0);
 
-      expect(kit.parts).toHaveLength(14 + additional);
+      expect(kit.parts).toHaveLength(14 + additional + ([8, 11].includes(style) ? 4 : 0));
       expect(kit.widthMm).toBeLessThanOrEqual(300);
       expect(kit.heightMm).toBeLessThanOrEqual(210);
       expect(Math.max(...cuts.map((p) => p.bounds.right)) / 10).toBeCloseTo(kit.widthMm);
@@ -126,7 +126,7 @@ describe.each([0, 1])('Fleet construction %i', (construction) => {
         .sort((a, b) => a.position.x - b.position.x)
         .map((stroke) => {
           for (const offset of [inset, length - inset]) {
-            const axle = new paper.Point(box.left + offset * 10, box.bottom - 75);
+            const axle = new paper.Point(box.center.x + (offset - length / 2) * 10, box.bottom - 75);
 
             expect(stroke.getNearestPoint(axle).getDistance(axle)).toBeGreaterThan(wheel * 5);
           }
@@ -144,7 +144,7 @@ describe.each([0, 1])('Fleet construction %i', (construction) => {
     { axle: 5, fit: 0.25, inset: 24, kerf: 0.4, length: 92, play: 0.8, stock: 6, wheel: 24, width: 34 },
     { axle: 3.7, fit: 0.15, inset: 21, kerf: 0.25, length: 113, play: 0.45, stock: 3.3, wheel: 33, width: 49 },
     { axle: 2, fit: 0, inset: 18, kerf: 0, length: 160, play: 0.2, stock: 2, wheel: 38, width: 64 },
-  ])('glazes every passenger van ply without changing the running gear at %o', (patch) => {
+  ])('glazes both passenger van sides without changing the running gear at %o', (patch) => {
     const values = { ...patch, construction, style: 7 };
     const cargo = create({ ...values, passenger: 0 });
     const kit = create({ ...values, passenger: 1 });
@@ -156,7 +156,7 @@ describe.each([0, 1])('Fleet construction %i', (construction) => {
     expect(wheels).toHaveLength(4);
     expect(kit.engrave).not.toEqual(cargo.engrave);
 
-    if (length === 160) expect(kit.widthMm).toBeGreaterThan(300);
+    if (length === 160) expect(kit.widthMm > 300 || kit.heightMm > 210).toBe(true);
 
     const marks = kit.engrave.map(path);
     const plainSides = skins(cargo);
@@ -166,8 +166,20 @@ describe.each([0, 1])('Fleet construction %i', (construction) => {
       const outer = cuts[side.cuts.at(-1)!];
       const holes = side.cuts.slice(0, -1).map((idx) => cuts[idx]);
 
-      expect(side.cuts.length).toBeGreaterThan(plain.cuts.length);
-      expect(outer.pathData).toBe(path(cargo.cut[plain.cuts.at(-1)!]).pathData);
+      const exterior = i === 0 || i === plainSides.length - 1;
+
+      if (exterior) {
+        expect(side.cuts).toHaveLength(plain.cuts.length + 2);
+
+        const plainOuter = path(cargo.cut[plain.cuts.at(-1)!]);
+
+        plainOuter.position = outer.position;
+        expect(outer.pathData).toBe(plainOuter.pathData);
+      } else {
+        // Each core opens one continuous cavity behind the two side windows.
+        expect(side.cuts).toHaveLength(plain.cuts.length + 1);
+      }
+
       for (const [j, hole] of holes.entries()) {
         expect(outer.contains(hole.bounds.center)).toBe(true);
         expect([outer, ...holes.slice(j + 1)].some((other) => other.intersects(hole))).toBe(false);
@@ -175,7 +187,7 @@ describe.each([0, 1])('Fleet construction %i', (construction) => {
 
       const decoration = marks.filter((m) => outer.bounds.contains(m.bounds.center));
 
-      if (i === 0 || i === plainSides.length - 1) expect(decoration.length).toBeGreaterThan(0);
+      if (exterior) expect(decoration.length).toBeGreaterThan(0);
       else expect(decoration).toHaveLength(0);
 
       for (const mark of decoration) {
@@ -185,7 +197,14 @@ describe.each([0, 1])('Fleet construction %i', (construction) => {
       }
       for (const bore of holes.slice(-2)) {
         expect(bore.bounds.width / 10 + kerf).toBeCloseTo(axle + play);
-        expect(Math.abs(bore.position.x - outer.position.x) / 10).toBeCloseTo(length / 2 - inset);
+
+        const d = bore.position.subtract(outer.position).divide(10);
+        const center = new Vector3(d.x, -d.y, 0)
+          .applyQuaternion(new Quaternion(...side.rotation))
+          .add(new Vector3(...side.position));
+
+        expect(Math.abs(center.x)).toBeCloseTo(length / 2 - inset);
+        expect(center.z).toBeCloseTo(wheel / 2);
 
         // Subtract the maximum bearing drop and the radius lost to cutting the tire.
         const sill = (outer.bounds.bottom - bore.position.y) / 10;
@@ -195,9 +214,11 @@ describe.each([0, 1])('Fleet construction %i', (construction) => {
     }
 
     for (const {
-      cuts: [hole, tire],
+      cuts: wheelCuts,
       position: [x, y, z],
     } of wheels) {
+      const [hole, tire] = wheelCuts.slice(-2);
+
       expect(cuts[hole].bounds.width / 10 + kerf).toBeCloseTo(axle);
       expect(cuts[tire].bounds.width / 10).toBeCloseTo(wheel);
       expect(z).toBeCloseTo(wheel / 2);
@@ -218,5 +239,70 @@ test.each([
   for (const mark of kit.engrave.map(path)) {
     expect(cuts.filter((cut) => cut.intersects(mark)).map((cut) => cut.pathData)).toEqual([]);
     expect(cuts.filter((cut) => cut.contains(mark.firstSegment.point))).toHaveLength(1);
+  }
+});
+
+describe.each([0, 1])('Bus entry in construction %i', (construction) => {
+  test.each([
+    { inset: 24, length: 92, stock: 6, wheel: 38 },
+    { inset: 22, length: 110, stock: 3, wheel: 30 },
+    { inset: 18, length: 160, stock: 2, wheel: 24 },
+  ])('both door leaves clear the tyres at %o', (patch) => {
+    const kit = create({ ...patch, construction, style: 10 });
+    const [near] = skins(kit);
+    const outer = path(kit.cut[near.cuts.at(-1)!]);
+    const panes = near.cuts
+      .slice(0, 7)
+      .map((i) => path(kit.cut[i]))
+      .sort((a, b) => a.position.x - b.position.x);
+    const doors = panes.slice(3, 5);
+    const centre = (doors[0].position.x + doors[1].position.x) / 2;
+    const tyres = near.cuts.slice(-3, -1).map(
+      (i) =>
+        new paper.Path.Circle({
+          center: path(kit.cut[i]).position,
+          insert: false,
+          radius: patch.wheel * 5,
+        }),
+    );
+    const posts = kit.engrave
+      .map(path)
+      .filter(
+        ({ bounds }) =>
+          outer.bounds.contains(bounds) &&
+          Math.abs(bounds.center.x - centre) < patch.length * 1.1 &&
+          bounds.width < 15 &&
+          bounds.height > 60,
+      );
+
+    expect(posts).toHaveLength(3);
+
+    if (patch.length === 110) {
+      expect((centre - outer.bounds.center.x) / 10).toBeCloseTo(4.83, 1);
+      expect(doors[0].bounds.height).toBeGreaterThan(panes[2].bounds.height);
+    }
+
+    for (const stroke of [...posts, ...doors]) {
+      expect(tyres.some((tyre) => tyre.intersects(stroke) || tyre.contains(stroke.firstSegment.point))).toBe(false);
+    }
+  });
+});
+
+test.each([92, 110, 160])('ambulance jambs extend past the floor without crossing the sockets at %i mm', (length) => {
+  const kit = create({ construction: 0, fit: 0.25, length, stock: 6, style: 5 });
+  const marks = kit.engrave.map(path);
+
+  for (const skin of skins(kit)) {
+    const outer = path(kit.cut[skin.cuts.at(-1)!]);
+    const openings = skin.cuts.slice(0, -1).map((i) => path(kit.cut[i]));
+    const jambs = marks.filter(
+      ({ bounds }) => outer.bounds.contains(bounds) && bounds.width < 10 && bounds.height > 450,
+    );
+
+    expect(jambs).toHaveLength(2);
+    for (const jamb of jambs) {
+      expect((outer.bounds.bottom - jamb.bounds.bottom) / 10).toBeLessThan(4);
+      expect(openings.some((hole) => hole.intersects(jamb))).toBe(false);
+    }
   }
 });

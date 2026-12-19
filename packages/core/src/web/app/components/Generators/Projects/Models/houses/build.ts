@@ -4,12 +4,16 @@ import { circle } from '../../../../dialogs/RecipeGenerator/builders/geometry';
 import type { RecipePart } from '../../../../dialogs/RecipeGenerator/types';
 import { part } from '../../parts';
 import type { Builder } from '../../types';
-import { contour, gap, plan, rect } from '../../Workshop/geometry';
+import { contour, plan, rect } from '../../Workshop/geometry';
+import { pack, type Panel } from '../pack';
 
-import { check, roof, snap } from './catalog';
+import { bladeCenters, canalAttic, crest, gallery, awning as rainRoof, stacks, sunshade, threshold } from './accents';
+import { check, hipRoof, roof, snap } from './catalog';
 import { eaves } from './eaves';
 import type { Elevation } from './elevation';
+import { entry } from './entry';
 import { heritage } from './heritage';
+import { hipPanel } from './hip';
 import { joints } from './joints';
 import { parapet } from './parapet';
 import { portico } from './portico';
@@ -27,71 +31,6 @@ const finishes = [
   ['#fff0d5', '#c56c45'],
 ];
 
-interface Panel {
-  body: paper.Path;
-  detail: paper.Path[];
-}
-
-// Keep the grain direction of every wall. Tall façades and shallow canopies
-// share one sheet, even when a porch or stepped gable changes the row height.
-function pack(panels: Panel[], width: number) {
-  // Assembly Lab samples contours on a 0.001 mm grid. Align origins so a
-  // different sheet width cannot change a panel's sampled height by a tick.
-  const extent = (mm: number) => Math.ceil(mm * 1000 - 1e-6) / 1000;
-  const measured = panels.map((panel) => ({
-    h: extent(panel.body.bounds.height),
-    panel,
-    w: extent(panel.body.bounds.width),
-  }));
-  const layout = (order: typeof measured) => {
-    const placed: Array<{ bottom: number; panel: Panel; right: number; x: number; y: number }> = [];
-
-    for (const { h, panel, w } of order) {
-      let x = 0;
-      let y = Infinity;
-
-      for (const left of [0, ...placed.map((p) => p.right + gap)]) {
-        if (left > 0 && left + w > width + 0.00001) continue;
-
-        const column = placed
-          .filter((p) => p.x < left + w + gap - 0.00001 && left < p.right + gap - 0.00001)
-          .sort((a, b) => a.y - b.y);
-        let top = 0;
-
-        for (const other of column) {
-          if (top + h + gap <= other.y + 0.00001) break;
-
-          top = Math.max(top, other.bottom + gap);
-        }
-
-        if (top < y || (top === y && left < x)) {
-          x = left;
-          y = top;
-        }
-      }
-      placed.push({ bottom: y + h, panel, right: x + w, x, y });
-    }
-
-    return { height: Math.max(...placed.map((p) => p.bottom)), placed };
-  };
-  const best = [
-    layout([...measured].sort((a, b) => b.h - a.h || b.w - a.w)),
-    layout([...measured].sort((a, b) => b.w - a.w || b.h - a.h)),
-    layout([...measured].sort((a, b) => b.w * b.h - a.w * a.h)),
-    layout(measured),
-  ].sort((a, b) => a.height - b.height)[0];
-
-  for (const {
-    panel: { body, detail },
-    x,
-    y,
-  } of best.placed) {
-    const delta = new paper.Point(x - body.bounds.left, y - body.bounds.top);
-
-    for (const path of [body, ...detail]) path.translate(delta);
-  }
-}
-
 const half = Math.SQRT1_2;
 const sideRotation = (sign: number): RecipePart['rotation'] => [0.5, sign * 0.5, sign * 0.5, 0.5];
 const endRotation = (sign: number): RecipePart['rotation'] => (sign === 1 ? [0, half, half, 0] : [half, 0, 0, half]);
@@ -106,8 +45,11 @@ export const build: Builder = ({ values, workarea }) => {
   const art: paper.Path[] = [];
   const parts: RecipePart[] = [];
   const { acrossStreet, crown, pitch, ridge, rise, slopes, step, topDepth, topWidth } = roof(values);
+  const hip = hipRoof(values);
   const joint = joints(t, fit, h);
   const entrance = portico(values);
+  const stepKit = threshold(values, entrance.extension);
+  const accents = [stepKit.piece];
   const attic = parapet(values, topWidth, topDepth);
   let startHole = 0;
   let startArt = 0;
@@ -128,13 +70,16 @@ export const build: Builder = ({ values, workarea }) => {
     const deckW = i ? snap(width * (1 - step * (i - 1))) : w;
     const deckD = i ? snap(depth * (1 - step * (i - 1))) : d;
     const extension = i ? 0 : entrance.extension;
-    const overhang = i && style === 2 ? eave - lip : i && style === 3 ? eave : extension;
+    const balcony = i > 0 && [0, 2].includes(style);
+    const awning = balcony && style === 2 ? eave - lip : 0;
+    const overhang = balcony ? t + 4.8 + awning : i && style === 3 ? eave : extension;
 
     if (lighting) openings.push(circle(0, 0, diameter / 2));
 
     openings.push(...joint.feet(0, 0, w, d));
 
     if (!i) {
+      openings.push(stepKit.slot);
       for (const slot of entrance.slots) {
         slot.scale(1, -1, new paper.Point(0, 0));
         openings.push(slot);
@@ -150,21 +95,43 @@ export const build: Builder = ({ values, workarea }) => {
 
     const dx = deckW / 2 + lip;
     const dy = deckD / 2 + lip;
+
+    let sill: paper.Path | undefined;
+
+    if (balcony && style === 2) {
+      const kit = rainRoof(values, i, dx, deckD, deckW);
+
+      sill = kit.deck;
+
+      openings.push(...kit.slots);
+      accents.push(...kit.pieces);
+    } else if (balcony) {
+      const kit = gallery(values, i, dx, dy + awning, deckW);
+
+      openings.push(...kit.slots);
+      accents.push(kit.piece);
+    }
+
     const arc = Math.max(0, lip - 2.3) * 2;
-    const plate =
-      i && style === 0
+    const apron =
+      style === 3 && i
+        ? contour(`M${-dx} ${-dy}H${dx}V${dy + overhang}H${deckW * 0.09}v-${overhang * 0.74}H${-dx}`)
+        : null;
+    const plate = !i
+      ? stepKit.plate(dx, dy)
+      : style === 0
         ? contour(
-            `M-${dx} -${dy} Q0 ${-dy + arc} ${dx} -${dy} Q${dx - arc} 0 ${dx} ${dy} Q0 ${dy - arc} -${dx} ${dy} Q${-dx + arc} 0 -${dx} -${dy}`,
+            `M-${dx} -${dy} Q0 ${-dy + arc} ${dx} -${dy} Q${dx - arc} 0 ${dx} ${dy}v${overhang}H${-dx}v${-overhang} Q${-dx + arc} 0 -${dx} -${dy}`,
           )
-        : rect(-dx, -dy, 2 * dx, 2 * dy + overhang);
+        : (sill ?? apron ?? rect(-dx, -dy, 2 * dx, 2 * dy + overhang));
 
     add(
       plate,
-      part(i ? `Deck ${i + 1}` : 'Base', [], t, [0, overhang ? -overhang / 2 : 0, floor + t / 2]),
-      i && [0, 2].includes(style) ? roofColor : i && style === 6 ? '#d29676' : wallColor,
+      part(i ? `Deck ${i + 1}` : 'Base', [], t, [0, -(overhang + (i ? 0 : stepKit.nose)) / 2, floor + t / 2]),
+      i && style === 0 ? roofColor : i && style === 6 ? '#efc599' : i && style === 2 ? '#bc8655' : wallColor,
     );
 
-    parts.at(-1)!.interior = [w / 2 - t, d / 2 - t, overhang / 2];
+    parts.at(-1)!.interior = [w / 2 - t, d / 2 - t, (overhang + (i ? 0 : stepKit.nose)) / 2];
 
     // Orient the structural gables independently of the entrance. The Kyoto,
     // Georgian and arcade houses run their ridge parallel to the street.
@@ -172,7 +139,7 @@ export const build: Builder = ({ values, workarea }) => {
       for (const sign of [-1, 1]) {
         const end = side === acrossStreet;
         const span = (side ? d : w) - (end ? 0 : 2 * t);
-        const peak = top && end ? rise : 0;
+        const peak = top && end && !hip ? rise : 0;
         const stepped = top && !side && sign < 0 ? crown : 0;
         const localRidge = top && end ? -sign * ridge : 0;
         const face = side ? (sign < 0 ? 'left' : 'right') : sign < 0 ? 'front' : 'back';
@@ -189,8 +156,17 @@ export const build: Builder = ({ values, workarea }) => {
           y: 0,
         };
 
-        if (style < 4) heritage(wall, width - 2 * t);
-        else streetscape(wall, values, stepped, localRidge);
+        if (style === 3 && i > 0 && face === 'front') {
+          const fins = sunshade(values, i, w, d);
+
+          openings.push(...fins.slots);
+          accents.push(...fins.pieces);
+          heritage(wall, width - 2 * t, true);
+        } else if (style < 4) {
+          heritage(wall, width - 2 * t);
+        } else {
+          streetscape(wall, values, stepped, localRidge);
+        }
 
         if (stepped) {
           for (const dir of [-1, 1]) {
@@ -198,7 +174,7 @@ export const build: Builder = ({ values, workarea }) => {
           }
         }
 
-        const body = joint.wall(0, 0, span, end, peak, localRidge, stepped);
+        const body = joint.wall(0, 0, span, end, peak, localRidge, stepped, hip && top ? t / Math.cos(pitch(1)) : 0);
         const z = floor + Math.round(body.bounds.height * 1000) / 2000;
         const position: RecipePart['position'] = side ? [(sign * (w - t)) / 2, 0, z] : [0, (sign * (d - t)) / 2, z];
 
@@ -213,6 +189,12 @@ export const build: Builder = ({ values, workarea }) => {
           ),
           wallColor,
         );
+
+        const engravingColor = ['#753d20', '#57321d', '#64361f', '#975127', '#504535', '#304257', '#fff0ca', '#955e35'][
+          style
+        ];
+
+        parts.at(-1)!.engravingColor = style === 3 && i > 0 && face === 'front' ? '#40332c' : engravingColor;
       }
     }
   }
@@ -259,22 +241,55 @@ export const build: Builder = ({ values, workarea }) => {
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     const run = sign ? topWidth / 2 - sign * ridge + eave : topWidth + 2 * lip + terrace;
-    const length = snap(run / c);
+    const length = hip ? run / c : snap(run / c);
     const roofDepth = topDepth + lip * (crown ? 1 : 2);
-    const offset = sign ? ridge + (sign * (length * c + t * s)) / 2 : -terrace / 2;
+    // Leave two microns per face at the hip ridge so contour serialization
+    // cannot round two meeting arrises into an overlapping pair.
+    const ridgeGap = hip ? 0.002 : 0;
+    const offset = sign ? ridge + sign * ((length * c + t * s) / 2 + ridgeGap) : -terrace / 2;
     const relief = rise ? 0.002 : 0;
     const roofZ = relief + storeys * (h + t) + rise + (t * c - length * s) / 2;
-    const sweep = style === 0 ? eave * 0.62 : 0;
+    const sweep = style === 0 ? 0.04 : 0;
     const key = joint.edgeKey(topWidth);
     let body = rect(0, 0, length, roofDepth);
+    let frontProjection = 0;
 
-    if (sign) {
+    const face = hip ? hipPanel(hip, angle, sign, false) : null;
+
+    if (face) {
+      body = face.body;
+      openings.push(...face.holes);
+
+      if (face.apron) {
+        const { art, body, length: run } = face.apron;
+        const delta = (run - length) / 2;
+        const lift = t + 0.006;
+        const q = sign * Math.sin(angle / 2) * half;
+        const u = Math.cos(angle / 2) * half;
+
+        accents.push({
+          art,
+          body,
+          color: roofColor,
+          holes: [],
+          name: 'Eave tiles',
+          position: [0, offset + delta * c - lift * s, roofZ + delta * s + lift * c],
+          rotation: [-q, q, u, u],
+          spread: [0, -14, storeys * 18 + 19],
+        });
+      }
+    } else if (sign) {
       const projection = (key - sign * ridge) / c;
 
       openings.push(...joint.sockets(sign < 0 ? length - projection : projection, roofDepth / 2, topDepth, 4 * relief));
     } else if (crown) {
       // The roof stops BEHIND the stepped façade. Two tongues slide through
       // the front wall, with the rear slotted over the back wall's tenons.
+      const upper = canalAttic(values);
+
+      openings.push(...upper.slots);
+      accents.push(...upper.pieces);
+
       const shoulder = roofDepth - t;
       let edge = `M0 0H${length}V${shoulder}`;
 
@@ -286,12 +301,25 @@ export const build: Builder = ({ values, workarea }) => {
       }
       body = contour(edge + 'H0');
     } else {
+      // Stop the deep cantilever just before the fin bank. Retain a
+      // 2.5 mm rim at the wall and parapet mortises, including the return.
+      if (style === 3 && storeys > 1) {
+        const blades = bladeCenters(values, topWidth);
+
+        if (blades.length) {
+          const stop = (length + terrace) / 2 + blades[0] - t / 2 - 1.5;
+
+          frontProjection = eave;
+          body = contour(`M0 0H${length}V${roofDepth}H${stop}v${frontProjection}H0`);
+        }
+      }
+
       openings.push(...attic.slots);
       openings.push(...joint.cap((length + terrace) / 2, roofDepth / 2, topWidth, topDepth));
     }
 
     if (sweep) {
-      const trim = eaves(values, sign, angle, length, roofDepth, sweep, offset, roofZ);
+      const trim = eaves(hip ?? values, sign, angle, length, roofDepth, sweep, offset, roofZ, !!hip);
 
       openings.push(...trim.slots);
       trims.push(trim);
@@ -299,12 +327,64 @@ export const build: Builder = ({ values, workarea }) => {
       const start = sign < 0 ? length : 0;
       const taper = eave - 1.3;
 
+      if (!hip) {
+        body = contour(`M${start} ${taper}l${sign * length} ${-taper}v${roofDepth}l${-sign * length} ${-taper}`);
+      }
+    }
+
+    // Draw the rake back to the gable at the ridge. The cut returns
+    // to full width before the two shoulder mortises, preserving their web.
+    if (style === 5 && !hip) {
+      const start = sign < 0 ? length : 0;
+      const rake = key / c - 5;
+      const over = eave - 0.25;
+
       body = contour(
-        `M${start} ${taper}l${sign * length} ${-taper}q${-sign * sweep * 2} ${roofDepth / 2} 0 ${roofDepth}l${-sign * length} ${-taper}`,
+        `M${start} ${over}l${sign * rake} -${over}H${length - start}V${roofDepth}H${start + sign * rake}L${start} ${roofDepth - over}`,
       );
     }
 
-    tiles(art, style, sign, length, roofDepth, eave + t + 1, sweep, sweep ? t + 2.5 : 0);
+    // Profile the exposed terracotta tile noses without reducing the
+    // roof span or shifting the mortises relative to the panel centre.
+    if (style === 7 && !hip) {
+      const margin = eave + t + 1;
+      const clear = roofDepth - 2 * margin;
+      const count = Math.max(2, Math.floor(clear / 4));
+      const pitch = clear / count;
+      const edge = sign > 0 ? length : 0;
+      const inset = edge - sign * 0.8;
+      const roll = `q${sign * 1.6} ${pitch / 2} 0 ${pitch}`;
+
+      body = contour(
+        `M${length - edge} 0H${edge}V${margin - 1}L${inset} ${margin}${roll.repeat(count)}L${edge} ${roofDepth - margin + 1}V${roofDepth}H${length - edge}`,
+      );
+    }
+
+    const equipment =
+      sign === -1 && style === 0
+        ? crest(hip ?? values, angle, length, roofDepth, offset, roofZ, !!hip)
+        : sign === 1 && [1, 5].includes(style)
+          ? stacks(values, angle, length, roofDepth, offset, roofZ)
+          : null;
+    const firstTile = art.length;
+
+    if (face) {
+      const fascia = sweep ? trims.at(-1) : undefined;
+
+      for (const mark of face.art) {
+        if (!fascia?.slots.some((slot) => slot.bounds.expand(0.8).intersects(mark.bounds))) art.push(mark);
+      }
+    } else if (!crown) {
+      tiles(art, style, sign, length, roofDepth, eave + t + 1, sweep, sweep ? t + 2.5 : 0);
+    }
+
+    if (equipment) {
+      openings.push(...equipment.slots);
+      accents.push(...equipment.pieces);
+      for (let j = art.length - 1; j >= firstTile; j--) {
+        if (equipment.slots.some((slot) => slot.bounds.expand(0.8).intersects(art[j].bounds))) art.splice(j, 1);
+      }
+    }
 
     const name = sign
       ? acrossStreet
@@ -325,21 +405,57 @@ export const build: Builder = ({ values, workarea }) => {
         name,
         [],
         t,
-        acrossStreet ? [0, offset, roofZ] : [offset, crown ? eave / 2 : 0, roofZ],
+        acrossStreet ? [0, offset, roofZ] : [offset, crown ? eave / 2 : -frontProjection / 2, roofZ],
         acrossStreet ? [-q * half, q * half, u * half, u * half] : [0, q, 0, u],
       ),
       roofColor,
     );
   }
+
+  if (hip) {
+    for (const sign of [-1, 1]) {
+      const angle = pitch(sign);
+      const face = hipPanel(hip, angle, sign, true);
+      const x = (topDepth - topWidth + face.length * Math.cos(angle) + t * Math.sin(angle)) / 2;
+      const z = storeys * (h + t) + rise + (t * Math.cos(angle) - face.length * Math.sin(angle)) / 2;
+
+      openings.push(...face.holes);
+      art.push(...face.art);
+      add(
+        face.body,
+        part(
+          sign < 0 ? 'West hip' : 'East hip',
+          [],
+          t,
+          [sign * (x + 0.006), 0, z + 0.002],
+          [0, sign * Math.sin(angle / 2), 0, Math.cos(angle / 2)],
+        ),
+        roofColor,
+      );
+    }
+  }
+
   for (const trim of trims) {
     art.push(...trim.art);
     add(trim.body, trim.pose, roofColor);
   }
-  for (const piece of [...entrance.pieces, ...attic.pieces]) {
+  for (const piece of [...entrance.pieces, ...attic.pieces, ...accents]) {
     art.push(...piece.art);
     openings.push(...piece.holes);
     add(piece.body, { ...part(piece.name, [], t, piece.position, piece.rotation), spread: piece.spread }, piece.color);
   }
+
+  const door = entry(values);
+
+  if (door) {
+    art.push(...door.art);
+    add(
+      door.body,
+      { ...part('Entrance door', [], t, [0, -(depth + t) / 2, door.z], [half, 0, 0, half]), spread: [0, -44, 6] },
+      door.color,
+    );
+  }
+
   parts.forEach((piece, i) => {
     piece.cuts.push(openings.length + i);
 
@@ -362,8 +478,11 @@ export const build: Builder = ({ values, workarea }) => {
       art,
     ),
     parts,
-    viewDirection: [4, 5, 7].includes(style)
-      ? [style === 5 ? 0.135 : style === 7 ? 0.105 : 0.21, -1, 0.19]
-      : [style === 3 ? 0.32 : 0.24, -1, style === 3 ? 0.16 : 0.19],
+    viewDirection:
+      style === 0
+        ? [0.16, -1, 0.145]
+        : [4, 5, 7].includes(style)
+          ? [style === 5 ? 0.135 : style === 7 ? 0.12 : 0.21, -1, style === 7 ? 0.14 : 0.19]
+          : [style === 3 ? 0.32 : 0.24, -1, style === 3 ? 0.16 : 0.19],
   };
 };

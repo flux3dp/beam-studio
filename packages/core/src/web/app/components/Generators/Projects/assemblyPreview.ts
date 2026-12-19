@@ -50,13 +50,26 @@ export function previewParts(plan: Plan, spread = false) {
   });
   const sources: Source[] = faces.map(
     (
-      { color, cuts, d: face, interior, name, opacity, position: [x, y, z], rotation, spread: delta, thickness },
+      {
+        color,
+        cuts,
+        d: face,
+        engravingColor,
+        interior,
+        name,
+        opacity,
+        position: [x, y, z],
+        rotation,
+        spread: delta,
+        thickness,
+      },
       i,
     ) => ({
       canvasId: id,
       group: false,
       id: String(i),
       kit: {
+        engravingColor,
         id,
         interior,
         name,

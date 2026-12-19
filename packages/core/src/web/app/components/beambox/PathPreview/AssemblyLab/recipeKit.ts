@@ -230,6 +230,7 @@ async function assemble(pages: Page[], read: ReadPath, firstCanvasId: string): P
         id: key + '/' + part.cuts[0],
         kit: {
           ...(data.canvasId ? { bend: part.bend, stitchMm: part.stitchMm } : {}),
+          engravingColor: part.engravingColor,
           id: key,
           interior: part.interior,
           layerKey: key + '/' + data.page,

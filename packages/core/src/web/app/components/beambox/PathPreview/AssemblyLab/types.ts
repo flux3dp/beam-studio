@@ -52,6 +52,7 @@ export interface Source {
   id: string;
   kit?: {
     bend?: SheetBend;
+    engravingColor?: string;
     id: string;
     interior?: true | Vec3;
     layerKey?: string;

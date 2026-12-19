@@ -51,7 +51,7 @@ export function tiles(
           `M${edge} 1q${-sign * 2 * sweep} ${depth / 2 - 1} 0 ${depth - 2}h${-sign * 0.7}q${-sign * 2 * sweep} ${1 - depth / 2} 0 ${2 - depth}`,
         ),
       );
-    } else {
+    } else if (style !== 7) {
       art.push(rect(sign > 0 ? length - 1.5 : 1, 1, 0.6, depth - 2));
     }
 

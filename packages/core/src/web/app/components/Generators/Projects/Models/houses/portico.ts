@@ -32,8 +32,20 @@ const pediment = (v: Values) => {
   return 0;
 };
 
+const porchPitch = 0.23;
+
+// Where the widened canopy projects beyond a single-storey gable, its
+// back corner must clear the descending 0.24 / 0.32 main roof slope.
+const porchDrop = (v: Values) => {
+  const overhang = v.storeys === 1 ? Math.max(0, 3 - v.width * 0.03) : 0;
+
+  return grid((v.eave + 4.5) * porchPitch + 0.3 + overhang * 0.75);
+};
+
 export const porticoHeight = (v: Values) =>
-  v.style === 5 ? v.storeys * (v.stock + v.height) + pediment(v) : v.height + v.stock + (v.style === 4 ? 2 : -1);
+  v.style === 5
+    ? v.storeys * (v.stock + v.height) + pediment(v)
+    : v.height + v.stock + (v.style === 4 ? -porchDrop(v) : v.style === 7 ? 0 : -1);
 
 // The entire screen sits ahead of the deepest eave. The horizontal shade
 // runs back toward the wall beneath that eave, never into the wall itself.
@@ -50,14 +62,21 @@ export function portico(v: Values): { extension: number; pieces: Piece[]; slots:
   const peak = pediment(v);
   const projection = eave + 5;
   const rear = -depth / 2 - projection;
-  const shadeDepth = projection - 0.5;
+  // A pitched tongue traverses a vertical post diagonally. Project
+  // the full stock thickness and runout onto both mating pieces.
+  const angle = porch ? Math.atan(porchPitch) : 0;
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const relief = porch ? 0.01 : 0;
+  const throat = (stock * (1 + s)) / c;
+  const shadeDepth = (projection - 0.5 - stock * s - relief) / c;
   const y = rear - stock / 2;
   // The front roof falls toward the street. Keep the shade a quarter
   // millimetre below its lowest underside, allowing for rounded roof lengths.
   const pitch = style === 5 ? 0.35 : arcade && v.storeys === 1 ? 0.24 : 0;
   const drop = (eave * grid(depth * pitch)) / (depth / 2);
-  const head = peak + Math.max(3, grid(drop + 0.25 - (arcade ? 1 : 0)));
-  const lintel = head + stock + 3;
+  const head = porch ? 0 : peak + Math.max(3, grid(drop + 0.25));
+  const lintel = head + throat + (porch ? 2.3 : 3);
   const foot = h - stock;
   const opening = foot - lintel;
   const outer = porch ? Math.min(6, w * 0.16) : 6;
@@ -65,9 +84,11 @@ export function portico(v: Values): { extension: number; pieces: Piece[]; slots:
   const middle = porch ? w * 0.225 : arcade ? (w - 12 - 2 * pier) / 3 : (w - 12 - 2 * pier) * 0.45;
   const side = (w - 2 * outer - 2 * pier - middle) / 2;
   const bays = [side, middle, side];
-  const spring = arcade ? Math.min(middle / 2, opening * 0.58) : 0;
+  const spring = arcade ? Math.min(middle * 0.41, opening * 0.42) : 0;
   const art: paper.Path[] = [];
-  const holes = [3, w - 8].map((x) => rect(x - fit / 2, head - fit / 2, 5 + fit, stock + fit));
+  const holes: paper.Path[] = porch
+    ? []
+    : [3, w - 8].map((x) => rect(x - fit / 2, head - fit / 2, 5 + fit, throat + fit));
   const slots = [-1, 1].map((sign) =>
     rect(center + sign * (w / 2 - 3) - 3 - fit / 2, y - (stock + fit) / 2, 6 + fit, stock + fit),
   );
@@ -95,13 +116,27 @@ export function portico(v: Values): { extension: number; pieces: Piece[]; slots:
         edge += `V${foot}H${left}V${plinth}${arch}L${right} ${plinth}V${foot}H${w - 6}V${h}H${w}`;
       } else {
         const rail = foot - Math.min(9, opening * 0.4);
-        const bars = Math.max(1, Math.round(bay / 2));
+        const bars = Math.max(2, Math.round(bay / 1.85));
         const pitch = bay / bars;
 
         holes.push(contour(`M${left} ${rail}${arch}L${right} ${rail}`));
-        art.push(rect(left, rail + 0.5, bay, 0.55), rect(left, foot - 2.5, bay, 0.55));
-        for (let j = 0; j < bars; j++) {
-          art.push(rect(left + (j + 0.2) * pitch, rail + 1.4, pitch * 0.6, foot - rail - 4.3));
+
+        // Pierce balusters only when both rails and posts keep a full
+        // two millimetres of wood. Small models retain the engraved rail.
+        const lights = Math.floor((bay + 2.1) / 4.4);
+
+        if (lights >= 3 && foot - rail >= 6.6) {
+          const width = (bay - 2.1 * (lights - 1)) / lights;
+
+          for (let k = 0; k < lights; k++) {
+            holes.push(rect(left + k * (width + 2.1), rail + 2.2, width, foot - rail - 4.4));
+          }
+          art.push(rect(left, rail + 0.75, bay, 0.6), rect(left, foot - 1.45, bay, 0.6));
+        } else {
+          art.push(rect(left, rail + 0.5, bay, 0.55), rect(left, foot - 1.65, bay, 0.55));
+          for (let j = 0; j < bars; j++) {
+            art.push(rect(left + (j + 0.23) * pitch, rail + 1.4, pitch * 0.54, foot - rail - 3.4));
+          }
         }
       }
 
@@ -143,7 +178,9 @@ export function portico(v: Values): { extension: number; pieces: Piece[]; slots:
     edge += last ? `V${h}H${w}` : `V${foot}h${pier}`;
     left = right + pier;
   }
-  edge += peak ? `V${peak}L${w / 2} 0L0 ${peak}` : 'V0H0';
+  // Locate the roof by a pair of vertical post extensions. The space
+  // between them stays open under the uninterrupted pitched canopy.
+  edge += porch ? `V${throat}h-3V0h-5V${throat}H8V0H3V${throat}H0` : peak ? `V${peak}L${w / 2} 0L0 ${peak}` : 'V0H0';
 
   if (peak) {
     art.push(
@@ -153,7 +190,7 @@ export function portico(v: Values): { extension: number; pieces: Piece[]; slots:
     art.push(rect(6, peak - 0.35, w - 12, 0.55));
   }
 
-  art.push(rect(0.6, peak + 1.65, w - 1.2, 0.7));
+  if (!porch) art.push(rect(0.6, peak + 1.65, w - 1.2, 0.7));
 
   if (!arcade) art.push(rect(0.6, lintel - 1.7, w - 1.2, 0.75));
 
@@ -178,8 +215,36 @@ export function portico(v: Values): { extension: number; pieces: Piece[]; slots:
     }
   }
 
-  const shade = contour(`M0 0H${w}V${shadeDepth}h-3v${stock}h-5v-${stock}H8v${stock}H3v-${stock}H0`);
-  const stripes = [rect(1, 1, w - 2, 0.7), rect(1, shadeDepth - 1.7, w - 2, 0.7)];
+  const wing = porch ? 3 : 0;
+  const wide = w + 2 * wing;
+  const rearRun = projection - 0.5 + (stock * (1 - s)) / 2;
+  const frontRun = 4 + (stock * (1 + s)) / 2;
+  const length = porch ? (rearRun + frontRun) / c : shadeDepth;
+  const shift = porch ? (rearRun - frontRun) / 2 : shadeDepth / 2;
+  const shade = porch
+    ? rect(0, 0, wide, length)
+    : contour(`M0 0H${w}V${shadeDepth}h-3v${stock}h-5v-${stock}H8v${stock}H3v-${stock}H0`);
+  const sockets = porch
+    ? [3, w - 8].map((x) =>
+        rect(
+          x + wing - fit / 2 - relief,
+          rearRun / c - (throat + fit) / 2 - relief,
+          5 + fit + 2 * relief,
+          throat + fit + 2 * relief,
+        ),
+      )
+    : [];
+  const stripes = [rect(1, 1, wide - 2, 0.7), rect(1, length - 1.7, wide - 2, 0.7)];
+
+  if (porch) {
+    for (let x = wide / 2; x < wide - 2; x += 5) {
+      for (const u of x === wide / 2 ? [x] : [x, wide - x]) {
+        const rib = rect(u - 0.25, 2, 0.5, length - 4);
+
+        if (!sockets.some((slot) => slot.bounds.expand(1).intersects(rib.bounds))) stripes.push(rib);
+      }
+    }
+  }
 
   if (arcade) {
     for (let x = 2; x < w - 1; x += 3) stripes.push(rect(x, 2, 0.55, shadeDepth - 4));
@@ -191,7 +256,7 @@ export function portico(v: Values): { extension: number; pieces: Piece[]; slots:
       {
         art,
         body: contour(edge),
-        color: porch ? '#f2d5a4' : '#f6dfb7',
+        color: porch ? '#fff1d8' : '#f6dfb7',
         holes,
         name: porch ? 'Porch posts' : arcade ? 'Arcade' : 'Pediment and columns',
         position: [center, y, h / 2],
@@ -202,10 +267,10 @@ export function portico(v: Values): { extension: number; pieces: Piece[]; slots:
         art: stripes,
         body: shade,
         color: porch ? '#786455' : arcade ? '#bd613f' : '#dfc094',
-        holes: [],
+        holes: sockets,
         name: 'Canopy',
-        position: [center, rear + (shadeDepth - stock) / 2, h - head - stock / 2],
-        rotation: [0, 0, 0, 1],
+        position: [center, y + shift, h - head - throat / 2 + shift * Math.tan(angle) + relief],
+        rotation: [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)],
         spread: [0, -12, 12],
       },
     ],

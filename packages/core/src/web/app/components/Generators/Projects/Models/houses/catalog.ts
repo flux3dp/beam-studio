@@ -1,6 +1,8 @@
 import { choice, count, mm, when } from '../../fields';
 import type { Check, Copy, Project, Values } from '../../types';
 
+import { bladeCenters, crestProjection, stackHeight } from './accents';
+import { hasHips } from './hip';
 import { parapetHeight } from './parapet';
 import { porticoHeight } from './portico';
 
@@ -55,7 +57,7 @@ export function roof({ depth, storeys, style, width }: Values) {
   const acrossStreet = [0, 2, 5, 7].includes(style);
   const topWidth = snap((acrossStreet ? depth : width) * (1 - step * (storeys - 1)));
   const topDepth = snap((acrossStreet ? width : depth) * (1 - step * (storeys - 1)));
-  const rise = snap(topWidth * [0.29, 0.43, 0.185, 0, 0.24, 0.35, 0, 0.24][style]);
+  const rise = snap(topWidth * [0.29, 0.526, 0.185, 0, 0.24, 0.35, 0, 0.24][style]);
   const ridge = style === 4 ? -0.18 * topWidth : 0;
   const crown = style === 6 ? snap(width * 0.44) : 0;
   const slopes = style === 4 ? suburbanSlopes(topWidth, rise) : [];
@@ -65,12 +67,30 @@ export function roof({ depth, storeys, style, width }: Values) {
   return { acrossStreet, crown, pitch, ridge, rise, slopes, step, topDepth, topWidth };
 }
 
-export function pieceCount({ storeys, style }: Values) {
-  if (style === 0 || style === 3) return 5 * storeys + 4;
+// The hip panels sit over the last wall ring, after every setback.
+export function hipRoof(v: Values) {
+  const { topDepth, topWidth } = roof(v);
+  const top = { ...v, depth: topWidth, width: topDepth };
 
-  if (style === 4) return 5 * storeys + 5;
+  return hasHips(top) ? top : null;
+}
 
-  return 5 * storeys + (style === 6 ? 1 : 2) + ([5, 7].includes(style) ? 2 : 0);
+export function pieceCount(v: Values) {
+  const { storeys, style, width } = v;
+  let blades = 0;
+
+  if (style === 3) {
+    for (let i = 1; i < storeys; i++) blades += bladeCenters(v, snap(width * (1 - setbacks[style] * i))).length;
+  }
+
+  // Roof, façade and approach pieces in addition to the wall rings.
+  return (
+    (hipRoof(v) ? (style === 7 ? 3 : 2) : 0) +
+    blades +
+    5 * storeys +
+    [6, 6, 3, 6, 6, 9, 7, 5][style] +
+    (style === 0 ? storeys - 1 : style === 2 ? 3 * (storeys - 1) : 0)
+  );
 }
 
 export const check: Check = ({ depth, diameter, lighting, stock, storeys, style, width }) => {
@@ -91,8 +111,17 @@ export const check: Check = ({ depth, diameter, lighting, stock, storeys, style,
   }
 };
 
-function sequence({ lighting, storeys, style }: Values): Copy[] {
+function sequence(v: Values): Copy[] {
+  const { lighting, storeys, style } = v;
   const steps: Copy[] = [];
+
+  if (style === 1 || style === 6) {
+    steps.push([
+      'Centre the relief door in the engraved entrance, hinges or panels out. Leave the top trim visible and the step clear. Glue the door to the wall before assembly.',
+      '將立體門片對準正面牆的入口刻線置中黏合，鉸鏈或門板刻紋朝外，露出上方門框並避開踏階，再組裝牆身。',
+    ]);
+  }
+
   const porch: Copy = [
     'With the engraving up, slide the shade into the columns from behind. Support the lintel and outer posts. Seat the two feet in the front of the base before covering the porch. Leave the joints dry.',
     '遮簷雕刻面朝上，從後方插入柱廊。扶住橫樑與兩側立柱，趁上方還沒封閉，把兩支底榫插進底板前緣，先別上膠。',
@@ -105,7 +134,28 @@ function sequence({ lighting, storeys, style }: Values): Copy[] {
     ]);
   }
 
-  if (style === 4 || style === 7) steps.push(porch);
+  if (style === 4) {
+    steps.push([
+      'Seat the porch feet in the base. Lower the sloping canopy onto the two tabs above the lintel, engraving up and the longer end toward the house.',
+      '把門廊底榫插入底板，再將斜雨棚套入橫樑上方的雙榫。雕刻面朝上，長邊朝向屋內。',
+    ]);
+  }
+
+  if (style === 7) steps.push(porch);
+
+  if (storeys > 1 && style === 2) {
+    steps.push([
+      'Seat the two tapered awning supports in the projecting deck with the high ends against the house. Slide the rain roof over their sloping tabs.',
+      '將兩片斜簷支架插入外伸樓板，高端朝屋內，再將遮雨棚沿斜榫裝上。',
+    ]);
+  }
+
+  if (storeys > 1 && style === 0) {
+    steps.push([
+      'Insert each gallery eave in the outer pair of slots along the front of the deck, engraving forward.',
+      '將各層簷板插入樓板前緣的外側雙榫孔，刻線朝街道。',
+    ]);
+  }
 
   if (storeys > 1) {
     steps.push(
@@ -127,12 +177,29 @@ function sequence({ lighting, storeys, style }: Values): Copy[] {
 
   if (style === 0) {
     steps.push([
-      'Seat each curved fascia on the engraved roof face with its tips raised. Insert both feet together, perpendicular to the slope, with the fine line facing the street or rear.',
-      '將弧形簷板放在屋頂雕刻面上，兩端翹起。雙榫垂直坡面一起壓入，細飾線分別朝街道和後方。',
+      'Seat each curved fascia on the engraved roof face with its tips raised. Insert both feet together, perpendicular to the slope, with the fine line facing the street or rear. Fit the stepped crest into the second pair of slots near the front ridge.',
+      '將弧形簷板放在屋頂雕刻面上，兩端翹起。雙榫垂直坡面一起壓入，細飾線分別朝街道和後方。將階形脊飾插入前坡靠近屋脊的另一對榫孔。',
     ]);
   }
 
-  if (style === 4) {
+  if (hipRoof(v) && style !== 5) {
+    steps.push([
+      'Lower each trapezoidal roof half vertically over the paired wall tabs. Seat the triangular hips on the end walls with the tile ribs facing out.',
+      '兩片梯形屋面分別垂直套入前後牆的雙榫，再將三角斜屋面裝到兩側端牆，瓦紋朝外。',
+    ]);
+
+    if (style === 7) {
+      steps.push([
+        'After checking both roof keys, glue the narrow tile course over them. Align its rounded ends with the front gutter.',
+        '確認前坡雙榫已入座，再把窄片瓦排黏在榫孔上方，圓瓦端對齊前簷。',
+      ]);
+    }
+  } else if (hipRoof(v)) {
+    steps.push([
+      'Seat each trapezoidal roof half vertically over the wall tabs, chimney slots to the rear. Lower the triangular hips onto the end walls with the slate lines out.',
+      '先將兩片梯形屋面垂直套入牆榫，煙囪孔朝後，再將左右三角斜屋面落在端牆上，瓦紋朝外。',
+    ]);
+  } else if (style === 4) {
     steps.push([
       'Fit each steep roof half onto the gable tabs, engraving out. The short panel without an overhang goes on the right of the ridge. Fit the shallow garage roof last, with its short end toward the joint.',
       '兩片陡坡屋頂雕刻面朝外，裝到山牆斜榫上。沒有外伸屋簷的短板位於屋脊右側。最後裝上較平緩的車庫屋頂，榫孔距板端較短的一側朝接縫。',
@@ -147,13 +214,17 @@ function sequence({ lighting, storeys, style }: Values): Copy[] {
         'Slide the stepped front onto both the roof tongues and the side fingers horizontally. Lower this complete unit onto its four feet.',
         '將階梯山牆水平推入，同時套住屋頂前榫和側牆指榫。整組對準四個底榫，垂直放下。',
       ],
+      [
+        'Insert both attic frames on the flat deck. Seat the slate panels over their pitched keys, with the longer overhang facing back.',
+        '將兩片閣樓山架插入平頂板，斜榫套入兩片瓦頂，較長的出簷朝後。',
+      ],
     );
   } else {
     steps.push(
       style === 3
         ? [
-            'Fit the roof onto all four tabs with the long cantilever on the left. Insert the front and rear parapets, then the right return with the cap lines facing out.',
-            '將平屋頂套入四個上榫，較長的懸挑朝左。先插上前後兩片女兒牆，再插上右側短牆，壓頂飾線朝外。',
+            'Fit the roof onto all four tabs with the long cantilever on the left. Insert the front and rear parapets, then the right return with the cap lines facing out. Drop the penthouse cap onto the upper pair of tabs.',
+            '將平屋頂套入四個上榫，較長的懸挑朝左。先插上前後兩片女兒牆，再插上右側短牆，壓頂飾線朝外。把頂蓋對準上方兩榫壓下。',
           ]
         : [
             'Press each roof half onto its sloping tabs, engraving out. A V-shaped seam remains at the ridge.',
@@ -162,6 +233,24 @@ function sequence({ lighting, storeys, style }: Values): Copy[] {
     );
   }
 
+  if (style === 3 && storeys > 1) {
+    steps.push([
+      'Press the vertical sun blades into the front walls from the street. Slide the notches in the tallest blades around the projecting roof edge.',
+      '從正面插入遮陽直柵。最長的直柵裝在頂層，讓缺口沿著外伸屋簷滑入。',
+    ]);
+  }
+
+  if (style === 1 || style === 5) {
+    steps.push([
+      'Pair the chimney plies with their brick faces out. Press the two tongues together into each wide roof slot, perpendicular to the slope.',
+      '煙囪兩片一組，磚紋朝外。雙榫併攏，垂直於屋頂坡面壓入寬榫孔。',
+    ]);
+  }
+
+  steps.push([
+    'Seat the doorstep in the projecting base tread, with the engraved line facing forward.',
+    '將門階插入底板前方突出的踏面，刻線朝前。',
+  ]);
   steps.push([
     'Check the fit and square the walls before bonding loose joints.',
     '確認試插順暢，校正牆角後再把鬆動的接點上膠固定。',
@@ -180,8 +269,16 @@ export const project: Project = {
     const { height, stock, storeys, style } = values;
     const { crown, pitch, rise } = roof(values);
     const assembled = +Math.max(
-      (height + stock) * storeys + Math.max(crown, rise + stock * Math.cos(pitch(1)) + parapetHeight(values)),
+      (height + stock) * storeys +
+        Math.max(
+          crown,
+          rise +
+            stock * Math.cos(pitch(1)) +
+            parapetHeight(values) +
+            (style === 3 ? stock : style === 0 ? crestProjection(pitch(1)) : 0),
+        ),
       style === 5 ? porticoHeight(values) : 0,
+      stackHeight(values),
     ).toFixed(1);
     const pieces = pieceCount(values);
 

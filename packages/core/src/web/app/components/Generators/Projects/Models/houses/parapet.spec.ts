@@ -54,13 +54,13 @@ test.each([
     const slot = holes.find(({ bounds }) => {
       const d = bounds.center.subtract(outer.bounds.center).divide(10);
 
-      return Math.abs(d.x + slab.position[0] - foot.x) < 0.001 && Math.abs(-d.y - foot.y) < 0.001;
+      return Math.abs(d.x + slab.position[0] - foot.x) < 0.001 && Math.abs(slab.position[1] - d.y - foot.y) < 0.001;
     })!;
 
     expect(slot.bounds.area / 100).toBeCloseTo((stock + fit) * (6 + fit));
     expect(foot.z).toBeCloseTo(slab.position[2]);
     expect(rail.position[2] + panel.bounds.height / 20).toBeCloseTo(
-      (height + stock) * storeys + stock + parapetHeight(values),
+      (height + stock) * storeys + stock + parapetHeight(values) + (rail.name.startsWith('Right') ? 0 : stock),
     );
   }
 
@@ -75,7 +75,13 @@ test.each([
     for (const rail of rails) {
       const id = pieces.indexOf(rail) + '/0';
 
-      expect(collisions.filter((pair) => pair.includes(id))).toEqual([[pieces.indexOf(slab) + '/0', id]]);
+      const expected = [[pieces.indexOf(slab) + '/0', id]];
+
+      if (!rail.name.startsWith('Right')) {
+        expected.push([id, pieces.findIndex((p) => p.name === 'Penthouse cap') + '/0']);
+      }
+
+      expect(collisions.filter((pair) => pair.includes(id))).toEqual(expected);
     }
   }
 });

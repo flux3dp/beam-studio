@@ -122,6 +122,34 @@ test('the modernist living room has a picture window below a ribbon of equal bed
   }
 });
 
+test('the upper ribbon window has a continuous frame over intact 2 mm posts', () => {
+  const wall: Elevation = {
+    art: [],
+    face: 'front',
+    h: 24,
+    level: 1,
+    openings: [],
+    peak: 0,
+    style: 3,
+    w: 70,
+    x: 3,
+    y: 0,
+  };
+
+  heritage(wall, 78, true);
+
+  const bays = wall.openings.map((p) => p.bounds);
+  const trim = wall.art.map((p) => p.bounds);
+
+  expect(bays).toHaveLength(3);
+  expect(bays[0].height).toBeGreaterThan(wall.h / 2);
+  expect(trim.filter((p) => p.left < bays[0].left && p.right > bays[2].right)).toHaveLength(2);
+  for (const [i, bay] of bays.slice(1).entries()) {
+    expect(bay.left - bays[i].right).toBeCloseTo(2);
+    expect(trim.some((p) => p.left > bays[i].right && p.right < bay.left && p.height > bay.height)).toBe(true);
+  }
+});
+
 function facade(style: number, level = 0, face: Elevation['face'] = 'front') {
   const wall: Elevation = { art: [], face, h: 26, level, openings: [], peak: 0, style, w: 58, x: 0, y: 0 };
 

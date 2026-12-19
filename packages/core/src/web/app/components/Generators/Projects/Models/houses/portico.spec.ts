@@ -24,8 +24,18 @@ describe.each([4, 5, 7])('Portico style %i', (style) => {
 
     expect(pieces).toHaveLength(2);
     expect(screen.position[1] + stock / 2).toBeLessThan(-depth / 2 - eave);
-    expect(shade.position[1] + shade.body.bounds.height / 2).toBeCloseTo(-depth / 2 - 0.5);
-    expect(shade.position[1] - shade.body.bounds.height / 2).toBeCloseTo(screen.position[1] - stock / 2);
+
+    const tilt = 2 * Math.asin(shade.rotation[0]);
+    const c = Math.cos(tilt);
+    const s = Math.sin(tilt);
+    const throat = (stock * (1 + s)) / c;
+
+    if (style === 4) expect(tilt).toBeGreaterThan(0.15);
+
+    expect(shade.position[1] + (shade.body.bounds.height * c + stock * s) / 2).toBeCloseTo(-depth / 2 - 0.5);
+    expect(shade.position[1] - (shade.body.bounds.height * c - stock * s) / 2).toBeCloseTo(
+      screen.position[1] - stock / 2 - (style === 4 ? 4 : 0),
+    );
 
     if (style === 5) {
       const lowEave = params.storeys * (params.height + stock) - 0.7 * eave;
@@ -43,11 +53,27 @@ describe.each([4, 5, 7])('Portico style %i', (style) => {
       expect(slot.bounds.center.y).toBeCloseTo(screen.position[1]);
       expect(slot.bounds.center.x).toBeCloseTo(screen.position[0] + (i ? 1 : -1) * (screen.body.bounds.width / 2 - 3));
     });
-    for (const hole of screen.holes.slice(0, 2)) {
-      expect(hole.bounds.width).toBeCloseTo(5 + fit);
-      expect(hole.bounds.height).toBeCloseTo(stock + fit);
-      expect(screen.body.bounds.height - hole.bounds.center.y).toBeCloseTo(shade.position[2]);
-      expect(screen.body.contains(hole.bounds.center)).toBe(true);
+
+    if (style === 4) {
+      expect(shade.body.bounds.width).toBeCloseTo(screen.body.bounds.width + 6);
+      expect(shade.holes).toHaveLength(2);
+      for (const hole of shade.holes) {
+        expect(hole.bounds.height).toBeCloseTo(throat + fit + 0.02);
+
+        const station = shade.position[1] + (shade.body.bounds.center.y - hole.position.y) * c;
+
+        expect(station).toBeCloseTo(screen.position[1]);
+        expect(shade.body.bounds.bottom - hole.bounds.bottom).toBeGreaterThan(3.5);
+      }
+    } else {
+      for (const hole of screen.holes.slice(0, 2)) {
+        expect(hole.bounds.width).toBeCloseTo(5 + fit);
+        expect(hole.bounds.height).toBeCloseTo(throat + fit);
+        expect(screen.body.bounds.height - hole.bounds.center.y).toBeCloseTo(
+          shade.position[2] - (shade.position[1] - screen.position[1]) * Math.tan(tilt),
+        );
+        expect(screen.body.contains(hole.bounds.center)).toBe(true);
+      }
     }
 
     if (style === 4) {
@@ -55,9 +81,9 @@ describe.each([4, 5, 7])('Portico style %i', (style) => {
 
       expect(span).toBeCloseTo(params.width * 0.58, 1);
       expect(screen.position[0]).toBeCloseTo(-params.width * 0.18, 1);
-      expect(screen.holes).toHaveLength(4);
+      expect(screen.holes.length).toBeGreaterThanOrEqual(2);
       expect(screen.body.contains(new paper.Point(span / 2, screen.body.bounds.height - stock - 1))).toBe(false);
-      for (const bay of screen.holes.slice(2)) {
+      for (const bay of screen.holes.filter((b) => b.bounds.height > 5)) {
         expect(bay.bounds.width).toBeGreaterThan(3);
         expect(screen.body.contains(bay.bounds.center)).toBe(true);
         expect(screen.body.intersects(bay)).toBe(false);
@@ -98,7 +124,7 @@ test('Craftsman sashes align with the pierced side bays and the garage clears th
   const garage = openings.filter((p) => p.bounds.left > right);
 
   expect(garage).toHaveLength(4);
-  for (const bay of screen.holes.slice(2)) {
+  for (const bay of screen.holes.filter((b) => b.bounds.height > 5)) {
     const panes = openings.filter(
       (p) => Math.abs(p.bounds.center.x - left - bay.bounds.center.x) < bay.bounds.width / 2,
     );
@@ -133,7 +159,7 @@ test.each([44, 86, 120])('Craftsman roof changes pitch above the garage at width
   const kit = build({ lines: [], outline: jest.fn(), values })!;
   const panels = kit.parts!.filter(({ name }) => name.endsWith(' roof'));
 
-  expect(pieceCount(values)).toBe(10);
+  expect(pieceCount(values)).toBe(11);
   expect(panels.map((p) => p.name)).toEqual(['Left roof', 'Right roof', 'Garage roof']);
 
   const slopes = panels.map(({ rotation }) => 2 * Math.asin(rotation[1]));

@@ -14,6 +14,8 @@ function elevation({ art, face, h, level, openings, peak, w, x, y }: Elevation) 
     const pane = (width + 2) / panes - 2;
 
     for (let i = 0; i < panes; i++) openings.push(rect(x + left + i * (pane + 2), y + top, pane, height));
+
+    return { pane, panes };
   };
   const brace = (from: number, to: number, start: number, end: number, size: number) => {
     art.push(contour(`M${x + from} ${y + start}L${x + to} ${y + end}v${size}L${x + from} ${y + start + size}`));
@@ -102,6 +104,16 @@ function pavilion({ art, entrance, h, level, openings, timber, w, x, y }: Wall) 
         `M${start} ${y + bottom}V${lintel + reach}q${reach} 0 ${reach} -${reach}h${width - 2 * reach}q0 ${reach} ${reach} ${reach}V${y + bottom}`,
       ),
     );
+    // Short pendant fretwork in the two solid spandrels above the opening.
+    for (const edge of [left, left + width]) {
+      const direction = edge === left ? 1 : -1;
+      const span = reach * 0.66;
+
+      if (span < 1.25) continue;
+
+      timber(edge + (direction < 0 ? -span : 0), top - 0.42, span, 0.46);
+      timber(edge + (direction < 0 ? -0.47 : 0), top + 0.04, 0.47, span - 0.35);
+    }
     timber(left - 0.55, bottom + 0.65, width + 1.1, 0.8);
     timber(left - 0.55, h - 1.6, width + 1.1, 0.65);
 
@@ -132,7 +144,7 @@ function tudor({ art, brace, entrance, face, h, level, lights, peak, timber, w, 
   const start = 0.45;
   const pitch = (w - start * 2 - t) / n;
   const lintel = h * 0.16;
-  const sill = h * (level ? 0.67 : 0.61);
+  const sill = h * (level ? 0.69 : 0.65);
   const plinth = h - 1.65;
 
   timber(start, lintel - t, w - 2 * start, t);
@@ -196,10 +208,10 @@ function tudor({ art, brace, entrance, face, h, level, lights, peak, timber, w, 
 
     timber(left, sill, span, t);
 
-    const width = Math.min(span - 1.8, (sill - lintel) * 1.05);
+    const width = Math.min(span - 1.8, (sill - lintel) * 0.81);
     const glass = sill - lintel - 1.6;
-    const columns = width >= 14 ? 4 : 2;
-    const rows = Math.min(3, Math.floor((glass + 2) / 4));
+    const columns = width >= 14 ? 4 : width >= 10 ? 3 : 2;
+    const rows = Math.min(3, Math.max(2, Math.floor((glass + 2) / 7)));
     const step = (glass + 2) / rows;
 
     for (let row = 0; row < rows; row++) {
@@ -280,16 +292,20 @@ function kyoto({ entrance, face, h, lights, peak, timber, w }: Wall) {
     const count = Math.floor((width + 2) / 4);
 
     lights(3.2, lintel + h * 0.1, width, h * 0.48, count);
-    for (let i = 1; i < count; i++) timber(3.2 + ((width + 2) * i) / count - 1.35, lintel, 0.7, h * 0.65);
+    for (let i = 1; i < count; i++) {
+      const axis = 3.2 + ((width + 2) * i) / count - 1;
+
+      for (const delta of [-0.76, 0.32]) timber(axis + delta, lintel, 0.44, h * 0.65);
+    }
     timber(2.2, lintel + h * 0.65, width + 2, 1);
     timber(2.2, lintel + h * 0.72, width + 2, 0.6);
   } else {
     const street = face === 'front';
     const n = street ? 3 : 1;
     const step = (w - 4) / n;
-    const windowW = street ? step - 3.6 : Math.min(step * 0.43, h * 0.64);
-    const top = h * (street ? 0.265 : 0.34);
-    const bottom = top + h * (street ? 0.48 : 0.27);
+    const windowW = street ? step - 3.1 : Math.min(step * 0.43, h * 0.64);
+    const top = street ? lintel + 1.4 : h * 0.34;
+    const bottom = street ? h * 0.83 : top + h * 0.27;
 
     for (let i = 0; i < n; i++) {
       const left = 2 + i * step + (step - windowW) / 2;
@@ -298,8 +314,19 @@ function kyoto({ entrance, face, h, lights, peak, timber, w }: Wall) {
       lights(left, top, windowW, bottom - top, panes);
       timber(left - 0.9, bottom + 0.7, windowW + 1.8, 0.8);
       timber(left - 0.9, top - 1.2, windowW + 1.8, 0.55);
+
+      if (street) {
+        // Pair battens over the solid jambs between the three bays.
+        for (const offset of [-1.23, -0.52, windowW + 0.18, windowW + 0.89]) {
+          timber(left + offset, top - 0.65, 0.34, bottom - top + 1.35);
+        }
+      }
+
       for (let k = 1; k < panes; k++) {
-        timber(left + (k * (windowW + 2)) / panes - 1.35, top - 0.65, 0.7, bottom - top + 1.35);
+        const axis = left + (k * (windowW + 2)) / panes - 1;
+
+        // Twin engraved battens keep the full 2 mm structural mullion.
+        for (const delta of [-0.76, 0.32]) timber(axis + delta, top - 0.65, 0.44, bottom - top + 1.35);
       }
     }
   }
@@ -310,7 +337,7 @@ function kyoto({ entrance, face, h, lights, peak, timber, w }: Wall) {
   }
 }
 
-function villa({ entrance, face, h, level, lights, timber, w }: Wall, frontage: number) {
+function villa({ entrance, face, h, level, lights, timber, w }: Wall, frontage: number, physicalBlades: boolean) {
   if (face !== 'front') {
     const width = w * (face === 'back' ? 0.52 : level ? 0.39 : 0.25);
     const left = (w - width) / 2;
@@ -333,7 +360,10 @@ function villa({ entrance, face, h, level, lights, timber, w }: Wall, frontage: 
   const left = axis - door / 2;
   const right = axis + door / 2;
   const glazing = 2.25;
-  const width = left - 3 - glazing;
+  // The built fin bank extends past the door jamb. Keep 3 mm of
+  // wall between its first socket and the bedroom glazing.
+  const bank = physicalBlades ? w / 2 + frontage * 0.07 : left;
+  const width = bank - 3 - glazing;
 
   if (entrance) {
     const head = h * 0.145;
@@ -349,15 +379,15 @@ function villa({ entrance, face, h, level, lights, timber, w }: Wall, frontage: 
     timber(left + stile, head + height * 0.44, stile * 0.35, height * 0.26);
 
     if (w - right >= 6) lights(right + 1.8, head, 2.2, height - 0.9);
-  } else {
+  } else if (!physicalBlades) {
     const fins = Math.max(3, Math.floor(door / 1.8));
     const blade = door / (fins + (fins - 1) * 0.7);
 
     for (let i = 0; i < fins; i++) timber(left + i * blade * 1.7, 0.75, blade, h - 1.5);
   }
 
-  const top = h * (entrance ? 0.205 : 0.245);
-  const pane = h * (entrance ? 0.55 : 0.44);
+  const top = h * 0.2;
+  const pane = h * 0.56;
 
   // The living room has a wide picture window and a narrower side light.
   // Above it the repeated bays read as a private ribbon of bedroom windows.
@@ -367,15 +397,26 @@ function villa({ entrance, face, h, level, lights, timber, w }: Wall, frontage: 
     lights(glazing, top, narrow, pane);
     lights(glazing + narrow + 2, top, 2 * narrow, pane);
   } else {
-    lights(glazing, top, width, pane, width >= 34 ? 3 : 2);
+    const { pane: bay, panes } = lights(glazing, top, width, pane, width >= 34 ? 3 : 2);
+
+    if (physicalBlades) {
+      // Carry the dark frame across the whole opening. Keep the 2 mm posts
+      // intact and inset the engraved faces from the cuts on either side.
+      timber(glazing - 1, top - 1.1, width + 2, 0.85);
+      timber(glazing - 1, top + pane + 0.25, width + 2, 0.85);
+      for (const x of [glazing - 1, glazing + width + 0.25]) timber(x, top - 0.25, 0.75, pane + 0.5);
+      for (let i = 1; i < panes; i++) timber(glazing + i * (bay + 2) - 1.75, top - 0.25, 1.5, pane + 0.5);
+
+      return;
+    }
   }
 
   timber(glazing - 0.6, top + pane + 0.75, width + 1.2, 0.8);
 }
 
-export function heritage(input: Elevation, frontage = input.w) {
+export function heritage(input: Elevation, frontage = input.w, physicalBlades = false) {
   const wall = elevation(input);
 
-  if (input.style === 3) villa(wall, frontage);
+  if (input.style === 3) villa(wall, frontage, physicalBlades);
   else [pavilion, tudor, kyoto][input.style](wall);
 }

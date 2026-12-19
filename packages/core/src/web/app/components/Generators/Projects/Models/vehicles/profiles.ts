@@ -5,9 +5,7 @@ import { contour, rect } from '../../Workshop/geometry';
 // Profiles face right. Draw in a common 110 mm coordinate system, then scale
 // the body and its windows together. Hardware stays at its specified diameter.
 const coupe = () => ({
-  body: contour(
-    'M0 17Q0 13 4 13L19 11L35 2Q39 0 45 0H58Q63 0 67 3L81 12L102 16Q110 18 110 25V30Q110 36 104 36H6Q0 36 0 30',
-  ),
+  body: contour('M0 17Q0 13 4 13L19 11L35 2Q39 0 45 0H58Q63 0 67 3L81 12L102 16Q110 18 110 22V33L106 36H4L0 33'),
   trim: [
     contour('M43 16H44L45 29Q45 31 47 31H69Q71 31 71 29L72 16H73L72 29Q72 32 69 32H47Q44 32 44 29'),
     rect(47, 17, 7, 2, 0.7),
@@ -18,7 +16,7 @@ const coupe = () => ({
 });
 
 const pickup = () => ({
-  body: contour('M0 20Q0 18 2 18H36V20H41V4Q41 0 45 0H68Q71 0 73 3L82 18H101Q108 18 108 26V35L110 36V40L105 43H6L0 40'),
+  body: contour('M0 20Q0 18 2 18H36V20H41V4Q41 0 45 0H68Q71 0 73 3L82 18H105Q110 18 110 22V40L105 43H6L0 40'),
   trim: [
     rect(4, 21, 34, 1.6, 0.8),
     rect(4, 25, 34, 1.6, 0.8),
@@ -26,18 +24,19 @@ const pickup = () => ({
     rect(46, 22, 6, 2, 1),
     rect(3, 29, 5, 7, 0.7),
     ...[85, 89, 93].map((x) => rect(x, 22, 2, 5, 1)),
-    rect(100, 23, 6, 4, 2),
+    rect(101, 22, 7, 4.8, 0.8),
     rect(37, 39, 40, 1.5, 0.4),
   ],
   windows: [contour('M46 18V6Q46 4 48 4H66Q69 4 70 6L77 18')],
 });
 
-const camper = () => ({
-  // Both rack feet are part of the through-cut profile. The opening beneath
-  // the board and the swept fin remain visible through all six plies.
-  body: contour(
-    'M0 25Q0 14 11 14H31V11H15Q11 11 13 8L22 7Q23 4 19 1Q20 0 22 0Q27 0 33 6H72Q88 6 95 10L94 11H75V14H88Q97 14 100 23L110 44V57Q110 63 104 63H6Q0 63 0 57',
-  ),
+// One continuous board spans all six roof plies. Only a centre ply
+// carries the fin, so it reads as a single board from either side.
+export const surfRack = (fin: boolean) =>
+  `M0 25Q0 14 11 14H31V11H15Q11 11 13 8L22 7${fin ? 'Q23 4 19 1Q20 0 22 0Q27 0 33 6' : 'L33 6'}H72Q88 6 95 10L94 11H75V14H88`;
+
+const camper = (_reverse = false, _passenger = false, _clear = 0, _wheel = 0, fin = true) => ({
+  body: contour(surfRack(fin) + 'Q97 14 100 23L110 44V60L106 63H4L0 60'),
   trim: [
     contour('M4 38H99L106 45L98 41H4'),
     contour('M36 53Q41 43 51 44Q57 44 57 49Q52 46 50 49Q49 52 56 51Q68 48 74 53Q66 51 57 54Q43 57 46 49Q41 50 36 53'),
@@ -51,7 +50,7 @@ const camper = () => ({
   ],
 });
 
-const taxi = (reverseText = false) => {
+const taxi = (reverseText = false, _passenger = false, _gap = 0, _wheel = 0, _fin = false, raised = true) => {
   const sign = [
     contour('M43 1.5H48V2.7H46.2V7H44.8V2.7H43'),
     contour('M48 7L50 1.5H51.5L53.5 7H52L50.75 3.2L49.5 7'),
@@ -64,62 +63,67 @@ const taxi = (reverseText = false) => {
 
   return {
     body: contour(
-      'M0 25Q0 21 4 21L15 20L26 10Q28 8 32 8H39L41 0H64L66 8H69Q73 8 75 11L85 21L104 23Q110 24 110 31V38Q110 44 104 44H6Q0 44 0 38',
+      'M0 25Q0 21 4 21L15 20L26 10Q28 8 32 8' +
+        (raised ? 'H39L41 0H64L66 8' : '') +
+        'H69Q73 8 75 11L85 21L104 23Q110 24 110 30V41L106 44H4L0 41',
     ),
     trim: [
-      ...sign,
+      ...(raised ? sign : []),
       rect(5, 26, 7, 3, 1.5),
+      ...[26, 51, 78].map((x) => rect(x, 22.5, 0.8, 3, 0.25)),
+      contour('M33 32H34V38H75V32H76V39H33'),
+      rect(51, 36, 0.8, 1.6),
       rect(98, 27, 7, 3, 1.5),
       ...[32, 57].map((x) => rect(x, 24, 6, 1.6, 0.8)),
-      ...Array.from({ length: 13 }, (_, i) => rect(35.5 + i * 3, 29 + (i % 2) * 3.2, 2.8, 3)),
+      ...Array.from({ length: 27 }, (_, i) => rect(14.5 + i * 3, 26 + (i % 2) * 2.7, 2.8, 2.5)),
     ],
     windows: [contour('M21 21L31 11H49V21'), contour('M53 11H69Q71 11 73 14L79 21H53')],
   };
 };
 
-// Reflect only the lettering about its own centre before the far skin is
-// mirrored. Each stencil stroke is a single filled contour without counters.
-export const policeWord = (cx: number, cy: number, reverseText: boolean, height = 6): paper.Path[] => {
-  const police = [
-    contour('M38 33V25H42L43 26V29L42 30H40.5V28.5H41.5V26.5H39.5V33'),
-    contour('M46.6 25V26.5H45.5V31.5H46.6V33H45L44 32V26L45 25'),
-    contour('M47.4 25H49L50 26V32L49 33H47.4V31.5H48.5V26.5H47.4'),
-    contour('M51 25H52.6V31.4H56V33H51'),
-    rect(57, 25, 1.6, 8),
-    contour('M65 28H63.4V26.6H61.4V31.4H63.4V30H65V32L64 33H60.8L59.8 32V26L60.8 25H64L65 26'),
-    contour('M66.2 25H71V26.5H67.8V28.2H70.5V29.8H67.8V31.5H71V33H66.2'),
+// Engrave the field around bare-wood letters. A hairline break at the
+// top of each cell keeps even the counters single, filled paths on import.
+export function patrolBand(width: number, center: number, reverse: boolean, cx = 55) {
+  const cells = [
+    contour('M0 0H1.4V1H.8V9H2.2V6H4.4L5.2 5.2V1.8L4.4 1H1.6V0H5.9V10H0'),
+    contour('M6 0H8.8V1H7.6L6.7 2V8L7.6 9H10.4L11.3 8V2L10.4 1H9V0H11.9V10H6'),
+    contour('M12 0H13.2V1H12.8V9H17V7.5H14.3V1H13.4V0H17.5V10H12'),
+    contour('M17.6 0H18.9V1H18.3V9H19.8V1H19.1V0H20.5V10H17.6'),
+    contour('M20.6 0H23V1H22L21.2 2V8L22 9H25.1L26 8V6H24.5V7.5H22.7V2.5H24.5V4H26V2L25.1 1H23.2V0H26.6V10H20.6'),
+    contour('M26.7 0H28.4V1H27.4V9H32.3V7.5H28.9V5.7H31.8V4.2H28.9V2.5H32.3V1H28.6V0H33V10H26.7'),
+    rect(2.2, 2.5, 1.55, 2),
+    rect(8.1, 2.5, 1.8, 5),
   ];
+  const origin = new paper.Point(16.5, 5);
 
-  const scale = height / 8;
-  const center = new paper.Point(54.5, 29);
-  const offset = new paper.Point(cx, cy).subtract(center);
-
-  for (const stroke of police) {
-    stroke.scale(reverseText ? -scale : scale, scale, center);
-    stroke.translate(offset);
+  for (const cell of cells) {
+    cell.scale((reverse ? -width : width) / 33, width / 33, origin);
+    cell.translate(new paper.Point(cx, center).subtract(origin));
   }
 
-  return police;
-};
+  return cells;
+}
 
-const patrol = (reverseText = false, _passenger = false, clearWidth = 33) => {
+const patrol = (reverseText = false, _passenger = false, clearWidth = 33, _wheel = 0, _fin = false, raised = true) => {
   // As the wheels approach each other, move up the door into the space
   // between their shoulders. At y=25 the widest tyre leaves 3 mm extra.
   const width = Math.min(33, clearWidth < 12 ? clearWidth + 3 : clearWidth);
-  const height = (width * 8) / 33;
+  const height = (width * 10) / 33;
   const center = clearWidth < 12 ? 25 - height / 2 : 25 + height / 2;
 
   return {
     body: contour(
-      'M0 23Q0 18 4 18L15 17L32 7Q35 5 41 5H43L44 0H53V2H56V0H65L66 5Q69 5 73 9L85 19L104 22Q108 23 108 27V31L110 33V39L103 43H7L0 39',
+      'M0 23Q0 18 4 18L15 17L32 7Q35 5 41 5' +
+        (raised ? 'H49V3.65H40V0H69V3.65H60V5' : '') +
+        'H66Q69 5 73 9L85 19L104 22Q110 23 110 28V39L103 43H7L0 39',
     ),
     trim: [
-      ...policeWord(55, center, reverseText, height),
-      rect(45, 1.2, 7, 2.8, 0.6),
-      rect(57, 1.2, 7, 2.8, 0.6),
-      contour('M4 21H36L32 25H15L10 23H4'),
-      contour('M73 22L103 25L97 28L76 26'),
-      rect(55 - width / 2, center + height / 2 + 1, width, 1.5, 0.75),
+      ...patrolBand(width, center, reverseText),
+      ...(raised ? [rect(40.55, 0.45, 13.25, 2.75, 0.55), rect(55.2, 0.45, 13.25, 2.75, 0.55)] : []),
+      contour('M3 20H28L34 29H11L9 24H3'),
+      contour('M30 20H33L37 26V30'),
+      contour('M73 21L102 24L97 29H73'),
+      rect(55 - width / 2, center + height / 2 + 0.6, width, 1, 0.5),
       rect(3, 26, 6, 3, 1),
       rect(101, 29, 5, 3, 1),
       rect(102, 34, 6, 1, 0.5),
@@ -152,7 +156,7 @@ const ambulance = () => ({
 });
 
 const van = (_reverseText = false, passenger = false) => ({
-  body: contour('M0 6Q0 0 6 0H74Q81 0 85 6L97 22L106 26Q110 28 110 33V43Q110 48 105 48H5Q0 48 0 43'),
+  body: contour('M0 6Q0 0 6 0H74Q81 0 85 6L97 22L107 26Q110 27 110 31V43Q110 48 105 48H5Q0 48 0 43'),
   trim: [
     ...(passenger
       ? []
@@ -167,7 +171,7 @@ const van = (_reverseText = false, passenger = false) => ({
     rect(36, 37, 23, 4, 0.6),
     rect(65, 37, 11, 4, 0.6),
     rect(3, 30, 4, 8, 1),
-    contour('M96 27L105 30L106 33H100'),
+    contour('M98 27L108 30V34L100 33'),
   ],
   windows: [
     ...(passenger ? [rect(5, 5, 25, 17, 2), rect(34, 5, 25, 17, 2)] : []),
@@ -175,25 +179,29 @@ const van = (_reverseText = false, passenger = false) => ({
   ],
 });
 
-const suv = () => ({
-  body: contour(
-    'M0 23L7 9Q8 6 12 6H17L20 0H60L63 6H66Q70 6 73 9L87 21L104 23Q109 24 109 30V36L110 38V43L102 46H8L0 42',
-  ),
-  trim: [
-    contour('M3 24H11L8 30H3'),
-    contour('M96 25L105 26L106 30H101'),
-    ...[35, 58].map((x) => rect(x, 25, 6, 2, 1)),
-    rect(53, 24, 1, 15, 0.5),
-    rect(38, 40.5, 34, 2.5, 1),
-    ...[68, 72, 76].map((x) => contour(`M${x} 25h2l-2 5h-2`)),
-  ],
-  windows: [
-    rect(23, 3, 34, 3),
-    contour('M7 20L12 9H26V20'),
-    rect(30, 9, 21, 11, 1),
-    contour('M55 9H65Q68 9 70 11L80 21H55'),
-  ],
-});
+const suv = () => {
+  const model = {
+    body: contour('M0 23L7 9Q8 6 12 6H15L20 -1.5H60L65 6H66Q70 6 73 9L87 20L104 21Q110 22 110 27V43L102 46H8L0 42'),
+    trim: [
+      contour('M3 24H11L8 30H3'),
+      contour('M96 25L105 26L106 30H101'),
+      ...[35, 58].map((x) => rect(x, 25, 6, 2, 1)),
+      rect(53, 24, 1, 15, 0.5),
+      rect(38, 40.5, 34, 2.5, 1),
+      ...[68, 72, 76].map((x) => contour(`M${x} 25h2l-2 5h-2`)),
+    ],
+    windows: [
+      rect(22, 1.4, 36, 4.6, 0.8),
+      contour('M7 20L12 9H26V20'),
+      rect(30, 9, 21, 11, 1),
+      contour('M55 9H65Q68 9 70 11L80 21H55'),
+    ],
+  };
+
+  for (const path of [model.body, ...model.trim, ...model.windows]) path.translate([0, 1.5]);
+
+  return model;
+};
 
 const fireEngine = () => ({
   body: contour(
@@ -201,10 +209,23 @@ const fireEngine = () => ({
   ),
   trim: [
     rect(83, 3.5, 9, 2.5, 0.6),
+    rect(4.6, 0.45, 62.8, 1.7, 0.45),
+    rect(4.6, 7.85, 62.8, 1.7, 0.45),
     ...[19, 22.5, 26, 29.5, 33].map((y) => rect(6, y, 29, 1.8, 0.8)),
     rect(39, 18, 1, 19, 0.5),
+    rect(5, 16.5, 31, 1.1, 0.4),
+    rect(5, 35.7, 31, 1.1, 0.4),
+    rect(5, 18, 0.65, 17, 0.25),
+    rect(35.4, 18, 0.65, 17, 0.25),
     rect(69, 17, 1, 24, 0.5),
-    contour('M55 16Q56 22 61 25Q65 32 57 36Q59 32 54 28Q55 33 51 36Q43 31 49 22L50 26Q54 23 55 16'),
+    // Roll-up shutter and a hose reel wound around a horizontal spindle.
+    rect(42, 17, 23, 1.4, 0.45),
+    rect(42, 20, 23, 1.4, 0.45),
+    rect(42, 35.5, 23, 1.4, 0.45),
+    ...[44, 47.5, 51, 54.5, 58].map((x) => rect(x, 23, 2.5, 11, 1.25)),
+    rect(61.6, 25, 3.2, 7, 1.5),
+    contour('M42 42H66V50H42V46H43V49H65V43H43V45H42'),
+    rect(52, 44, 4, 1.5, 0.5),
     rect(4, 38, 61, 2, 1),
     rect(75, 32, 6, 2, 1),
     rect(74, 37, 24, 3, 1),
@@ -219,26 +240,47 @@ const fireEngine = () => ({
   ],
 });
 
-const bus = () => ({
-  body: contour('M0 10Q0 4 6 4H21L26 0H68L73 4H99Q108 4 109 15L110 35V46Q110 52 104 52H6Q0 52 0 46'),
-  trim: [
-    rect(78, 6.5, 23, 3, 1),
-    ...[8, 11, 14].map((x) => rect(x, 6.5, 1.5, 3, 0.75)),
-    rect(4, 30, 54, 1.2),
-    rect(59, 10, 1, 39),
-    rect(68, 10, 1, 37),
-    rect(76, 10, 1, 39),
-    rect(60.8, 48, 14.4, 1),
-    rect(4, 37, 4, 6, 1),
-    rect(102, 37, 5, 4, 1),
-  ],
-  windows: [
-    ...Array.from({ length: 4 }, (_, i) => rect(5 + i * 13.5, 12, 10, 15, 1)),
-    rect(61, 12, 5.5, 33, 0.8),
-    rect(70, 12, 5, 33, 0.8),
-    contour('M81 27V12H101Q104 12 104 16L105 27'),
-  ],
-});
+// Three passenger bays, a two-leaf door and two forward bays. Slide
+// the complete doorway towards the centre before shortening the leaves
+// on a wheelbase too short for both windows and their 3 mm mullion.
+export function busBays(length: number, clearance: number) {
+  const width = Math.min(19, Math.max(14, (length - 10) / 6));
+  const left = Math.min(length / 2 - 3.5, length / 2 + Math.max(0, clearance - width) / 2 - width / 2);
+  const right = left + width;
+  const rearPitch = (left - 3.5) / 3;
+  const frontPitch = (length - 6.5 - right) / 2;
+  const bays = [
+    ...[0, 1, 2].map((i) => ({ span: rearPitch - 3, x: 5 + rearPitch * i })),
+    ...[0, 1].map((i) => ({ span: frontPitch - 3, x: right + 1.5 + frontPitch * i })),
+  ];
+
+  return { bays, left, right, short: clearance < width };
+}
+
+const bus = (_reverse = false, _passenger = false, clearance = 35, wheelCrown = 22.5) => {
+  const { bays, left, right, short } = busBays(110, clearance);
+  const center = (left + right) / 2;
+  const foot = short ? 52 - wheelCrown - 1 : 49;
+  const leaf = (right - left) / 2;
+
+  return {
+    body: contour('M0 10Q0 4 6 4H21L26 0H68L73 4H99Q108 4 109 15L110 35V46Q110 52 104 52H6Q0 52 0 46'),
+    trim: [
+      rect(78, 6.5, 23, 3, 1),
+      ...[8, 11, 14].map((x) => rect(x, 6.5, 1.5, 3, 0.75)),
+      rect(4, 30, left - 6, 1.2),
+      rect(right + 2, 30, 103 - right, 1.2),
+      ...[left, center, right].map((x) => rect(x - 0.45, 10, 0.9, foot - 10)),
+      ...[left, center].flatMap((x) => [9.7, foot - 0.9].map((y) => rect(x + 0.55, y, leaf - 1.1, 0.9))),
+      rect(4, 37, 4, 6, 1),
+      rect(102, 37, 5, 4, 1),
+    ],
+    windows: [
+      ...bays.map(({ span, x }) => rect(x, 12, span, 15, 1)),
+      ...[left, center].map((x) => rect(x + 1.5, 12, leaf - 3, foot - 16, 0.8)),
+    ],
+  };
+};
 
 const rally = (reverseText = false) => {
   const seven = contour('M50 23H61V26L55 36H51L57 26H50');
@@ -246,10 +288,10 @@ const rally = (reverseText = false) => {
   if (reverseText) seven.scale(-1, 1);
 
   return {
-    body: contour('M0 24L9 8L3 5V1H19L23 0H57Q62 0 67 4L84 17L103 21Q110 23 110 30V36L107 37L110 41H4L0 37'),
+    body: contour('M0 24L10 8V5H1V1H14V5L23 0H57Q62 0 67 4L84 17L103 21Q110 23 110 27V38L106 41H4L0 38'),
     trim: [
       seven,
-      contour('M8 17L14 7H18L13 17'),
+      contour('M8 17L14 8H18L13 17'),
       contour('M47 38V20H55V21H48V37H55V38'),
       contour('M64 38V20H56V21H63V37H56V38'),
       contour('M5 20L40 22L31 24L46 29L38 28L44 34L23 24'),
@@ -266,9 +308,16 @@ const excavator = (): never => {
   throw new Error('Use the articulated excavator builder');
 };
 
-export const laminatedHeights = [36, 43, 63, 44, 43, 54, 48, 48, 46, 55, 52, 41];
+export const laminatedHeights = [36, 43, 63, 44, 43, 54, 48, 48, 47.5, 55, 52, 41];
 
-type Profile = (reverseText?: boolean, passenger?: boolean, clearWidth?: number) => ReturnType<typeof coupe>;
+type Profile = (
+  reverseText?: boolean,
+  passenger?: boolean,
+  clearWidth?: number,
+  wheelCrown?: number,
+  fin?: boolean,
+  raised?: boolean,
+) => ReturnType<typeof coupe>;
 
 export const profiles: Profile[] = [
   coupe,

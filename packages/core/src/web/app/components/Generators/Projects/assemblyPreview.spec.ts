@@ -46,8 +46,8 @@ const pieces: Record<string, number> = {
   G52: 7,
   G53: 8,
   G54: 6,
-  G55: 15,
-  G56: 14,
+  G55: 25,
+  G56: 19,
 };
 const ns = 'http://www.w3.org/2000/svg';
 
@@ -117,6 +117,7 @@ async function compare(build: RecipeBuild, count: number) {
         part.name === expected.name && part.kit?.pose.position.every((n, i) => n === expected.kit?.pose.position[i]),
     );
 
+    expect(actual?.kit?.engravingColor).toEqual(expected.kit?.engravingColor);
     expect(actual?.kit?.interior).toEqual(expected.kit?.interior);
     expect(actual?.kit?.viewDirection).toEqual(expected.kit?.viewDirection);
     expect(actual?.kit?.pose.rotation).toEqual(expected.kit?.pose.rotation);
@@ -232,7 +233,7 @@ test.each(['G53', 'G55', 'G56'])('%s separates pieces only in the inspection vie
   await compare(result.build, parts.length);
 });
 
-test.each([14, 12, 12, 14, 10, 14, 11, 9].map((pieces, style) => ({ pieces, style })))(
+test.each([19, 16, 16, 21, 11, 21, 17, 13].map((pieces, style) => ({ pieces, style })))(
   'house $style preserves its recommended proportions, interior shading and street view on reopen',
   async ({ pieces, style }) => {
     const project = projects.find((p) => p.id === 'G56')!;
@@ -251,7 +252,7 @@ test.each([14, 12, 12, 14, 10, 14, 11, 9].map((pieces, style) => ({ pieces, styl
 );
 
 describe.each([0, 1])('Vehicle construction %i', (construction) => {
-  const shell = [15, 15, 16, 16, 16, 17, 19, 15, 17, 18, 15, 16];
+  const shell = [25, 24, 23, 22, 22, 21, 20, 20, 26, 24, 24, 28];
 
   test.each(shell.map((count, style) => ({ count, style })))(
     'style $style preserves its engraving, poses and clearances on reopen',
@@ -265,7 +266,7 @@ describe.each([0, 1])('Vehicle construction %i', (construction) => {
 
       if (!('build' in result)) throw new Error(JSON.stringify(result));
 
-      await compare(result.build, construction && style !== 6 ? 14 : count);
+      await compare(result.build, construction ? (style === 6 ? 19 : [0, 1, 8, 11].includes(style) ? 20 : 16) : count);
     },
   );
 
@@ -282,6 +283,6 @@ describe.each([0, 1])('Vehicle construction %i', (construction) => {
 
     if (!('build' in result)) throw new Error(JSON.stringify(result));
 
-    await compare(result.build, settings.style === '6' ? 19 : construction ? 14 : 15);
+    await compare(result.build, settings.style === '6' ? (construction ? 19 : 20) : construction ? 16 : shell[7]);
   });
 });

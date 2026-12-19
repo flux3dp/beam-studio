@@ -28,9 +28,10 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
+import { contactShading } from './contactShading';
 import { prepareSnap } from './faceSnap';
 import { reposition, turn } from './kinematics';
-import { shadeInterior } from './shadeInterior';
+import { edgeMask, shadeInterior } from './shadeInterior';
 import { snapFace } from './snap';
 import { createHandles, type Handle, measureHandle } from './transformHandles';
 import type { Assembly, Instance, Sheet, SurfaceArt, Vec3 } from './types';
@@ -116,12 +117,45 @@ export function createView(canvas: HTMLCanvasElement): LabView {
   const key = new DirectionalLight(0xfff4de, 2.1);
   const grid = new GridHelper(2000, 200, 0x93a4b6, 0xc2ceda);
   const shadow = new Mesh(new PlaneGeometry(10000, 10000), new ShadowMaterial({ opacity: 0.13 }));
+  // A soft occlusion footprint grounds small models on the clear preview
+  // canvas. It follows the fitted kit and stays off the interactive grid.
+  const shading = contactShading();
+  const contact = { value: [0, 0, 0, 0] };
+  const feet = { value: new Float32Array(8 * 4) };
+
+  shadow.material.onBeforeCompile = (shader) => {
+    shader.uniforms.contact = contact;
+    shader.uniforms.feet = feet;
+    shader.vertexShader =
+      'varying vec2 floorOffset;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n floorOffset=position.xy;');
+    shader.fragmentShader =
+      'uniform vec4 feet[8]; uniform vec4 contact; varying vec2 floorOffset;\n' +
+      shader.fragmentShader.replace(
+        '#include <tonemapping_fragment>',
+        `
+      if(contact.z>0.){
+        vec2 p=(floorOffset-contact.xy)/contact.zw;
+        float ao=.49*exp(-1.95*dot(p,p));
+        for(int i=0;i<8;i++){
+          vec4 foot=feet[i];
+          if(foot.z<=0.)break;
+          vec2 d=max(abs(floorOffset-foot.xy)-foot.zw,vec2(0.));
+          ao=max(ao,.66*exp(-.126*dot(d,d))+.18*exp(-.018*dot(d,d)));
+        }
+        gl_FragColor.rgb=vec3(.059,.027,.012);
+        gl_FragColor.a=ao+(1.-ao)*gl_FragColor.a*.39;
+      }
+      #include <tonemapping_fragment>`,
+      );
+  };
+
   const markerShape = new SphereGeometry(1, 18, 12);
   const markerColors = [0x1677e3, 0xf28624, 0x27a085, 0x00b2ca].map(
     (color) => new MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true }),
   );
   const ghost = new Mesh(markerShape, markerColors[3]);
-  const textures = new Map<SurfaceArt, CanvasTexture | null>();
+  const textures = new Map<Sheet | SurfaceArt, CanvasTexture | null>();
   const meshes = new Map<Sheet, ReturnType<typeof createSheet>>();
   const solids = new Map<Mesh, { id: string; sheet: Sheet }>();
   const markers = new Map<Mesh, Pick>();
@@ -181,6 +215,7 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
       ghost.scale.setScalar(size);
       for (const mesh of markers.keys()) mesh.scale.setScalar(size);
+      shading.capture(renderer, scene, camera, contact.value[2] > 0);
       renderer.render(scene, camera);
     });
   };
@@ -232,9 +267,45 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
     // Tall facades cast long shadows across a narrow card. Bring the key
     // nearer the street axis so the shadow ends inside the preview.
-    const lateral = kit?.interior && card ? 0.55 : 1.4;
+    const studio = Boolean(kit?.interior && kit.viewDirection && card);
 
-    key.position.copy(center).add(new Vector3(-span * lateral, -span, span * 2.5));
+    contact.value = studio
+      ? [center.x, center.y, Math.max(1, size.x * 0.64), Math.max(1, size.y * 0.85)]
+      : [0, 0, 0, 0];
+    // Ground contact belongs to the bottom strip of the real mesh.
+    // A tyre casts a small footprint, a flat plinth a broad one.
+    feet.value.fill(0);
+
+    if (studio) {
+      const point = new Vector3();
+      let count = 0;
+
+      for (const mesh of solids.keys()) {
+        const positions = mesh.geometry.getAttribute('position');
+        const footprint = new Box3();
+
+        for (let i = 0; i < positions.count; i++) {
+          point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+
+          if (point.z <= box.min.z + 0.55) footprint.expandByPoint(point);
+        }
+
+        if (footprint.isEmpty()) continue;
+
+        const at = footprint.getCenter(new Vector3());
+        const span = footprint.getSize(new Vector3());
+
+        feet.value.set([at.x, at.y, Math.max(0.6, span.x / 2), Math.max(0.6, span.y / 2)], count * 4);
+
+        if (++count === 8) break;
+      }
+    }
+
+    const lateral = studio ? -0.32 : 1.4;
+
+    key.intensity = studio ? 3.22 : 2.1;
+
+    key.position.copy(center).add(new Vector3(-span * lateral, -span, span * (studio ? 1.61 : 2.5)));
     key.target.position.copy(center);
     Object.assign(key.shadow.camera, { bottom: -span, far: span * 8, left: -span, right: span, top: span });
     key.shadow.camera.updateProjectionMatrix();
@@ -304,7 +375,19 @@ export function createView(canvas: HTMLCanvasElement): LabView {
           transparent: sheet.opacity !== undefined && sheet.opacity < 1,
         });
 
-        if (part.kit?.interior) shadeInterior(material, part.kit.interior);
+        if (part.kit?.interior) {
+          if (!textures.has(sheet)) textures.set(sheet, edgeMask(sheet, part.width, part.height));
+
+          shadeInterior(
+            material,
+            part.kit.interior,
+            textures.get(sheet) ?? null,
+            part.width,
+            part.height,
+            shading,
+            part.kit.engravingColor,
+          );
+        }
 
         const mesh = new Mesh(geometry.solid, material);
         const outline = new LineSegments(geometry.outline, edges);
@@ -369,7 +452,7 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
       // Keep the actual finish visible, especially on a close-fitting kit with several flagged joints.
       line.color.set(active ? 0x1677ff : conflict ? 0xc63631 : 0x583f2e);
-      line.opacity = conflict || active ? 1 : 0.45;
+      line.opacity = conflict || active ? 1 : input.readOnly && textures.has(sheet) ? 0.12 : 0.45;
     }
     for (const [mesh, pick] of markers) {
       const active = state.focus?.id === pick.id && state.focus.anchor === pick.anchor;
@@ -630,6 +713,7 @@ export function createView(canvas: HTMLCanvasElement): LabView {
       shadow.geometry.dispose();
       shadow.material.dispose();
       grid.dispose();
+      shading.dispose();
       key.shadow.dispose();
       renderer.dispose();
     },

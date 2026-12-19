@@ -40,6 +40,8 @@ export function validPart(part: RecipePart): boolean {
   return (
     !!part &&
     validPose(part) &&
+    (part.engravingColor === undefined ||
+      (typeof part.engravingColor === 'string' && /^#[\da-f]{6}$/i.test(part.engravingColor))) &&
     (part.interior === undefined ||
       part.interior === true ||
       (vector(part.interior, 3) && part.interior[0] > 0 && part.interior[1] > 0)) &&
@@ -252,6 +254,7 @@ export function recordRecipeKit(
     bend,
     color,
     cuts,
+    engravingColor,
     frosted,
     interior,
     name: label,
@@ -275,6 +278,7 @@ export function recordRecipeKit(
       ...(template ? { bend, frosted, panels, stitchMm } : {}),
       color,
       cuts,
+      engravingColor,
       interior,
       name: label,
       opacity,

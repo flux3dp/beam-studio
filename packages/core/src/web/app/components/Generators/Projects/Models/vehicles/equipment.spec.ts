@@ -37,8 +37,12 @@ test.each([0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11])('accessories seat on solid stock 
         return new Vector3(d.x, -d.y, 0).applyQuaternion(new Quaternion(...p.rotation)).add(new Vector3(...p.position));
       };
 
-      if (['Cab roof', 'Floor', 'Roof'].includes(p.name)) {
-        for (const i of p.cuts.slice(0, -1)) {
+      if (['AC grille', 'Cab roof', 'Floor', 'Ladder rungs', 'Rear wing', 'Roof', 'Surfboard'].includes(p.name)) {
+        const slots = p.name === 'Ladder rungs' ? p.cuts.slice(0, 4) : p.cuts.slice(0, -1);
+
+        if (p.name === 'Ladder rungs') expect(p.cuts.length).toBeGreaterThanOrEqual(9);
+
+        for (const i of slots) {
           const slot = cuts[i];
 
           sockets.push(world(slot.bounds.center));
@@ -47,14 +51,49 @@ test.each([0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11])('accessories seat on solid stock 
             expect(outer.getNearestPoint(point).getDistance(point) / 10 - kerf).toBeGreaterThan(1.95);
           }
         }
-      } else if (!/^(Body|Tail|Grille|Wheel|Spacer)/.test(p.name)) {
+      } else if (
+        [
+          'Front rack',
+          'Left AC housing',
+          'Left ladder truss',
+          'Left rail',
+          'Left wing mount',
+          'Light bar',
+          'Rear rack',
+          'Right AC housing',
+          'Right ladder truss',
+          'Right rail',
+          'Right wing mount',
+          'Seat back',
+          'Seat back 1',
+          'Seat back 2',
+          'Seat back 3',
+          'Surf fin',
+          'Taxi sign',
+        ].includes(p.name)
+      ) {
         const corners = outer.segments
           .map(({ point }) => point)
           .filter((point) => Math.abs(point.y - outer.bounds.bottom) < 0.001)
           .sort((a, b) => a.x - b.x);
 
-        expect(corners).toHaveLength(4);
-        for (const i of [0, 2]) {
+        const paired = /ladder truss|AC housing/.test(p.name);
+
+        if (paired || /rack|wing mount/.test(p.name)) {
+          const top = outer.segments
+            .map(({ point }) => point)
+            .filter((point) => Math.abs(point.y - outer.bounds.top) < 0.001)
+            .sort((a, b) => a.x - b.x);
+
+          expect(top).toHaveLength(paired ? 4 : 2);
+          for (let i = 0; i < top.length; i += 2) {
+            expect(top[i + 1].x - top[i].x).toBeCloseTo(40);
+            feet.push(world(new paper.Point(top[i].x + 20, top[i].y + stock * 5)));
+          }
+        }
+
+        expect(corners).toHaveLength(p.name === 'Surf fin' ? 2 : 4);
+        for (let i = 0; i < corners.length; i += 2) {
           expect(corners[i + 1].x - corners[i].x).toBeCloseTo(40);
           feet.push(world(new paper.Point(corners[i].x + 20, corners[i].y - stock * 5)));
         }
@@ -74,6 +113,18 @@ test.each([0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11])('accessories seat on solid stock 
       expect(nearby.some((cut) => cut.intersects(mark))).toBe(false);
       expect(nearby.filter((cut) => cut.contains(mark.firstSegment.point))).toHaveLength(1);
     }
+
+    // Each upright accessory still needs both mounting tabs after the
+    // additional shell panels have been nested around it.
+    if (style === 2) expect(feet).toHaveLength(9);
+
+    if (style === 11) expect(feet).toHaveLength(8);
+
+    if (style === 9) expect(feet).toHaveLength(12);
+
+    if (style === 10) expect(feet).toHaveLength(14);
+
+    expect(feet.length).toBeGreaterThanOrEqual(2);
     expect(feet).toHaveLength(sockets.length);
     for (const center of sockets) expect(feet.filter((f) => f.distanceTo(center) < 0.001)).toHaveLength(1);
     for (const spread of [false, true]) {

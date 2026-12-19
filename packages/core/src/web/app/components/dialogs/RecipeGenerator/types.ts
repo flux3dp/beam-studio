@@ -100,6 +100,8 @@ export interface RecipePart {
   color?: string;
   /** Indices into cut, including the holes of this part. */
   cuts: number[];
+  /** Optional hand-painted engraving finish for the 3D model only. */
+  engravingColor?: string;
   /** Light engraving on colored acrylic, as in the tree cards. */
   frosted?: boolean;
   /** Shade a panel back, optionally also the indoor part of a floor (half width, half depth, centre Y in mm). */

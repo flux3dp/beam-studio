@@ -21,13 +21,66 @@ function offset([x, z]: Pivot, angle: number, dx: number, down: number): Pivot {
   return [x + c * dx + s * down, z + s * dx - c * down];
 }
 
+// Separate engraving sectors leave the pin bore free of fill on export.
+function collar(x: number, y: number, radius: number) {
+  const inside = radius + 0.5;
+  const outside = 4.8;
+
+  return [0, 90, 180, 270].map((angle) => {
+    const segment = contour(
+      `M${inside} .25H${outside}A${outside} ${outside} 0 0 1 .25 ${outside}V${inside}A${inside} ${inside} 0 0 0 ${inside} .25`,
+    );
+
+    segment.rotate(angle, new paper.Point(0, 0));
+    segment.translate(new paper.Point(x, y));
+
+    return segment;
+  });
+}
+
+function cabinSeat(values: Values, parts: Parts, marks: paper.Path[], add: Add, color: string) {
+  const { fit, length, stock: t, wheel, width: w } = values;
+  const { height, roofStart } = dimensions(values);
+  const station = roofStart + 13;
+  const span = w - 2 * t - 4;
+  const slots = [-1, 1].map((sign) =>
+    rect(station - (t + fit) / 2, w / 2 + sign * (span / 2 - 4) - 2 - fit / 2, t + fit, 4 + fit),
+  );
+
+  hollowBridges(values, parts, marks, add, color, slots);
+
+  // Nest beside the transverse end panels. The raised centre is a headrest.
+  const x = 34;
+  const y = height + 2 * gap + w;
+  const mid = x + span / 2;
+  const seat = contour(
+    `M${x} ${y + 22}v-13q0 -3 3 -3H${mid - 5}v-4q0 -2 2 -2h6q2 0 2 2v4H${x + span - 3}q3 0 3 3v13h-2v${t}h-4v-${t}h-${span - 12}v${t}h-4v-${t}`,
+  );
+
+  for (const dy of [8, 11, 14]) marks.push(rect(x + 2, y + dy, span - 4, 1, 0.4));
+  marks.push(rect(mid - 4, y + 4, 8, 0.8, 0.35));
+  parts.push({
+    ...part(
+      'Seat back',
+      add(seat, []),
+      t,
+      [station - length / 2, 0, wheel / 2 - 7.5 + 14 + (22 + t) / 2],
+      [0.5, 0.5, 0.5, 0.5],
+    ),
+    color: '#805333',
+    spread: [0, 0, -6],
+  });
+}
+
 export function excavatorBody(values: Values, parts: Parts, marks: paper.Path[], add: Add, color: string) {
   const { axle, construction, fit, inset, kerf, length: l, play, stock: t, wheel } = values;
-  const { height: h, roofEnd: front, roofStart: rear } = dimensions(values);
+  const { height: h, roofEnd, roofStart: rear } = dimensions(values);
   const w = bodyWidth(values);
   const ground = wheel / 2 - 7.5;
   // Keep the yoke above the front axle and leave room for the blade to curl.
   const yoke = l - 23;
+  // Bring the cab to the yoke, keeping the original arm sweep and axle spacing.
+  const front = construction ? Math.max(roofEnd, yoke - 19) : roofEnd;
   const shoulder: Pivot = [yoke - l / 2, ground + 35];
   const bearing = (axle + play - kerf) / 2;
   const fixed = (axle - kerf) / 2;
@@ -68,18 +121,32 @@ export function excavatorBody(values: Values, parts: Parts, marks: paper.Path[],
     parts.push({
       ...part(name, cuts, t, [x, y, z], far ? [-s || 0, c, c, s] : [c, -s || 0, s, c]),
       color: finish,
+      engravingColor: name.startsWith('Boom') ? '#292724' : undefined,
       spread: [0, spread, 0],
     });
   }
 
-  const body = contour(
-    `M0 ${h}V23Q0 18 5 18H${rear - 3}L${rear} 0H${front}L${front + 5} 18H${yoke - 10}L${yoke - 6} 7Q${yoke} 3 ${yoke + 6} 7L${yoke + 11} 18H${l - 4}Q${l} 18 ${l} 22V${h}`,
-  );
   const sill = h - 14 - t;
+  const seat = rear + 13;
+  const engine = `M0 ${h - 2}V21Q0 14 6 14H7V11Q7 10 8 10H12Q13 10 13 11V14H${rear - 2}L${rear} 3Q${rear} 0 ${rear + 3} 0H${front - 3}`;
+  const deck = `H${yoke - 11}L${yoke - 6} 11Q${yoke} 7 ${yoke + 6} 11L${yoke + 12} 27H${l - 3}Q${l} 27 ${l} 30V${h - 2}l-2 2H2`;
+  const body = contour(`${engine}Q${front} 0 ${front + 1} 3L${front + 6} 27${deck}`);
+  // The inner four blanks support the roof from behind. Leave the
+  // windscreen open all the way down to the instrument panel.
+  // A sloping control pedestal grows out of the cab floor. Keep the
+  // straight instrument sill where the seat leaves less than 4 mm.
+  const consoleBay = construction && front - rear >= 40;
+  const consoleEdge = consoleBay ? `H${front - 9}l-3 -10q-1 -4 3 -4h2l6 9` : `H${front - 3}l3 -5`;
+  const cabin = contour(
+    `${engine}Q${front} 0 ${front + 1} 3V5H${rear + 4}V32H${seat}l-2 -17q0 -2 2 -2h1q1 0 1.5 2l2 12h7v5${consoleEdge}${deck}`,
+  );
   const windows = [
-    rect(rear + 3, 6 + t, 6, sill - 14 - t, 1.5),
-    contour(`M${rear + 12} ${6 + t}H${front - 3}L${front + 1} ${sill - 5}H${rear + 17}L${rear + 12} ${sill - 10}`),
+    rect(rear + 3, 6 + t, 6, 16 - t, 1.5),
+    contour(
+      `M${rear + 12} ${6 + t}H${front - (consoleBay ? 6 : 2)}L${front + (consoleBay ? -2 : 2)} ${sill - 5}H${rear + 17}L${rear + 12} ${sill - 10}`,
+    ),
   ];
+  const step = contour(`M${l / 2 - 10} ${h - 11}h20l-2 6h-16`);
   const drills = [inset, l - inset].map((x) => circle(x, h - 7.5, bearing));
   const slots: paper.Path[] = [];
 
@@ -92,24 +159,32 @@ export function excavatorBody(values: Values, parts: Parts, marks: paper.Path[],
   }
 
   const trim = [
-    ...[20, 22.7, 25.4].map((y) => rect(3, y, rear - 6, 1.6, 0.8)),
-    rect(rear + 3, sill - 6, 6, 1.6, 0.8),
-    rect(rear + 1, 5, 0.9, sill - 7, 0.45),
-    rect(rear + 3, sill - 3, front - rear - 3, 1, 0.5),
-    rect(l / 2 - 10, 37, 20, 2, 0.8),
-    rect(l / 2 - 9, 40.5, 18, 2, 0.8),
-    rect(l / 2 - 8, 44, 16, 1, 0.5),
+    rect(7.8, 10.8, 4.4, 2.2, 0.5),
+    ...[17, 20.5, 24].map((y) => rect(3, y, rear - 6, 1.8, 0.8)),
+    rect(rear + 3, sill - 6, 6, 1.6, 0.75),
+    rect(rear + 1, 5, 0.9, sill - 9.4, 0.4),
+    // Continuous dark turntable joint below the glazing. Its lower edge
+    // follows the floor mortises as the sheet thickness changes.
+    rect(1.2, sill - 4.1, l - 2.4, 3.45, 0.8),
+    contour(`M${front - 1} 6h1l4 ${sill - 10.4}h-1`),
+    rect(rear + 4, 1, front - rear - 8, 0.85, 0.35),
+    ...(consoleBay ? [contour(`M${front - 4.5} ${6 + t}h1.8l2 9h-1.8`)] : []),
+    rect(l / 2 - 12, sill + 0.3, 24, 1.8, 0.6),
+    rect(l / 2 - 12, h - 13, 24, 1, 0.45),
+    rect(l / 2 - 9, h - 3.6, 18, 1.1, 0.5),
+    ...[-1, 1].map((sign) => contour(`M${l / 2 + sign * 13} ${h - 5}l${sign * 3} -6h${sign * 2}l${-sign * 3} 6`)),
   ];
   const count = construction ? 6 : 2;
 
   for (let i = 0; i < count; i++) {
     const side = i ? 1 : -1;
+    const skin = i === 0 || i === count - 1;
 
     sidePanel(
       construction ? `Body ${i + 1}` : `Body ${i ? 'right' : 'left'}`,
-      body,
-      [...windows, circle(yoke, h - 35, bearing), ...slots, ...drills],
-      i === 0 || i === count - 1 ? trim : [],
+      skin ? body : cabin,
+      [...(skin ? windows : []), circle(yoke, h - 35, bearing), step, ...slots, ...drills],
+      skin ? trim : [],
       (i % 2) * (l + gap),
       Math.floor(i / 2) * (h + gap),
       construction ? (i - 2.5) * t : (side * (w - t)) / 2,
@@ -118,15 +193,22 @@ export function excavatorBody(values: Values, parts: Parts, marks: paper.Path[],
     );
   }
 
-  if (!construction) hollowBridges(values, parts, marks, add, color);
+  if (!construction) cabinSeat(values, parts, marks, add, color);
 
   const boom = (values.boom * Math.PI) / 180;
   const bucket = (values.bucket * Math.PI) / 180;
   const wrist = offset(shoulder, boom, 52, 9);
-  const arm = contour('M-6 0Q-6 -4 -3 -6L27 -26Q32 -29 36 -24L57 5Q61 10 55 14Q50 17 47 13L29 -12L3 5Q-6 8 -6 0');
+  const arm = contour(
+    'M-6 0Q-6 -4 -3 -6L15 -23Q18 -26 22 -26L40 -28Q46 -30 48 -23L58 7Q60 14 53 15Q48 16 46 11L36 -11L22 -12L4 5Q-6 7 -6 0',
+  );
+  const linkage = contour('M23 -23L39 -25V-21L23 -20');
   // Engrave the hydraulic barrel, collar and narrower rod on each leg.
   const actuator = (x: number, y: number, angle: number) => {
-    const elements = [rect(0, -2, 12, 4, 1), rect(12.6, -2.5, 1.5, 5, 0.4), rect(14.7, -0.8, 7, 1.6, 0.6)];
+    const elements = [
+      rect(0, -2.55, 12, 5.1, 1.1),
+      rect(12.6, -3.1, 1.5, 6.2, 0.4),
+      rect(14.7, -1, angle < 0 ? 4.8 : 7, 2, 0.6),
+    ];
 
     for (const element of elements) {
       element.rotate(angle, new paper.Point(0, 0));
@@ -135,7 +217,15 @@ export function excavatorBody(values: Values, parts: Parts, marks: paper.Path[],
 
     return elements;
   };
-  const relief = [...actuator(5, -4, -34), circle(30.5, -20, 2.2), ...actuator(35, -14, 54)];
+  const relief = [
+    ...collar(0, 0, fixed),
+    ...collar(52, 9, bearing),
+    ...actuator(4, -4, -44),
+    circle(19, -21, 2.3),
+    circle(43, -23, 2.4),
+    rect(23, -17.8, 15, 3.2, 1.5),
+    ...actuator(43, -18, 71),
+  ];
   const cheek = contour(
     'M-6 0Q-6 -6 0 -6Q6 -6 7 1L8 14Q8 24 -5 24L-13 22L-21 18L-20 15L-16 16L-19 12L-17 10L-13 12L-15 8L-13 6L-10 8L-8 7',
   );
@@ -149,7 +239,7 @@ export function excavatorBody(values: Values, parts: Parts, marks: paper.Path[],
     sidePanel(
       `Boom ${label}`,
       arm,
-      [circle(0, 0, fixed), circle(52, 9, bearing)],
+      [circle(0, 0, fixed), circle(52, 9, bearing), linkage],
       relief,
       left,
       row,
@@ -163,7 +253,7 @@ export function excavatorBody(values: Values, parts: Parts, marks: paper.Path[],
       `Bucket ${label}`,
       cheek,
       [circle(0, 0, fixed), rect(-9.05, 17.95 - t, 10.1, t + 0.1)],
-      [contour('M-8 9H-5Q3 9 3 4L5 3Q6 11 -5 11H-8')],
+      [...collar(0, 0, fixed), contour('M-8 9H-5Q2 9 3 5L5 4Q6 11 -5 11H-8')],
       left,
       row,
       (side * (w + 3 * t + 2)) / 2,

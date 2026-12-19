@@ -84,8 +84,19 @@ describe('Model and box generators', () => {
     open('G55');
     cy.contains('[data-style-picker] label', 'Surf camper').click();
     cy.get('#project-inset').clear().type('20');
-    cy.get('[data-generator-project]').should('contain.text', '70 mm wheelbase');
-    insert(16);
+    cy.get('[data-generator-project]').should('contain.text', '70 mm wheelbase').and('contain.text', '116 mm overall');
+    insert(23);
+    cy.get(kit).should(($kit) => {
+      const { parts } = JSON.parse($kit.attr('data-recipe-kit')!);
+
+      expect(parts.map((piece: { name: string }) => piece.name)).to.include.members([
+        'Front fascia',
+        'Front window',
+        'Rear fascia',
+        'Rear window',
+        'Surfboard',
+      ]);
+    });
     cy.get('#svgcontent g > title')
       .should('contain.text', 'Surf camper - Engrave')
       .and('contain.text', 'Surf camper - Cut');
@@ -119,7 +130,7 @@ describe('Model and box generators', () => {
     cy.get('[data-construction] label').last().click();
     checkCards('G55-layered');
     cy.get('[data-style-picker] input:checked').should('have.value', '4');
-    insert(14);
+    insert(16);
     cy.get('#svgcontent g > title').should('contain.text', 'Police car - Cut');
     undo();
   });
@@ -140,7 +151,7 @@ describe('Model and box generators', () => {
       cy.get(submit).should('be.enabled');
       cy.get(cuts).should('have.attr', 'd', drawing);
     });
-    insert(19);
+    insert(20);
     cy.get(kit).should(($kit) => {
       const { parts } = JSON.parse($kit.attr('data-recipe-kit')!);
       const angle = (name: string) => {
@@ -178,7 +189,7 @@ describe('Model and box generators', () => {
     cy.contains('[data-style-picker] label', 'SUV').click();
     cy.get('#project-passenger').should('not.exist');
     cy.contains('[data-style-picker] label', 'Van').click();
-    insert(15);
+    insert(20);
     cy.get('#svgcontent g > title').should('contain.text', 'Passenger van - Cut');
     undo();
   });
@@ -195,10 +206,13 @@ describe('Model and box generators', () => {
     cy.get('[data-construction] label').first().click();
     cy.get('#project-width').should('have.value', '42');
     cy.get('[data-construction] label').last().click();
-    insert(14);
+    insert(20);
     cy.get(kit).should(($kit) => {
       const record = JSON.parse($kit.attr('data-recipe-kit')!);
-      expect(record.parts.filter((part: { name: string }) => part.name.startsWith('Body '))).to.have.length(6);
+      const names = record.parts.map((part: { name: string }) => part.name);
+
+      expect(names.filter((name: string) => name.startsWith('Body '))).to.have.length(6);
+      expect(names).to.include.members(['Grille', 'Tail']);
     });
     undo();
   });
@@ -227,7 +241,7 @@ describe('Model and box generators', () => {
     cy.get('#project-width').should('have.value', '88');
     cy.get('#project-stock').should('have.value', '3.2');
     cy.focused().should('have.value', '5');
-    insert(14);
+    insert(21);
     cy.get(kit).should(($kit) => {
       const page = JSON.parse($kit.attr('data-recipe-kit')!);
       expect(page.viewDirection).to.have.length(3);
@@ -250,7 +264,7 @@ describe('Model and box generators', () => {
     cy.get('#project-height').clear().type('26');
     cy.get('#project-width').clear().type('52');
     cy.get('#project-depth').clear().type('40');
-    insert(17);
+    insert(21);
     undo();
   });
 });

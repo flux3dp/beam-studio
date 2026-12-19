@@ -95,15 +95,19 @@ test('rim engraving is independent of cut geometry and fractional stock yields e
 test.each(roadStyles)('all axle positions clear the side decoration on style %i', (style) => {
   for (let length = 92; length <= 160; length++) {
     const kit = create({ axle: 5, construction: 1, kerf: 0, length, play: 0.8, rim: 2, style });
-    const marks = kit.engrave.map(path).filter((p) => p.bounds.right < length * 10);
-    const bores = kit.parts![0].cuts.slice(-3, -1).map((i) => path(kit.cut[i]));
+    const side = kit.parts![0];
+    const skin = path(kit.cut[side.cuts.at(-1)!]).bounds;
+    const marks = kit.engrave.map(path).filter((p) => skin.contains(p.bounds));
+    const bores = side.cuts.slice(-3, -1).map((i) => path(kit.cut[i]));
+
+    expect(marks.length).toBeGreaterThan(0);
 
     // Only the two hole centres change when the inset changes.
     for (const hole of bores) {
-      const rear = hole.position.x < length * 5;
+      const rear = hole.position.x < skin.center.x;
 
       for (let inset = 18; inset <= 24; inset++) {
-        hole.position.x = (rear ? inset : length - inset) * 10;
+        hole.position.x = skin.left + (rear ? inset : length - inset) * 10;
         expect(marks.some((m) => m.intersects(hole))).toBe(false);
       }
     }
@@ -136,7 +140,30 @@ describe.each(roadStyles)('Keyed body %i', (style) => {
     }
     for (const [i, side] of parts.slice(0, 2).entries()) {
       const outer = cuts[side.cuts.at(-1)!];
-      const slots = side.cuts.slice(-9, -3).map((index) => cuts[index].bounds);
+      const slots = side.cuts.slice(style === 8 ? -9 : -7, -3).map((index) => cuts[index].bounds);
+
+      if (style !== 8) {
+        // Recover both open roof sockets from the actual side contour,
+        // including the mirrored side. Check both flanks and the bottom.
+        const depth = (stock + fit) * 10;
+        const bottom = outer.bounds.top + depth;
+        const corners = outer.segments
+          .map((s) => s.point)
+          .filter((p) => Math.abs(p.y - bottom) < 0.001)
+          .sort((a, b) => a.x - b.x);
+
+        for (const offset of [0, 2]) {
+          const a = corners[offset],
+            b = corners[offset + 1];
+
+          expect((b.x - a.x) / 10).toBeCloseTo(6 + fit);
+          for (const c of [a, b]) {
+            expect(outer.getNearestPoint(c.subtract(new paper.Point(0, depth))).getDistance(c)).toBeCloseTo(depth);
+          }
+          slots.splice(2 + offset / 2, 0, new paper.Rectangle(a.x, outer.bounds.top, b.x - a.x, depth));
+        }
+      }
+
       const skin = side.cuts.slice(0, -1).map((index) => cuts[index]);
 
       for (const [j, inner] of skin.entries()) {
@@ -160,7 +187,9 @@ describe.each(roadStyles)('Keyed body %i', (style) => {
           .filter((p) => Math.abs(p.y - edge) < 0.001 && Math.abs(p.x - center) < 55);
 
         expect(shape.bounds.height / 10).toBeCloseTo(width);
-        expect(horizontal ? z : x).toBeCloseTo(cross.position[horizontal ? 2 : 0]);
+        expect(horizontal ? z + (style !== 8 && j >= 2 ? fit / 2 : 0) : x).toBeCloseTo(
+          cross.position[horizontal ? 2 : 0],
+        );
         expect((horizontal ? slot.height : slot.width) / 10).toBeCloseTo(stock + fit);
         expect(corners).toHaveLength(2);
         expect((corners[0].x + corners[1].x) / 2).toBeCloseTo(center);

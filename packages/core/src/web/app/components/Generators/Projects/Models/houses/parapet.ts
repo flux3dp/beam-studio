@@ -31,9 +31,11 @@ export function parapet(v: Values, topWidth: number, topDepth: number): Parapet 
   const depth = topDepth - 2 * stock;
   const size = 6 + fit;
   const thickness = stock + fit;
-  const face = (length: number, tab: number) => ({
+  const face = (length: number, tab: number, capped = false) => ({
     art: [rect(0.5, 0.6, length - 1, 0.7)],
-    body: contour(`M0 0H${length}V${rise}H${tab + 3}v${stock}h-6v-${stock}H0`),
+    body: contour(
+      `M0 0${capped ? `H${length / 2 - 3}v${-stock}h6v${stock}` : ''}H${length}V${rise}H${tab + 3}v${stock}h-6v-${stock}H0`,
+    ),
     color: '#fff6e7',
     holes: [],
   });
@@ -43,9 +45,9 @@ export function parapet(v: Values, topWidth: number, topDepth: number): Parapet 
 
     slots.push(rect(sheetX + foot - size / 2, topDepth / 2 + lip - y - thickness / 2, size, thickness));
     pieces.push({
-      ...face(span, sign < 0 ? foot - left : right - foot),
+      ...face(span, sign < 0 ? foot - left : right - foot, true),
       name: sign < 0 ? 'Front parapet' : 'Rear parapet',
-      position: [(left + right) / 2, y, z],
+      position: [(left + right) / 2, y, z + stock / 2],
       rotation: sign < 0 ? [half, 0, 0, half] : [0, half, half, 0],
       spread: [0, sign * 9, lift],
     });
@@ -60,6 +62,23 @@ export function parapet(v: Values, topWidth: number, topDepth: number): Parapet 
     position: [x, 0, z],
     rotation: [0.5, 0.5, 0.5, 0.5],
     spread: [9, 0, lift],
+  });
+
+  // The flat penthouse roof locks the two long parapets parallel.
+  const reach = topDepth / 2 + 2.5;
+  const wide = span / 2 + 2.5;
+
+  pieces.push({
+    art: [rect(-wide + 0.6, reach - 1.2, 2 * wide - 1.2, 0.45)],
+    body: rect(-wide, -reach, 2 * wide, 2 * reach),
+    color: '#e5d3b8',
+    holes: [-1, 1].map((sign) =>
+      rect(-size / 2 - 0.006, (sign * (topDepth - stock)) / 2 - thickness / 2 - 0.006, size + 0.012, thickness + 0.012),
+    ),
+    name: 'Penthouse cap',
+    position: [(left + right) / 2, 0, storeys * (height + stock) + rise + stock * 1.5],
+    rotation: [0, 0, 0, 1],
+    spread: [0, 0, lift + 14],
   });
 
   return { pieces, slots };

@@ -1,20 +1,21 @@
-import type paper from 'paper';
+import paper from 'paper';
 
 import type { Values } from '../../types';
 import { contour, rect } from '../../Workshop/geometry';
 
 import { dimensions } from './catalog';
-import { policeWord } from './profiles';
+import { coach } from './coach';
+import { busBays, patrolBand } from './profiles';
 
 // Local X increases toward the nose, Y down from the roof. Leave the space
 // around the roof/floor tenons clear even on the smallest chassis.
 export function coachwork(v: Values) {
-  const { fit, inset, length: l, stock: t, style, wheel } = v;
+  const { inset, length: l, stock: t, style, wheel } = v;
   const { cab, crown, height: h, roofEnd: front, roofStart: rear } = dimensions(v);
   const trim: paper.Path[] = [];
   const windows: paper.Path[] = [];
   const extra: paper.Path[] = [];
-  const top = 6 + t;
+  const top = (crown ? 6 : 3) + t;
   const sill = h - 14 - t;
   const belt = sill - 4;
   const base = sill - 7;
@@ -25,74 +26,105 @@ export function coachwork(v: Values) {
   const glass = (x: number, end: number, rake = 0, back = 0, y = top, b = base) => {
     windows.push(contour(`M${x} ${y}H${end}L${end + rake} ${b}H${x - back}`));
   };
+  // Leave a rounded mirror housing integral with the front window sill.
+  // The narrow border and the reflection are separate open-faced engravings.
+  const mirrorGlass = (start: number, end: number, rake: number) => {
+    const mirror = end - 8.4 + 0.45 * rake;
+
+    windows.push(
+      contour(
+        `M${start} ${top}H${end}L${end + rake} ${base}H${mirror + 6}v-5q0 -1.5 -1.5 -1.5h-3q-1.5 0 -1.5 1.5v5H${start}`,
+      ),
+    );
+    ink(`M${mirror + 0.55} ${base - 0.6}v-4.2q0 -1.1 1.1 -1.1h3.1v1H${mirror + 1.6}v3.3h3.7v1`);
+    land(mirror + 4.45, base - 4.25, 0.85, 2.1, 0.4);
+  };
   const stripe = (x: number, end: number, y: number) => land(x, y, end - x, 1.2, 0.6);
   const handles = (...xs: number[]) => xs.forEach((x) => land(x, base + 1, 4.5, 1.2, 0.6));
-  const start = `M0 ${h - 3}`;
-  const tail = `Q0 ${belt} 4 ${belt}`;
-  const close = `V${h - 3}L${l - 3} ${h}H3`;
-  const end = `H${l - 4}Q${l} ${belt} ${l} ${belt + 4}${close}`;
-  let shape = '';
+  const { outline, panels } = coach(v, dimensions(v));
+  const body = contour(outline);
   const peak = mid - l * 0.05;
 
   if (style === 0) {
-    shape = `${start}V${belt + 3}Q0 ${belt - 1} 4 ${belt - 1}L${l * 0.15} ${belt - 4}L${rear} 1Q${rear + 2} 0 ${rear + 5} 0H${front - 4}Q${front} 0 ${front + 4} 3L${l * 0.79} ${belt - 4}L${l - 6} ${belt}Q${l} ${belt + 1} ${l} ${belt + 7}${close}`;
-    glass(rear + 3, mid - 2, 0, l * 0.104);
-    glass(mid + 1, front - 2, l * 0.115);
-    ink(`M4 ${belt + 2}L${mid - 4} ${belt}l-4 3H4`);
-    ink(`M${mid} ${belt}L${l - 6} ${belt + 3}H${mid - 4}`);
-    for (const x of [-6, 0, 6]) ink(`M${mid + x - 4} ${h - 4}l4 -8h3l-4 8`);
+    glass(rear + 2, mid - 2, 0, l * 0.112);
+    glass(mid + 1, front - 1.5, l * 0.121);
+
+    // Rounded lower door seam, with the pull just below the glass.
+    const door = Math.min(l * 0.17, mid - inset - 4);
+
+    handles(mid - door + 2);
+    ink(
+      `M${mid - door} ${base + 1}V${h - 7}q0 3 3 3h${door * 2 - 6}q3 0 3 -3V${base + 1}h-.78V${h - 7}q0 2.2 -2.22 2.2H${mid - door + 3}q-2.22 0 -2.22 -2.2V${base + 1}`,
+    );
+    ink(`M4 ${belt + 1.4}L${mid - door - 2} ${belt}l-4 1.6H4`);
+    ink(`M${mid + door + 1} ${belt + 0.6}L${l - 6} ${belt + 3}H${mid + door + 1}`);
   } else if (style === 1) {
-    shape = `${start}V${belt + 3}${tail}H${rear - 4}V${belt + 2}H${rear}V3Q${rear} 0 ${rear + 3} 0H${front}L${front + l * 0.105} ${belt}${end}`;
     glass(rear + 3, front - 3, l * 0.067);
-    for (const dy of [0, 1.8]) stripe(4, rear - 6, belt + dy + 0.5);
+    for (const dy of [-4, -2, 0, 2]) stripe(4, rear - 6, belt + dy + 0.3);
     handles(rear + 3);
     for (const x of [rear + 1, front - 1]) land(x, belt + 3.3, 0.7, h - belt - 7);
     for (let i = -1; i <= 1; i++) land(mid + i * 4 - 1, h - 11, 2, 6, 1);
   } else if (style === 2) {
-    shape = `${start}V8Q0 0 ${rear + 2} 0H${front - 4}Q${front + 3} 0 ${front + 6} 7L${l} ${belt + 1}${close}`;
-
     const bay = (roof - 3) / 4;
 
     for (let i = 0; i < 3; i++) windows.push(rect(rear + 3 + bay * i, top, bay - 3, base - top, 2));
     glass(front - bay + 3, front - 2, l * 0.091);
     stripe(4, l - 6, base + 2);
-    ink(`M${mid - 14} ${h - 5}q8 -8 15 -4q6 3 13 -1q-5 8 -14 5q-5 -3 -14 0`);
+
+    // Leave a clean counter inside a curling crest between the wheel arches.
+    const wave = contour(
+      'M-17 1Q-6 -10 1 -5Q3 -3 0 -2Q-5 -5 -6 -2Q-7 1 -2 1Q6 -2 17 0Q9 0 2 3Q-7 6 -10 1Q-11 -1 -9 -2Z',
+    );
+
+    wave.scale(Math.min(1.45, (l - 2 * inset - 8) / 34), 1, new paper.Point(0, 0));
+    wave.translate(new paper.Point(mid, h - 7.8));
+    trim.push(wave);
   } else if (style === 3 || style === 4) {
     const taxi = style === 3;
 
-    shape = `${start}V${belt + 3}${tail}H${rear - l * 0.113}L${rear} 0H${front}L${front + l * (taxi ? 0.13 : 0.178)} ${belt - 2}L${l - 4} ${belt}Q${l} ${belt} ${l} ${belt + 5}${close}`;
     glass(rear + 3, peak - 1, 0, l * 0.07);
     glass(peak + 2, front - 3, l * (taxi ? 0.085 : 0.11));
     handles(rear + 2, peak + 3);
 
     if (taxi) {
-      stripe(4, l - 4, belt + 2);
-      for (let i = -5; i <= 5; i++) land(mid + i * 3 - 1.4, h - 12 + (i % 2 ? 3 : 0), 2.8, 2.8);
+      const cells = Math.floor((l - 8) / 2.5);
+      const pitch = (l - 8) / cells;
+
+      for (let i = 0; i < cells; i++) land(4 + pitch * i, belt + 0.12 + (i % 2) * 1.8, pitch - 0.1, 1.75);
+
+      const door = Math.min(l * 0.16, mid - inset - 5);
+
+      for (const x of [mid - door, mid + door]) land(x, h - 13, 0.65, 9.5, 0.3);
+      land(mid - door + 1, h - 4, door * 2 - 1.5, 0.7, 0.32);
     } else {
-      const width = Math.min(34, l - 2 * inset - wheel - 1);
-      const size = Math.min(7, (width * 8) / 33);
-      const frontOfShield = mid - width / 2 - 2;
-      // Two slashes interrupt the belt stripe between the door handles
-      // and the floor tabs. Keep the lettering clear of both tyres.
-      const slash = mid - 18;
+      // The unpainted stencil sits in the stripe itself. Centre the field
+      // above the axle line and keep both edges clear of the floor sockets.
+      const width = Math.min(29, l - 2 * inset - wheel - 1, l * 0.52 - 12);
+      const height = (width * 10) / 33;
+      const edge = mid - width / 2;
+      const right = mid + width / 2;
+      const y = belt + 0.3;
+      const center = y + Math.max(3, height / 2);
+      const lower = Math.min(sill - 0.5, y + height);
 
-      ink(`M5 ${belt + 0.55}H${slash - 2}l2 2.7H5`);
-      for (const dx of [0, 5.2]) ink(`M${slash + dx} ${belt + 0.55}h3l4.5 6.5h-3`);
-      ink(`M${slash + 10.5} ${belt + 0.55}H${mid + 9}l-2 4.7H${slash + 14}`);
-      ink(`M${mid + 11} ${belt + 0.55}L${l - 6} ${belt + 1}v2H${mid + 10}`);
+      ink(`M4 ${y}H${edge - 8}l2 3H4`);
+      ink(`M${edge - 6} ${y}h3l2 3h-3`);
 
-      if (frontOfShield > inset + wheel / 2 + 5) ink(`M${frontOfShield - 5} ${h - 11}h5v4l-2.5 2l-2.5 -2`);
+      if (width >= 20) {
+        ink(`M${edge - 1.8} ${y}H${edge - 0.15}V${y + height}H${edge - 0.45}`);
+        ink(`M${right + 0.15} ${y}H${l - 5}V${lower}H${right + 0.15}`);
+      } else {
+        ink(`M${right + 0.15} ${y}H${l - 5}v3H${right + 0.15}`);
+      }
 
-      const lettering = (flip: boolean) => policeWord(mid, h - 8, flip, size);
+      const lettering = (flip: boolean) => patrolBand(width, center, flip, mid);
 
-      return { body: contour(shape), extra, lettering, trim, windows };
+      return { body, extra, lettering, panels, trim, windows };
     }
   } else if (cab) {
-    const { left, right, tab, y } = cab;
+    const { left, right, y } = cab;
 
-    shape = `${start}V4Q0 0 4 0H${front}V${y}H${right}L${l - 6} ${belt}${end}`;
-    extra.push(rect(tab - 3 - fit / 2, y + 3 - fit / 2, 6 + fit, t + fit));
-    glass(left + 2, right - 2, Math.max(0, (l - right - 6) * 0.5), 0, y + 6 + t, base);
+    glass(left + 2, right - 2, Math.max(-1, (l - right - 17) * 0.52), 0, y + 3 + t, base);
     land(front - 1, 2, 0.8, sill - 3);
     handles(left + 2);
 
@@ -105,16 +137,26 @@ export function coachwork(v: Values) {
         `M${x - size} ${cy - 3 * size}h${2 * size}v${2 * size}h${2 * size}v${2 * size}h${-2 * size}v${2 * size}h${-2 * size}v${-2 * size}h${-2 * size}v${-2 * size}h${2 * size}`,
       );
 
-      const left = front * 0.56;
+      // Keep both jambs between the floor mortises. Align the red
+      // belt across the door and cab, just above the floor tabs.
+      const left = Math.max(front * 0.56, l * 0.24 + 7);
       const right = front - 5;
+      const step = h - 3;
 
-      land(left, top, right - left, 0.7);
-      for (const x of [left, right - 0.7]) land(x, top + 0.7, 0.7, base - top - 3);
-      land(left, base - 2.3, right - left, 0.7);
-      land(left + 2, base - 9, 1.5, 4, 0.4);
-      ink(`M3 ${base + 3}H${front * 0.45}l4 -3H${front - 3}v2H${front * 0.45 + 5}l-4 3H3`);
-      stripe(left + 1, l - 6, belt + 1);
-      for (const a of [5, front - 9]) land(a, 0.65, 5, 1.65, 0.45);
+      land(left, top, right - left, 0.8);
+      for (const x of [left, right - 0.8]) land(x, top + 0.8, 0.8, step - top - 1.6);
+      land(left, step - 0.8, right - left, 0.8);
+      land(left + 2.4, base - 9, 1.7, 6.5, 0.65);
+      land(left + 2.4, step - 3.6, right - left - 4.8, 1.25, 0.5);
+      for (const [start, end] of [
+        [2, left - 0.2],
+        [left + 1, right - 1],
+        [right + 0.2, front - 1.2],
+        [front, l - 3],
+      ]) {
+        land(start, belt + 0.22, end - start, 3.35);
+      }
+      for (const a of [4, front - 8]) land(a, 0.65, 4, 1.65, 0.45);
     } else {
       const left = 5;
       const right = front - 4;
@@ -133,11 +175,9 @@ export function coachwork(v: Values) {
       stripe(front + 2, l - 6, belt + 1);
     }
   } else if (style === 7) {
-    shape = `${start}V9Q0 0 ${rear + 2} 0H${front - 4}Q${front + 2} 0 ${front + 5} 6L${l - 9} ${belt - 2}L${l - 3} ${belt}Q${l} ${belt + 1} ${l} ${belt + 5}${close}`;
-
     const door = l * 0.535;
 
-    glass(door + 3, front - 2, l * 0.096);
+    mirrorGlass(door + 3, front - 2, Math.max(2, l - front - 16) * 0.72);
 
     const jamb = l * 0.34;
     const handle = door - 4.8;
@@ -150,7 +190,11 @@ export function coachwork(v: Values) {
       ink(`M${jamb} ${h - 3}V${top + 3}q0 -3 3 -3H${door - 1}v.9H${jamb + 3}q-2.1 0 -2.1 2.1V${h - 3}`);
     }
 
+    if (!v.passenger) land(5, base - 0.9, jamb - 6, 0.9, 0.4);
+
     stripe(4, jamb - 1.5, base + 2);
+    land(1.2, base + 1, 2, 6.5, 0.75);
+    land(door + 2, h - 3.7, l * 0.115, 0.8);
     handles(door + 3);
     land(door, top, 0.9, h - top - 3);
     land(handle, base + 1, 1.9, 6.6, 0.75);
@@ -158,59 +202,44 @@ export function coachwork(v: Values) {
     land(door + 2, h - 9, l * 0.115, 3);
     land(jamb + 1.5, h - 3.7, door - jamb - 2.5, 0.8);
   } else if (style === 8) {
-    shape = `${start}V${belt + 2}L${rear - 5} 0H${rear + 2}l2 -${crown}H${front - 4}l2 ${crown}H${front}L${front + l * 0.14} ${belt - 3}L${l - 3} ${belt}L${l} ${belt + 6}${close}`;
     land(rear + 6, -crown + 1, roof - 12, 1, 0.5);
 
     const pillar = l * 0.315;
 
     glass(rear + 2, pillar, 0, l * 0.058);
     glass(pillar + 3, mid - 1.5);
-    glass(mid + 1.5, front - 3, l * 0.09);
+    mirrorGlass(mid + 1.5, front - 3, l * 0.09);
     handles(pillar + 4, mid + 3);
     stripe(5, l - 5, belt + 2);
-    ink(`M${mid - 14} ${h - 5}h28l-3 2h-22`);
+
+    const step = Math.min(16, mid - inset - 7);
+
+    land(mid - 0.4, base + 0.5, 0.8, 4, 0.35);
+    land(mid - 0.4, sill - 0.4, 0.8, h - sill - 9.2, 0.35);
+    ink(`M${mid - step} ${h - 4}l4 -5h${2 * step - 8}l4 5h-2l-3 -3.5h-${2 * step - 10}l-3 3.5`);
+    land(mid - step, h - 3.5, 2 * step, 1.25, 0.5);
+    ink(`M5 ${base - 2}h5l-2 4H5`);
     for (const x of [inset, l - inset]) land(x - 5, belt, 10, 1, 0.5);
   } else if (style === 10) {
-    shape = `${start}V6Q0 0 6 0H${front}Q${l - 4} 0 ${l - 3} 7L${l} ${belt + 2}${close}`;
+    const { bays, left, right, short } = busBays(l, l - 2 * inset - wheel - 1);
+    const center = (left + right) / 2;
+    const leaf = center - left;
+    const foot = short ? h - 8.5 - wheel / 2 : h - 3;
+    const bottom = Math.min(sill + 8, foot - 3);
 
-    const pitch = (l - 10) / 6;
-
-    for (let i = 0; i < 6; i++) {
-      const x = 5 + i * pitch;
-
-      if (i === 4) {
-        for (const dx of [0, pitch / 2]) windows.push(rect(x + dx, top, (pitch - 6) / 2, base - top, 0.7));
-
-        // Carry the two leaf outlines down past the belt. The centre
-        // and forward stile resume below the structural floor mortise.
-        const rearPost = x - 1.95;
-        const middle = x + pitch / 2 - 1.95;
-        const frontPost = x + pitch - 1.95;
-
-        land(rearPost, top, 0.9, h - top - 3);
-        for (const post of [middle, frontPost]) {
-          land(post, top, 0.9, sill - top - 0.7);
-
-          const foot = post + 1 < l - inset - 3.5 || post > l - inset + 3.5 ? h - 3 : h - 11.5;
-
-          land(post, h - 13.4, 0.9, foot - h + 13.4);
-        }
-        land(rearPost + 1.4, h - 4, middle - rearPost - 2, 0.9);
-        land(x, base + 1, pitch / 2 - 3, 1.3);
-        land(x + pitch / 2, base + 1, pitch / 2 - 3, 1.3);
-      } else {
-        windows.push(rect(x, top, pitch - 3, base - top, 1.6));
-      }
+    for (const { span, x } of bays) windows.push(rect(x, top, span, base - top, 1.6));
+    for (const post of [left, center, right]) land(post - 0.45, top - 1.6, 0.9, foot - top + 1.6);
+    for (const x of [left, center]) {
+      windows.push(rect(x + 1.5, top, leaf - 3, bottom - top, 0.7));
+      for (const y of [top - 1.6, foot - 1]) land(x + 0.55, y, leaf - 1.1, 0.9);
     }
-    for (let i = 0; i < 2; i++) {
-      land(5, base + 1 + i * 2, 4 * pitch - 3, 1.15);
-      land(5 + 5 * pitch, base + 1 + i * 2, pitch - 1, 1.15);
+    for (const y of [base + 1, base + 3]) {
+      land(5, y, left - 7, 1.15);
+      land(right + 2, y, l - right - 8, 1.15);
     }
-    for (const f of [0.4, 0.47, 0.54, 0.61]) land(f * l, h - 11, 1.5, 8, 0.6);
-    for (const i of [0, 1, 2]) land(4 + i * 3, h - 13, 2, 1, 0.5);
-    land(front + 1, 3, l - front - 7, 3, 0.6);
+    // Vents above the rear glazing remain clear of even the largest tyre.
+    for (let i = 0; i < 4; i++) land(5 + i * 3, 1, 1.6, 2.8, 0.65);
   } else {
-    shape = `${start}V${belt}L${rear - 5} 4H${rear - 11}V0H${front}L${l * 0.79} ${belt - 2}L${l - 4} ${belt}L${l} ${belt + 6}${close}`;
     glass(rear + 2, mid - 7, 0, l * 0.047);
     glass(mid - 4, front - 3, l * 0.116);
 
@@ -242,8 +271,8 @@ export function coachwork(v: Values) {
       return [seven];
     };
 
-    return { body: contour(shape), extra, lettering, trim, windows };
+    return { body, extra, lettering, panels, trim, windows };
   }
 
-  return { body: contour(shape), extra, trim, windows };
+  return { body, extra, panels, trim, windows };
 }

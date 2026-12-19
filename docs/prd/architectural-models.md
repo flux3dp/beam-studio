@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented and reviewed in paired images · physical fit pending |
+| Status | Digitally tested · 8 of 8 at the appearance target · physical fit pending |
 | Author | Beam Studio development team |
 | Created | 2026-12-19 |
 | Target product | Beam Studio web and desktop |
@@ -40,7 +40,29 @@ Make traditional and modern Eastern and Western buildings distinct in silhouette
 10. Switch styles by mouse and keyboard. Provide recommended proportions while preserving user-edited measurements and stock calibration. Change the width to 56 mm, then switch through Tudor to Kyoto. Retain 56 mm even though this equals the Tudor default. Restore style sizes to obtain 70 mm for Kyoto, preserving material, fit and lighting. Keep the manual one-to-three-storey range. Expanded parts must stay in their normal positions when imported. Reopen a saved design and compare the entrance, roof and artwork to the generator.
 11. Present each original ImageGen study and the matching generated preview to the architecture consultant in the same frame, with the study on the left. Score the left and right independently and report resemblance separately. Document the critique, accepted changes and deliberate departures from the images. Require separate fabrication and interaction checks.
 
+## Design revision of 2026-12-20
+
+Acceptance is per design. Show a new real preview and the fixed concept together in each frame. Ask the independent visual reviewer to score the craft of the preview and the likeness separately. Target at least 90 for **every** right-hand design on its own merits. Record stubborn differences. A quality score cannot be inferred from UI, test success, a polished illustration or average scores.
+
+Open G56 and inspect all eight presets. Prioritize changes in silhouette, depth and rhythms of real openings rather than increasing engraving density. Study the roofline, deep reveals, thresholds and shadow lines of the reference. Retain mechanically sound wall, roof and porch connections, light passage, editable proportions and the 300 × 210 mm preset footprint. Decompose visibly separate trims into actual cut parts when practical. Recheck dimensions, clearance, explosion, part counts and the assembly sequence.
+
+Evaluate actual wood with grain following each sheet, cut-edge highlights, engraving contrast and contact shadows. Keep image studies out of production. An appearance change must never displace a cut, invent a panel, conceal an interference or apply unrelated decoration to a user's project.
+
+In the modern villa place the five default sun blades across a 26.25 mm upper bay. The left edge of the screen and the roof return share an origin with the clear gap to the bedroom ribbon window. Recompute the number of fins at every setback. Preserve two keyed brackets under the machiya canopy. Carry the sill colour over the support pads. Scale the suburban balustrade to a fine engraving where a through-cut would leave fewer than three openings. Carry the canal house sandstone tint through the coping, entrance head and splayed lintels.
+
+The final hip-roof arcade test includes a separate front tile course over the paired wall mortises. Register its scalloped edge against the matching eave after the structural assembly passes a dry fit. Glue only this decorative overlay to the supported face. Use the same slope quaternion for both and keep the top edge below the ridge. Leave the small-span gable construction unchanged. A shorter rear fascia on the pavilion avoids overemphasizing the far pair of tips. Engrave two battens on each solid upper machiya mullion and engrave a reveal on the side of each villa fin, with an 8.4 mm top projection to preserve their spacing. Carry a continuous dark lintel and sill across the taller front ribbon window. Engrave the upper posts over solid 2 mm webs and avoid cutting through the corner joints.
+
 ## Must not change
+- `../../dialogs/RecipeGenerator/types.ts` RecipePart and `../../beambox/PathPreview/AssemblyLab/types.ts` Source — allow an optional sRGB engraving paint swatch. Existing builders, including G53 and G54, continue to omit it.
+- `packages/core/src/web/helpers/generator/recipeKit.ts` — recipe insertion preserves an optional six-digit paint colour inside the existing kit JSON. Kit validation rejects malformed colours. No new canvas attributes, change to cut signatures, laser operation, SVG fill, or path order.
+- `assemblyPreview.ts` previewParts and `../../beambox/PathPreview/AssemblyLab/recipeKit.ts` imported sources — propagate the same finish for the same engraved paths. Plain wood remains the default. `assemblyPreview.spec.ts` checks this round trip.
+- `../../beambox/PathPreview/AssemblyLab/contactShading.ts` — in `view.ts` draw the depth pass on demand only for assembled model cards with a camera direction. Restore the scene, target and shadow state and dispose of temporary GPU resources.
+
+- `../../ProjectTemplates/previewAssembly.ts` calls `AssemblyLab/view.ts:createView` — template stock, framing and controls remain unchanged. Only generator kits opting into interior shading receive the material treatment. Use contact shading only for assembled models on the preview card.
+- `Models/pack.ts` shared by G55 and G56 — sort by blank extents without rotating the grain, carry each panel's openings and engraving together, keep the part indices stable and preserve the 3 mm gutter.
+
+- `../../beambox/PathPreview/AssemblyLab/view.ts` and `shadeInterior.ts` → createView in the generator and Assembly Lab — preserve picking, manipulation, standard stock, acrylic, metal, overlays, scene disposal and unmodified non-model displays. Keep the new finish restricted to opted-in kits.
+- `assemblyPreview.spec.ts` and `apps/web/cypress/e2e/left-panel/model-generators.spec.ts` → serialized parts and editor regression tests — retain signatures, imports, history and unrelated project coverage.
 
 The parent model collection PRD covers the existing project import contracts. Keep G52 and its LED option unchanged. Shared integration under `Generators/Projects/` has these constraints.
 
@@ -74,6 +96,12 @@ Choose architecture first, then storeys and dimensions. Fit two fingers per side
 | Mediterranean arcade | Projecting arches, shallow pitched roof | Recessed doors, restrained stucco and tile ribs |
 
 Preserve a usable web between through-cuts. Where the scale prevents full detail, simplify the number of bays and engrave small divisions. Size the base and adjust its 3D centre for projecting components while keeping all original wall sockets and the light well fixed in world space. Provide a lower three-quarter model view and a steeper exploded view suitable for inspecting joints. Keep tool paths vector-native and deterministic.
+
+### Depth and roof construction
+
+At their suggested sizes the pavilion and Mediterranean arcade use keyed roofs with four slopes. Where there is insufficient room for hip seams and a crest, the narrower plans retain their two full roof panels. The Tudor and canal house also have separate relief doors. Use the engraving on the main wall as an alignment guide. Leave the overlay off if a flush door is preferred.
+
+The pavilion gains a curved crest, the Tudor a taller timber gable and chimney, and Kyoto a pitched street awning seated on two wedge brackets per upper floor. Scale the modernist sunshade fins with wall clearance. Give the American porch a pierced vent and a lighter lintel. The mansion uses two full roof slopes and two triangular hips when width ≥ 74 mm and width − depth ≥ 34 mm, falling back to gables to keep chimney slots clear on narrow footprints. The Dutch attic contains a real pitched roof behind the stepped facade. Lower the Mediterranean openings clear of the arch crowns. Model applied paint with optional engraving colours on real sheet artwork.
 
 ### Render review
 
@@ -118,11 +146,32 @@ For 7–10 check all eight styles at their design sizes, smallest and largest di
 
 ## Verification
 
-All 24 style and storey combinations are exercised. The recommended two-storey moon pavilion uses 14 parts and stands approximately 72.6 mm tall. The house suites check the recommended sizes, extreme dimensions, non-integral stock, shifted panels, intentional interference, deck margins and engraving containment. A separate round trip compares per-part mesh data, artwork, interior shading and camera direction against the serialized kit.
+All 24 style and storey combinations are exercised. The recommended two-storey moon pavilion uses 19 parts including a keyed crest and entry step. The house suites check the recommended sizes, extreme dimensions, non-integral stock, shifted panels, intentional interference, deck margins and engraving containment. A separate round trip compares per-part mesh data, artwork, interior shading and camera direction against the serialized kit.
 
-All eight suggested sizes fit the 300 × 210 mm work area at 3 mm stock. Layouts are recomputed for the selected bed. The maximum flat sheet height across these presets is 142.6 mm at 300 mm width. An additional 640 seeded combinations of dimensions and roof types were checked for collisions, actual height, part count and path containment. The recommended part counts by style are 14, 12, 12, 14, 10, 14, 11 and 9. Production source round-trips check poses, openings, engraving and collision for all eight.
+All eight suggested sizes fit the 300 × 210 mm work area at 3 mm stock. Layouts are recomputed for the selected bed. The maximum flat sheet height across these presets is 161 mm at 300 mm width. An additional 640 seeded combinations of dimensions and roof types were checked for collisions, actual height, part count and path containment. The recommended part counts by style are 19, 16, 16, 21, 11, 21, 17 and 13. Production source round-trips check poses, openings, engraving and collision for all eight.
 
-## Side-by-side architecture review
+The final focused run passed 272 tests across five house and assembly suites, overlapping the broader generator checks. All eight house presets passed insert, undo, redo and export in Chrome. Across the 24 vehicle and eight building files, each of the 2,579 closed cut paths belonged to exactly one of the 624 parts. The check also verified engraving layer presence, normalised rotations and assembled positions independent of the exploded preview. This is a digital check. The physical fit, wear and strength of the joints remain unverified.
+
+## Current architecture review
+
+The latest side-by-side assessment by the AI architecture reviewer places 8 of 8 designs at or above the 90-point threshold. Average appearance is 90.38. Average resemblance is 87.62. The per-design threshold remains independent of these averages.
+
+| Design | Concept | Appearance | Resemblance |
+| --- | ---: | ---: | ---: |
+| Moon pavilion | 95 | 90 | 86 |
+| Tudor cottage | 94 | 90 | 87 |
+| Kyoto machiya | 96 | 90 | 87 |
+| Modernist villa | 94 | 90 | 88 |
+| American suburban | 96 | 91 | 89 |
+| American mansion | 96 | 91 | 88 |
+| Dutch canal house | 95 | 90 | 87 |
+| Mediterranean arcade | 94 | 91 | 89 |
+
+The final round compared each default assembly beside its original concept in one 1120 × 484 image. Lowering the far eave improved the silhouette of the pavilion, though the flanks of the roof still have straight edges. Paired battens tighten the machiya screen. The reference has finer horizontal rails. In the villa the five fins cast distinct shadows and a taller dark window band joins the upper bays. A full slab still connects the entrance and balcony where the study shows a thinner independent canopy. The front course of barrel tiles now bridges the sockets on the Mediterranean roof. A horizontal lap line remains.
+
+Retain a full gable on spans where the angled seams cannot clear the necessary mortises. The two decorative door leaves register to the engraved jambs and need glue. On a single-storey suburban house the pitch of the main roof limits the height of the canopy at its widened left rear corner. Check this at 44 mm width before increasing the overhang.
+
+## Baseline side-by-side architecture review
 
 On 2026-12-20 the independent architecture AI reviewer read all eight comparisons as single images. Each contains the original ImageGen study at left and the real generated 3D model at right. This replaces the earlier unpaired 93–95 ratings. Quality and visual resemblance are separate judgments out of 100. The resemblance assessment weights massing 35, openings 25, details 25 and finish and lighting 15. Each arrow shows first paired review → final paired review.
 

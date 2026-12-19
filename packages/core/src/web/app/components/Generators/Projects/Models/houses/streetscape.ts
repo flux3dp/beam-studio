@@ -20,14 +20,12 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
 
   function sash(cx: number, span: number, top: number, height: number, shutter = false) {
     const wid = Math.min(Math.max(2.3, span), 2 * (Math.min(cx - x, x + w - cx) - 2.1));
-    const split = height >= 8;
-    const pane = split ? (height - 2) / 2 : height;
+    const rows = style === 6 && height >= 12 ? 3 : height >= 8 ? 2 : 1;
+    const pane = (height + 2) / rows - 2;
     const half = wid >= 7 ? (wid - 2) / 2 : wid;
 
     for (const left of wid >= 7 ? [cx - wid / 2, cx + 1] : [cx - wid / 2]) {
-      openings.push(rect(left, top, half, pane));
-
-      if (split) openings.push(rect(left, top + pane + 2, half, pane));
+      for (let row = 0; row < rows; row++) openings.push(rect(left, top + row * (pane + 2), half, pane));
     }
     band(cx, top - 1.4, wid + 2.1, 0.8);
     jamb(cx, top - 0.6, wid + 1.4, height + 1.2, 0.52);
@@ -48,7 +46,7 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
   }
   function portal(cx: number, wid: number, fan: boolean) {
     const foot = h - 2;
-    const top = h * (style === 7 ? 0.34 : style === 4 ? 0.26 : 0.33);
+    const top = h * (style === 7 ? 0.415 : style === 4 ? 0.26 : 0.33);
     const radius = Math.min(wid * 0.46, top - 2.2);
     const left = cx - wid / 2;
     const high = foot - top;
@@ -112,8 +110,38 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
       band(center, top - 0.65, vent + 1.5, 0.6);
       band(center, top + vent * 0.8, vent + 1.5, 0.6);
       jamb(center, top, vent, vent * 0.8);
-      for (let i = 1; i < 4; i++) band(center, top + i * vent * 0.18, vent - 1.4, 0.45);
-      band(center, -peak * 0.65, peak * 0.72, 0.7);
+
+      const rows = vent >= 7.9 ? 2 : 1;
+      const light = (vent * 0.8 - 0.2 - (rows - 1) * 2.05) / rows;
+
+      for (let i = 0; i < rows; i++) {
+        openings.push(rect(center - vent / 2 + 0.7, top + 0.1 + i * (light + 2.05), vent - 1.4, light));
+      }
+
+      // The garage-side rake is shallower. Mirror the two slopes at the
+      // rear gable and land both brackets directly against the tie beam.
+      const beam = -peak * 0.62;
+      const stroke = Math.min(1.25, peak * 0.075);
+      const ridgeY = -peak * 0.91;
+      const leftRun = peak * (front ? 0.98 : 1.32);
+      const rightRun = peak * (front ? 1.32 : 0.98);
+      const toe = -peak * 0.175;
+      const runAtBeam = (beam - ridgeY - stroke) / (toe - ridgeY);
+      const a = leftRun * runAtBeam;
+      const b = rightRun * runAtBeam;
+
+      art.push(
+        contour(
+          `M${center - leftRun} ${toe}L${center} ${ridgeY}L${center + rightRun} ${toe}v${stroke}L${center} ${ridgeY + stroke}L${center - leftRun} ${toe + stroke}`,
+        ),
+      );
+      line(center - a, beam, a + b, stroke);
+      line(center - stroke / 2, ridgeY + stroke * 1.45, stroke, beam - ridgeY - stroke * 1.45);
+      for (const sign of [-1, 1]) {
+        const seat = center + sign * ((sign < 0 ? a : b) - stroke / 2);
+
+        line(seat - stroke / 2, beam + stroke, stroke, peak * 0.16);
+      }
     }
 
     if (door) {
@@ -130,7 +158,7 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
       for (const dir of [-1, 1]) {
         const center = Math.max(x + 3.6, main + dir * values.width * 0.17);
 
-        sash(center, Math.min(12, values.width * 0.107), h * 0.27, h * 0.38);
+        sash(center, Math.min(12, values.width * 0.107), h * 0.33, h * 0.34);
       }
 
       garage = { bottom: h, left: cx - size / 2 - 1.2, right: cx + size / 2 + 1.2, top: y - 1.2 };
@@ -202,13 +230,25 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
       const cx = x + pitch * (i + 0.5);
 
       if (door && i === 1) {
-        portal(cx, Math.min(12, pitch * 0.68), false);
+        const opening = Math.min(12, pitch * 0.68);
+
+        portal(cx, opening, false);
+        band(cx, h * 0.33 - 2.25, opening + 2, 1.15);
       } else {
         const top = h * 0.21;
         const span = Math.min(14, pitch * 0.52);
 
         sash(cx, span, top, h * 0.59);
-        art.push(contour(`M${cx - 1.45} ${top - 3.4}h2.9l-.5 2.7h-1.9`));
+
+        const reach = Math.min(span / 2 + 1, pitch / 2 - 0.6);
+
+        // The keystone projects above two splayed stone shoulders.
+        art.push(contour(`M${cx - 1.45} ${top - 3.8}h2.9l-.5 2.4h-1.9`));
+        for (const dir of [-1, 1]) {
+          art.push(
+            contour(`M${cx + dir * 1.75} ${top - 3.2}H${cx + dir * reach}l${-dir * 0.45} 1.8H${cx + dir * 1.35}`),
+          );
+        }
       }
     }
 
@@ -222,7 +262,7 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
       for (let i = 0; i < 9; i++) {
         const height = values.stock + 2.5 + ((crown - values.stock - 2.5) * Math.min(i, 8 - i)) / 4;
 
-        band(((i + 0.5) * width) / 9, -height + 0.75, width / 9 - 0.65, 0.65);
+        band(((i + 0.5) * width) / 9, -height + 0.38, width / 9 - 0.55, 1.5);
       }
     }
 
@@ -243,7 +283,7 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
       const span = Math.min(11, w * (front ? 0.115 : 0.17));
       const cx = mid + sign * Math.min(spacing, w / 2 - span / 2 - 2.2);
 
-      sash(cx, span, h * 0.39, h * 0.37);
+      sash(cx, span, h * 0.48, h * 0.32);
     }
 
     if (!door) for (let i = 1; i <= 5; i++) band(mid, h * 0.18 + i * 1.4, Math.min(6, w * 0.14));
