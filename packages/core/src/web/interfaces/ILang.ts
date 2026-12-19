@@ -2711,6 +2711,7 @@ export interface ILang {
       box: string;
       coaster: string;
       code: string;
+      gradient_calibration: string;
       keychain: string;
       material_test: string;
       nameplate: string;
@@ -2725,6 +2726,7 @@ export interface ILang {
       reset_to_default: string;
       size: string;
     };
+    gradient_calibration_generator: string;
     keychain_generator: string;
     material_test_generator: string;
     nameplate_generator: string;

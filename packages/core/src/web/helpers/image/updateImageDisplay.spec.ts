@@ -20,6 +20,27 @@ describe('project source decoding', () => {
     image.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', 'data:image/png;base64,preview');
   });
 
+  test.each([
+    ['1', '1', true],
+    ['1', '0', false],
+    ['0', '1', false],
+  ])(
+    'only preserves native pixels for calibrated PWM images (marker %s, PWM %s)',
+    async (calibrated, pwm, fullSize) => {
+      image.setAttribute('data-shading', 'true');
+      image.setAttribute('data-pwm', String(pwm));
+      image.setAttribute('data-gradient-calibration', String(calibrated));
+      image.setAttribute('width', '1280');
+      mockImageData.mockImplementationOnce(async (_, options) => options.onComplete({ pngBase64: 'rendered' }));
+      await updateImageDisplay(image, { rejectOnError: true });
+
+      const options = mockImageData.mock.calls[0][1];
+
+      expect(Boolean(options.isFullResolution)).toBe(fullSize);
+      expect(options.width).toBe(fullSize ? undefined : 1280);
+    },
+  );
+
   test('a slow earlier repaint cannot overwrite the latest threshold', async () => {
     let complete!: () => void;
 

@@ -94,6 +94,24 @@ beforeEach(() => {
   layer.appendChild(source);
 });
 
+test('calibrated passes retain their full pixel grid on both sides of a copy', () => {
+  source.setAttribute('data-gradient-calibration', '1');
+  source.setAttribute('data-pwm', '1');
+
+  const { paste, refs } = copied();
+  const pasted = paste(new BatchCommand('Duplicate'), 'copy');
+
+  expect(refs).toEqual({});
+  expect(content.querySelectorAll(BITMAP_USE)).toHaveLength(0);
+
+  for (const image of [source, pasted]) {
+    expect(image.localName).toBe('image');
+    expect(image.getAttribute('data-gradient-calibration')).toBe('1');
+    expect(image.getAttribute('data-pwm')).toBe('1');
+    expect(originalUrl(image)).toBe(original);
+  }
+});
+
 test('100 placements hold one source, copy itself does not change the document, undo and redo restore node identities', () => {
   const before = document.body.innerHTML;
   const { paste } = copied();

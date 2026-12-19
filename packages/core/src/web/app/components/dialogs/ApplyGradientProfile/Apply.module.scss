@@ -1,0 +1,176 @@
+@use '@core/styles/variables' as v;
+@use '../../Generators/generator' as generator;
+
+.preview {
+  @include generator.preview;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  @media (max-width: 600px) {
+    flex: none;
+    height: 440px;
+  }
+}
+.empty {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+  max-width: 360px;
+  strong {
+    font-size: 18px;
+  }
+  :global(.anticon) {
+    font-size: 32px;
+    color: v.$primary-blue;
+  }
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  figure {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    min-height: 0;
+  }
+  figcaption {
+    @include generator.label;
+  }
+}
+.surface {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid v.$panelBorderColor;
+  background: white;
+  border-radius: 6px;
+  overflow: hidden;
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+.legend {
+  @include generator.legend;
+  justify-content: center;
+  padding: 0;
+  text-align: center;
+}
+.settings,
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.settings {
+  label:not(:global(.ant-checkbox-wrapper)),
+  strong {
+    @include generator.label;
+  }
+  :global(.ant-select) {
+    width: 100%;
+    min-width: 0;
+  }
+}
+.option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.heading {
+  border-top: 1px solid v.$panelBorderColor;
+  padding-top: 12px;
+  margin-top: 4px;
+}
+.choice {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid v.$panelBorderColor;
+  align-items: center;
+  &:hover {
+    border-color: v.$primary-blue;
+  }
+  &:global(.ant-checkbox-wrapper-checked) {
+    border-color: v.$primary-blue;
+    background: v.$light-blue;
+    .badge {
+      background: #d9ebff;
+      color: #005da8;
+    }
+  }
+}
+.row,
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.filter {
+  label {
+    flex: none;
+  }
+}
+.badge {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  line-height: 20px;
+  background: v.$backgroundColor;
+  border-radius: 50%;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+.info {
+  display: grid;
+  gap: 2px;
+}
+.hint {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 17px;
+  color: v.$tertiary-gray;
+}
+.warning {
+  color: #915200;
+  font-size: 13px;
+  line-height: 18px;
+}
+@media (max-height: 700px) {
+  .settings,
+  .choices {
+    gap: 6px;
+  }
+  .choice {
+    padding-block: 6px;
+  }
+  .heading {
+    padding-top: 8px;
+  }
+}
+@media (max-width: 800px) {
+  .gallery {
+    gap: 8px;
+  }
+  .preview {
+    padding: 8px;
+  }
+}
+.legend .warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

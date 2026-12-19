@@ -45,6 +45,9 @@ const updateImageDisplay = (
   }
 
   const isShading = elem.getAttribute('data-shading') === 'true';
+  // Independently shrinking the calibrated passes mixes adjacent tones back
+  // together on reopen. Their registered pixel grid is part of the artwork.
+  const calibrated = !isFullColor && isShading && elem.matches('[data-gradient-calibration="1"][data-pwm="1"]');
   const threshold = Number.parseInt(elem.getAttribute('data-threshold') || '128', 10);
 
   return new Promise<void>((resolve, reject) => {
@@ -83,11 +86,12 @@ const updateImageDisplay = (
             is_svg: false,
             threshold,
           },
-      height: useNativeSize ? undefined : Number.parseFloat(elem.getAttribute('height') ?? '0'),
+      ...(calibrated ? { isFullResolution: true } : {}),
+      height: useNativeSize || calibrated ? undefined : Number.parseFloat(elem.getAttribute('height') ?? '0'),
       onComplete: display,
       onError: failed,
       onNativePng: rejectOnError && useNativeSize ? display : undefined,
-      width: useNativeSize ? undefined : Number.parseFloat(elem.getAttribute('width') ?? '0'),
+      width: useNativeSize || calibrated ? undefined : Number.parseFloat(elem.getAttribute('width') ?? '0'),
     });
 
     // Grayscale decoding finishes in a load callback. Full-color decoding rejects the promise.

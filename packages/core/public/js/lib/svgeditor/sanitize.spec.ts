@@ -54,6 +54,16 @@ describe('sanitizeSvg with symbol attributes', () => {
     Object.assign(svgedit, original);
   });
 
+  test('keeps the gradient calibration marker on bitmaps and placements across repeated opens', () => {
+    const source = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <defs><symbol id="s"><image data-gradient-calibration="1" data-pwm="1" /></symbol></defs>
+      <use xlink:href="#s" data-gradient-calibration="1" data-pwm="1" />
+    </svg>`;
+    const reopened = openFile(new XMLSerializer().serializeToString(openFile(source)));
+
+    expect(reopened.querySelectorAll('[data-gradient-calibration="1"][data-pwm="1"]')).toHaveLength(2);
+  });
+
   test('keeps every symbol attribute of PRD §6.1 through a save and open', () => {
     const saved = new XMLSerializer().serializeToString(openFile(symbolDocument));
     const doc = openFile(saved);

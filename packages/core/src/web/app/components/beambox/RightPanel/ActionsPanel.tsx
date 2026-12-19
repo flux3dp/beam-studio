@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 
-import { AuditOutlined, PartitionOutlined, ScissorOutlined } from '@ant-design/icons';
+import { AuditOutlined, PartitionOutlined, ScissorOutlined, SlidersOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
@@ -14,6 +14,7 @@ import {
   USE_IN_AI_CREATE_ID,
 } from '@core/app/components/AiGenerate/utils/addCanvasImageAsReference';
 import { craftLabel, openCraft } from '@core/app/components/CraftTools/store';
+import { labels as gradientLabels } from '@core/app/components/dialogs/ApplyGradientProfile/copy';
 import { showArrayModal } from '@core/app/components/dialogs/ArrayModal';
 import {
   showCurvePanel,
@@ -56,6 +57,7 @@ import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { convertSvgToImage } from '@core/helpers/convertToImage';
 import { isSingleLineFont, SINGLE_LINE_FONT_ATTR } from '@core/helpers/fonts/singleLineFont';
+import { onGradientLayer } from '@core/helpers/gradient-calibration/eligibility';
 import { canUseSelectedBitmap, replaceImageToFit, saveProcessedPng } from '@core/helpers/image/selectedBitmap';
 import imageEdit from '@core/helpers/image-edit';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
@@ -515,6 +517,27 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
           { ...opts, description: i18n.trace_preview.centerline_description, isFullLine: false, nameInTooltip: true },
         ),
       );
+
+      if (!isMobile()) {
+        conversions.push(
+          renderButtons(
+            'apply-gradient-profile',
+            gradientLabels().action,
+            () =>
+              void import('@core/app/components/dialogs/ApplyGradientProfile').then(({ showApplyGradientProfile }) =>
+                showApplyGradientProfile(elem),
+              ),
+            <SlidersOutlined />,
+            <SlidersOutlined />,
+            {
+              ...opts,
+              isDisabled: !canPreview || !onGradientLayer(elem),
+              tooltipIfDisabled: canPreview ? gradientLabels().image : lang.bitmap_unavailable,
+            },
+          ),
+        );
+      }
+
       bitmapActions.push(
         renderButtons(
           'replace-to-fit',

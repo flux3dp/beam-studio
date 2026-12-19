@@ -46,7 +46,17 @@ describe('getGenerators', () => {
   });
 
   test('lists the coaster and nameplate after Stamp and before Material Test', () => {
-    expect(ids()).toEqual(['box', 'code', 'puzzle', 'keychain', 'stamp', 'coaster', 'nameplate', 'material-test']);
+    expect(ids()).toEqual([
+      'box',
+      'code',
+      'puzzle',
+      'keychain',
+      'stamp',
+      'coaster',
+      'nameplate',
+      'material-test',
+      'gradient-calibration',
+    ]);
     expect(getGenerators().map(({ descriptionKey, titleKey }) => [titleKey, descriptionKey])).toContainEqual([
       'coaster_generator',
       'coaster',

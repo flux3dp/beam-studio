@@ -12,7 +12,7 @@ interface GeneratorTitleProps {
 
 export default function GeneratorTitle({ id }: GeneratorTitleProps) {
   const { generators } = useI18n();
-  const key = id === 'material-test' ? 'material_test' : id;
+  const key = id === 'material-test' ? 'material_test' : id === 'gradient-calibration' ? 'gradient_calibration' : id;
 
   return (
     <span className={styles.title}>

@@ -9,6 +9,7 @@ const fallbacks = {
   box: GeneratorIcons.Box,
   coaster: GeneratorIcons.Coaster,
   code: GeneratorIcons.Code,
+  'gradient-calibration': GeneratorIcons.Material,
   keychain: GeneratorIcons.Keychain,
   'material-test': GeneratorIcons.Material,
   nameplate: GeneratorIcons.Nameplate,

@@ -328,10 +328,9 @@ test('ZOOM_TO_SELECTION zooms to the selection', () => {
 
 describe('Tools > Generators', () => {
   const launchers = Object.fromEntries(
-    ['box', 'code', 'puzzle', 'keychain', 'stamp', 'coaster', 'nameplate', 'material-test'].map((id) => [
-      id,
-      jest.fn(),
-    ]),
+    ['box', 'code', 'puzzle', 'keychain', 'stamp', 'coaster', 'nameplate', 'material-test', 'gradient-calibration'].map(
+      (id) => [id, jest.fn()],
+    ),
   );
 
   beforeEach(() => {
@@ -349,6 +348,7 @@ describe('Tools > Generators', () => {
     ['GENERATOR_BOX', 'box'],
     ['GENERATOR_CODE', 'code'],
     ['GENERATOR_PUZZLE', 'puzzle'],
+    ['GENERATOR_GRADIENT_CALIBRATION', 'gradient-calibration'],
     ['GENERATOR_KEYCHAIN', 'keychain'],
     ['GENERATOR_STAMP', 'stamp'],
     ['GENERATOR_COASTER', 'coaster'],

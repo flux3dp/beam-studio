@@ -866,6 +866,12 @@ class MenuManager extends EventEmitter {
               id: 'GENERATOR_MATERIAL_TEST',
               label: i18n.lang.generators.material_test_generator,
             },
+            {
+              click: callback,
+              enabled: false,
+              id: 'GENERATOR_GRADIENT_CALIBRATION',
+              label: i18n.lang.generators.gradient_calibration_generator,
+            },
           ],
         },
       ],
