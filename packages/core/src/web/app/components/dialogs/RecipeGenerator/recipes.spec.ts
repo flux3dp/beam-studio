@@ -1,3 +1,6 @@
+import { getStorage, setStorage } from '@core/app/stores/storageStore';
+import i18n from '@core/helpers/i18n';
+
 import { parseMm, RECIPES } from './recipes';
 
 const COASTER_RANGE = { max: 150, min: 40 };
@@ -61,6 +64,21 @@ describe('nameplate recipe', () => {
 
   test('defaults: 120 × 40 mm, no holes, the localized sample name', () => {
     expect(getDefaults()).toEqual({ font: null, height: '40', holes: 'none', text: 'Studio', width: '120' });
+  });
+
+  test('the starter name uses a CJK face when the web default lacks CJK glyphs', () => {
+    const previous = getStorage('default-font');
+    const locale = jest.spyOn(i18n, 'getActiveLang').mockReturnValue('zh-tw');
+
+    try {
+      setStorage('default-font', { family: 'Noto Sans', postscriptName: 'NotoSans-Regular', style: 'Regular' });
+      expect(getDefaults().font).toEqual({ family: 'Noto Sans TC', postscriptName: 'NotoSansTC-Regular' });
+      setStorage('default-font', { family: 'User Font', postscriptName: 'UserFont-Regular', style: 'Regular' });
+      expect(getDefaults().font).toBeNull();
+    } finally {
+      locale.mockRestore();
+      setStorage('default-font', previous);
+    }
   });
 
   test('a name is required', () => {

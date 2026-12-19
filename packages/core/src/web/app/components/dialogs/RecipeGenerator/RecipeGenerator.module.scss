@@ -1,7 +1,35 @@
 @use '@core/styles/variables' as variables;
 
+.recipe:global(.ant-modal) {
+  --dialog-width: min(1040px, calc(100vw - 64px));
+  --workspace-height: min(680px, calc(100dvh - 152px));
+  --settings-width: 356px;
+  @media (max-width: 860px) {
+    --settings-width: 300px;
+    --dialog-width: calc(100vw - 32px);
+  }
+  @media (max-width: 600px) {
+    --dialog-width: calc(100vw - 16px);
+  }
+}
+
 .error {
   line-height: 16px;
   font-size: 12px;
   color: variables.$status-critical;
+}
+
+@media (max-width: 600px) {
+  .recipe [data-editing-trim='true'] {
+    height: 100%;
+    > div {
+      overflow: hidden;
+    }
+    > div > :last-child {
+      overflow-y: auto;
+    }
+    > div > :first-child {
+      flex: none;
+    }
+  }
 }

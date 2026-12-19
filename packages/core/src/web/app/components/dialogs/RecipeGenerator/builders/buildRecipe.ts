@@ -7,6 +7,7 @@ import getDefaultFont from '@core/helpers/fonts/getDefaultFont';
 import { RECIPES } from '../recipes';
 import type { FontRef, IssueMap, RecipeBuild, RecipeId, RecipeValues, TextInk } from '../types';
 
+import { loadArtwork } from './artwork';
 import { getMissingCharacters, outlineText } from './text';
 
 /** The editor's default font: what the text uses until the user picks another face */
@@ -74,7 +75,8 @@ export const buildRecipe = async <R extends RecipeId>(
     textPathData = { d: outlineText(fontObj, values.text), em: fontObj.unitsPerEm, text: values.text };
   }
 
-  const result = RECIPES[recipe].build(values, textPathData);
+  const artwork = values.leftIcon || values.rightIcon ? await loadArtwork(values.leftIcon, values.rightIcon) : {};
+  const result = RECIPES[recipe].build(values, textPathData, artwork);
 
   return result.ok === true ? { build: { ...result.build, font: font && resolvedFont(font) }, ok: true } : result;
 };

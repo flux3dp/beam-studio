@@ -1,0 +1,343 @@
+@use '@core/styles/variables' as variables;
+
+.open,
+.panel button {
+  cursor: pointer;
+  font: inherit;
+  color: variables.$primary-blue;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+
+  &:disabled {
+    color: variables.$tertiary-gray;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: -2px;
+  }
+}
+.open {
+  border: 1px solid variables.$panelBorderColor;
+  padding: 8px 12px;
+  border-radius: 8px;
+  min-height: 56px;
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  &:hover {
+    border-color: variables.$primary-blue;
+  }
+  > span:first-child {
+    font-weight: 500;
+    font-size: 14px;
+    color: variables.$primary-gray;
+  }
+  > svg,
+  .example {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    color: variables.$primary-gray;
+  }
+  > span:last-child {
+    font-size: 12px;
+  }
+}
+
+.example {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  > svg {
+    width: 40%;
+    height: 36px;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 2px 4px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.header,
+.heading,
+.placement,
+.adjust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.header {
+  border-bottom: 1px solid variables.$panelBorderColor;
+  padding-bottom: 8px;
+  button {
+    font-size: 13px;
+  }
+  strong {
+    text-align: center;
+  }
+}
+
+.gallery,
+.controls {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  label:where(:not(:global(.ant-checkbox-wrapper))) {
+    position: relative;
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 18px;
+    text-align: center;
+    border: 1px solid transparent;
+    &:hover {
+      border-color: variables.$primary-blue-hover;
+    }
+    &:has(:checked) {
+      color: variables.$primary-blue;
+      background: rgba(variables.$primary-blue, 0.06);
+      border-color: variables.$primary-blue;
+      box-shadow: inset 0 0 0 1px variables.$primary-blue;
+    }
+    &:has(:focus-visible) {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: 2px;
+    }
+    input[type='radio'] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+  }
+  .sample {
+    border-color: variables.$panelBorderColor;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    > svg {
+      height: 24px;
+      width: 100%;
+    }
+  }
+}
+.heading {
+  grid-column: 1/-1;
+  font-weight: 500;
+  label {
+    min-width: 48px;
+    font-weight: 400;
+    color: variables.$tertiary-gray;
+  }
+}
+.round {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  .sample > svg {
+    height: 56px;
+  }
+}
+.controls {
+  border-top: 1px solid variables.$panelBorderColor;
+  padding-top: 12px;
+  font-size: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.placement > div {
+  display: flex;
+  border-radius: 8px;
+  background: variables.$backgroundColor;
+  padding: 2px;
+  label {
+    min-width: 60px;
+  }
+}
+.adjust {
+  display: grid;
+  grid-template-columns: minmax(72px, 1fr) minmax(80px, 1.5fr) 84px;
+  column-gap: 12px;
+  > label {
+    display: block;
+    cursor: default;
+    text-align: start;
+    padding: 0;
+    border: none;
+  }
+  :global(.ant-input-number-affix-wrapper) {
+    width: 100%;
+  }
+  :global(.ant-input-number-suffix) {
+    font-size: 12px;
+    color: variables.$tertiary-gray;
+  }
+}
+.adjust input.range[type='range'] {
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  appearance: none;
+  height: 32px;
+  background: transparent;
+  &::-webkit-slider-runnable-track {
+    background: variables.$panelBorderColor;
+    height: 4px;
+    border-radius: 4px;
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -6px;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid variables.$primary-blue;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 4px rgba(variables.$primary-gray, 0.1);
+  }
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+    &::-webkit-slider-thumb {
+      border-color: variables.$tertiary-gray;
+    }
+  }
+  &::-moz-range-track {
+    background: variables.$panelBorderColor;
+    height: 4px;
+    border-radius: 4px;
+  }
+  &::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 2px solid variables.$primary-blue;
+    border-radius: 50%;
+    background: white;
+  }
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .header {
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 1;
+  }
+  .panel button,
+  .placement label,
+  .heading label,
+  .range {
+    min-height: 40px;
+  }
+}
+
+.panel {
+  gap: 8px;
+  .controls {
+    gap: 4px;
+    padding-top: 8px;
+  }
+  .sample {
+    padding-block: 4px;
+  }
+  .placement button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .panel {
+    .gallery {
+      gap: 4px;
+    }
+    .heading label {
+      min-height: 32px;
+    }
+    .header {
+      padding-bottom: 4px;
+    }
+    .round {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      .sample {
+        padding-inline: 4px;
+        flex-direction: row;
+        gap: 6px;
+        min-height: 44px;
+        > svg {
+          display: none;
+        }
+        .detail {
+          display: flex;
+          width: 54%;
+          flex: none;
+          > svg {
+            width: 100%;
+            height: 30px;
+          }
+        }
+      }
+    }
+  }
+}
+
+.heading small {
+  color: variables.$tertiary-gray;
+  font-weight: 400;
+}
+
+.linkage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 32px;
+  :global(.ant-checkbox-wrapper) {
+    font-size: 13px;
+    align-items: center;
+    min-height: 32px;
+  }
+}
+
+.panel .jump,
+.detail {
+  display: none;
+}
+@media (max-width: 600px) {
+  .panel .header:has(.jump) strong {
+    display: none;
+  }
+  .panel .jump {
+    display: flex;
+    color: variables.$primary-gray;
+    gap: 4px;
+  }
+  .controls {
+    scroll-margin-top: 48px;
+  }
+  .linkage :global(.ant-checkbox-wrapper) {
+    min-height: 40px;
+  }
+}

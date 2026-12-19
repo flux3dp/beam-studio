@@ -7,11 +7,14 @@ import { match, P } from 'ts-pattern';
 import alertCaller from '@core/app/actions/alert-caller';
 import GeneratorDialog, { GeneratorWorkspace } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
+import GeneratorTitle from '@core/app/components/Generators/GeneratorTitle';
 import { isSameSettings, rememberSettings } from '@core/app/components/Generators/rememberedSettings';
 import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
 import useI18n from '@core/helpers/useI18n';
 
 import CoasterFields from './components/CoasterFields';
+import Frames from './components/Frames';
+import { getIssueMessage } from './components/issueMessage';
 import NameplateFields from './components/NameplateFields';
 import Preview from './components/Preview';
 import { SCENE_PER_MM } from './constants';
@@ -51,11 +54,14 @@ const RecipeGenerator = <R extends RecipeId>({ onClose, recipe }: RecipeGenerato
   const definition = RECIPES[recipe];
   const form = useStore((s) => s.form);
   const openedForm = useStore((s) => s.openedForm);
+  const issue = useStore((s) => Object.values(s.issues)[0]);
   const result = useStore((s) => s.result);
   const revision = useStore((s) => s.revision);
   const stage = useStore((s) => s.stage);
   const buildFailed = useStore((s) => s.buildFailed);
   const readyBuild = useStore(selectReadyBuild);
+  const [editingTrim, setEditingTrim] = useState(false);
+  const update = useStore((s) => s.update);
   const reset = useStore((s) => s.reset);
   const retry = useStore((s) => s.retry);
   const [importState, setImportState] = useState<ImportState>('idle');
@@ -102,6 +108,18 @@ const RecipeGenerator = <R extends RecipeId>({ onClose, recipe }: RecipeGenerato
     });
   };
 
+  const toggleTrim = () => {
+    setEditingTrim(!editingTrim);
+    requestAnimationFrame(() => {
+      const panel = containerRef.current;
+
+      if (!panel) return;
+
+      panel.scrollTop = 0;
+      panel.querySelector<HTMLButtonElement>(editingTrim ? '#recipe-edit-trim' : '#recipe-trim-back')?.focus();
+    });
+  };
+
   const handleImport = async (): Promise<void> => {
     const build = selectReadyBuild(useStore.getState());
 
@@ -136,14 +154,17 @@ const RecipeGenerator = <R extends RecipeId>({ onClose, recipe }: RecipeGenerato
       afterOpenChange={(open) => {
         if (open) focusFirstField(containerRef.current);
       }}
+      className={styles.recipe}
       closable={!isImporting}
       footer={
         <GeneratorFooter
           reset={
-            <ResetToDefaultButton
-              disabled={isImporting || isSameSettings(form, definition.getDefaults())}
-              onReset={reset}
-            />
+            !editingTrim && (
+              <ResetToDefaultButton
+                disabled={isImporting || isSameSettings(form, definition.getDefaults())}
+                onReset={reset}
+              />
+            )
           }
         >
           <Button disabled={isImporting} onClick={() => requestClose()}>
@@ -157,22 +178,48 @@ const RecipeGenerator = <R extends RecipeId>({ onClose, recipe }: RecipeGenerato
       maskClosable={false}
       onCancel={requestClose}
       open
-      title={title}
+      recenterOnResize
+      title={<GeneratorTitle id={recipe} />}
     >
       <GeneratorWorkspace
+        data-editing-trim={editingTrim}
         data-recipe-generator={recipe}
+        onKeyDown={(event) => {
+          if (editingTrim && event.key === 'Escape' && !isImeEscape(event)) {
+            event.stopPropagation();
+            toggleTrim();
+          }
+        }}
         preview={
           <Preview
             build={result?.build ?? null}
+            coaster={recipe === 'coaster'}
+            decorated={Boolean(form.trim?.accent || form.frame)}
             dimensions={dimensions}
+            editingTrim={editingTrim}
             isStale={result !== null && result.revision !== revision && stage === null}
             status={status}
             subject={title}
           />
         }
-        ref={containerRef}
+        settingsRef={containerRef}
       >
-        {recipe === 'coaster' ? <CoasterFields /> : <NameplateFields />}
+        {!editingTrim && (recipe === 'coaster' ? <CoasterFields /> : <NameplateFields />)}
+        <Frames
+          coaster={'shape' in form ? form.shape : undefined}
+          dimensions={dimensions}
+          editing={editingTrim}
+          holes={'holes' in form && form.holes === 'pair'}
+          onChange={(patch) => update({ ...form, ...patch })}
+          onToggle={toggleTrim}
+          textInk={result?.build.engrave[0]}
+          value={form}
+        />
+        {editingTrim && issue && (
+          <div className={styles.error} role="alert">
+            {getIssueMessage(issue, t)}
+          </div>
+        )}
         {exceedsWorkArea && (
           <div className={styles.error} role="alert">
             {t.errors.exceeds_work_area}

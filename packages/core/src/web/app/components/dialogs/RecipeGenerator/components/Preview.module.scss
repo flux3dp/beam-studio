@@ -4,47 +4,183 @@
 .preview {
   @include generator.preview;
 }
+
 .canvas {
   @include generator.artwork;
-  svg {
+  @media (max-width: 600px) {
+    height: 194px;
+    padding: 4px;
+  }
+
+  > svg {
     width: 100%;
     height: 100%;
+    overflow: visible;
   }
+}
+
+.sample {
+  filter: drop-shadow(0 8px 10px rgba(68, 40, 16, 0.22));
 }
 
 .stale {
   opacity: 0.4;
 }
+
 .legend {
   @include generator.legend;
+  min-height: 28px;
+  @media (max-width: 600px) {
+    min-height: 14px;
+  }
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+
+  [role='status']:empty {
+    position: absolute;
+  }
 }
 
-.legend-entry {
+.entry,
+.empty {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.swatch-engrave,
-.swatch-cut {
+.empty {
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+}
+
+.engrave,
+.cut {
   display: inline-block;
   width: 12px;
   height: 12px;
   box-sizing: border-box;
 }
 
-.swatch-engrave {
+.engrave {
   background-color: #000;
 }
 
-.swatch-cut {
+.cut {
   border: 1.5px dashed #f00;
 }
 
-.status {
-  min-height: 20px;
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 8px 12px;
+  > :first-child {
+    padding: 0;
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+}
+.zoom {
+  display: flex;
+  padding: 4px;
+  flex: none;
+  background: white;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
+  button {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    color: variables.$primary-gray;
+    &:hover:enabled {
+      background: variables.$backgroundColor;
+    }
+    &:disabled {
+      color: variables.$panelBorderColor;
+      cursor: default;
+    }
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+    }
+  }
+  @media (max-width: 600px) {
+    button {
+      width: 36px;
+      height: 36px;
+    }
+  }
+}
+
+.canvas > svg.magnified {
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.inspect {
+  cursor: zoom-in;
+}
+.cup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
   font-size: 12px;
-  line-height: 16px;
-  padding-inline: 12px;
-  color: variables.$secondary-gray;
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border: 1px solid variables.$panelBorderColor;
+    color: variables.$tertiary-gray;
+    background: white;
+    border-radius: 8px;
+    cursor: pointer;
+    min-height: 32px;
+    &[aria-pressed='true'] {
+      color: variables.$primary-blue;
+      border-color: currentColor;
+    }
+  }
+  :global(.ant-input-number-affix-wrapper) {
+    width: 120px;
+  }
+}
+@media (max-width: 600px) {
+  .toolbar {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .canvas {
+    height: clamp(96px, 24dvh, 228px);
+  }
+  .preview:has(.cup) .canvas {
+    height: clamp(92px, 24dvh, 240px);
+  }
+  .preview:has(.cup) .toolbar {
+    padding-block: 0 6px;
+  }
+  .plate .canvas {
+    height: clamp(80px, 16dvh, 160px);
+  }
+  .legend {
+    min-height: 0;
+    padding-block: 2px;
+  }
+}
+
+.overlap {
+  color: variables.$status-critical;
 }

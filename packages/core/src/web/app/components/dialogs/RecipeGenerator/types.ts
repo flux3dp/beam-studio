@@ -19,15 +19,44 @@ export interface LabelPlacement {
 export type TextInk = string | { d: string; em: number; text: string };
 export type Mark = string | { d: string; label: LabelPlacement };
 
-export type CoasterShape = 'circle' | 'rounded-square';
-export type CoasterMotif = 'leaf' | 'none';
+export type CoasterShape = 'circle' | 'hexagon' | 'octagon' | 'rounded-square' | 'scallop' | 'shield';
+export type FrameStyle = 'bead' | 'corner' | 'double' | 'line' | 'none' | 'sprig';
+
+export type Flourish = 'alpine' | 'deco' | 'fleur' | 'laurel' | 'spark' | 'wave';
+
+export interface TrimSettings {
+  accent?: Flourish;
+  /** All distances are millimetres. */
+  depth?: number;
+  diameter?: number;
+  gap?: number;
+  hideLines?: boolean;
+  inset?: number;
+  pitch?: number;
+  position?: 'both' | 'bottom' | 'top';
+  span?: number;
+  sparse?: boolean;
+  weight?: number;
+}
+
+export interface Ornament {
+  frame?: FrameStyle;
+  /** Element library keys only. The asynchronous build resolves them before geometry is fitted. */
+  leftIcon?: string;
+  mirror?: boolean;
+  rightIcon?: string;
+  trim?: TrimSettings;
+}
+
+export type Artwork = Record<string, string>;
+export type CoasterMotif = 'coffee' | 'flower' | 'heart' | 'leaf' | 'none';
 export type NameplateHoles = 'none' | 'pair';
 
 /**
  * What the user typed, as typed: numbers stay strings so a temporarily blank or invalid entry stays
  * visible instead of being replaced. Only a successful import remembers a form.
  */
-export interface CoasterForm {
+export interface CoasterForm extends Ornament {
   font: FontRef | null;
   motif: CoasterMotif;
   shape: CoasterShape;
@@ -36,7 +65,7 @@ export interface CoasterForm {
   text: string;
 }
 
-export interface NameplateForm {
+export interface NameplateForm extends Ornament {
   font: FontRef | null;
   height: string;
   holes: NameplateHoles;
@@ -50,7 +79,7 @@ export interface RecipeForms {
 }
 
 /** A validated form: numbers in mm, text trimmed (empty when there is none) */
-export interface CoasterValues {
+export interface CoasterValues extends Ornament {
   font: FontRef | null;
   motif: CoasterMotif;
   shape: CoasterShape;
@@ -58,7 +87,7 @@ export interface CoasterValues {
   text: string;
 }
 
-export interface NameplateValues {
+export interface NameplateValues extends Ornament {
   font: FontRef | null;
   heightMm: number;
   holes: NameplateHoles;
@@ -144,6 +173,8 @@ export interface RecipeBuild {
   pages?: number[][];
   /** Optional partition of the cuts into pieces for Assembly Lab. */
   parts?: RecipePart[];
+  /** Final engraving paths that form the rim, for measuring the cup preview. */
+  rimCount?: number;
   /** Single-sheet fold paths. Lengths are native SVG scene units like cut geometry. */
   score?: { dash?: [number, number]; paths: string[] };
   /** Optional object-to-camera direction for a featured elevation. */

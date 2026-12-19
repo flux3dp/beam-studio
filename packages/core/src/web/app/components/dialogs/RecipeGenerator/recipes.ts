@@ -1,3 +1,4 @@
+import getDefaultFont from '@core/helpers/fonts/getDefaultFont';
 import i18n from '@core/helpers/i18n';
 
 import { buildCoasterGeometry } from './builders/buildCoaster';
@@ -5,6 +6,7 @@ import { buildNameplateGeometry } from './builders/buildNameplate';
 import { isValidTextLine } from './builders/text';
 import { COASTER, LIMITS, NAMEPLATE } from './constants';
 import type {
+  Artwork,
   Dimensions,
   FieldIssue,
   GeometryResult,
@@ -37,7 +39,7 @@ const TEXT_FORMAT: FieldIssue = { code: 'text_format' };
 
 interface RecipeDefinition<R extends RecipeId> {
   /** Outlines and contours for valid values; the text path data is null when there is no text */
-  build: (values: RecipeValues[R], textPathData: null | TextInk) => GeometryResult;
+  build: (values: RecipeValues[R], textPathData: null | TextInk, artwork?: Artwork) => GeometryResult;
   /** The factory defaults; a new object each call, so nobody can change them */
   getDefaults: () => RecipeForms[R];
   /** Physical size of the design from the form, when its numbers are valid */
@@ -49,7 +51,7 @@ const finish = <V>(issues: IssueMap, values: () => V): ParseResult<V> =>
   Object.keys(issues).length > 0 ? { issues, ok: false } : { ok: true, values: values() };
 
 const coaster: RecipeDefinition<'coaster'> = {
-  build: (values, textPathData) => buildCoasterGeometry(values, textPathData),
+  build: buildCoasterGeometry,
   getDefaults: () => ({ font: null, motif: 'leaf', shape: 'circle', size: String(COASTER.defaultSizeMm), text: '' }),
   getDimensions: ({ size }) => {
     const sizeMm = parseMm(size, LIMITS.coaster.size);
@@ -66,18 +68,31 @@ const coaster: RecipeDefinition<'coaster'> = {
 
     return finish(issues, () => ({
       font: form.font,
+      frame: form.frame,
+      leftIcon: form.leftIcon,
       motif: form.motif,
       shape: form.shape,
       sizeMm: sizeMm as number,
       text: form.text.trim(),
+      trim: form.trim,
     }));
   },
 };
 
+// The web default Noto Sans lacks CJK glyphs. Pick a matching face for the initial sample
+// only, so the choice is visible in the picker and never replaces an edited or remembered font.
+const sampleFonts: Record<string, RecipeForms['nameplate']['font']> = {
+  ja: { family: 'Noto Sans JP', postscriptName: 'NotoSansJP-Regular' },
+  kr: { family: 'Noto Sans KR', postscriptName: 'NotoSansKR-Regular' },
+  'zh-cn': { family: 'Noto Sans SC', postscriptName: 'NotoSansSC-Regular' },
+  'zh-tw': { family: 'Noto Sans TC', postscriptName: 'NotoSansTC-Regular' },
+};
+
 const nameplate: RecipeDefinition<'nameplate'> = {
-  build: (values, textPathData) => buildNameplateGeometry(values, textPathData ?? ''),
+  build: (values, textPathData, artwork) => buildNameplateGeometry(values, textPathData ?? '', artwork),
   getDefaults: () => ({
-    font: null,
+    font:
+      getDefaultFont().font_postscriptName === 'NotoSans-Regular' ? (sampleFonts[i18n.getActiveLang()] ?? null) : null,
     height: String(NAMEPLATE.defaultHeightMm),
     holes: 'none',
     text: i18n.lang.recipe_generator.nameplate.sample_text,
@@ -103,9 +118,14 @@ const nameplate: RecipeDefinition<'nameplate'> = {
 
     return finish(issues, () => ({
       font: form.font,
+      frame: form.frame,
       heightMm: heightMm as number,
       holes: form.holes,
+      leftIcon: form.leftIcon,
+      mirror: form.mirror,
+      rightIcon: form.rightIcon,
       text: form.text.trim(),
+      trim: form.trim,
       widthMm: widthMm as number,
     }));
   },

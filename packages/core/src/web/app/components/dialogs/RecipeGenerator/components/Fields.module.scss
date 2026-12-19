@@ -1,0 +1,206 @@
+@use '@core/styles/variables' as variables;
+
+.library {
+  min-width: 0;
+  display: flex;
+  border: 1px dashed variables.$primary-blue;
+  border-radius: 8px;
+  color: variables.$primary-blue;
+  overflow: hidden;
+
+  &[data-selected='true'] {
+    background: rgba(variables.$primary-blue, 0.06);
+    border-style: solid;
+  }
+
+  button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    color: inherit;
+    background: transparent;
+    border: none;
+    padding: 6px 8px;
+    font: inherit;
+    min-height: 40px;
+    cursor: pointer;
+    min-width: 32px;
+    &:first-child {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+    &:hover {
+      background: rgba(variables.$primary-blue, 0.09);
+    }
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: -3px;
+    }
+    > svg {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    :global(.anticon) {
+      font-size: 16px;
+    }
+  }
+}
+
+.reflect {
+  color: variables.$primary-blue;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  align-items: center;
+  min-height: 28px;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.options,
+.dimensions,
+.presets {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.text:global(.ant-input-affix-wrapper) {
+  height: 32px;
+  padding-block: 0;
+
+  input::placeholder {
+    color: variables.$tertiary-gray;
+  }
+
+  @media (max-width: 600px) {
+    height: 44px;
+  }
+}
+
+.sizing {
+  display: grid;
+  gap: 8px;
+}
+
+.choice,
+.presets button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px;
+  background: white;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
+  color: variables.$primary-gray;
+  font: inherit;
+  text-align: center;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &:hover {
+    border-color: variables.$primary-blue-hover;
+  }
+
+  &:has(:checked),
+  &[aria-pressed='true'] {
+    background: rgba(variables.$primary-blue, 0.06);
+    border-color: variables.$primary-blue;
+    box-shadow: inset 0 0 0 1px variables.$primary-blue;
+  }
+
+  &:has(:focus-visible),
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+  }
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  font-size: 22px;
+  color: variables.$tertiary-gray;
+
+  svg {
+    width: 1em;
+    height: 1em;
+  }
+}
+
+.choice:has(:checked) .icon {
+  color: variables.$primary-blue;
+}
+
+.gallery:has(> :nth-child(6)) {
+  gap: 5px;
+  .choice {
+    justify-content: flex-start;
+    padding-inline: 1px;
+    text-wrap: balance;
+  }
+}
+.wideLabels {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 860px) {
+  .gallery:has(> :nth-child(6)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.gallery .choice {
+  flex-direction: column;
+  gap: 4px;
+  padding-inline: 4px;
+  font-size: 12px;
+  line-height: 16px;
+
+  .icon {
+    font-size: 28px;
+  }
+}
+
+.presets button {
+  min-height: 32px;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  padding: 4px;
+  color: variables.$tertiary-gray;
+
+  &[aria-pressed='true'] {
+    color: variables.$primary-gray;
+    box-shadow: none;
+  }
+
+  @media (max-width: 600px) {
+    min-height: 44px;
+  }
+}

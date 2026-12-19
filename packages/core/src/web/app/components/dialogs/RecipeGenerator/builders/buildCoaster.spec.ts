@@ -40,6 +40,37 @@ describe('buildCoasterGeometry', () => {
     expect(active.activeLayer.children).toHaveLength(0);
   });
 
+  test.each(['circle', 'rounded-square', 'scallop', 'octagon', 'hexagon', 'shield'] as const)(
+    'keeps the %s cut at full size with inset engraved bands and library art',
+    (shape) => {
+      const result = buildCoasterGeometry(
+        values({ frame: 'double', leftIcon: 'mark', motif: 'none', shape, sizeMm: 40 }),
+        null,
+        { mark: 'M0 0H100V100H0Z' },
+      );
+
+      if (!result.ok) throw new Error('Expected fitted art');
+
+      const { cut, engrave } = result.build;
+
+      expect(cut).toHaveLength(1);
+      expect(boundsOf(cut[0]).width).toBeCloseTo(400, 1);
+      expect(boundsOf(cut[0]).height).toBeCloseTo(400, 1);
+      expect(engrave).toHaveLength(3);
+      for (const band of engrave.slice(1)) {
+        const ring = new paper.CompoundPath({ insert: false, pathData: band });
+
+        expect(ring.contains(new paper.Point(200, 200))).toBe(false);
+        expect(ring.intersects(new paper.CompoundPath({ insert: false, pathData: engrave[0] }))).toBe(false);
+        expect(ring.bounds.left).toBeGreaterThan(10);
+      }
+    },
+  );
+
+  test('will not silently drop an unavailable library element', () => {
+    expect(() => build({ leftIcon: 'absent', motif: 'none' })).toThrow('Missing coaster artwork');
+  });
+
   test('default: one 90 mm circle to cut and one leaf centred in the middle 60%', () => {
     const { cut, engrave, heightMm, widthMm } = build();
 
@@ -65,6 +96,18 @@ describe('buildCoasterGeometry', () => {
     expect(Math.max(leaf.width, leaf.height)).toBeCloseTo(540);
     expect(leaf.left).toBeGreaterThanOrEqual(180 - 1e-3);
     expect(leaf.right).toBeLessThanOrEqual(720 + 1e-3);
+  });
+
+  test.each(['coffee', 'flower', 'heart'] as const)('fits the %s motif above lettering at minimum size', (motif) => {
+    const { cut, engrave } = build({ motif, sizeMm: 40 }, TEXT);
+    const icon = new paper.CompoundPath({ insert: false, pathData: engrave[0] });
+
+    expect(cut).toHaveLength(1);
+    expect(icon.children.every((item) => (item as paper.Path).closed)).toBe(true);
+    expect(icon.bounds.center.x).toBeCloseTo(200);
+    expect(icon.bounds.bottom).toBeLessThan(boundsOf(engrave[1]).top);
+    expect(icon.bounds.width).toBeLessThanOrEqual(240.001);
+    expect(Math.abs(icon.area)).toBeGreaterThan(0);
   });
 
   test('rounded square, 80 mm, no motif, no text: only the outline, with 4 mm corners', () => {

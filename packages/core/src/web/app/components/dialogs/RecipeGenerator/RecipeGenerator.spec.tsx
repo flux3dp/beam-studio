@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const mockImportRecipeBuild = jest.fn();
 const mockPopUp = jest.fn();
@@ -82,6 +82,8 @@ const fakeFont = (cjk: boolean) => ({
 });
 
 const importButton = () => screen.getByRole('button', { name: 'Import to Canvas' });
+const designView = () => fireEvent.click(screen.getByRole('button', { name: 'Design' }));
+const preview = () => screen.getByRole('img', { name: /Generator,/ });
 const sizeInput = () => screen.getByRole('textbox', { name: /Diameter|Side/ });
 
 const renderCoaster = (form = RECIPES.coaster.getDefaults()) => {
@@ -119,6 +121,61 @@ describe('RecipeGenerator', () => {
     useNameplateStore.getState().close();
   });
 
+  test('combines a border with a single ornament and returns to the form without losing the design', async () => {
+    renderNameplate();
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: /Trim/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Double' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Laurel' }));
+
+    const width = screen.getByRole('slider', { name: 'Ornament width' });
+
+    expect(width).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Match lettering width' }));
+    expect(width).toBeEnabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Side lines' }));
+    expect(width).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Side lines' }));
+    expect(screen.getByRole('slider', { name: 'Ornament width' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('radio', { name: 'Bottom' }));
+    fireEvent.change(screen.getByRole('slider', { name: 'Edge inset' }), { target: { value: '1.5' } });
+    await ready();
+    expect(useNameplateStore.getState().form).toMatchObject({
+      frame: 'double',
+      trim: { accent: 'laurel', inset: 1.5, position: 'bottom' },
+    });
+    designView();
+    expect(preview().querySelectorAll('[data-operation="engrave"]')).toHaveLength(4);
+
+    const view = preview().getAttribute('viewBox');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom In' }));
+    expect(preview().getAttribute('viewBox')).not.toEqual(view);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset View' }));
+    expect(preview().getAttribute('viewBox')).toEqual(view);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Back' }), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: /Trim/ }));
+    expect(screen.getByRole('radio', { name: 'Bottom' })).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset trim' }));
+    await ready();
+    expect(preview().querySelectorAll('[data-operation="engrave"]')).toHaveLength(1);
+  });
+
+  test('cup preview measures only the border and leaves the imported drawing alone', async () => {
+    renderCoaster({ ...RECIPES.coaster.getDefaults(), frame: 'line', shape: 'hexagon', trim: { accent: 'alpine' } });
+    await ready();
+
+    const readyBuild = useCoasterStore.getState().result?.build;
+
+    fireEvent.click(screen.getByRole('button', { name: /Trim/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cup base' }));
+    expect(screen.getByText(/Max. cup base/)).toBeInTheDocument();
+    designView();
+    expect(screen.queryByText(/Max. cup base/)).toBeNull();
+    expect(preview().querySelectorAll('[data-operation="engrave"]')).toHaveLength(3);
+    expect(useCoasterStore.getState().result?.build).toBe(readyBuild);
+  });
+
   describe('coaster', () => {
     test('uses the bundled Lobster face when the online catalog has the same family', async () => {
       renderCoaster({ ...RECIPES.coaster.getDefaults(), text: 'Happy' });
@@ -137,19 +194,21 @@ describe('RecipeGenerator', () => {
     test('opens on a 90 mm circle with the leaf, no text and no font request', async () => {
       renderCoaster();
 
-      expect(screen.getByRole('heading', { name: 'Coaster Generator' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^Coaster Generator/ })).toBeInTheDocument();
       expect(screen.getByRole('radio', { name: 'Circle' })).toBeChecked();
       expect(sizeInput()).toHaveValue('90');
-      expect(screen.getByRole('combobox', { name: 'Motif' })).toHaveValue('leaf');
+      expect(screen.getByRole('radio', { name: 'Leaf' })).toBeChecked();
       expect(screen.getByRole('textbox', { name: 'Text (optional)' })).toHaveValue('');
       expect(screen.queryByRole('combobox', { name: 'Font' })).not.toBeInTheDocument();
       expect(screen.getByText('90 × 90 mm')).toBeInTheDocument();
+      await ready();
+      expect(screen.getByRole('button', { name: 'Wood preview', pressed: true })).toBeInTheDocument();
+      expect(preview().querySelector('pattern image')).toBeInTheDocument();
+      designView();
       expect(screen.getByText('Engrave')).toBeInTheDocument();
       expect(screen.getByText('Cut')).toBeInTheDocument();
 
-      await ready();
-
-      const drawing = screen.getByRole('img');
+      const drawing = preview();
 
       expect(drawing).toHaveAccessibleName('Coaster Generator, Design Preview: 90 × 90 mm. Engrave, Cut');
       expect(drawing.querySelectorAll('[data-operation="engrave"]')).toHaveLength(1);
@@ -209,7 +268,37 @@ describe('RecipeGenerator', () => {
       expect(screen.getByRole('combobox', { name: 'Font' })).toHaveDisplayValue('Default (Noto Sans)');
       await ready();
       expect(mockGetFontObj).toHaveBeenCalledWith({ family: 'X', postscriptName: 'NotoSans-Regular' });
-      expect(screen.getByRole('img').querySelectorAll('[data-operation="engrave"]')).toHaveLength(2);
+      designView();
+      expect(preview().querySelectorAll('[data-operation="engrave"]')).toHaveLength(2);
+    });
+
+    test('edits size and artwork independently and hides engraving for a blank coaster', async () => {
+      renderCoaster();
+      fireEvent.click(screen.getByRole('radio', { name: 'Coffee' }));
+      fireEvent.click(screen.getByRole('button', { name: '100 mm' }));
+      await ready();
+
+      const result = useCoasterStore.getState().result;
+
+      expect(useCoasterStore.getState().form).toMatchObject({ motif: 'coffee', size: '100' });
+      designView();
+      expect(useCoasterStore.getState().result).toBe(result);
+      expect(preview().querySelector('[data-operation="engrave"]')).toHaveAttribute('d', result!.build.engrave[0]);
+      fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Motif' })).getByRole('radio', { name: 'None' }));
+      await ready();
+      expect(screen.queryByText('Engrave')).not.toBeInTheDocument();
+      expect(preview().querySelectorAll('path')).toHaveLength(1);
+      expect(screen.getByRole('button', { name: '100 mm', pressed: true })).toBeInTheDocument();
+    });
+
+    test('preserves the last drawn dimensions when a valid size accompanies an invalid edit', async () => {
+      renderCoaster();
+      await ready();
+      fireEvent.change(screen.getByRole('textbox', { name: 'Text (optional)' }), { target: { value: 'a'.repeat(41) } });
+      fireEvent.click(screen.getByRole('button', { name: '110 mm' }));
+
+      expect(preview()).toHaveAccessibleName(/Previous preview: 90 × 90 mm/);
+      expect(importButton()).toBeDisabled();
     });
 
     test('Import commits the previewed build, remembers the settings and closes', async () => {
@@ -320,7 +409,7 @@ describe('RecipeGenerator', () => {
       act(() => buttons[1].onClick());
 
       expect(sizeInput()).toHaveValue('90');
-      expect(screen.getByRole('combobox', { name: 'Motif' })).toHaveValue('leaf');
+      expect(screen.getByRole('radio', { name: 'Leaf' })).toBeChecked();
       expect(getRememberedSettings('coaster')).toBeUndefined();
     });
   });
@@ -329,18 +418,19 @@ describe('RecipeGenerator', () => {
     test('opens on the sample name, 120 × 40 mm, no holes', async () => {
       renderNameplate();
 
-      expect(screen.getByRole('heading', { name: 'Nameplate Generator' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^Nameplate Generator/ })).toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Studio');
       expect(screen.getByRole('combobox', { name: 'Font' })).toHaveDisplayValue('Default (Noto Sans)');
       expect(screen.getByRole('textbox', { name: 'Width (mm)' })).toHaveValue('120');
       expect(screen.getByRole('textbox', { name: 'Height (mm)' })).toHaveValue('40');
-      expect(screen.getByRole('radio', { name: 'None' })).toBeChecked();
-      expect(screen.getByRole('radiogroup', { name: 'Mounting holes' })).toHaveAccessibleDescription(
-        '4 mm holes, 6 mm from each end',
-      );
+      expect(
+        within(screen.getByRole('radiogroup', { name: 'Mounting holes' })).getByRole('radio', { name: 'None' }),
+      ).toBeChecked();
+      expect(screen.getByRole('radiogroup', { name: 'Mounting holes' })).not.toHaveAccessibleDescription();
 
       await ready();
-      expect(screen.getByText('120 × 40 mm')).toBeInTheDocument();
+      expect(preview()).toHaveAccessibleName(/120 × 40 mm/);
+      expect(screen.getByRole('button', { name: '120 × 40 mm', pressed: true })).toBeInTheDocument();
     });
 
     test('two holes add two cut contours', async () => {
@@ -349,7 +439,24 @@ describe('RecipeGenerator', () => {
 
       fireEvent.click(screen.getByRole('radio', { name: 'Two holes' }));
 
-      await waitFor(() => expect(screen.getByRole('img').querySelectorAll('[data-operation="cut"]')).toHaveLength(3));
+      expect(screen.getByRole('radiogroup', { name: 'Mounting holes' })).toHaveAccessibleDescription(
+        '4 mm holes, 6 mm from each end',
+      );
+      fireEvent.click(screen.getByRole('button', { name: '160 × 50 mm' }));
+      await ready();
+      expect(useNameplateStore.getState().form).toMatchObject({
+        height: '50',
+        holes: 'pair',
+        text: 'Studio',
+        width: '160',
+      });
+
+      const build = useNameplateStore.getState().result!.build;
+
+      expect(build.cut).toHaveLength(3);
+      expect(preview().querySelector('path[fill-rule="evenodd"]')).toHaveAttribute('d', build.cut.join(' '));
+      designView();
+      expect(preview().querySelectorAll('[data-operation="cut"]')).toHaveLength(3);
     });
 
     test('a blank name blocks Import and says why', async () => {

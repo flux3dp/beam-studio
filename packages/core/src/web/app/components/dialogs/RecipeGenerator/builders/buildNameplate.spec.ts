@@ -29,6 +29,65 @@ describe('buildNameplateGeometry', () => {
   // the specs measure the results with paper too
   beforeAll(() => paper.setup(document.createElement('canvas')));
 
+  test.each(['line', 'bead', 'double', 'sprig'] as const)(
+    'keeps mirrored icons and %s trim clear of text and holes',
+    (frame) => {
+      const result = buildNameplateGeometry(
+        values({ frame, leftIcon: 'flag', mirror: true, rightIcon: 'flag' }),
+        TEXT,
+        { flag: 'M0 0 L100 50 L0 100 Z' },
+      );
+
+      if (!result.ok) throw new Error('Expected fitted name');
+
+      const { cut, engrave } = result.build;
+      const [a, b] = cut.map(boundsOf);
+      const [label, left, right] = engrave.map(boundsOf);
+
+      expect(left.left).toBeGreaterThan(a.right);
+      expect(left.right).toBeLessThan(label.left);
+      expect(right.left).toBeGreaterThan(label.right);
+      expect(right.right).toBeLessThan(b.left);
+
+      const tip = (d: string) => new paper.CompoundPath({ insert: false, pathData: d }).children[0] as paper.Path;
+
+      expect(tip(engrave[1]).segments[1].point.x).toBeCloseTo(left.right);
+      expect(tip(engrave[2]).segments[1].point.x).toBeCloseTo(right.left);
+      for (const trim of engrave.slice(3)) {
+        const path = new paper.CompoundPath({ insert: false, pathData: trim });
+
+        for (const d of [...cut.slice(0, 2), ...engrave.slice(0, 3)]) {
+          expect(path.intersects(new paper.CompoundPath({ insert: false, pathData: d }))).toBe(false);
+        }
+      }
+    },
+  );
+
+  test('reduces icons as names grow so the name remains dominant', () => {
+    const result = buildNameplateGeometry(
+      values({ frame: 'sprig', leftIcon: 'flag', rightIcon: 'flag' }),
+      'M0 0H800V100H0Z',
+      { flag: 'M0 0 L100 50 L0 100 Z' },
+    );
+
+    if (!result.ok) throw new Error('Expected fitted long name');
+
+    const [text, left, right] = result.build.engrave.map(boundsOf);
+
+    expect(left.height).toBeCloseTo(text.height * 0.82, 2);
+    expect(right.height).toBeCloseTo(text.height * 0.82, 2);
+  });
+
+  test('rejects cramped names instead of overlapping the decoration', () => {
+    const result = buildNameplateGeometry(
+      values({ frame: 'double', heightMm: 20, leftIcon: 'flag', rightIcon: 'flag', widthMm: 60 }),
+      'M0 0H6000V120H0Z',
+      { flag: 'M0 0 L100 50 L0 100 Z' },
+    );
+
+    expect(result).toMatchObject({ issues: { text: { code: 'too_small' } }, ok: false });
+  });
+
   test('120 × 40 mm with two holes: 4 mm holes 6 mm from each end on the centreline, cut before the plate', () => {
     const { cut, engrave, heightMm, widthMm } = build();
 
