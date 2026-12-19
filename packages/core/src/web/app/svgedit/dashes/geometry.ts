@@ -7,9 +7,18 @@ export function shapePath(elem: Element): string {
   const n = (key: string) => {
     const raw = elem.getAttribute(key)?.trim();
 
-    // In the SVG's local user space one px is one unit. Avoid parseFloat
-    // here, since stripping arbitrary units misinterprets percentages.
-    return raw?.endsWith('px') ? Number(raw.slice(0, -2)) : Number(raw ?? 0);
+    if (!raw) return 0;
+
+    const value = Number(raw);
+
+    if (Number.isFinite(value)) return value;
+
+    if (raw.endsWith('px')) return Number(raw.slice(0, -2));
+
+    // Detached shapes have no viewport. Only resolve absolute CSS lengths.
+    if (!/^(?:[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(?:mm|cm|in|pt|pc|q)$/i.test(raw)) return Number.NaN;
+
+    return (elem as unknown as Record<string, SVGAnimatedLength>)[key]?.baseVal?.value ?? Number.NaN;
   };
   const { tagName } = elem;
 

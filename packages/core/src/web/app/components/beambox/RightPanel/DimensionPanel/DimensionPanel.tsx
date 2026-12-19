@@ -261,10 +261,23 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       let cmd: ICommand | null = null;
 
       const setSizeAttribute = () => {
-        if (elem?.tagName === 'rect' && elem.getAttribute('transform')) {
-          const attributes = rotatedRectAttributes(elem, type, elemSize);
+        if (elem?.tagName === 'rect') {
+          const rotated = elem.getAttribute('transform') && rotatedRectAttributes(elem, type, elemSize);
+          const inline = elem.getAttribute('style') && elem.style.getPropertyValue(type);
 
-          if (attributes) {
+          if (rotated || inline) {
+            const attributes: Record<string, null | string> = rotated || { [type]: String(elemSize) };
+
+            // An inline geometry declaration overrides the SVG attribute.
+            // Remove only that declaration, in the same undo command.
+            if (inline) {
+              const style = document.createElement('span').style;
+
+              style.cssText = elem.style.cssText;
+              style.removeProperty(type);
+              attributes.style = style.cssText || null;
+            }
+
             cmd = changeAttribute(elem, attributes);
             resizeSelector(elem);
 

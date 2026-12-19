@@ -1,3 +1,4 @@
+import { svgLength } from './svgLength';
 import { getTransformList } from './transformlist';
 
 type Line = { x1: number; x2: number; y1: number; y2: number };
@@ -13,10 +14,10 @@ function mapEndpoints({ x1, x2, y1, y2 }: Line, { a, b, c, d, e, f }: SVGMatrix)
 
 export function lineEndpoints(line: Element): Line {
   const local = {
-    x1: Number(line.getAttribute('x1')),
-    x2: Number(line.getAttribute('x2')),
-    y1: Number(line.getAttribute('y1')),
-    y2: Number(line.getAttribute('y2')),
+    x1: svgLength(line, 'x1'),
+    x2: svgLength(line, 'x2'),
+    y1: svgLength(line, 'y1'),
+    y2: svgLength(line, 'y2'),
   };
   const list = getTransformList(line as SVGLineElement);
 

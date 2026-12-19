@@ -26,6 +26,7 @@ interface SymbolGridProps {
   items: SymbolGridItem[];
   onItemClick: (id: string, modifiers?: SelectModifiers) => void;
   onOpen: (item: SymbolGridItem) => void;
+  onSelectAll: () => void;
   selected: Set<string>;
 }
 
@@ -41,9 +42,24 @@ const SymbolGrid = ({
   items,
   onItemClick,
   onOpen,
+  onSelectAll,
   selected,
 }: SymbolGridProps) => {
   const { symbol: t } = useI18n();
+
+  const handleGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.target as Node)) return;
+
+    const selectAll = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a';
+
+    if (!selectAll && event.key !== 'Delete' && event.key !== 'Backspace') return;
+
+    // The canvas retains its selection behind the drawer. Deletion requires a menu action.
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (selectAll && !event.repeat) onSelectAll();
+  };
 
   if (!items.length) {
     return (
@@ -59,7 +75,13 @@ const SymbolGrid = ({
   }
 
   return (
-    <div aria-label={t.symbols} aria-multiselectable className={styles.grid} role="listbox">
+    <div
+      aria-label={t.symbols}
+      aria-multiselectable
+      className={styles.grid}
+      onKeyDown={handleGridKeyDown}
+      role="listbox"
+    >
       {items.map((item) => (
         <Dropdown key={item.id} menu={{ items: getMenu(item) }} trigger={['contextMenu']}>
           <div

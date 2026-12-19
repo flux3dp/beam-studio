@@ -246,9 +246,11 @@ export const addSelectedGroupAngle = (selected: Element, angle: number): number 
 export const splitIntoUnits = <T extends Element>(elems: T[]): T[][] => {
   const unitById = new Map<string, T[]>();
   const units: T[][] = [];
+  // As in expandToGroups, index large grouped selections once per operation.
+  const groups = elems.length > 32 && elems.some((elem) => elem.hasAttribute(GROUP_IDS_ATTR)) ? indexMembers() : null;
 
   elems.forEach((elem) => {
-    const id = getOutermostGroupId(elem);
+    const id = groups ? getGroupIds(elem).find((key) => (groups.get(key)?.length ?? 0) > 1) : getOutermostGroupId(elem);
     const unit = id ? unitById.get(id) : undefined;
 
     if (unit) {

@@ -46,3 +46,17 @@ test.each(['500 700 1100 800 600 1100', '500,700 1100,800 600,1100', '500,700\n1
     ]);
   },
 );
+
+test('writes line coordinates as SVG user units instead of copying physical length strings', () => {
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+
+  line.setAttribute('x1', '1in');
+  line.setAttribute('x2', '2in');
+  Object.assign(line, {
+    x1: { baseVal: { value: 96 } },
+    x2: { baseVal: { value: 192 } },
+    y1: { baseVal: { value: 0 } },
+    y2: { baseVal: { value: 0 } },
+  });
+  expect(window.svgedit.utilities.getPathDFromElement(line)).toBe('M96,0L192,0');
+});

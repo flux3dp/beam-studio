@@ -200,3 +200,10 @@ test('pixel lengths and user units produce the same mask and dash geometry', () 
   px.setAttribute('width', '50%');
   expect(shapePath(px)).toBe('');
 });
+
+test('uses the resolved physical width of an SVG slot', () => {
+  const slot = svg('<rect width="7.9375mm" height="35"/>').firstElementChild!;
+
+  Object.assign(slot, { width: { baseVal: { value: 30 } } });
+  expect(shapePath(slot)).toBe('M0 0h30v35h-30Z');
+});

@@ -49,11 +49,19 @@ export const insertArtwork = (record: ArtworkRecord, placement?: PlaceNewContent
 
   [copy, ...Array.from(copy.querySelectorAll('*'))].forEach((elem) => {
     elem.id = svgCanvas.getNextId();
+
+    // ParseFragment returns plain presentation attributes, in document order.
+    // Resolve a group stroke once per child for the destination layer's colour pass.
+    if (elem !== copy && !elem.hasAttribute('stroke')) {
+      const inherited = elem.parentElement?.getAttribute('stroke');
+
+      if (inherited) elem.setAttribute('stroke', inherited);
+    }
   });
   layer.appendChild(copy);
 
   try {
-    updateElementColor(copy);
+    updateElementColor(copy, { preserveStrokeWidth: true });
 
     const batchCmd = new history.BatchCommand('Insert Saved Artwork');
 

@@ -106,25 +106,34 @@
 
   // Both the size preview and final paths must expand the same block instances.
   module.exports = function (parseResult, skip = () => {}, exclude = () => {}) {
-    const hiddenLayers = new Set(Object.values(parseResult.tables?.layers ?? {})
-      .filter(layer => layer.colorNumber < 0 || (layer.flags & 1))
-      .map(layer => layer.name.toUpperCase()));
+    // DXF names are case-insensitive. Retain table spelling, or the first
+    // encountered spelling for drawings without a layer table.
+    const layers = new Map(Object.values(parseResult.tables?.layers ?? {})
+      .map(layer => [layer.name.toUpperCase(), layer]));
     const blocks = new Map(parseResult.blocks.map(block => [block.name?.toUpperCase(), block]));
     const active = new Set();
     const result = [];
     let instances = 0;
     let expanded = 0;
 
-    function gather(entities, transforms, parentLayer, overrides) {
+    function gather(entities, transforms, parentLayer, overrides, blockPaint) {
       for (const entity of entities) {
         // Charge skipped records to the expansion limit too, including invisible block data.
         if (transforms.length && ++expanded > 100000) throw new Error('DXF block expansion too large');
-        const namedLabel = entity.string !== undefined && entity.layer && entity.layer !== '0';
-        const layer = namedLabel ? entity.layer : parentLayer ?? entity.layer ?? '0';
+        // Only layer 0 inherits the INSERT layer. Explicitly named block
+        // members stay on their own layers, even through nested inserts.
+        const name = entity.layer && entity.layer !== '0' ? entity.layer : parentLayer ?? '0';
+        const key = name.toUpperCase();
+        let table = layers.get(key);
+        if (!table) {
+          table = { name };
+          layers.set(key, table);
+        }
+        const layer = table.name;
         // ATTDEF describes a field. Only constants without an instance value are artwork.
         const definition = entity.type === 'ATTDEF' &&
           (!(entity.flags & 2) || overrides?.has(entity.tag));
-        if (definition || entity.hidden || hiddenLayers.has((entity.layer ?? layer).toUpperCase())) {
+        if (definition || entity.hidden || table.colorNumber < 0 || (table.flags & 1)) {
           exclude(entity.type);
           for (const attribute of entity.attributes || []) exclude(attribute.type);
           continue;
@@ -133,9 +142,18 @@
           skip(entity.type);
           continue;
         }
+        // True color overrides the indexed fallback. BYBLOCK inherits the
+        // resolved INSERT color, which may itself have come from a layer.
+        let paint = entity;
+        if (entity.trueColor === undefined) {
+          if (entity.colorNumber === 0) paint = blockPaint ?? table;
+          else if (entity.colorNumber === undefined || entity.colorNumber === 256) paint = table;
+        }
         if (entity.type !== 'INSERT') {
           const copy = cloneDeep(entity);
           copy.layer = layer;
+          copy.colorNumber = paint.colorNumber;
+          copy.trueColor = paint.trueColor;
           copy.transforms = transforms;
           result.push(copy);
           continue;
@@ -175,7 +193,7 @@
               y: (entity.y ?? 0) + dx * sin + dy * cos,
               xScale: sign * xScale, yScale, rotation: sign * rotation
             };
-            gather(block.entities, [transform, ...transforms], layer, tags);
+            gather(block.entities, [transform, ...transforms], layer, tags, paint);
             // Attached ATTRIB coordinates already include their INSERT. Only array spacing
             // and any enclosing block transforms still apply.
             if (entity.attributes) {
@@ -185,7 +203,7 @@
                 x: sign * (offsetX * cos - offsetY * sin),
                 y: offsetX * sin + offsetY * cos
               };
-              gather(entity.attributes, [offset, ...transforms], layer);
+              gather(entity.attributes, [offset, ...transforms], layer, undefined, paint);
             }
           }
         }
@@ -233,7 +251,7 @@
     // Start point
     var points = [];
     // These points only measure bounds. Output uses cubic Béziers regardless of radius.
-    const steps = Math.min(4096, 4 * Math.ceil(18 * Math.max(Math.sqrt(rx * ry), 1)));
+    const steps = Math.min(4096, 4 * Math.ceil(18 * Math.max(Math.sqrt(Math.abs(rx * ry)), 1)));
     const dTheta = Math.PI * 2 / steps;
     if (!Number.isFinite(start) || !Number.isFinite(end) || Math.abs(end - start) > Math.PI * 2 + 1e-6) {
       throw new Error('Invalid DXF arc');
@@ -299,20 +317,25 @@
     if (entity.type === 'LWPOLYLINE' || entity.type === 'POLYLINE') {
       polyline = [];
       if (entity.vertices.length) {
-        if (entity.closed) {
-          entity.vertices = entity.vertices.concat(entity.vertices[0]);
-        }
-        for (var i = 0, il = entity.vertices.length; i < il - 1; ++i) {
-          var from = [entity.vertices[i].x, entity.vertices[i].y];
-          var to = [entity.vertices[i + 1].x, entity.vertices[i + 1].y];
+        const vertices = entity.vertices;
+        const count = vertices.length;
+        for (var i = 0, il = count + Number(!!entity.closed); i < il - 1; ++i) {
+          const next = vertices[(i + 1) % count];
+          var from = [vertices[i].x, vertices[i].y];
+          var to = [next.x, next.y];
           polyline.push(from);
           if (entity.vertices[i].bulge) {
-            polyline = polyline.concat(createArcForLWPolyine(from, to, entity.vertices[i].bulge));
+            for (const point of createArcForLWPolyine(from, to, entity.vertices[i].bulge)) polyline.push(point);
           }
           // The last iteration of the for loop
           if (i === il - 2) {
             polyline.push(to);
           }
+        }
+        // Bulges are expressed in the object plane too. Reflect only
+        // after interpolation, before applying enclosing block transforms.
+        if (entity.extrusionZ === -1 && !entity.is3D) {
+          for (const point of polyline) point[0] = -point[0];
         }
       } else {
         logger.warn('Polyline entity with no vertices');
@@ -333,15 +356,11 @@
 
     if (entity.type === 'ELLIPSE') {
       var rx = Math.sqrt(entity.majorX * entity.majorX + entity.majorY * entity.majorY);
-      var ry = entity.axisRatio * rx;
+      // The major vector is in world coordinates. The minor direction
+      // is the extrusion normal crossed with that vector.
+      var ry = entity.axisRatio * rx * (entity.extrusionZ === -1 ? -1 : 1);
       var majorAxisRotation = -Math.atan2(-entity.majorY, entity.majorX);
       polyline = interpolateElliptic(entity.x, entity.y, rx, ry, entity.startAngle, entity.endAngle, majorAxisRotation);
-      var flipY = entity.extrusionZ === -1;
-      if (flipY) {
-        polyline = polyline.map(function (p) {
-          return [-(p[0] - entity.x) + entity.x, p[1]];
-        });
-      }
     }
 
     if (entity.type === 'ARC') {
@@ -360,34 +379,13 @@
     }
 
     if (entity.type === 'SPLINE') {
-      var controlPoints = entity.controlPoints.map(function (p) {
-        return [p.x, p.y];
-      });
-      const reducedControlPoints = controlPoints.filter((point, i) => {
-        if (i === 0) {
-          return true;
-        }
-        try {
-          return point[0] !== controlPoints[i - 1][0] || point[1] !== controlPoints[i - 1][1];
-        } catch (err) {
-          console.log(err);
-          return false;
-        }
-      });
-      var order = entity.degree + 1;
-      var knots = entity.knots;
+      const { controlPoints, degree, knots, weights } = entity;
+      const steps = controlPoints.length === 2 ? 1 : 500;
       polyline = [];
-      if (reducedControlPoints.length <= 2) {
-        // just a line
-        polyline = [bspline(0, order, controlPoints, knots), bspline(1, order, controlPoints, knots)];
-      } else {
-        for (var t = 0; t <= 500; t += 1) {
-          var p = bspline(t / 500, order, controlPoints, knots);
-          polyline.push(p);
-        }
+      for (let t = 0; t <= steps; t++) {
+        polyline.push(bspline(t / steps, degree + 1, controlPoints, knots, weights));
       }
     }
-
 
     if (!polyline) {
       logger.warn('unsupported entity for converting to polyline:', entity.type);
@@ -728,6 +726,8 @@
         return {
           colorNumber: value
         };
+      case 420:
+        return { trueColor: value };
       case 210:
         return {
           extrusionX: value
@@ -1105,6 +1105,7 @@
       switch (type) {
         case 70:
           entity.closed = (value & 1) === 1;
+          entity.is3D = !!(value & (8 | 16 | 64));
           break;
         case 39:
           entity.thickness = value;
@@ -1211,7 +1212,7 @@
 
   var process = exports.process = function process(tuples) {
     var controlPoint = void 0;
-    return tuples.reduce(function (entity, tuple) {
+    const spline = tuples.reduce(function (entity, tuple) {
       var type = tuple[0];
       var value = tuple[1];
       switch (type) {
@@ -1223,13 +1224,16 @@
           entity.controlPoints.push(controlPoint);
           break;
         case 20:
-          controlPoint.y = value;
+          if (controlPoint) controlPoint.y = value;
           break;
         case 30:
-          controlPoint.z = value;
+          if (controlPoint) controlPoint.z = value;
           break;
         case 40:
           entity.knots.push(value);
+          break;
+        case 41:
+          (entity.weights ??= []).push(value);
           break;
         case 42:
           entity.knotTolerance = value;
@@ -1272,6 +1276,22 @@
       controlPoints: [],
       knots: []
     });
+
+    // Fit-only records lack the control frame needed by de Boor. Report
+    // them through the import warning without discarding other entities.
+    const { controlPoints, degree, knots, weights } = spline;
+    const n = controlPoints.length;
+    if (!Number.isInteger(degree) || degree < 1 || degree > 32 || degree >= n ||
+        knots.length !== n + degree + 1 || knots[degree] >= knots[n] ||
+        knots.some((k, i) => !Number.isFinite(k) || k < knots[i - 1]) ||
+        controlPoints.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y)) ||
+        (weights && (weights.length !== n || weights.some(w => !Number.isFinite(w) || w <= 0)))) {
+      spline.unsupported = true;
+    } else if (weights?.every(w => w === weights[0])) {
+      // Constant weights cancel, preserving exact cubic Bézier output.
+      delete spline.weights;
+    }
+    return spline;
   };
 
   exports.default = { TYPE: TYPE, process: process };
@@ -1415,6 +1435,9 @@
           break;
         case 62:
           layer.colorNumber = value;
+          break;
+        case 420:
+          layer.trueColor = value;
           break;
         case 70:
           layer.flags = value;
@@ -1595,7 +1618,7 @@
       return parseFloat(value, 10);
     } else if (type >= 210 && type < 240) {
       return parseFloat(value, 10);
-    } else if (type >= 60 && type < 100) {
+    } else if ((type >= 60 && type < 100) || type === 420) {
       return parseInt(value, 10);
     } else {
       return value;
@@ -1819,7 +1842,7 @@
       const { type } = entity;
       if (type === 'SPLINE') {
         const {degree, knots, transforms} = entity;
-        if (degree === 3 && knots[1] === knots[2] && knots[2] === knots[3]) {
+        if (!entity.weights && degree === 3 && knots[1] === knots[2] && knots[2] === knots[3]) {
           const controlPoints = applyTransforms(entity.controlPoints.map(function (p) {
             return [p.x, p.y];
           }), transforms);
@@ -1890,19 +1913,10 @@
       } else if (type === 'ELLIPSE') {
         const {x, y, startAngle, endAngle, axisRatio, majorX, majorY, extrusionZ, transforms} = entity;
         const rx = Math.sqrt(majorX * majorX + majorY * majorY);
-        const ry = axisRatio * rx;
+        const ry = axisRatio * rx * (extrusionZ === -1 ? -1 : 1);
         const axisAngle = -Math.atan2(-majorY, majorX);
         let cubicBezierCurves = cubicBezierFromEllipse(x, y, rx, ry, startAngle, endAngle, axisAngle);
-        const _flipY = (extrusionZ === -1);
-        cubicBezierCurves = cubicBezierCurves.map((controlPoints) => {
-          if (_flipY) {
-            controlPoints = controlPoints.map((points) => {
-              return [-points[0] + 2 * x, points[1]];
-            });
-          }
-          controlPoints = applyTransforms(controlPoints, transforms);
-          return controlPoints;
-        });
+        cubicBezierCurves = cubicBezierCurves.map(points => applyTransforms(points, transforms));
         //Should always > 0 though
         if (cubicBezierCurves.length > 0) {
           const pathSeg = [];
@@ -1973,23 +1987,39 @@
   };
 
   const connectPathSegs = (pathSegs, entities) => {
+    const touches = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-7;
     for (let i = 0; i < pathSegs.length - 1; i++) {
-      if (entities[i].layer !== entities[i + 1].layer) continue;
-      const pathSeg = pathSegs[i];
-      const {firstPoint, lastPoint} = getFirstPointAndLastPoints(pathSeg);
-      if (firstPoint[0] === lastPoint[0] && firstPoint[1] === lastPoint[1]) {
-        continue;
+      let { firstPoint, lastPoint } = getFirstPointAndLastPoints(pathSegs[i]);
+      let before, after;
+      while (i + 1 < pathSegs.length && entities[i].layer === entities[i + 1].layer) {
+        if (firstPoint[0] === lastPoint[0] && firstPoint[1] === lastPoint[1]) break;
+        const next = pathSegs[i + 1];
+        const ends = getFirstPointAndLastPoints(next);
+        const append = touches(lastPoint, ends.firstPoint);
+        if (!append && !touches(firstPoint, ends.lastPoint)) break;
+
+        // Keep adjacent runs in two stacks. Repeatedly copying the whole
+        // path for each joined line is quadratic on detailed CAD drawings.
+        before ??= [];
+        after ??= [pathSegs[i]];
+        if (append) {
+          after.push(next);
+          lastPoint = ends.lastPoint;
+        } else {
+          before.push(next);
+          firstPoint = ends.firstPoint;
+        }
+        pathSegs[i++] = [];
       }
-      const {firstPoint: nextSegfirstPoint, lastPoint: nextSegLastPoint} = getFirstPointAndLastPoints(pathSegs[i+1]);
-      // Every pathSeg start with a 'M', so if there are continouous path segments, just remove the 'M' segment.
-      if (Math.hypot(lastPoint[0] - nextSegfirstPoint[0], lastPoint[1] - nextSegfirstPoint[1]) < 1e-7) {
-        pathSegs[i + 1].splice(0, 1);
-        pathSegs[i + 1] = [...pathSeg, ...pathSegs[i + 1]];
-        pathSegs[i] = [];
-      } else if (Math.hypot(firstPoint[0] - nextSegLastPoint[0], firstPoint[1] - nextSegLastPoint[1]) < 1e-7) {
-        pathSeg.splice(0, 1);
-        pathSegs[i + 1] = [...pathSegs[i + 1], ...pathSeg];
-        pathSegs[i] = [];
+      if (after) {
+        const joined = [];
+        const add = part => {
+          // Only the first part needs its initial move command.
+          for (let j = joined.length ? 1 : 0; j < part.length; j++) joined.push(part[j]);
+        };
+        for (let j = before.length - 1; j >= 0; j--) add(before[j]);
+        for (const part of after) add(part);
+        pathSegs[i] = joined;
       }
     }
     return pathSegs;
@@ -2129,9 +2159,11 @@
     pathSegs = pathSegs.map(pathSeg => reducePathSeg(pathSeg));
     var outputLayers = Object.create(null);
     function getLayerColor(entity) {
-      const layerTable = parsed.tables?.layers?.[entity.layer];
-      // TODO: not sure if this prioritization is good (entity color first, layer color as fallback)
-      var colorNumber = 'colorNumber' in entity ? entity.colorNumber : (layerTable ? layerTable.colorNumber : 0);
+      const color = entity.trueColor;
+      if (Number.isInteger(color) && color >= 0 && color <= 0xffffff) {
+        return [color >> 16, (color >> 8) & 255, color & 255];
+      }
+      const colorNumber = entity.colorNumber ?? 0;
       var rgb = _colors2.default[colorNumber];
       if (rgb === undefined) {
         _logger2.default.warn('Color index', colorNumber, 'invalid, defaulting to black');
@@ -2296,85 +2328,39 @@
   },{"../config":2}],28:[function(require,module,exports){
 
 
-  function interpolate(t, order, points, knots, weights, result) {
-    var i,j,s,l;              // function-scoped iteration variables
-    var n = points.length;    // points count
-    var d = points[0].length; // point dimensionality
+  // Evaluate only the active knot span. Each sample needs order control
+  // points, even in a spline with thousands of vertices.
+  function interpolate(t, order, points, knots, weights) {
+    const degree = order - 1;
+    const n = points.length;
+    const u = (1 - t) * knots[degree] + t * knots[n];
+    let span = degree;
+    let end = n;
+    while (end - span > 1) {
+      const mid = Math.floor((span + end) / 2);
+      if (knots[mid] <= u) span = mid;
+      else end = mid;
+    }
 
-    if(order < 2) throw new Error('order must be at least 2 (linear)');
-    if(order > n) throw new Error('order must be less than point count');
-
-    if(!weights) {
-      // build weight vector of length [n]
-      weights = [];
-      for(i=0; i<n; i++) {
-        weights[i] = 1;
+    // Rational de Boor interpolation in homogeneous coordinates.
+    const start = span - degree;
+    const v = [];
+    for (let j = 0; j < order; j++) {
+      const i = start + j;
+      const w = weights?.[i] ?? 1;
+      v.push([points[i].x * w, points[i].y * w, w]);
+    }
+    for (let level = 1; level <= degree; level++) {
+      for (let j = degree; j >= level; j--) {
+        const i = start + j;
+        const width = knots[i + order - level] - knots[i];
+        const a = width === 0 ? 0 : (u - knots[i]) / width;
+        for (let k = 0; k < 3; k++) v[j][k] = (1 - a) * v[j - 1][k] + a * v[j][k];
       }
     }
-
-    if(!knots) {
-      // build knot vector of length [n + order]
-      var knots = [];
-      for(i=0; i<n+order; i++) {
-        knots[i] = i;
-      }
-    } else {
-      if(knots.length !== n+order) throw new Error('bad knot vector length');
-    }
-
-    var domain = [
-      order-1,
-      knots.length-1 - (order-1)
-    ];
-
-    const truncateFloat = (num) => Math.round(num * 1e9) / 1e9;
-
-    // remap t to the domain where the spline is defined
-    var low  = truncateFloat(knots[domain[0]]);
-    var high = truncateFloat(knots[domain[1]]);
-    t = truncateFloat(t * (high - low) + low);
-    if(t < low || t > high) throw new Error('out of bounds');
-
-    // find s (the spline segment) for the [t] value provided
-    for(s=domain[0]; s<domain[1]; s++) {
-      if(t >= truncateFloat(knots[s]) && t <= truncateFloat(knots[s+1])) {
-        break;
-      }
-    }
-
-    // convert points to homogeneous coordinates
-    var v = [];
-    for(i=0; i<n; i++) {
-      v[i] = [];
-      for(j=0; j<d; j++) {
-        v[i][j] = points[i][j] * weights[i];
-      }
-      v[i][d] = weights[i];
-    }
-
-    // l (level) goes from 1 to the curve order
-    var alpha;
-    for(l=1; l<=order; l++) {
-      // build level l of the pyramid
-      for(i=s; i>s-order+l; i--) {
-        alpha = (t - knots[i]) / (knots[i+order-l] - knots[i]);
-
-        // interpolate each component
-        for(j=0; j<d+1; j++) {
-          v[i][j] = (1 - alpha) * v[i-1][j] + alpha * v[i][j];
-        }
-      }
-    }
-
-    // convert back to cartesian and return
-    var result = result || [];
-    for(i=0; i<d; i++) {
-      result[i] = v[s][i] / v[s][d];
-    }
-
-    return result;
+    const [x, y, w] = v[degree];
+    return [x / w, y / w];
   }
-
 
   module.exports = interpolate;
 

@@ -27,7 +27,7 @@ export const measureUnits = (group: Element) => {
   if (!group.isConnected || group.getAttribute('transform') || !children.every(editable)) return [];
 
   return splitIntoUnits(children).map((elements) => ({
-    box: getBBoxFromElements(elements, { ignoreRotation: false }),
+    box: getBBoxFromElements(elements, { ignoreRotation: false, useShapeBounds: true }),
     elements,
   }));
 };

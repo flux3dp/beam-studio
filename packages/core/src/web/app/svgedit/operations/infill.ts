@@ -1,7 +1,7 @@
 import { dashArray, dashOffset } from '../dashes/pattern';
 import changeAttribute from '../history/changeAttribute';
 
-export function getPaint(elem: Element, key: 'fill' | 'fill-opacity' | 'stroke') {
+export function getPaint(elem: Element, key: 'fill' | 'fill-opacity' | 'stroke' | 'stroke-opacity' | 'stroke-width') {
   if (elem.hasAttribute('style')) {
     const inline = (elem as SVGElement).style.getPropertyValue(key);
 
@@ -30,6 +30,12 @@ export function infillAttributes(elem: SVGElement, color: string, filled: boolea
   if (filled) {
     attrs[dashArray] = inheritsDashes(elem) ? 'none' : null;
     attrs[dashOffset] = null;
+  } else {
+    // A filled shape can suppress its stroke. Restore only declarations
+    // that would make the newly exposed outline invisible.
+    for (const key of ['stroke-width', 'stroke-opacity'] as const) {
+      if (Number.parseFloat(getPaint(elem, key) ?? '1') === 0) attrs[key] = '1';
+    }
   }
 
   if (elem.hasAttribute('style')) {

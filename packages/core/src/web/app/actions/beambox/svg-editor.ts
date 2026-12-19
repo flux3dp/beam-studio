@@ -79,6 +79,7 @@ import {
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { lineEndpoints } from '@core/app/svgedit/transform/line';
 import { ellipseCenter, rectangleScale } from '@core/app/svgedit/transform/shapeFrame';
+import { svgLength } from '@core/app/svgedit/transform/svgLength';
 import { hasSizeTransform } from '@core/app/svgedit/transform/transformlist';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { showPanel } from '@core/app/widgets/dockable/utils';
@@ -257,6 +258,7 @@ const svgEditor = (window['svgEditor'] = (function () {
       if (elem != null) {
         const { tagName } = elem;
         const angle = addSelectedGroupAngle(elem, getRotationAngle(elem));
+        const styledRect = tagName === 'rect' && elem.hasAttribute('style') && (elem.style.width || elem.style.height);
 
         ObjectPanelController.updateDimensionValues({ rotation: angle });
 
@@ -293,15 +295,15 @@ const svgEditor = (window['svgEditor'] = (function () {
                 height: bb.height,
                 width: bb.width,
               });
-            } else if (tagName === 'rect' && elem.hasAttribute('transform')) {
+            } else if (styledRect || (tagName === 'rect' && elem.hasAttribute('transform'))) {
               const bbox = getBBox(elem);
 
               x = bbox.x;
               y = bbox.y;
               ObjectPanelController.updateDimensionValues({ height: bbox.height, width: bbox.width });
             } else {
-              x = Number(elem.getAttribute('x') || 0);
-              y = Number(elem.getAttribute('y') || 0);
+              x = svgLength(elem, 'x');
+              y = svgLength(elem, 'y');
             }
 
             ObjectPanelController.updateDimensionValues({ x, y });
@@ -317,7 +319,7 @@ const svgEditor = (window['svgEditor'] = (function () {
           circle: ['cx', 'cy', 'r'],
           ellipse: ['cx', 'cy', 'rx', 'ry'],
           image: ['width', 'height'],
-          rect: tagName === 'rect' && hasSizeTransform(elem) ? ['rx'] : ['rx', 'width', 'height'],
+          rect: styledRect || (tagName === 'rect' && hasSizeTransform(elem)) ? ['rx'] : ['rx', 'width', 'height'],
         };
 
         if (panels[tagName]) {
@@ -326,9 +328,9 @@ const svgEditor = (window['svgEditor'] = (function () {
           const newDimensionValue: Record<string, string | number> = {};
 
           curPanels.forEach((item) => {
-            const fallback = tagName === 'rect' && item === 'rx' ? elem.getAttribute('ry') : null;
+            const fallback = tagName === 'rect' && item === 'rx' ? 'ry' : undefined;
 
-            newDimensionValue[item] = Number(elem.getAttribute(item) ?? fallback ?? 0);
+            newDimensionValue[item] = svgLength(elem, item, fallback);
           });
           if (tagName === 'rect' && elem.hasAttribute('transform')) {
             newDimensionValue.rx = Number(newDimensionValue.rx) * rectangleScale(elem).x;
@@ -912,9 +914,9 @@ const svgEditor = (window['svgEditor'] = (function () {
 
       // Keep for e2e import image
       // enable beambox-global-interaction to click (data-file-input, trigger_file_input_click)
-      var imgImport = $(`<input type="file" multiple accept="${getImportAccept()}" data-file-input="import_image">`).change(
-        importImage,
-      );
+      var imgImport = $(
+        `<input type="file" multiple accept="${getImportAccept()}" data-file-input="import_image">`,
+      ).change(importImage);
 
       $('#tool_import').show().prepend(imgImport);
 

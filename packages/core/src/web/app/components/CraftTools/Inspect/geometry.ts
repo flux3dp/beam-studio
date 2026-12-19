@@ -221,8 +221,20 @@ function analyze(rings: Ring[], duplicates = new Map<Ring, Ring[]>(), faces = ne
       (a, b) => Number(b.piece.selected) - Number(a.piece.selected) || Math.abs(b.path.area) - Math.abs(a.path.area),
     );
 
+  const byParent = new Map<number, Ring[]>();
+
+  for (const ring of rings) {
+    const parent = parents.get(ring.id);
+
+    if (parent === undefined) continue;
+
+    const nested = byParent.get(parent) ?? [];
+
+    nested.push(ring);
+    byParent.set(parent, nested);
+  }
+
   for (const main of scene.roots) {
-    const holes = children(scene, main);
     const findings: Finding[] = [];
 
     function add(kind: Finding['kind'], source: Ring, other: Ring) {
@@ -233,11 +245,24 @@ function analyze(rings: Ring[], duplicates = new Map<Ring, Ring[]>(), faces = ne
       findings.push({ key: `${kind}-${source.id}-${other.id}`, kind, other, source, ...gap });
     }
 
-    for (const [i, hole] of holes.entries()) {
-      for (const island of children(scene, hole)) add('island', island, hole);
-      add('margin', hole, main);
-      for (const sibling of holes.slice(0, i)) add('web', hole, sibling);
+    // Every island may contain more holes of its own. Group the warnings
+    // under the selected outer part, measuring gaps only against direct neighbours.
+    const parts = [main];
+
+    for (const part of parts) {
+      const holes = byParent.get(part.id) ?? [];
+
+      for (const [i, hole] of holes.entries()) {
+        for (const island of byParent.get(hole.id) ?? []) {
+          add('island', island, hole);
+          parts.push(island);
+        }
+
+        add('margin', hole, part);
+        for (let j = 0; j < i; j += 1) add('web', hole, holes[j]);
+      }
     }
+
     scene.findings.set(main.id, findings);
   }
 
@@ -262,19 +287,38 @@ function analyze(rings: Ring[], duplicates = new Map<Ring, Ring[]>(), faces = ne
   return scene;
 }
 
+// Ignore redundant straight-line vertices for comparison only. Keep turns,
+// backtracking edges and Bézier handles intact, including across the closing edge.
+function cutVertices(path: paper.Path) {
+  return path.segments.filter((segment) => {
+    const { handleIn, handleOut, next, point, previous } = segment;
+
+    if (!handleIn.isZero() || !handleOut.isZero() || !previous.handleOut.isZero() || !next.handleIn.isZero()) {
+      return true;
+    }
+
+    const dx = point.x - previous.point.x;
+    const dy = point.y - previous.point.y;
+    const ex = next.point.x - point.x;
+    const ey = next.point.y - point.y;
+
+    return dx * ey !== dy * ex || dx * ex + dy * ey <= 0;
+  });
+}
+
 // Match the complete geometry, including handles, without rounding coordinates.
 // A different starting vertex or opposite winding is still the same cut.
-function sameCut(a: paper.Path, b: paper.Path) {
-  if (a.segments.length !== b.segments.length) return false;
+function sameCut(a: paper.Segment[], b: paper.Segment[]) {
+  if (a.length !== b.length) return false;
 
-  const count = a.segments.length;
-  const start = b.segments.findIndex(({ point }) => point.equals(a.firstSegment.point));
+  const count = a.length;
+  const start = b.findIndex(({ point }) => point.equals(a[0].point));
 
   if (start < 0) return false;
 
   return [1, -1].some((direction) =>
-    a.segments.every(({ handleIn, handleOut, point }, i) => {
-      const next = b.segments[(start + direction * i + count) % count];
+    a.every(({ handleIn, handleOut, point }, i) => {
+      const next = b[(start + direction * i + count) % count];
 
       return (
         point.equals(next.point) &&
@@ -289,6 +333,7 @@ export function readContours(pieces: Piece[]) {
   const rings: Ring[] = [];
   const duplicates = new Map<Ring, Ring[]>();
   let count = 0;
+  const candidates = new Map<number, Array<{ ring: Ring; vertices: paper.Segment[] }>>();
   let bytes = 150_000;
   let nodes = 1600;
 
@@ -312,11 +357,23 @@ export function readContours(pieces: Piece[]) {
 
       path.reduce({ simplify: false });
 
-      const previous = path.closed && path.segments.length && rings.find((r) => r.path.closed && sameCut(path, r.path));
       const ring = { id: count++, path, piece, subpath };
 
-      if (previous) duplicates.set(previous, [...(duplicates.get(previous) ?? []), ring]);
-      else rings.push(ring);
+      if (path.closed && path.segments.length) {
+        const vertices = cutVertices(path);
+        const bucket = candidates.get(vertices.length) ?? [];
+        const previous = bucket.find((candidate) => sameCut(vertices, candidate.vertices))?.ring;
+
+        if (previous) {
+          duplicates.set(previous, [...(duplicates.get(previous) ?? []), ring]);
+          continue;
+        }
+
+        bucket.push({ ring, vertices });
+        candidates.set(vertices.length, bucket);
+      }
+
+      rings.push(ring);
     }
   }
 

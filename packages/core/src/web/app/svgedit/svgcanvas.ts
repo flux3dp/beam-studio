@@ -101,7 +101,13 @@ import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
 import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, toDisplayLayerName } from './layer/layerNames';
 import { placeSubpath, subpathAttributes } from './operations/decomposePath';
-import { copyPathMetadata, declaredPaint, groupLeaves, simplifyForHistory } from './operations/elementUtils';
+import {
+  copyPathMetadata,
+  declaredOpacity,
+  declaredPaint,
+  groupLeaves,
+  simplifyForHistory,
+} from './operations/elementUtils';
 import setSvgContent from './operations/import/setSvgContent';
 import { prepareDividedPaths } from './operations/import/vectorImport/preparePaths';
 import { changeInfill, getPaint } from './operations/infill';
@@ -125,6 +131,7 @@ import findDefs from './utils/findDef';
 import { getBBox, getBBoxFromElements } from './utils/getBBox';
 import getMouseTargetSearchRegion from './utils/getMouseTargetSearchRegion';
 import { copyPreparedPath } from './utils/preparedPath';
+import { renderedLocalMatrix } from './utils/renderedLocalMatrix';
 import { serializedStyle } from './utils/serializedStyle';
 import { attributesFor, cornerAttribute, readCorners } from './vertexCorners/model';
 import { fitCornerBounds } from './vertexCorners/resize';
@@ -2393,7 +2400,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const attrs = {
       ...getAttributes(elem, ['vector-effect']),
       ...declaredPaint(elem as SVGElement),
-      opacity: elem.getAttribute('opacity') ?? 1,
+      opacity: declaredOpacity(elem as SVGElement),
     };
     const { cmd, path } = svgedit.utilities.convertToPath(
       elem,
@@ -2689,7 +2696,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     var xform = g.getAttribute('transform');
 
     const glist = svgedit.transformlist.getTransformList(g);
-    const m = svgedit.math.transformListToTransform(glist).matrix;
+    const cssTransform = g.style?.transform || g.style?.transformOrigin || g.hasAttribute('transform-origin');
+    // Resolve the group's own CSS mapping once, before changing any child.
+    const m = cssTransform ? renderedLocalMatrix(g) : svgedit.math.transformListToTransform(glist).matrix;
     const batchCmd = new history.BatchCommand('Push group properties');
 
     const groupPaint = Object.entries(declaredPaint(g));
@@ -2697,7 +2706,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     var i = 0;
     var gangle = svgedit.utilities.getRotationAngle(g);
 
-    var gattrs: { [key: string]: any } = $(g).attr(['filter', 'opacity']);
+    const groupOpacity = declaredOpacity(g);
+    var gattrs: { [key: string]: any } = $(g).attr(['filter']);
     var gfilter;
     var changes: { transform?: string };
 
@@ -2726,10 +2736,17 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       // Record presentation changes in the same batch as the reparenting.
       const presentation: Record<string, string> = {};
 
-      if (g.hasAttribute('opacity') && gattrs.opacity !== 1) {
-        const opacity = Number(elem.getAttribute('opacity') ?? 1) * gattrs.opacity;
+      if (groupOpacity !== 1) {
+        const opacity = String(declaredOpacity(elem) * groupOpacity);
 
-        if (Number.isFinite(opacity)) presentation.opacity = String(opacity);
+        if (elem.style?.opacity) {
+          const style = elem.getAttribute('style');
+
+          elem.style.opacity = opacity;
+          batchCmd.addSubCommand(new history.ChangeElementCommand(elem, { style }));
+        } else {
+          presentation.opacity = opacity;
+        }
       }
 
       for (const [key, inherited] of groupPaint) {
@@ -2772,7 +2789,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         continue;
       }
 
-      if (glist.numberOfItems) {
+      if (cssTransform) {
+        const matrix = `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`;
+        const move = changeAttribute(elem, { transform: `${matrix} ${elem.getAttribute('transform') ?? ''}`.trim() });
+
+        if (move) batchCmd.addSubCommand(move);
+      } else if (glist.numberOfItems) {
         // TODO: if the group's transform is just a rotate, we can always transfer the
         // rotate() down to the children (collapsing consecutive rotates and factoring
         // out any translates)
@@ -3091,9 +3113,14 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const selectedElements = selectionManager.getSelectedElements(true);
     // the members of one cross-layer group share the group's bbox, so they move as one object
     const units = splitIntoUnits(selectedElements);
+    // Group members may be interleaved in the selection. Measure each unit
+    // once and recover its frame by member when distributing the deltas.
+    const grouped = units.length < selectedElements.length ? new Map<SVGElement, number>() : null;
 
-    for (let i = 0; i < selectedElements.length; ++i) {
-      const unit = units.find((elems) => elems.includes(selectedElements[i]))!;
+    for (let i = 0; i < units.length; ++i) {
+      const unit = units[i];
+
+      if (grouped) for (const member of unit) grouped.set(member, i);
 
       bboxes[i] = getBBoxFromElements(unit as unknown as SVGGraphicsElement[], {
         ignoreRotation: false,
@@ -3156,7 +3183,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       }
     } // loop for each element to find the bbox and adjust min/max
 
-    if (relativeTo === 'page') {
+    if (relativeTo === 'page' || (relativeTo === 'selected' && units.length === 1)) {
       const {
         boundary: { maxX, maxY, minX, minY },
       } = workareaManager;
@@ -3171,7 +3198,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     var dy = new Array(selectedElements.length);
 
     for (let i = 0; i < selectedElements.length; ++i) {
-      const bbox = bboxes[i];
+      const bbox = bboxes[grouped?.get(selectedElements[i]) ?? i];
 
       dx[i] = 0;
       dy[i] = 0;

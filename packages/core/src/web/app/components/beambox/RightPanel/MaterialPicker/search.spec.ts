@@ -17,6 +17,7 @@ describe('material picker search', () => {
   test('every term has to be in the same entry', () => {
     const haystack = buildHaystack(['Wood', 'Wood - 3mm Cutting', 'Cutting', '3mm', '1/8″']);
 
+    expect(matchesTerms(haystack, getSearchTerms('Wood 3 mm · Cutting'))).toBe(true);
     expect(matchesTerms(haystack, getSearchTerms('wood 3 mm'))).toBe(true);
     expect(matchesTerms(haystack, getSearchTerms('1/8" cutting'))).toBe(true);
     expect(matchesTerms(haystack, getSearchTerms('wood 5mm'))).toBe(false);

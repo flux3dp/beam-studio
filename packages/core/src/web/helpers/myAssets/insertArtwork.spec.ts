@@ -84,6 +84,13 @@ describe('insertArtwork', () => {
     mockGetCurrentLayerElement.mockReturnValue(layer);
   });
 
+  test('resolves a group stroke before recolouring, including explicit opt-outs', () => {
+    const markup = `<g xmlns="${SVG}" stroke="red"><g><path d="M0 0H1"/><path d="M1 1H2" stroke="none"/></g></g>`;
+    const copy = insertArtwork({ ...seal, markup })!;
+
+    expect(Array.from(copy.querySelectorAll('path'), (elem) => elem.getAttribute('stroke'))).toEqual(['red', 'none']);
+  });
+
   test('places an independent copy with fresh ids on the current layer as one undo step, selected', () => {
     const placement = { coveredBy: null };
     const copy = insertArtwork(seal, placement)!;
@@ -95,7 +102,7 @@ describe('insertArtwork', () => {
     expect(copy.querySelector('path')!.getAttribute('transform')).toBe('rotate(15 175 90)');
     expect(copy.querySelector('path')!.getAttribute('fill-rule')).toBe('evenodd');
     // the destination layer colours it
-    expect(mockUpdateElementColor).toHaveBeenCalledWith(copy);
+    expect(mockUpdateElementColor).toHaveBeenCalledWith(copy, { preserveStrokeWidth: true });
     expect(mockInsertElementCommand).toHaveBeenCalledWith(copy);
     expect(mockPlaceNewContent).toHaveBeenCalledWith([copy], expect.anything(), placement);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);

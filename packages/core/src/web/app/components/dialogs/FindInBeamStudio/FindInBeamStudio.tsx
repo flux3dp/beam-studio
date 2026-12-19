@@ -99,6 +99,8 @@ export const FindInBeamStudio = ({
   const [announcement, setAnnouncement] = useState('');
   const [isComposing, setIsComposing] = useState(false);
   const inputRef = useRef<InputRef>(null);
+  const followHelpRef = useRef(false);
+  const listRef = useRef<HTMLUListElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const afterCloseRef = useRef<FindAfterClose | undefined>(undefined);
   const listId = useId();
@@ -144,8 +146,10 @@ export const FindInBeamStudio = ({
     ...(trimmedQuery ? [getHelpCenterSearchResult(trimmedQuery, { isOnline, lang })] : []),
   ];
   const hasMore = listed.length > shownCount;
-  const hasMachines = entries.some(({ device }) => device);
-  const showMachineHint = Boolean(trimmedQuery) && !hasMachines && isMachineQuery(trimmedQuery, lang);
+  const showMachineHint = useMemo(
+    () => Boolean(trimmedQuery) && !entries.some(({ device }) => device) && isMachineQuery(trimmedQuery, lang),
+    [entries, lang, trimmedQuery],
+  );
   const showNoResults = Boolean(trimmedQuery) && listed.length === 0;
 
   // the count is read out once typing (or an IME composition) has settled
@@ -175,6 +179,17 @@ export const FindInBeamStudio = ({
     if (location) backRef.current?.focus();
   }, [location]);
 
+  useEffect(() => {
+    if (isOnline && notice === t.needs_internet) setNotice(undefined);
+  }, [isOnline, notice, t.needs_internet]);
+
+  useLayoutEffect(() => {
+    if (!followHelpRef.current) return;
+
+    followHelpRef.current = false;
+    listRef.current?.lastElementChild?.scrollIntoView?.({ block: 'nearest' });
+  }, [shownCount]);
+
   const focusInput = () => inputRef.current?.focus({ preventScroll: true });
 
   const close = (afterClose?: FindAfterClose) => {
@@ -183,11 +198,25 @@ export const FindInBeamStudio = ({
   };
 
   const handleQueryChange = (value: string) => {
+    if (listRef.current) listRef.current.scrollTop = 0;
+
     setQuery(value);
     setActiveIndex(0);
     setShownCount(PAGE_SIZE);
     setStaleResult(undefined);
     setNotice(undefined);
+  };
+
+  const showMore = () => {
+    const count = shownCount + PAGE_SIZE;
+
+    // Local matches are inserted before the Help Center action. Keep that action selected.
+    if (trimmedQuery && activeIndex === shownCount) {
+      followHelpRef.current = true;
+      setActiveIndex(Math.min(count, listed.length));
+    }
+
+    setShownCount(count);
   };
 
   const moveActive = (delta: number) => {
@@ -341,7 +370,13 @@ export const FindInBeamStudio = ({
       <p className={styles['location-path']}>{[...result.path, result.label].join(' › ')}</p>
       {result.deviceIdentity && <p className={styles.details}>{result.deviceIdentity}</p>}
       <p>{sprintf(t.use_menu, { menu: result.path[0] ?? result.label })}</p>
-      <Button onClick={handleBack} ref={backRef}>
+      <Button
+        onClick={handleBack}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.repeat) event.preventDefault();
+        }}
+        ref={backRef}
+      >
         {t.back}
       </Button>
     </div>
@@ -430,11 +465,11 @@ export const FindInBeamStudio = ({
               <div>{t.no_results_hint}</div>
             </div>
           )}
-          <ul aria-label={t.title} className={styles.list} id={listId} role="listbox">
+          <ul aria-label={t.title} className={styles.list} id={listId} ref={listRef} role="listbox">
             {options.map(renderOption)}
           </ul>
           {hasMore && (
-            <Button className={styles.more} onClick={() => setShownCount((count) => count + PAGE_SIZE)} type="link">
+            <Button className={styles.more} onClick={showMore} type="link">
               {t.show_more}
             </Button>
           )}

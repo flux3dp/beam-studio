@@ -185,3 +185,39 @@ test('same height scales the constraint of a wrapping text box with the text', (
     expect.objectContaining({ addToHistory: false }),
   );
 });
+
+test('treats a cross-layer group as a single reference width and keeps its members in place', () => {
+  const [first, last, other] = selectionManager.getSelectedElements() as SVGGraphicsElement[];
+
+  document.querySelectorAll('#layer1, #layer2').forEach((layer) => layer.classList.add('layer'));
+  first.setAttribute('data-group-ids', 'a');
+  last.setAttribute('data-group-ids', 'a');
+  last.getBBox = () => ({ height: 20, width: 30, x: 100, y: 15 }) as DOMRect;
+
+  const before = document.body.innerHTML;
+
+  makeSameSize('width');
+  expect(first).not.toHaveAttribute('transform');
+  expect(last).toHaveAttribute('transform', 'rotate(90 20 30)');
+  expect(other.getAttribute('transform')).toContain('scale(3 1)');
+  expect(undoManager.undo()).toBe(true);
+  expect(document.body.innerHTML).toBe(before);
+  expect(undoManager.redo()).toBe(true);
+  expect(other.getAttribute('transform')).toContain('scale(3 1)');
+});
+
+test('scales a smaller group and the spacing between its members about one common origin', () => {
+  const [, first, last] = selectionManager.getSelectedElements();
+
+  document.querySelectorAll('#layer1, #layer2').forEach((layer) => layer.classList.add('layer'));
+  first.setAttribute('data-group-ids', 'a');
+  last.setAttribute('data-group-ids', 'a');
+
+  const before = document.body.innerHTML;
+
+  makeSameSize('width');
+  expect(first).toHaveAttribute('transform', 'matrix(2 0 0 1 -10 0) rotate(90 20 30)');
+  expect(last).toHaveAttribute('transform', 'matrix(2 0 0 1 -10 0)');
+  expect(undoManager.undo()).toBe(true);
+  expect(document.body.innerHTML).toBe(before);
+});

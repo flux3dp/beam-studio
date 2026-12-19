@@ -35,7 +35,47 @@ describe('saved artwork fragment', () => {
     );
   });
 
+  test('stores approved inline geometry, fill and dash properties as plain attributes', () => {
+    const result = build(
+      '<g><rect width="300" height="200" style="width:170px;stroke-dasharray:15px 10px;stroke-dashoffset:6px;pointer-events:none"/>' +
+        '<path d="M0 0H10V10Z" fill-rule="nonzero" style="fill-rule:evenodd"/></g>',
+    );
+
+    if ('issue' in result) throw new Error(result.issue);
+
+    const saved = parseFragment(serializeFragment(result.element))!;
+    const rect = saved.querySelector('rect')!;
+
+    expect(saved.querySelector('[style]')).toBeNull();
+    expect(rect.getAttribute('width')).toBe('170');
+    expect(rect.getAttribute('stroke-dasharray')?.split(/[,\s]+/)).toEqual(['15', '10']);
+    expect(rect.getAttribute('stroke-dashoffset')).toBe('6');
+    expect(saved.querySelector('path')!.getAttribute('fill-rule')).toBe('evenodd');
+  });
+
+  test('captures the rendered local transform including its CSS origin', () => {
+    const source = svg(
+      '<rect width="30" height="20" transform="translate(5)" style="transform: rotate(90deg);transform-origin: 15px 10px"/>',
+    );
+    const screen = { a: 0, b: 2, c: -2, d: 0, e: 250, f: 90 };
+    const multiply = jest.fn(() => ({ a: 0, b: 1, c: -1, d: 0, e: 25, f: -5 }));
+
+    Object.defineProperty(source.parentElement, 'getScreenCTM', { value: () => ({ inverse: () => ({ multiply }) }) });
+    Object.defineProperty(source, 'getScreenCTM', { value: () => screen });
+
+    const result = toFragmentElement(source);
+
+    expect(multiply).toHaveBeenCalledWith(screen);
+
+    if ('issue' in result) throw new Error(result.issue);
+
+    expect(result.element.getAttribute('transform')).toBe('matrix(0 1 -1 0 25 -5)');
+  });
+
   test.each([
+    ['collapsed descendant', '<g><circle r="2"/><circle r="3" visibility="collapse"/></g>', 'unsupported'],
+    ['collapsed style', '<circle r="2" style="visibility:collapse"/>', 'unsupported'],
+    ['unsupported relative geometry', '<rect width="10" style="width:50%"/>', 'unsupported'],
     ['text', '<text x="0" y="10">Shop</text>', 'text'],
     ['a group holding text', '<g><path d="M0 0L1 1"/><text>Shop</text></g>', 'text'],
     ['text on a path', '<g data-textpath-g="1"><path d="M0 0L1 1"/></g>', 'text'],
@@ -88,4 +128,27 @@ describe('saved artwork fragment', () => {
     expect(utf8Length('印章')).toBe(6);
     expect(utf8Length('😀')).toBe(4);
   });
+});
+
+test('saves true gaps in calibrated artwork, including the starting offset', () => {
+  const path = svg('<path d="M0 0H1000" pathLength="10" stroke-dasharray="1 1" stroke-dashoffset="0.5"/>');
+
+  Object.assign(path, { getTotalLength: () => 1000 });
+
+  const result = toFragmentElement(path);
+
+  if ('issue' in result) throw new Error(result.issue);
+
+  expect(result.element.getAttribute('stroke-dasharray')).toBe('100 100');
+  expect(result.element.getAttribute('stroke-dashoffset')).toBe('50');
+  expect(result.element.hasAttribute('pathLength')).toBe(false);
+});
+
+test('an alpha-zero interior stays clear without discarding a red stroke', () => {
+  const result = build('<rect width="90" height="40" fill="rgba(0,0,0,0)" stroke="rgb(255,0,0)"/>');
+
+  if ('issue' in result) throw new Error(result.issue);
+
+  expect(result.element.getAttribute('fill')).toBe('none');
+  expect(result.element.getAttribute('stroke')).toBe('rgb(255,0,0)');
 });

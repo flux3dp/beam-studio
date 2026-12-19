@@ -5,13 +5,15 @@ import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { GROUP_IDS_ATTR, splitIntoUnits } from '../group/crossLayerGroup';
+import changeAttribute from '../history/changeAttribute';
 import history from '../history/history';
 import undoManager from '../history/undoManager';
 import selectionManager from '../selection';
 import { setFitTextBBox } from '../text/fitText';
 import { getIsVertical, isFitText } from '../text/textedit/getters';
 import { hasSizeTransform } from '../transform/transformlist';
-import { getBBox } from '../utils/getBBox';
+import { getBBox, getBBoxFromElements } from '../utils/getBBox';
 
 import { scaleFromPoint } from './scaleFromPoint';
 
@@ -31,7 +33,16 @@ export function makeSameSize(axis: 'height' | 'width'): void {
   const batch = new history.BatchCommand(`Make same ${axis}`);
 
   try {
-    const measurements = elements.map((element) => {
+    const units = elements.some((elem) => elem.hasAttribute(GROUP_IDS_ATTR)) ? splitIntoUnits(elements) : null;
+    const measurements = (units ?? elements).map((unit) => {
+      if (Array.isArray(unit) && unit.length > 1) {
+        const box = getBBoxFromElements(unit as SVGGraphicsElement[], { ignoreRotation: false, useShapeBounds: true });
+
+        return { box, members: unit };
+      }
+
+      const element = Array.isArray(unit) ? unit[0] : unit;
+
       // Match the dimension panel's unrotated frame, including existing vector scales.
       const vector = ['circle', 'ellipse', 'g', 'line', 'path', 'polygon', 'polyline', 'rect'].includes(
         element.tagName,
@@ -46,10 +57,28 @@ export function makeSameSize(axis: 'height' | 'width'): void {
     });
     const target = measurements.reduce((largest, { box }) => Math.max(largest, box[axis]), 0);
 
-    for (const { box, element, local } of measurements) {
+    for (const { box, element, local, members } of measurements) {
       if (box[axis] <= 0 || box[axis] === target) continue;
 
       const factor = target / box[axis];
+
+      if (members) {
+        // Apply a single scale in canvas space. A local resize would move
+        // each pivot independently and leave gaps between layers unchanged.
+        const sx = axis === 'width' ? factor : 1;
+        const sy = axis === 'height' ? factor : 1;
+        const scale = `matrix(${sx} 0 0 ${sy} ${box.x * (1 - sx)} ${box.y * (1 - sy)})`;
+
+        for (const member of members) {
+          const original = member.getAttribute('transform');
+          const cmd = changeAttribute(member, { transform: original ? `${scale} ${original}` : scale });
+
+          if (cmd) batch.addSubCommand(cmd);
+        }
+
+        continue;
+      }
+
       // A circle's dimension field is its radius, so resizing either axis changes the diameter.
       // Scaling only the dynamic axis of a text box rewraps the text at the
       // old constraint. Scale the constraint too so the line count stays fixed.

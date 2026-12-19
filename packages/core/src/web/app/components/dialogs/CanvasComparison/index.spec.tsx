@@ -335,3 +335,98 @@ test.each([
   act(() => change());
   expect(close).toHaveBeenCalledTimes(1);
 });
+
+test('a filled path closes each subpath and a polyline closes only when filled', () => {
+  scene().querySelector('g.layer')!.innerHTML = `
+    <path d="M20 10H30V20 M50 10H70V40"/>
+    <polyline points="100,100 200,100 200,200"/>
+    <polyline points="300,300 400,300 400,400" fill="none" stroke="red"/>
+  `;
+
+  const before = scene().outerHTML;
+
+  open();
+
+  const paths = reference().querySelectorAll('path');
+
+  expect(paths[0].getAttribute('d')?.match(/z/gi)).toHaveLength(2);
+  expect(paths[1].getAttribute('d')).toMatch(/z$/i);
+  expect(reference().querySelector('polyline')).toHaveAttribute('points', '300,300 400,300 400,400');
+  expect(scene().outerHTML).toBe(before);
+});
+
+test('coincident contours cancel by the inherited fill rule without removing a painted stroke', () => {
+  const layer = scene().querySelector('g.layer')!;
+  const rect = 'M20 20H60V60H20Z';
+  const reversed = 'M20 20V60H60V20Z';
+
+  layer.innerHTML = `<path d="${rect} ${reversed}"/>`;
+  expect(captureComparison('c0')).toMatchObject({ issue: 'empty' });
+  layer.innerHTML = `<path d="${rect} ${reversed}" stroke="red"/>`;
+  expect(captureComparison('c0')).toHaveProperty('reference');
+  layer.innerHTML = `<g fill-rule="evenodd"><path d="${rect} ${rect}"/></g>`;
+  expect(captureComparison('c0')).toMatchObject({ issue: 'empty' });
+  layer.innerHTML = `<path d="${rect} ${rect}"/>`;
+  expect(captureComparison('c0')).toHaveProperty('reference');
+});
+
+test('dash styles do not suppress filled shapes with invisible strokes', () => {
+  scene().querySelector('g.layer')!.innerHTML = `
+    <g stroke-dasharray="4 2">
+      <circle cx="50" cy="50" r="20" stroke="none" />
+      <rect width="30" height="30" stroke="red" stroke-width="0" />
+    </g>`;
+  open();
+  expect(reference().querySelectorAll('rect, circle')).toHaveLength(2);
+});
+
+test('uses the group transform origin both to measure and to draw', () => {
+  const layer = scene().querySelector('g.layer')!;
+
+  layer.innerHTML =
+    '<g transform="rotate(90)" transform-origin="1000 1000"><rect x="900" y="950" width="200" height="100"/></g>';
+
+  const matrix = { a: 0, b: 1, c: -1, d: 0, e: 0, f: 0 };
+
+  Object.defineProperty(layer.firstElementChild!, 'transform', {
+    value: { baseVal: { getItem: () => ({ matrix }), numberOfItems: 1 } },
+  });
+  open();
+  expect(reference().querySelector('g[transform]')).toHaveAttribute(
+    'transform',
+    'translate(1000 1000) rotate(90) translate(-1000 -1000)',
+  );
+  layer.firstElementChild!.setAttribute('transform-origin', '50% 50%');
+  expect(captureComparison('c0')).toMatchObject({ issue: 'unsupported' });
+});
+
+test('dragging after wheel zoom uses the latest centre without measuring on pointer moves', () => {
+  open();
+  click('zoom-in');
+
+  const svg = view();
+  const rect = jest.spyOn(svg, 'getBoundingClientRect').mockReturnValue({
+    height: 210,
+    left: 0,
+    top: 0,
+    width: 300,
+  } as DOMRect);
+  const box = () => svg.getAttribute('viewBox')!.split(' ').map(Number);
+  const pointer = (type: string, clientX: number) =>
+    fireEvent(
+      svg,
+      Object.assign(new MouseEvent(type, { bubbles: true, button: 0, clientX, clientY: 120 }), { pointerId: 1 }),
+    );
+
+  svg.setPointerCapture = jest.fn();
+  pointer('pointerdown', 180);
+  pointer('pointermove', 220);
+  fireEvent.wheel(svg, { clientX: 220, clientY: 120, deltaY: -120 });
+
+  const [left, top, width] = box();
+
+  pointer('pointermove', 221);
+  expect(box()[0]).toBeCloseTo(left - width / 300);
+  expect(box()[1]).toBeCloseTo(top);
+  expect(rect).toHaveBeenCalledTimes(2);
+});

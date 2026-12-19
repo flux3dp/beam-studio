@@ -36,3 +36,20 @@ it('removes only conflicting inline properties when disabling infill', () => {
   expect(getPaint(elem, 'fill-opacity')).toBe('0');
   expect(elem.style.opacity).toBe('0.5');
 });
+
+it('restores an outline hidden by width and opacity, including inline declarations and undo', () => {
+  document.body.innerHTML =
+    '<svg><rect fill="red" stroke-opacity="0" style="stroke-width:0;stroke-linejoin:round"/></svg>';
+
+  const elem = document.querySelector('rect')!;
+  const before = elem.outerHTML;
+  const command = changeInfill(elem, 'red', false)!;
+
+  expect(getPaint(elem, 'stroke-width')).toBe('1');
+  expect(getPaint(elem, 'stroke-opacity')).toBe('1');
+  expect(elem.style.strokeLinejoin).toBe('round');
+  command.unapply(null);
+  expect(elem.outerHTML).toBe(before);
+  command.apply(null);
+  expect(getPaint(elem, 'stroke-width')).toBe('1');
+});

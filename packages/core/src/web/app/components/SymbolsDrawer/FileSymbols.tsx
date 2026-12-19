@@ -189,6 +189,7 @@ const FileSymbols = (): React.JSX.Element => {
         items={items}
         onItemClick={onItemClick}
         onOpen={({ id }) => insert(id)}
+        onSelectAll={selectAll}
         selected={selected}
       />
     </>

@@ -156,6 +156,28 @@ describe('crossLayerGroup', () => {
     expect(getWholeGroupId([el('a1'), el('b1'), el('b2')])).toBe('outer');
   });
 
+  test('bulk arrangement resolves group members once and recomputes them after a change', () => {
+    const members = Array.from({ length: 80 }, () => {
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+      rect.setAttribute('data-group-ids', 'active');
+      el('layerA').appendChild(rect);
+
+      return rect;
+    });
+    const query = jest.spyOn(el('svgcontent'), 'querySelectorAll');
+
+    try {
+      expect(splitIntoUnits(members)).toHaveLength(1);
+      expect(query).toHaveBeenCalledTimes(1);
+      members[0].removeAttribute('data-group-ids');
+      expect(splitIntoUnits(members)).toHaveLength(2);
+      expect(query).toHaveBeenCalledTimes(2);
+    } finally {
+      query.mockRestore();
+    }
+  });
+
   test('splitIntoUnits keeps a group together and everything else apart', () => {
     const units = splitIntoUnits([el('a2'), el('b1'), el('c1'), el('a1'), el('b2')]);
 

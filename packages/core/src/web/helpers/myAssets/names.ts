@@ -28,9 +28,12 @@ export const isNameLengthValid = (name: string): boolean => {
  * substring matching, in any script. An empty filter matches everything.
  */
 export const matchesFilter = (name: string, filter: string): boolean => {
-  const query = getNameKey(filter);
+  // Lowercasing a prefix can yield final sigma where the full word
+  // has medial sigma. Fold both forms for search only, keeping saved keys.
+  const fold = (value: string) => getNameKey(value).replaceAll('ς', 'σ');
+  const query = fold(filter);
 
-  return !query || getNameKey(name).includes(query);
+  return !query || fold(name).includes(query);
 };
 
 /** The first free localized default name ("Artwork 3") among the given names */

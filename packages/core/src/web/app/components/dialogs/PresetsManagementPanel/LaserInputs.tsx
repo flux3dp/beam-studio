@@ -40,7 +40,7 @@ const LaserInputs = ({
             max={100}
             min={0}
             onChange={(value) => handleChange('power', value)}
-            precision={0}
+            precision={1}
             value={preset.power ?? baseConfig.power}
           />
         </div>

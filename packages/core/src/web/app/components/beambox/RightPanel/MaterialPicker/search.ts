@@ -8,6 +8,7 @@ export const normalizeSearchText = (text: string): string =>
     .normalize('NFKC')
     .toLocaleLowerCase()
     .replace(/["'`′-‷]/g, '')
+    .replace(/·/g, ' ')
     .replace(/(\d)\s+(?=mm\b|in\b)/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();

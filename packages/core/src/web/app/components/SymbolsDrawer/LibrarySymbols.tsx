@@ -129,6 +129,7 @@ const LibrarySymbols = (): React.JSX.Element => {
         items={shown.map(({ id, name, thumbnail }) => ({ id, name, thumbnail }))}
         onItemClick={onItemClick}
         onOpen={({ id }) => insert(id)}
+        onSelectAll={selectAll}
         selected={selected}
       />
     </div>

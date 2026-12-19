@@ -36,10 +36,14 @@ export const planBeamLayers = (layers: SVGGElement[], mergeBy: MultiFileOptions[
     const canvasId = getGroupCanvasId(layer, FIRST_CANVAS_ID);
     const name = sanitizeDisplayLayerName(getLayerGroupDisplayName(layer, canvasId));
     const value = mergeBy === 'name' ? name : keys.map((key) => getData(layer, key));
+    const opacity = layer.getAttribute('opacity')?.trim() || '1';
+
     // Never turn a hidden layer, reference, disabled pass or print into a live laser pass.
     const key = JSON.stringify(
       [
         layer.getAttribute('display') === 'none',
+        layer.getAttribute('data-lock') === 'true',
+        Number.isFinite(Number(opacity)) ? Number(opacity) : opacity,
         layer.matches('[data-ref="1"],[data-ref="true"]'),
         getData(layer, 'repeat') === 0,
         laserModules.has(getData(layer, 'module')!),

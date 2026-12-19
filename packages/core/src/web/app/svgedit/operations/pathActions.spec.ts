@@ -1466,6 +1466,25 @@ describe('straight node edits', () => {
     expect(path.nodePoints.map(({ linkType }) => linkType)).toEqual(types);
   });
 
+  test('rejects a position that collapses the last straight edge without an undo step', () => {
+    const path = select('M500 700L1100 1100', [1]);
+    const before = path.elem.getAttribute('d');
+
+    actions.positionNode(selectedPosition(path)!, { x: 50, y: 70 });
+    expect(path.elem.getAttribute('d')).toBe(before);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test('rejects an invisible color when confirming a cut', () => {
+    const path = select(arch, [1, 2]);
+    const cut = selectedCut(path)!;
+
+    path.elem.setAttribute('stroke', 'rgba(0, 0, 0, 0)');
+    expect(selectedCut(path)).toBeNull();
+    actions.cutSegment(cut);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
   test('skips cuts of an outline with invisible zero-width stroke', () => {
     const path = select(arch, [1, 2]);
     const cut = selectedCut(path)!;

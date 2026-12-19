@@ -88,14 +88,20 @@ describe('object panel geometry', () => {
   });
 
   it('keeps both contours painted and positioned when decomposing a transformed path', () => {
-    select(`<path id="piece" transform="${placement}" d="${rectangle} M600 800L900 800L900 1000Z" opacity=".4" stroke-width="8"/>`);
+    select(
+      `<path id="piece" transform="${placement}" d="${rectangle} M600 800L900 800L900 1000Z" opacity=".4" stroke-width="8"/>`,
+    );
     cy.get('#decompose_path').click();
     cy.get('#svgcanvas').click(600, 500, { force: true });
-    const check = () => cy.get('#svgcontent > g.layer > path').should('have.length', 2).each((part) => {
-      expect(part.attr('transform')).to.equal(placement);
-      expect(part.css('opacity')).to.equal('0.4');
-      expect(part.css('stroke-width')).to.equal('8px');
-    });
+    const check = () =>
+      cy
+        .get('#svgcontent > g.layer > path')
+        .should('have.length', 2)
+        .each((part) => {
+          expect(part.attr('transform')).to.equal(placement);
+          expect(part.css('opacity')).to.equal('0.4');
+          expect(part.css('stroke-width')).to.equal('8px');
+        });
 
     check();
     undo();
@@ -225,9 +231,10 @@ describe('object panel geometry', () => {
 
   it('leaves an imported rotation pivot alone after a full turn', () => {
     select(`<path id="piece" transform="rotate(30 600 700)" d="${rectangle}"/>`);
-    edit('rotate', '390');
+    cy.get('#rotate').type('{selectall}390');
+    cy.press(Cypress.Keyboard.Keys.TAB);
     cy.get('#piece').should('have.attr', 'transform', 'rotate(30 600 700)');
-    cy.inputValueCloseTo('#rotate', 30, 0.01);
+    cy.get('#rotate').should('have.value', '30.00');
   });
 
   it('uses the endpoints of a rotated line when sizing a selection', () => {
@@ -302,5 +309,70 @@ describe('object panel geometry', () => {
         expect(current.top).to.be.closeTo(initial.top, 0.05);
       });
     });
+  });
+
+  it('uses SVG units for a locked rectangle and restores the original lengths', () => {
+    select('<rect id="piece" x="440pt" y="540pt" width="360pt" height="300pt"/>');
+    cy.inputValueCloseTo('#w_size', 48, 0.01);
+    cy.get('#lock').click();
+    edit('w_size', '90');
+    cy.get('#piece').should('have.attr', 'height', '750');
+    undo();
+    cy.get('#piece').should('have.attr', 'width', '360pt');
+    cy.get('#piece').should('have.attr', 'height', '300pt');
+  });
+
+  it('equalizes gaps at the projected corners of a rotated polygon', () => {
+    select(
+      '<rect id="first" x="50" y="400" width="250" height="200"/>' +
+        '<polygon id="piece" transform="rotate(30 800 900)" points="500,700 1100,800 600,1100"/>' +
+        '<rect id="last" x="1650" y="1450" width="350" height="225"/>',
+    );
+    cy.contains('button', 'More arrangement options').click();
+    cy.contains('button', 'Equal horizontal gaps').click();
+    cy.get('#piece').should((elements) => {
+      const polygon = elements[0] as unknown as SVGPolygonElement;
+      const layer = polygon.ownerDocument.querySelector('#svgcontent') as unknown as SVGSVGElement;
+      const matrix = layer.getScreenCTM()!.inverse().multiply(polygon.getScreenCTM()!);
+      const xs = [0, 1, 2].map((index) => polygon.points.getItem(index).matrixTransform(matrix).x);
+
+      expect(Math.min(...xs) - 300).to.be.closeTo(1650 - Math.max(...xs), 0.1);
+    });
+  });
+
+  it('aligns the members of one cross-layer group to the page as a unit', () => {
+    select(
+      '<rect id="piece" data-group-ids="one" x="500" y="700" width="600" height="400"/>' +
+        '<rect id="other" data-group-ids="one" x="1600" y="1200" width="400" height="400"/>',
+    );
+    cy.get('#left_align').click();
+    cy.get('#piece').should('have.attr', 'x', '0');
+    cy.get('#other').should('have.attr', 'x', '1100');
+    undo();
+    cy.get('#piece').should('have.attr', 'x', '500');
+    cy.get('#other').should('have.attr', 'x', '1600');
+  });
+
+  it('edits the rendered width of a rectangle with inline dimensions and restores its styling on undo', () => {
+    select('<rect id="piece" x="500" y="700" width="600" height="400" style="width:640px;height:410px"/>');
+    cy.inputValueCloseTo('#w_size', 64, 0.01);
+    edit('w_size', '95');
+    const check = () =>
+      cy.get('#piece').should((elements) => {
+        const rect = elements[0] as unknown as SVGRectElement;
+
+        expect(rect.getBBox().width).to.equal(950);
+        expect(rect.getBBox().height).to.equal(410);
+      });
+
+    check();
+    undo();
+    cy.get('#piece').should((elements) => {
+      expect(elements[0].style.width).to.equal('640px');
+      expect(elements[0].style.height).to.equal('410px');
+    });
+    cy.get('#piece').should('have.attr', 'width', '600');
+    redo();
+    check();
   });
 });

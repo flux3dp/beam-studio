@@ -471,8 +471,9 @@ const path = require('path');
         d = elem.getAttribute('d');
         break;
       case 'line':
-        a = $(elem).attr(['x1', 'y1', 'x2', 'y2']);
-        d = 'M' + a.x1 + ',' + a.y1 + 'L' + a.x2 + ',' + a.y2;
+        // SVG path coordinates cannot contain length units.
+        d = 'M' + elem.x1.baseVal.value + ',' + elem.y1.baseVal.value +
+          'L' + elem.x2.baseVal.value + ',' + elem.y2.baseVal.value;
         break;
       case 'polyline':
         d = 'M' + elem.getAttribute('points');
@@ -539,8 +540,7 @@ const path = require('path');
   svgedit.utilities.getExtraAttributesForConvertToPath = function (elem) {
     var attrs = {};
     // TODO: make this list global so that we can properly maintain it
-    // TODO: what about @transform, @clip-rule, @fill-rule, etc?
-    $.each(['marker-start', 'marker-end', 'marker-mid', 'filter', 'clip-path'], function () {
+    $.each(['marker-start', 'marker-end', 'marker-mid', 'filter', 'clip-path', 'pathLength', 'transform-origin', 'transform-box'], function () {
       var a = elem.getAttribute(this);
       if (a) {
         attrs[this] = a;

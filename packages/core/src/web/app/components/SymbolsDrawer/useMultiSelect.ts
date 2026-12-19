@@ -15,7 +15,10 @@ const useMultiSelect = (ids: string[]) => {
   // drop what is no longer listed
   useEffect(() => {
     setSelected((prev) => {
-      const next = new Set(Array.from(prev).filter((id) => ids.includes(id)));
+      if (!prev.size) return prev;
+
+      const available = new Set(ids);
+      const next = new Set(Array.from(prev).filter((id) => available.has(id)));
 
       return next.size === prev.size ? prev : next;
     });

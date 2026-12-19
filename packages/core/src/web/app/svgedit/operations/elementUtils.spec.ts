@@ -1,4 +1,4 @@
-import { copyPathMetadata, declaredPaint, groupLeaves, simplifyForHistory } from './elementUtils';
+import { copyPathMetadata, declaredOpacity, declaredPaint, groupLeaves, simplifyForHistory } from './elementUtils';
 
 it('retains aspect lock and name when converting a shape to a path', () => {
   const source = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -42,4 +42,14 @@ it('takes the artwork declarations before using any drawing defaults', () => {
     'stroke-opacity': '0.5',
     'stroke-width': '10',
   });
+});
+
+it('resolves inline group opacity before transferring it to the children', () => {
+  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+  expect(declaredOpacity(group)).toBe(1);
+  group.setAttribute('opacity', '40%');
+  expect(declaredOpacity(group)).toBe(0.4);
+  group.style.opacity = '0.3';
+  expect(declaredOpacity(group)).toBe(0.3);
 });

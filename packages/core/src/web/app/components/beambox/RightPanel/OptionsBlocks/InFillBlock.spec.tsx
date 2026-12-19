@@ -186,6 +186,29 @@ describe('should render correctly', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(tOption.fill_desc);
   });
 
+  test('horizontal switch keys change infill without reaching the canvas shortcuts', () => {
+    isElemFillable.mockReturnValue(true);
+    calcElemFilledInfo.mockReturnValue({ isAllFilled: false, isAnyFilled: false });
+
+    const onKeyDown = jest.fn();
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    render(
+      <div onKeyDown={onKeyDown} role="group">
+        <InFillBlock elems={[rect]} />
+      </div>,
+    );
+
+    const control = screen.getByRole('switch');
+
+    fireEvent.keyDown(control, { key: 'ArrowRight', keyCode: 39 });
+    expect(setElemsFill).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(control, { key: 'ArrowLeft', keyCode: 37 });
+    expect(onKeyDown).not.toHaveBeenCalled();
+    fireEvent.keyDown(control, { key: 'Escape' });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+  });
+
   test('the tooltip also opens on keyboard focus', async () => {
     isElemFillable.mockReturnValue(true);
     calcElemFilledInfo.mockReturnValue({ isAllFilled: true, isAnyFilled: true });

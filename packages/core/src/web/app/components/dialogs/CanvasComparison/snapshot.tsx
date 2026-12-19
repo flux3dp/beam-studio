@@ -34,6 +34,7 @@ const initialPaint = {
   dashed: false,
   fill: 'black',
   fillOpacity: '1',
+  fillRule: 'nonzero',
   stroke: 'none',
   strokeOpacity: '1',
   strokeWidth: '1',
@@ -78,9 +79,74 @@ function canHaveArea(path: SVGPathData): boolean {
   return false;
 }
 
+// A stroke-only preview needs explicit close commands for the edges SVG fills implicitly.
+// Allocate a new command list only when an interior subpath needs closing.
+function closeFills(path: SVGPathData) {
+  let subpaths = 0;
+  let closed: typeof path.commands | undefined;
+  let open = false;
+
+  for (const [index, command] of path.commands.entries()) {
+    if (command.type === SVGPathData.MOVE_TO) subpaths++;
+
+    if (command.type === SVGPathData.MOVE_TO && open) {
+      closed ??= path.commands.slice(0, index);
+      closed.push({ type: SVGPathData.CLOSE_PATH });
+    }
+
+    closed?.push(command);
+    open = command.type !== SVGPathData.CLOSE_PATH;
+  }
+
+  if (closed) path.commands = closed;
+
+  if (open) path.commands.push({ type: SVGPathData.CLOSE_PATH });
+
+  return { changed: Boolean(closed || open), compound: subpaths > 1 };
+}
+
+// Coincident polygon edges can cancel an entire compound fill. Count exact edges
+// in one pass, retaining direction only for nonzero winding. Curves and unmatched
+// edges are kept, so a zero signed area alone never hides a visible intersection.
+function cancels(path: SVGPathData, evenOdd: boolean): boolean {
+  const edges = new Map<string, number>();
+  let start = '';
+  let from = '';
+
+  for (const command of path.commands) {
+    if (command.type === SVGPathData.MOVE_TO) {
+      start = `${command.x},${command.y}`;
+      from = start;
+      continue;
+    }
+
+    if (command.type !== SVGPathData.LINE_TO && command.type !== SVGPathData.CLOSE_PATH) return false;
+
+    const to = command.type === SVGPathData.CLOSE_PATH ? start : `${command.x},${command.y}`;
+
+    if (from === to) continue;
+
+    const key = from < to ? `${from} ${to}` : `${to} ${from}`;
+    const count = (edges.get(key) ?? 0) + (from < to ? 1 : -1);
+
+    if (evenOdd ? count % 2 === 0 : count === 0) edges.delete(key);
+    else edges.set(key, count);
+
+    from = to;
+  }
+
+  return edges.size === 0;
+}
+
 // Measure a detached outline in bed coordinates. The inactive canvas's CSS mask
 // and the temporary selection copy both make screen measurements unreliable.
-const onBed = (shape: Element, matrix: paper.Matrix, hasStroke: boolean) => {
+const onBed = (
+  shape: Element,
+  matrix: paper.Matrix,
+  hasStroke: boolean,
+  fillRule: string | undefined,
+  props: Record<string, string>,
+) => {
   const { height, minY: top, width } = workareaManager;
   const bottom = top + height;
   const d = shapePath(shape);
@@ -90,6 +156,17 @@ const onBed = (shape: Element, matrix: paper.Matrix, hasStroke: boolean) => {
   const path = new SVGPathData(d).toAbs().normalizeHVZ(false);
 
   if (!hasStroke && !canHaveArea(path)) return false;
+
+  if (fillRule && (shape.localName === 'path' || shape.localName === 'polyline')) {
+    const { changed, compound } = closeFills(path);
+
+    if (!hasStroke && compound && cancels(path, fillRule === 'evenodd')) return false;
+
+    if (changed) {
+      props.d = path.encode();
+      delete props.points;
+    }
+  }
 
   path.matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
 
@@ -136,7 +213,7 @@ function outlines(
 
     if (node.matches('text, [data-textpath-g]')) return { issue: 'text' };
 
-    const transform = node.getAttribute('transform') || undefined;
+    let transform = node.getAttribute('transform') || undefined;
     const clip = attr('clip-path');
 
     if (
@@ -144,13 +221,37 @@ function outlines(
       (clip && clip !== 'none' && !(node.matches('g.layer') && clip === 'url(#scene_mask)')) ||
       (transform && !isTransform(transform)) ||
       style.transform ||
+      style.translate ||
+      style.rotate ||
+      style.scale ||
       style.mask ||
       style.filter
     ) {
       return { issue: 'unsupported' };
     }
 
-    const matrix = transform ? elementMatrix(node, parent) : parent;
+    const origin = attr('transform-origin');
+    let matrix = parent;
+
+    if (transform && origin) {
+      // Absolute origins use the SVG viewport. Box-relative origins need layout
+      // and cannot be measured reliably on the inactive canvas.
+      const coords = origin
+        .trim()
+        .split(/\s+/)
+        .map((value) => Number(value.replace(/px$/i, '')));
+
+      if (attr('transform-box') || coords.length !== 2 || !coords.every(Number.isFinite)) {
+        return { issue: 'unsupported' };
+      }
+
+      const [x, y] = coords;
+
+      matrix = elementMatrix(node, parent.clone().translate(new paper.Point(x, y))).translate(new paper.Point(-x, -y));
+      transform = `translate(${x} ${y}) ${transform} translate(${-x} ${-y})`;
+    } else if (transform) {
+      matrix = elementMatrix(node, parent);
+    }
 
     if (!matrix.isInvertible()) continue;
 
@@ -159,6 +260,7 @@ function outlines(
       dashed: dash ? dash.split(/[\s,]+/).some((value) => Number.parseFloat(value) > 0) : inherited.dashed,
       fill: attr('fill') || inherited.fill,
       fillOpacity: attr('fill-opacity') || inherited.fillOpacity,
+      fillRule: attr('fill-rule') || inherited.fillRule,
       stroke: attr('stroke') || inherited.stroke,
       strokeOpacity: attr('stroke-opacity') || inherited.strokeOpacity,
       strokeWidth: attr('stroke-width') || inherited.strokeWidth,
@@ -204,13 +306,13 @@ function outlines(
       if (/px$/i.test(value)) fragment.element.setAttribute(name, value.slice(0, -2));
     }
 
-    if (!onBed(fragment.element, matrix, hasStroke)) continue;
+    if (!onBed(fragment.element, matrix, hasStroke, hasFill ? paint.fillRule : undefined, props)) continue;
 
     // A style can conceal a dash attribute still used to segment the output.
-    if (paint.dashed || readPattern(node).length) return { issue: 'dashed' };
+    if (hasStroke && (paint.dashed || readPattern(node).length)) return { issue: 'dashed' };
 
     result.push(
-      React.createElement(fragment.element.localName, {
+      React.createElement(props.d ? 'path' : fragment.element.localName, {
         ...props,
         key: result.length,
         transform,

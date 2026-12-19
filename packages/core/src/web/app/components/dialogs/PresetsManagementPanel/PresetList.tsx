@@ -84,6 +84,13 @@ const PresetList = ({
                     })}
                     data-key={preset.isDefault ? preset.key : preset.name}
                     onClick={() => setSelectedPreset(preset)}
+                    onKeyDown={(e) => {
+                      // Space is reserved for the keyboard drag handle.
+                      if (e.key !== 'Enter' || e.target !== e.currentTarget || snapshot.isDragging) return;
+
+                      e.preventDefault();
+                      setSelectedPreset(preset);
+                    }}
                     ref={draggalbeProvided.innerRef}
                     title={preset.name}
                   >

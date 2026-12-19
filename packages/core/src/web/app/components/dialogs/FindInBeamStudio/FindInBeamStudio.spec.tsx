@@ -250,7 +250,11 @@ describe('FindInBeamStudio', () => {
     expect(mockValidate).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByRole('button', { name: t.back })).toHaveFocus());
 
-    fireEvent.click(screen.getByRole('button', { name: t.back }));
+    const back = screen.getByRole('button', { name: t.back });
+
+    expect(fireEvent.keyDown(back, { key: 'Enter', repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(back, { key: 'Enter' })).toBe(true);
+    fireEvent.click(back);
 
     expect(getInput()).toHaveValue('韌體');
     expect(getInput()).toHaveAttribute('aria-activedescendant', getOptions()[0].id);
@@ -338,6 +342,10 @@ describe('FindInBeamStudio', () => {
 
     type('offset');
     expect(screen.queryByText(t.no_machine)).toBeNull();
+    type('Layer Color Bar');
+    expect(screen.queryByText(t.no_machine)).toBeNull();
+    type('firmware');
+    expect(screen.getByText(t.no_machine)).toBeInTheDocument();
   });
 
   test('shows twelve rows, then twelve more on request', () => {
@@ -351,12 +359,33 @@ describe('FindInBeamStudio', () => {
     expect(getLocal()).toHaveLength(12);
     expect(getOptions()).toHaveLength(13);
 
+    const help = getOptions()[12];
+
+    fireEvent.mouseMove(help);
+    expect(help).toHaveAttribute('aria-selected', 'true');
+
     fireEvent.click(screen.getByRole('button', { name: t.show_more }));
     expect(getLocal()).toHaveLength(24);
+    expect(help).toHaveAttribute('aria-selected', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: t.show_more }));
     expect(getLocal()).toHaveLength(30);
+    expect(help).toHaveAttribute('aria-selected', 'true');
+    expect(getInput()).toHaveAttribute('aria-activedescendant', help.id);
     expect(screen.queryByRole('button', { name: t.show_more })).toBeNull();
+  });
+
+  test('a new query returns the results viewport to the first active command', () => {
+    renderPalette();
+    type('a');
+    press('ArrowDown');
+
+    const list = screen.getByRole('listbox');
+
+    list.scrollTop = 200;
+    type('e');
+    expect(list.scrollTop).toBe(0);
+    expect(getOptions()[0]).toHaveAttribute('aria-selected', 'true');
   });
 
   test('announces the number of results once typing settles', async () => {
@@ -471,7 +500,8 @@ describe('FindInBeamStudio', () => {
     });
 
     test('offline: help articles explain why they cannot open, settings stay usable', () => {
-      jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+      const online = jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+
       renderPalette();
       type('materials');
 
@@ -482,6 +512,13 @@ describe('FindInBeamStudio', () => {
 
       fireEvent.click(article);
       expect(mockOpen).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent(t.needs_internet);
+      online.mockReturnValue(true);
+      fireEvent(window, new Event('online'));
+      expect(article).not.toHaveAttribute('aria-disabled');
+      expect(screen.queryByRole('alert')).toBeNull();
+      online.mockReturnValue(false);
+      fireEvent(window, new Event('offline'));
 
       type('keep preview');
       expect(getOptions()[0]).not.toHaveAttribute('aria-disabled');

@@ -1,6 +1,7 @@
 import constant from '@core/app/actions/beambox/constant';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import { cornerAttribute } from '@core/app/svgedit/vertexCorners/model';
+import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 import type { IPathNodePoint, ISegment, ISVGPath } from '@core/interfaces/ISVGPath';
 
 import type Path from './Path';
@@ -73,8 +74,7 @@ export function solidOutline(elem: SVGPathElement): boolean {
   if (
     fill !== 'none' ||
     stroke?.startsWith('url(') ||
-    stroke === 'none' ||
-    stroke === 'transparent' ||
+    isTransparentPaint(stroke) ||
     Number.parseFloat(width) <= 0 ||
     Number.parseFloat(alpha) <= 0
   ) {
@@ -210,6 +210,15 @@ export function positionedPath(path: Path, target: PositionTarget, mm: Point): n
   const y = node.y + localY;
 
   if (!finitePoint({ x, y })) return null;
+
+  // Coincident endpoints can still enclose a curve, but a straight path
+  // needs at least one distinct anchor after the edit.
+  if (
+    path.nodePoints.every((point) => point === node || Math.hypot(point.x - x, point.y - y) < 1e-9) &&
+    path.segs.every(({ type }) => type === 1 || type === 2 || type === 4)
+  ) {
+    return null;
+  }
 
   // Match PathNodePoint.move without mutating the live graph before history is recorded.
   // The closed start owns both M and its return endpoint. A quadratic handle can
