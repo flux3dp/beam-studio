@@ -44,21 +44,21 @@ const OptionsPanel = (): ReactNode => {
         <div className={styles.content}>
           {variants && <ShapeVariantSelector variants={variants} />}
           {customShapeText && <CustomShapeControls elementDef={customShapeElement} textDef={customShapeText} />}
-          {elements.map((option) => (
-            <ElementControl key={`element-${option.id}`} optionDef={option} />
-          ))}
-          {decorations?.map((option) => <DecorationControl key={`decoration-${option.id}`} optionDef={option} />)}
+          <SizeGroup />
           {texts.length > 0 && (
             <GroupCollapse key="texts" title={t.text}>
               <TextGroup optionDefs={texts} />
             </GroupCollapse>
           )}
+          {elements.map((option) => (
+            <ElementControl key={`element-${option.id}`} optionDef={option} />
+          ))}
+          {decorations?.map((option) => <DecorationControl key={`decoration-${option.id}`} optionDef={option} />)}
           {holes.length > 0 && (
             <GroupCollapse key="holes" title={t.hole}>
               <HoleGroup optionDefs={holes} />
             </GroupCollapse>
           )}
-          <SizeGroup />
         </div>
       </div>
     </ConfigProvider>

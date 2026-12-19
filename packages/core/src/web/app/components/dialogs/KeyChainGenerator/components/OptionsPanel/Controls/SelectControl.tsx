@@ -40,6 +40,7 @@ const SelectControl = <T extends string>({
     <div className={styles.header}>
       <div className={styles.label}>{label}</div>
       <Select
+        aria-label={label}
         disabled={disabled}
         filterOption={filterOption}
         onChange={onChange}

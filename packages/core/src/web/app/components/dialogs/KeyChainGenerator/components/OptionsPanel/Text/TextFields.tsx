@@ -53,6 +53,7 @@ const TextFields = ({
       }}
     >
       <Input.TextArea
+        aria-label={t.text_placeholder}
         autoSize={{ maxRows: 4, minRows: 2 }}
         onChange={onContentChange}
         placeholder={t.text_placeholder}

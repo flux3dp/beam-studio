@@ -30,12 +30,14 @@ const CategorySelector = ({
 
         return (
           <button
+            aria-pressed={category.id === currentCategoryId}
             className={classNames(styles['category-item'], {
               [styles.active]: category.id === currentCategoryId,
             })}
             key={category.id}
             onClick={() => onCategoryChange(category.id)}
             title={label}
+            type="button"
           >
             {category.thumbnail ? (
               <img alt={label} src={category.thumbnail} />

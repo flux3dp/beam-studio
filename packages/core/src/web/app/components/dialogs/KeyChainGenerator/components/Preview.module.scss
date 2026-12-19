@@ -1,12 +1,165 @@
+@use '@core/styles/variables' as variables;
 @use '@core/app/components/Generators/generator' as generator;
 
 .container {
   @include generator.preview;
 }
+
 .canvas {
   @include generator.artwork;
+  position: relative;
+}
+
+.art {
+  position: absolute;
+  inset: 12px;
+
   svg {
     width: 100%;
     height: 100%;
+  }
+}
+
+.legend {
+  @include generator.legend;
+  justify-content: center;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  i {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+  }
+}
+
+.product {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+.viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 46% 36%, #fff, transparent 68%);
+
+  canvas {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+    filter: drop-shadow(4px 10px 9px rgba(33, 42, 57, 0.18));
+    &:active {
+      cursor: grabbing;
+    }
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: -2px;
+    }
+  }
+  [data-product-status='error'] & canvas {
+    visibility: hidden;
+  }
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 0 8px;
+}
+.hint {
+  max-width: 280px;
+  strong {
+    font-weight: 500;
+    color: variables.$secondary-gray;
+  }
+  font-size: 12px;
+  line-height: 16px;
+  color: variables.$tertiary-gray;
+  text-align: center;
+}
+
+.tools,
+.finishes {
+  display: flex;
+  align-items: center;
+  button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    color: variables.$primary-gray;
+    &:hover {
+      background: variables.$backgroundColor;
+    }
+    &:disabled {
+      opacity: 0.35;
+    }
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+    }
+    i {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.09);
+    }
+    &[aria-pressed='true'] i {
+      outline: 2px solid variables.$primary-blue;
+      outline-offset: 2px;
+    }
+  }
+}
+.tools {
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 12px;
+  background: white;
+  padding: 3px;
+}
+.finishes {
+  border-right: 1px solid variables.$panelBorderColor;
+  padding-right: 6px;
+  margin-right: 6px;
+}
+@media (max-width: 600px) {
+  .canvas:has(.product) {
+    height: 256px;
+  }
+  .product {
+    gap: 4px;
+  }
+  .toolbar {
+    gap: 4px;
+  }
+  .hint {
+    br {
+      display: none;
+    }
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .tools button {
+    height: 38px;
   }
 }

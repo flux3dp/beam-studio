@@ -36,6 +36,8 @@ const AccordionGroup = <D extends { id: string }>({
     (id: string, enabled: boolean) => {
       const { applyOptions, state, updateState } = useKeychainShapeStore.getState();
 
+      if (enabled) setActiveKey(id);
+
       updateState({ [stateKey]: { ...state[stateKey], [id]: { ...state[stateKey][id], enabled } } });
       applyOptions();
     },
@@ -51,7 +53,12 @@ const AccordionGroup = <D extends { id: string }>({
       collapsible: (enabled ? undefined : 'disabled') as 'disabled' | undefined,
       extra: (
         <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-          <Switch checked={enabled} onChange={(checked) => handleToggle(def.id, checked)} size="small" />
+          <Switch
+            aria-label={`${labelPrefix} ${def.id}`}
+            checked={enabled}
+            onChange={(checked) => handleToggle(def.id, checked)}
+            size="small"
+          />
         </div>
       ),
       key: def.id,

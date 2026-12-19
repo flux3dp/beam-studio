@@ -3,6 +3,12 @@ import type paper from 'paper';
 import type { ILang } from '@core/interfaces/ILang';
 import type { KeysWithType } from '@core/interfaces/utils';
 
+export interface Mount {
+  radius: number;
+  x: number;
+  y: number;
+}
+
 export interface KeyChainShape {
   /** Bounds of the base region in paper coordinates (used by viewBox + export shifts). */
   bounds: paper.Rectangle;
@@ -17,6 +23,8 @@ export interface KeyChainShape {
   innerPath: null | paper.PathItem;
   invalidPunch?: boolean;
   missingText?: boolean;
+  /** Attachment points in design coordinates, for the 3D preview only. */
+  mounts?: Mount[];
   /** Clone of basePath after holes are punched. Used for layer 1 export and SVG generation. */
   resultBasePath: paper.PathItem;
 }

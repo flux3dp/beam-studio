@@ -5,7 +5,7 @@ import { collectPathItems } from '@core/helpers/generator/collectPathItems';
 import { removeDegenerateCurves } from '@core/helpers/generator/removeDegenerateCurves';
 
 import { PUNCH_HOLE_OFFSET, PX_TO_MM_RATIO } from '../constants';
-import type { HoleOptionDef, HoleOptionValues, KeyChainState } from '../types';
+import type { HoleOptionDef, HoleOptionValues, KeyChainState, Mount } from '../types';
 
 /**
  * Imports SVG content into a Paper.js project and unites all sub-paths into a single base path.
@@ -95,6 +95,7 @@ export const applyHoles = (
   holeDefs: HoleOptionDef[],
   sizeRatio: number = 1,
   onInvalidPunch?: () => void,
+  mounts?: Mount[],
 ): paper.PathItem => {
   const outerCircles: paper.Path[] = [];
   const innerCircles: paper.Path[] = [];
@@ -157,6 +158,7 @@ export const applyHoles = (
       continue;
     }
 
+    mounts?.push({ radius: innerRadius, x: center.x, y: center.y });
     innerCircles.push(new paper.Path.Circle(center, innerRadius));
 
     if (!isPunch && resolved.thickness > 0) {

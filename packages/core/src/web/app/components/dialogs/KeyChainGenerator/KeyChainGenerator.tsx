@@ -6,6 +6,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import useBoxgenWorkarea from '@core/app/components/boxgen/useBoxgenWorkarea';
 import GeneratorDialog, { GeneratorWorkspace } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
+import GeneratorTitle from '@core/app/components/Generators/GeneratorTitle';
 import { isSameSettings, rememberSettings } from '@core/app/components/Generators/rememberedSettings';
 import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
 import alertConstants from '@core/app/constants/alert-constants';
@@ -129,7 +130,8 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
       maskClosable={false}
       onCancel={onClose}
       open
-      title={tGenerators.keychain_generator}
+      recenterOnResize
+      title={<GeneratorTitle id="keychain" />}
     >
       <GeneratorWorkspace
         preview={<Preview />}

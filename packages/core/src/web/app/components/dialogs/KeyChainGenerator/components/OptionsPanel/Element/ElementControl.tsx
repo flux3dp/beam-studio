@@ -63,9 +63,14 @@ const ElementControl = ({ optionDef }: ElementControlProps): ReactNode => {
         onChange={handleChange}
         onClear={element.enabled ? handleClear : undefined}
         options={optionDef.options}
-        selectedKey={element.shapeKey}
+        selectedKey={element.enabled ? element.shapeKey : ''}
       />
-      <SwitchControl label={t.emboss} onChange={handleEmbossChange} value={element.emboss} />
+      <SwitchControl
+        disabled={!element.enabled}
+        label={t.emboss}
+        onChange={handleEmbossChange}
+        value={element.emboss}
+      />
     </GroupCollapse>
   );
 };

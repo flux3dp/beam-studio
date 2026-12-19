@@ -37,15 +37,15 @@ export const surfingBoard: KeyChainCategory = {
   options: {
     decorationPaths: [
       {
-        defaults: { ...DEFAULT_DECORATION_PATH, selectedKey: 'ribbon_band' },
+        defaults: { ...DEFAULT_DECORATION_PATH, selectedKey: 'coast' },
         id: '1',
-        options: ['ribbon_band'],
+        options: ['coast', 'ribbon_band'],
       },
     ],
     elements: [
       {
-        bounds: { height: 225, width: 225, x: 387.5, y: 263 },
-        defaults: DEFAULT_ELEMENT,
+        bounds: { height: 161, width: 161, x: 419.5, y: 282 },
+        defaults: { ...DEFAULT_ELEMENT, shapeKey: 'basic/icon-sun' },
         id: '1',
         options: DEFAULT_ELEMENT_OPTIONS,
       },
@@ -59,13 +59,13 @@ export const surfingBoard: KeyChainCategory = {
     ],
     texts: [
       {
-        bounds: { height: 125, width: 330, x: 335, y: 512 },
-        defaults: { ...DEFAULT_TEXT, fontSize: 90 },
+        bounds: { height: 140, width: 334, x: 333, y: 471 },
+        defaults: { ...DEFAULT_TEXT, fontSize: 115 },
         id: '1',
       },
       {
         bounds: { height: 125, width: 240, x: 380, y: 661 },
-        defaults: { ...DEFAULT_TEXT, fontSize: 24, text: 'A small object to\nHold Big Memories' },
+        defaults: { ...DEFAULT_TEXT, fontSize: 42, letterSpacing: 3, text: 'COAST' },
         id: '2',
       },
     ],

@@ -22,7 +22,7 @@ import {
 import type { KeychainViewMode } from './constants';
 import { PX_TO_MM_RATIO } from './constants';
 import { measureEmboss } from './exportSize';
-import type { KeyChainCategory, KeyChainShape, KeyChainState } from './types';
+import type { KeyChainCategory, KeyChainShape, KeyChainState, Mount } from './types';
 
 interface StoreState {
   baseline: KeyChainState | null;
@@ -139,10 +139,18 @@ const useKeychainShapeStore = create(
 
       // Apply all hole boolean ops on a clone of the cached base path
       const holeDefs = options.holes ?? [];
+      const mounts: Mount[] = [];
       let invalidPunch = false;
-      const resultBasePath = applyHoles(basePath.clone(), state, holeDefs, sizeRatio, () => {
-        invalidPunch = true;
-      });
+      const resultBasePath = applyHoles(
+        basePath.clone(),
+        state,
+        holeDefs,
+        sizeRatio,
+        () => {
+          invalidPunch = true;
+        },
+        mounts,
+      );
       const bounds = resultBasePath.bounds;
 
       // Build decoration nodes (text + element shapes + decoration paths)
@@ -171,6 +179,7 @@ const useKeychainShapeStore = create(
         explodedSvg,
         innerPath: innerPathClone,
         invalidPunch,
+        mounts,
         resultBasePath,
       };
 

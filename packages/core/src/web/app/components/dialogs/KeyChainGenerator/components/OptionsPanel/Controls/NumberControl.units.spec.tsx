@@ -21,7 +21,7 @@ test('keeps the physical punch diameter independent of the coarser slider step',
     />,
   );
 
-  const input = screen.getByRole('spinbutton');
+  const input = screen.getByRole('spinbutton', { name: 'Diameter' });
 
   expect(input).toHaveValue('2.74');
   fireEvent.change(input, { target: { value: '3.15678' } });

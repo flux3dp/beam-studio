@@ -16,7 +16,7 @@ const SwitchControl = ({ disabled, label, onChange, value }: Props): ReactNode =
     <div className={styles.container}>
       <div className={styles.header}>
         <div className={styles.label}>{label}</div>
-        <Switch checked={value} disabled={disabled} onChange={onChange} size="small" />
+        <Switch aria-label={label} checked={value} disabled={disabled} onChange={onChange} size="small" />
       </div>
     </div>
   );

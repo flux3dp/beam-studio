@@ -3,6 +3,7 @@ import React, { memo, useMemo } from 'react';
 
 import { UndoOutlined } from '@ant-design/icons';
 import { Slider } from 'antd';
+import type { SliderProps } from 'antd/es/slider';
 import classNames from 'classnames';
 
 import { useStorageStore } from '@core/app/stores/storageStore';
@@ -68,6 +69,7 @@ const NumberControl = ({
           )}
           <UnitInput
             addonAfter={displayUnit}
+            aria-label={label}
             className={styles.input}
             isInch={displayInch}
             max={max}
@@ -83,6 +85,7 @@ const NumberControl = ({
       </div>
       {withSlider && (
         <Slider
+          {...({ ariaLabelForHandle: label } satisfies Pick<SliderProps, 'ariaLabelForHandle'>)}
           className={styles.slider}
           max={sliderMax ?? max}
           min={sliderMin ?? min}

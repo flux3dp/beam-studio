@@ -7,7 +7,7 @@
   > :global(.ant-collapse-item) > :global(.ant-collapse-header) {
     @include generator.card-header;
   }
-  .body {
+  > :global(.ant-collapse-item) > :global(.ant-collapse-content) > .body {
     @include generator.card-body;
   }
 }

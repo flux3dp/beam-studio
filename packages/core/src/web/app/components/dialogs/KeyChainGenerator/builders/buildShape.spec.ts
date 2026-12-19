@@ -260,7 +260,10 @@ describe('applyHoles', () => {
 
     const basePath = new MockPath() as any;
 
-    applyHoles(basePath, createHoleState(), defaultHoleDefs, 2);
+    const mounts: Array<{ radius: number; x: number; y: number }> = [];
+
+    applyHoles(basePath, createHoleState(), defaultHoleDefs, 2, undefined, mounts);
+    expect(mounts).toEqual([{ radius: 7.5, x: 50, y: -5 }]);
 
     // mmToPx = PX_TO_MM_RATIO / sizeRatio = 10 / 2 = 5
     // holeOffsetDist = (0 + 0) * 5 = 0 (ring, no PUNCH_HOLE_OFFSET)
@@ -271,7 +274,10 @@ describe('applyHoles', () => {
     setupMockOffsetPath({ getPointAt: jest.fn().mockReturnValue(undefined) });
 
     const basePath = new MockPath() as any;
-    const result = applyHoles(basePath, createHoleState(), defaultHoleDefs);
+    const mounts: Array<{ radius: number; x: number; y: number }> = [];
+    const result = applyHoles(basePath, createHoleState(), defaultHoleDefs, 1, undefined, mounts);
+
+    expect(mounts).toEqual([]);
 
     expect(mockUnite).not.toHaveBeenCalled();
     expect(mockSubtract).not.toHaveBeenCalled();
