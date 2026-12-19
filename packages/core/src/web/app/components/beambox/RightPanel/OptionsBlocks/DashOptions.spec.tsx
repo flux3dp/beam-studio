@@ -199,3 +199,26 @@ test('a new physical dash pattern is independent of the imported pathLength cali
   await act(async () => command.apply());
   expect(elem).not.toHaveAttribute('pathLength');
 });
+
+test('edits only the requested interval and preserves calibrated gap and inline phase', async () => {
+  const elem = make('rect', { pathLength: '200', 'stroke-dasharray': '2 1', style: 'stroke-dashoffset:4px' });
+
+  Object.defineProperty(elem, 'getTotalLength', { value: () => 2000 });
+  mount([elem]);
+  expect(screen.getByLabelText(t.dash.length)).toHaveValue('2');
+  await act(async () => fireEvent.change(screen.getByLabelText(t.dash.length), { target: { value: '3' } }));
+  expect(elem).toHaveAttribute('stroke-dasharray', '30 10');
+  expect(elem).toHaveAttribute('stroke-dashoffset', '40');
+  expect(elem).not.toHaveAttribute('pathLength');
+  expect(elem.style.strokeDashoffset).toBe('');
+});
+
+test('setting the final nonzero interval to zero clears the superseded pattern', async () => {
+  const elem = make('rect', { 'stroke-dasharray': '20 10', style: 'stroke-dasharray:0 10; stroke-linecap:round' });
+
+  mount([elem]);
+  await act(async () => fireEvent.change(screen.getByLabelText(t.dash.gap), { target: { value: '0' } }));
+  expect(elem).not.toHaveAttribute('stroke-dasharray');
+  expect(elem.style.strokeDasharray).toBe('');
+  expect(elem.style.strokeLinecap).toBe('round');
+});

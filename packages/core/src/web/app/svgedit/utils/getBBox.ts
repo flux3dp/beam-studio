@@ -437,6 +437,8 @@ export function groupBounds(
 interface GetBBoxOptions {
   ignoreRotation?: boolean;
   ignoreTransform?: boolean;
+  /** Already resolved local placement, including CSS that overrides the SVG list. */
+  localMatrix?: DOMMatrix;
   /** Optional containing layer frame when capturing artwork in scene units. */
   parentMatrix?: DOMMatrix;
   useShapeBounds?: boolean;
@@ -456,6 +458,7 @@ export const getBBox = (
   {
     ignoreRotation = true,
     ignoreTransform = false,
+    localMatrix,
     parentMatrix,
     useShapeBounds = false,
     withStroke = false,
@@ -503,7 +506,7 @@ export const getBBox = (
     const svg = document.createElementNS(NS.SVG, 'svg');
 
     if (tlist) {
-      let matrix = svg.createSVGMatrix();
+      let matrix = localMatrix ?? svg.createSVGMatrix();
       let lastRotationIdx = -1;
 
       if (ignoreRotation) {
@@ -516,9 +519,9 @@ export const getBBox = (
       }
 
       // Include CSS placement when fitting a selection in the viewport.
-      let rendered = false;
+      let rendered = Boolean(localMatrix);
 
-      if (!ignoreRotation && withStroke && hasRenderedTransform(elem)) {
+      if (!rendered && !ignoreRotation && (withStroke || useShapeBounds) && hasRenderedTransform(elem)) {
         try {
           matrix = renderedLocalMatrix(elem);
           rendered = true;
@@ -545,14 +548,18 @@ export const getBBox = (
             elem.querySelector(
               ':scope > [stroke-width], :scope > [style*="stroke-width"], :scope > ellipse[transform], :scope > circle[transform]',
             )) ||
-          (elem.getAttribute('data-tempgroup') === 'true' && elem.querySelector(':scope > line[transform]')))
+          elem.querySelector(':scope > line[transform]'))
       ) {
         const bounds = groupBounds(elem as SVGGElement, matrix, withStroke, offset);
 
         if (bounds) return bounds;
       }
 
-      if (useShapeBounds && (tagName === 'ellipse' || tagName === 'circle') && (parentMatrix || tlist.numberOfItems)) {
+      if (
+        useShapeBounds &&
+        (tagName === 'ellipse' || tagName === 'circle') &&
+        (localMatrix || parentMatrix || tlist.numberOfItems)
+      ) {
         return ellipseBounds(bbox, matrix, offset);
       }
 

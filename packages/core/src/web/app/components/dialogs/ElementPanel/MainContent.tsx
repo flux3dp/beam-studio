@@ -53,23 +53,27 @@ const MainContent = ({ types }: Props): ReactNode => {
       if (shadowRef.current) {
         shadowRef.current.style.display = 'none';
       }
-
-      setTimeout(handleShadow, 500);
     }
   };
 
   useEffect(() => {
-    setTimeout(() => {
-      // Display shadow after floating panel completely opened
+    if (!waitFirstAnimation.current) return;
+
+    const timer = setTimeout(() => {
       waitFirstAnimation.current = false;
+      handleShadow();
     }, 500);
+
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
     handleShadow();
+
     // Check again to make sure all icons loaded
-    setTimeout(handleShadow, 300);
-    // eslint-disable-next-line hooks/exhaustive-deps
+    const timer = setTimeout(handleShadow, 300);
+
+    return () => clearTimeout(timer);
   }, [contents]);
 
   const isSearch = useMemo(() => contentType === ContentType.Search, [contentType]);

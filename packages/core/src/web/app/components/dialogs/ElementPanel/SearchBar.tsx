@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import React, { memo, use, useRef } from 'react';
+import React, { memo, use, useLayoutEffect, useRef } from 'react';
 
 import { SearchOutlined } from '@ant-design/icons';
 import type { InputRef } from 'antd';
@@ -19,6 +19,22 @@ const SearchBar = (): ReactNode => {
   const t = useI18n();
   const lang = t.beambox.elements_panel;
   const inputRef = useRef<InputRef>(null);
+  const searchButton = useRef<React.ComponentRef<typeof Button>>(null);
+  const previous = useRef(contentType);
+
+  useLayoutEffect(() => {
+    // Back disappears when returning to the category list. Keep keyboard
+    // focus in this drawer so Escape still reaches it.
+    if (
+      previous.current === ContentType.Search &&
+      contentType !== ContentType.Search &&
+      document.activeElement === document.body
+    ) {
+      searchButton.current?.focus({ preventScroll: true });
+    }
+
+    previous.current = contentType;
+  }, [contentType]);
 
   const handleSearch = (key: string) => {
     // Dismiss the on-screen keyboard on phones; elsewhere keep typing in the box
@@ -65,6 +81,7 @@ const SearchBar = (): ReactNode => {
             inputRef.current?.focus();
           }
         }}
+        ref={searchButton}
         shape="circle"
         type={contentType === ContentType.Search ? 'primary' : 'text'}
       />

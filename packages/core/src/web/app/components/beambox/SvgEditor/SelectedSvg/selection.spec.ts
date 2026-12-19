@@ -347,3 +347,107 @@ test('includes the motion-path rotation in selection dimensions', () => {
     css.mockRestore();
   }
 });
+
+test.each([
+  ['<rect id="piece" width="200" height="150"/>', 'width', '100px', 10, 15],
+  ['<rect id="piece" width="200" height="150"/>', 'rx', '70px', 20, 15],
+  ['<ellipse id="piece" rx="80" ry="100"/>', 'cx', '420px', 16, 20],
+  ['<path id="piece" d="M0 0H200V150H0Z"/>', 'd', 'path("M0 0H100V250H0Z")', 10, 25],
+] as const)('uses resolved CSS geometry on %s (%s)', (body, property, value, width, height) => {
+  const input = setup(body);
+  const read = window.getComputedStyle;
+  // jsdom does not resolve SVG geometry properties from a stylesheet.
+  const mock = jest.spyOn(window, 'getComputedStyle').mockImplementation((node) => {
+    const css = read(node);
+    const get = css.getPropertyValue.bind(css);
+
+    if (node === input.selected[0]) css.getPropertyValue = (key) => (key === property ? value : get(key));
+
+    return css;
+  });
+
+  try {
+    const item = preview(input);
+
+    expect(item).toMatchObject({ height, width });
+    expect(item.content).not.toContain('class=');
+
+    if (property === 'rx') expect(item.content).toContain('rx="70"');
+
+    if (property === 'cx') expect(item.origin.x).toBe(340);
+  } finally {
+    mock.mockRestore();
+  }
+});
+
+test('uses a stylesheet transform relative to the parent independently of screen zoom', () => {
+  const input = setup('<rect id="piece" class="scale" width="200" height="150"/>');
+  const matrix = { a: 1.5, b: 0, c: 0, d: 2, e: 0, f: 0 };
+  const style = document.createElement('style');
+
+  style.textContent = '.scale { transform: scale(1.5, 2) }';
+  document.body.appendChild(style);
+  Object.defineProperty(input.layers[0], 'getScreenCTM', {
+    value: () => ({ inverse: () => ({ multiply: () => matrix }) }),
+  });
+  Object.defineProperty(input.selected[0], 'getScreenCTM', { value: () => matrix });
+  expect(preview(input)).toMatchObject({ height: 30, width: 30 });
+});
+
+test.each([
+  ['.edge { stroke:red; stroke-width:40px }', true],
+  ['#svgcontent .edge { stroke:red }', true],
+  ['.paint > rect { fill:blue }', true],
+  ['.paint { fill-rule:evenodd }', true],
+  ['.other > rect { fill:blue } .unrelated { stroke:red }', false],
+] as const)('checks for ambiguous temporary selection paint in %s', (rule, unsupported) => {
+  const input = setup(other + piece, '', 'rect');
+  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const sheet = new CSSStyleSheet();
+  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+
+  for (const block of rule.match(/[^}]+}/g)!) sheet.insertRule(block, sheet.cssRules.length);
+  Object.defineProperty(style, 'sheet', { value: sheet });
+  group.setAttribute('data-tempgroup', 'true');
+  group.append(...input.selected);
+  input.layers[0].classList.add('paint');
+  input.selected[0].classList.add('edge');
+  document.querySelector('svg')!.append(style, group);
+  for (const object of input.selected) object.setAttribute('data-original-layer', 'Private');
+  input.temp = true;
+  input.selected = [group];
+
+  const before = document.body.innerHTML;
+
+  if (unsupported) expect(selectedSvg(input)).toBe('unsupported');
+  else expect(preview(input)).toMatchObject({ height: 80, width: 142 });
+
+  expect(document.body.innerHTML).toBe(before);
+});
+
+test.each(['square', 'round'])('includes the full %s cap of a zero-length stroked subpath', (cap) => {
+  const input = setup(
+    `<path id="piece" fill="none" stroke="red" stroke-width="60" stroke-linecap="${cap}" d="M500 500L700 500M1100 500L1100 500"/>`,
+  );
+
+  expect(preview(input)).toMatchObject({ height: 6, origin: { x: 470, y: 470 }, width: 66 });
+});
+
+test.each([
+  'Q1150 550 1200 600',
+  'Q1150 550 1200 600 T1300 700',
+  'C1150 550 1175 575 1200 600',
+  'C1150 550 1175 575 1200 600 S1250 650 1300 700',
+])('keeps collinear %s commands without growing a fill-only page', (segment) => {
+  const input = setup(`<path id="piece" d="M500 500H700V650H500Z M1100 500${segment}"/>`);
+  const item = preview(input);
+
+  expect(item).toMatchObject({ height: 15, width: 20 });
+  expect(item.content).toContain('1100');
+});
+
+test('includes a quadratic contour when its control lies off the endpoint line', () => {
+  const input = setup('<path id="piece" d="M500 500H700V650H500Z M1100 500Q1150 600 1200 600"/>');
+
+  expect(preview(input)).toMatchObject({ height: 15, width: 70 });
+});

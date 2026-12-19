@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import NS from '@core/app/constants/namespaces';
 
-import { serializedStyle } from './serializedStyle';
+import { serializedClass, serializedStyle } from './serializedStyle';
 
 const edit = {
   browser: { isGecko: () => false },
@@ -286,4 +286,11 @@ it('keeps the CSS white-space mode on simple labels', () => {
 
   expect(text.style.whiteSpace).toBe('pre');
   expect(text.textContent).toBe('A    B');
+});
+
+it('drops editor tokens in any position and keeps the artwork classes', () => {
+  expect(serializedClass('se_frame engraving')).toBe('engraving');
+  expect(serializedClass('cut se_selected outline')).toBe('cut outline');
+  expect(serializedClass('se_frame')).toBe('');
+  expect(serializedClass('rose_mark')).toBe('rose_mark');
 });

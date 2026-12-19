@@ -731,4 +731,63 @@ describe('object panel geometry', () => {
     undo();
     cy.get('#piece').should('have.attr', 'transform-origin', '800 900');
   });
+
+  it('rotates around the displayed center when an SVG origin is present', () => {
+    select(
+      '<rect id="piece" x="500" y="700" width="600" height="400" transform-origin="800 900" transform="rotate(25)"/>',
+    );
+    cy.get('#piece').then((items) => {
+      const before = items[0].getBoundingClientRect();
+
+      edit('rotate', '45');
+      cy.get('#piece').should((members) => {
+        const after = members[0].getBoundingClientRect();
+
+        expect(after.left + after.width / 2).to.be.closeTo(before.left + before.width / 2, 0.05);
+        expect(after.top + after.height / 2).to.be.closeTo(before.top + before.height / 2, 0.05);
+        expect(after.height).to.be.greaterThan(before.height);
+      });
+    });
+    undo();
+    cy.get('#piece').should('have.attr', 'transform-origin', '800 900');
+  });
+
+  it('sizes a circle with a CSS radius', () => {
+    select('<circle id="piece" cx="800" cy="900" r="250" style="r:290px"/>');
+    edit('w_size', '80');
+    select();
+    cy.inputValueCloseTo('#w_size', 80, 0.01);
+    undo();
+    select();
+    cy.inputValueCloseTo('#w_size', 58, 0.01);
+  });
+
+  it('retains a circle stretch preceding its local rotation', () => {
+    select('<circle id="piece" transform="scale(1.5 0.5) rotate(45 800 900)" cx="800" cy="900" r="250"/>');
+    edit('w_size', '80');
+    select();
+    cy.inputValueCloseTo('#w_size', 80, 0.01);
+    cy.inputValueCloseTo('#h_size', 26.67, 0.01);
+  });
+
+  it('discards a pending radius on Escape', () => {
+    select('<rect id="piece" x="500" y="700" width="600" height="400" rx="20"/>');
+    cy.get('#rounded-corner').type('{selectall}10{esc}');
+    cy.get('#piece').should('have.attr', 'rx', '20');
+    select();
+    cy.inputValueCloseTo('#rounded-corner', 2, 0.01);
+  });
+
+  it('rounds the visible CSS contour', () => {
+    select(`<path id="piece" d="${rectangle}" style="d:path('M500 700H1300V1100H500Z');stroke:red"/>`);
+    cy.get('.ant-select:visible').last().click();
+    cy.contains('.ant-select-item-option-content:visible', 'Round').click();
+    cy.get('input[aria-label="Radius"]:visible').last().type('{selectall}5{enter}');
+    cy.get('#piece').should((items) => {
+      const path = items[0] as unknown as SVGPathElement;
+
+      expect(path.getTotalLength()).to.be.closeTo(2000 + 100 * Math.PI, 0.5);
+      expect(path.style.stroke).to.equal('red');
+    });
+  });
 });

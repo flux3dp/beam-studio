@@ -5,7 +5,7 @@ import { presetNames } from '@core/app/constants/presetNames';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import { getBBox, getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
-import { renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
+import { hasIndividualTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { stitchContours } from '@core/helpers/path/stitchContours';
 import { getSVGEdit } from '@core/helpers/svg-editor-helper';
 import type { IPoint, IRect } from '@core/interfaces/ISVGCanvas';
@@ -146,7 +146,8 @@ const project = ({ x, y }: IPoint, { a, b, c, d, e, f }: DOMMatrix): IPoint => (
 });
 
 function elementGeometry(elem: SVGElement): SourceGeometry {
-  const pivot = elem.hasAttribute('transform-origin') || elem.style.transformOrigin;
+  const pivot =
+    elem.hasAttribute('transform-origin') || elem.style.transformOrigin || hasIndividualTransform(elem.style);
   const matrix = pivot ? renderedLocalMatrix(elem) : matrixToCanvas(elem);
   const localMatrix =
     pivot || (elem.tagName === 'rect' && (elem.style.getPropertyValue('x') || elem.style.getPropertyValue('y')))
@@ -187,7 +188,14 @@ function elementGeometry(elem: SVGElement): SourceGeometry {
 }
 
 export function readGeometry(unit: SVGElement[]): SourceGeometry {
-  if (unit.some((elem) => elem.style.transform || !matrixToCanvas(elem.parentElement).isIdentity)) {
+  if (
+    unit.some(
+      (elem) =>
+        elem.style.transform ||
+        (unit.length > 1 && hasIndividualTransform(elem.style)) ||
+        !matrixToCanvas(elem.parentElement).isIdentity,
+    )
+  ) {
     throw new Error('Unsupported Smart Nest coordinate system');
   }
 

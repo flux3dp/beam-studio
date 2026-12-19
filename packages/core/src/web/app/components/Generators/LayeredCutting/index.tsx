@@ -82,7 +82,15 @@ function useBuild(raster: Raster | undefined, form: Form, name: string) {
         width: parse(form, 'width'),
       };
 
-      setResult({ form, raster, value: buildStack(raster, settings, name) });
+      const value = buildStack(raster, settings, name);
+      // The geometry kernel clamps oversized corners. In the editor, require
+      // the requested value to agree with the radius that will be cut.
+      const oversized =
+        typeof value === 'object' &&
+        settings.frame === 'rounded' &&
+        settings.radius > Math.min(value.widthMm, value.heightMm) / 2;
+
+      setResult({ form, raster, value: oversized ? 'size' : value });
     }, BUILD_QUIET_MS);
 
     return () => window.clearTimeout(timer);
@@ -159,7 +167,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
     ? `${mm(build.widthMm)} × ${mm(build.heightMm)} × ${mm(build.parts.length * build.parts[0].thickness)} mm · ${build.parts.length} / ${form.layers}`
     : '';
   const dirty =
-    form !== initial ||
+    (Object.keys(form) as Array<keyof Form>).some((key) => form[key] !== initial[key]) ||
     art.hasArtwork ||
     art.source !== 'example' ||
     art.example !== 'alpine' ||
@@ -167,6 +175,17 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
     finish !== original;
   const update = (next: Partial<Form>) => {
     setFailed(false);
+
+    // Reversed palettes store physical sheet 1 at the last palette index.
+    // Keep its manual edits on the same sheet when the user adds a layer.
+    if (next.layers !== undefined && finish.reversed && Object.keys(finish.edits).length) {
+      const delta = next.layers - form.layers;
+
+      setFinish({
+        ...finish,
+        edits: Object.fromEntries(Object.entries(finish.edits).map(([index, color]) => [Number(index) + delta, color])),
+      });
+    }
 
     setForm((previous) => ({ ...previous, ...next }));
   };

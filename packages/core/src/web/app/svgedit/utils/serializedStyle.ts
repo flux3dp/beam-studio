@@ -5,3 +5,13 @@ export function serializedStyle(value: string): string {
 
   return value.replace(/^\s*pointer-events\s*:\s*[-\w]+\s*(?:!important\s*)?(?:;\s*|$)/i, '');
 }
+
+// Strip only editor tokens. A drawing can have its own class on the same node.
+export function serializedClass(value: string) {
+  if (!value.includes('se_')) return value;
+
+  return value
+    .split(/\s+/)
+    .filter((name) => name && !name.startsWith('se_'))
+    .join(' ');
+}

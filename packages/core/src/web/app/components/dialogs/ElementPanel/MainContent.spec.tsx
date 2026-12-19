@@ -26,6 +26,25 @@ const mockSetSearchKey = jest.fn();
 import MainContent from './MainContent';
 
 describe('test MainContent', () => {
+  it('does not continue checking the scroll shadow after closing the drawer', () => {
+    jest.useFakeTimers();
+
+    try {
+      const { unmount } = render(
+        <ElementPanelContext
+          value={{ contents: [], contentType: ContentType.MainType, hasLogin: true, historyIcons: [] } as any}
+        >
+          <MainContent types={[]} />
+        </ElementPanelContext>,
+      );
+
+      unmount();
+      expect(jest.getTimerCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('should render correctly', () => {
     const { container } = render(
       <ElementPanelContext

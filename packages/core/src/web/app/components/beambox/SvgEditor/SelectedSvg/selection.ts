@@ -67,6 +67,50 @@ function validate(node: SVGElement, layer: boolean) {
   return css;
 }
 
+// A multi-selection is reparented and its strokes are highlighted with
+// !important. Computed member styles alone cannot recover an author stroke
+// or a selector that depends on the original layer. Inspect active SVG rules
+// once, without modifying the live selection or mounting copies of the art.
+function checkTemporaryStyles(layer: SVGElement, group: SVGElement) {
+  let budget = 100_000;
+
+  for (const style of layer.parentElement!.querySelectorAll<SVGStyleElement>('style')) {
+    const { sheet } = style;
+
+    check(sheet);
+
+    if (sheet.disabled) continue;
+
+    for (const rule of sheet.cssRules) {
+      check(rule instanceof CSSStyleRule && !rule.cssRules?.length);
+      check(rule.selectorText.length <= 4096);
+
+      for (const selector of rule.selectorText.split(',')) {
+        budget -= group.childElementCount;
+        check(budget >= 0);
+
+        // Simple selectors keep matching after a move. A layer-dependent
+        // declaration or a compound selector we cannot verify is ambiguous.
+        const parts = selector.trim().split(/\s*>\s*|\s+/);
+
+        check(parts.length <= 2 && parts.every((part) => /^[\w.*#-]+$/.test(part)));
+
+        const [parent, child] = parts;
+
+        if (child) {
+          if (layer.matches(parent) || group.matches(parent)) check(!group.querySelector(child));
+        } else {
+          check(!layer.matches(selector) && !group.matches(selector));
+        }
+
+        if (rule.style.getPropertyValue('stroke') || rule.style.getPropertyValue('all')) {
+          check(!group.querySelector(selector));
+        }
+      }
+    }
+  }
+}
+
 // Reconstruct the original stack using only references. Mirrors the reverse insertion
 // in SelectionManager.ungroupTempGroup, without reparenting live artwork.
 function ordered(layer: SVGElement, members: SVGElement[], temp: boolean) {
@@ -123,6 +167,7 @@ function build({ boundary, layers, selected, temp }: SelectionInput) {
       check(!Array.from(node.style).some((key) => /^(?:fill|stroke|color)/.test(key)));
     }
     validate(first, true);
+    checkTemporaryStyles(layer, first);
   }
 
   if (isNounProjectElement(layer)) return 'restricted' as const;
@@ -133,8 +178,9 @@ function build({ boundary, layers, selected, temp }: SelectionInput) {
   let budget = 1_000_000;
   const shapes = sources.map((source) => {
     const css = validate(source, false);
+    const path = css.getPropertyValue('d');
 
-    budget -= source.getAttribute('d')?.length ?? source.getAttribute('points')?.length ?? 0;
+    budget -= Math.max(path.length, source.getAttribute('d')?.length ?? source.getAttribute('points')?.length ?? 0);
     check(budget >= 0);
 
     return prepareShape(source, parent, css);

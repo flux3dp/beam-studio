@@ -15,8 +15,7 @@ import {
   dashOffset,
   dotted,
   hasComplexPath,
-  readDashOffset,
-  readPattern,
+  physicalDashes,
 } from '@core/app/svgedit/dashes/pattern';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { getPaint, infillAttributes } from '@core/app/svgedit/operations/infill';
@@ -69,7 +68,21 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
     return () => observer.disconnect();
   }, [elems]);
 
-  const arrays = elems.map(readPattern);
+  const patterns = elems.map(physicalDashes);
+  const arrays = patterns.map((dash) => dash?.pattern ?? []);
+  const editPattern = (edit: (array: number[]) => number[], offset?: number) =>
+    apply((elem) => {
+      const dash = physicalDashes(elem);
+
+      if (!dash) return {} as Record<string, null | string>;
+
+      const array = edit(dash.pattern);
+      const phase = offset ?? dash.phase;
+
+      return array.some(Boolean)
+        ? { [dashArray]: array.join(' '), [dashOffset]: phase ? String(phase) : null }
+        : clearDashes();
+    });
   const active = arrays.some((array) => array.length > 0);
   const mixed = active && arrays.some((array) => !array.length);
   const presets = arrays.map(preset);
@@ -146,7 +159,7 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
             <span aria-hidden>{t.pattern}</span>
             <Select
               aria-label={t.pattern}
-              onChange={(value) => apply(() => ({ [dashArray]: (value === 'dotted' ? dotted : dashed).join(' ') }))}
+              onChange={(value) => editPattern(() => (value === 'dotted' ? dotted : dashed))}
               options={[
                 { label: t.dashed, value: 'dashed' },
                 { label: t.dotted, value: 'dotted' },
@@ -177,12 +190,10 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
               name,
               arrays.map((array) => array[i]),
               (value) =>
-                apply((elem) => {
-                  const array = readPattern(elem);
-
+                editPattern((array) => {
                   array[i] = value;
 
-                  return { [dashArray]: array.some(Boolean) ? array.join(' ') : elem.getAttribute(dashArray) };
+                  return array;
                 }),
               String(i),
               0,
@@ -190,8 +201,8 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
           })}
           {field(
             lang.offset,
-            elems.map((elem) => readDashOffset(elem)),
-            (value) => apply(() => ({ [dashOffset]: value ? String(value) : null })),
+            patterns.map((dash) => dash?.phase ?? 0),
+            (value) => editPattern((array) => array, value),
             'offset',
           )}
         </div>

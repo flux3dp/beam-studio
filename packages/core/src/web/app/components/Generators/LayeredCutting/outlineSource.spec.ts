@@ -138,3 +138,24 @@ describe('local silhouette sources', () => {
     expect(g.outerHTML).toBe(original);
   });
 });
+
+describe('largest visible contour in a standalone drawing', () => {
+  const frame = (shape: string) =>
+    outlineFromSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">${shape}<circle r="25"/></svg>`);
+  const panel = '<rect width="120" height="60" visibility="visible"/>';
+
+  test.each(['style="transform:rotate(90deg)"', 'clip-path="url(#cut)"', 'x="10%"'])(
+    'does not silently pick another contour for unresolved %s',
+    (attr) => {
+      expect(frame(`<rect width="180" height="60" ${attr}/>`)).toBeNull();
+    },
+  );
+
+  test('honors inherited visibility, switch fallback and nested viewport scaling', () => {
+    expect(frame(`<g visibility="hidden">${panel}<circle r="150"/></g>`)).toMatchObject({ width: 120 });
+    expect(frame(`<switch><circle requiredExtensions="urn:test" r="150"/>${panel}</switch>`)).toMatchObject({
+      width: 120,
+    });
+    expect(frame(`<svg width="20" height="10" viewBox="0 0 120 60">${panel}</svg>`)).toMatchObject({ width: 50 });
+  });
+});

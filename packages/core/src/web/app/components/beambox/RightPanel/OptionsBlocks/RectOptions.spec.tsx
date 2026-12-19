@@ -32,10 +32,11 @@ describe('should render correctly', () => {
   });
 
   test('on change should work', () => {
+    const elem = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     const updateDimensionValues = jest.fn();
     const { container } = render(
       <ObjectPanelContext.Provider value={{ dimensionValuesRef: { current: { rx: 0 } }, updateDimensionValues } as any}>
-        <RectOptions elem={document.getElementById('flux') as any} />
+        <RectOptions elem={elem} />
       </ObjectPanelContext.Provider>,
     );
 
@@ -44,7 +45,7 @@ describe('should render correctly', () => {
     fireEvent.blur(container.querySelector('input')!);
 
     expect(changeSelectedAttribute).toHaveBeenCalledTimes(1);
-    expect(changeSelectedAttribute).toHaveBeenNthCalledWith(1, 'rx', 100, [document.getElementById('flux')]);
+    expect(changeSelectedAttribute).toHaveBeenNthCalledWith(1, 'rx', 100, [elem]);
     expect(updateDimensionValues).toHaveBeenCalledTimes(1);
     expect(updateDimensionValues).toHaveBeenNthCalledWith(1, { rx: 100 });
   });
@@ -113,19 +114,20 @@ describe('should render correctly in mobile', () => {
   test('unit is not inches', () => {
     useScreenStore.setState({ isMobile: true });
 
+    const elem = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     const updateDimensionValues = jest.fn();
     const { container } = render(
       <ObjectPanelContext.Provider
         value={{ dimensionValuesRef: { current: { rx: 10 } }, updateDimensionValues } as any}
       >
-        <RectOptions elem={document.getElementById('flux') as any} />
+        <RectOptions elem={elem} />
       </ObjectPanelContext.Provider>,
     );
 
     expect(container).toMatchSnapshot();
     fireEvent.change(container.querySelector('input')!, { target: { value: 2 } });
     expect(changeSelectedAttribute).toHaveBeenCalledTimes(1);
-    expect(changeSelectedAttribute).toHaveBeenNthCalledWith(1, 'rx', 20, [document.getElementById('flux')]);
+    expect(changeSelectedAttribute).toHaveBeenNthCalledWith(1, 'rx', 20, [elem]);
     expect(updateDimensionValues).toHaveBeenCalledTimes(1);
     expect(updateDimensionValues).toHaveBeenNthCalledWith(1, { rx: 20 });
   });

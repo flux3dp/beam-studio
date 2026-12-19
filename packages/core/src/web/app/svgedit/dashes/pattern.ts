@@ -67,7 +67,7 @@ export function hasComplexPath(element: Element): boolean {
 
 // Output geometry has a new perimeter. Resolve the input's pathLength
 // only for calibrated dashes so the new path keeps the same physical pitch.
-function physicalPattern(element: Element) {
+export function physicalDashes(element: Element) {
   const values = readPattern(element);
 
   if (!values.length) return null;
@@ -78,7 +78,13 @@ function physicalPattern(element: Element) {
 
   if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(phase)) return null;
 
-  return { pattern: values.map((value) => value * scale).join(' '), phase };
+  return { pattern: scale === 1 ? values : values.map((value) => value * scale), phase };
+}
+
+function physicalPattern(element: Element) {
+  const physical = physicalDashes(element);
+
+  return physical && { pattern: physical.pattern.join(' '), phase: physical.phase };
 }
 
 export function commonDashes(elements: Element[]): Record<string, string> {

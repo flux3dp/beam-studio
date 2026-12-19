@@ -14,6 +14,7 @@ import { setFitTextBBox } from '../text/fitText';
 import { getIsVertical, isFitText } from '../text/textedit/getters';
 import { hasSizeTransform } from '../transform/transformlist';
 import { getBBox, getBBoxFromElements } from '../utils/getBBox';
+import { placementAttributes, renderedLocalMatrix } from '../utils/renderedLocalMatrix';
 
 import { scaleFromPoint } from './scaleFromPoint';
 
@@ -47,20 +48,23 @@ export function makeSameSize(axis: 'height' | 'width'): void {
       const vector = ['circle', 'ellipse', 'g', 'line', 'path', 'polygon', 'polyline', 'rect'].includes(
         element.tagName,
       );
+      const rendered = vector && element.style?.transform ? renderedLocalMatrix(element) : undefined;
       const local =
+        !rendered &&
         !(vector && hasSizeTransform(element)) &&
         (element.tagName !== 'use' || isBitmapUse(element)) &&
         element.tagName !== 'text';
       const box = getBBox(element, {
         ignoreTransform: local,
-        useShapeBounds: element.tagName === 'ellipse' || element.tagName === 'circle',
+        localMatrix: rendered,
+        useShapeBounds: vector,
       });
 
-      return { box, element, local };
+      return { box, element, local, rendered };
     });
     const target = measurements.reduce((largest, { box }) => Math.max(largest, box[axis]), 0);
 
-    for (const { box, element, local, members } of measurements) {
+    for (const { box, element, local, members, rendered } of measurements) {
       if (box[axis] <= 0 || box[axis] === target) continue;
 
       const factor = target / box[axis];
@@ -89,6 +93,18 @@ export function makeSameSize(axis: 'height' | 'width'): void {
       const dynamicAxis = fitText && axis === (getIsVertical(element as SVGTextElement) ? 'width' : 'height');
       const proportional =
         dynamicAxis || element.tagName === 'circle' || element.getAttribute('data-ratiofixed') === 'true';
+
+      if (rendered) {
+        const sx = proportional || axis === 'width' ? factor : 1;
+        const sy = proportional || axis === 'height' ? factor : 1;
+        const prefix = 'matrix(' + [sx, 0, 0, sy, box.x * (1 - sx), box.y * (1 - sy)].join(' ') + ')';
+        const cmd = changeAttribute(element, placementAttributes(element, prefix, rendered));
+
+        if (cmd) batch.addSubCommand(cmd);
+
+        continue;
+      }
+
       const command = fitText
         ? setFitTextBBox(
             element as SVGTextElement,

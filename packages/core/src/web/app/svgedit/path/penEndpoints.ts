@@ -4,7 +4,11 @@ import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
-import { hasRenderedTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
+import {
+  hasRenderedTransform,
+  placementAttributes,
+  renderedLocalMatrix,
+} from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { cornerAttribute, shapeModel, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 import {
   type Corner,
@@ -21,15 +25,28 @@ type Vertex = Command & Point & { corner?: Corner; nodeType?: number; quadSide?:
 type Contour = { closed: boolean; points: Vertex[] };
 export type PenEndpoint = Point & { contour: number; element: SVGPathElement; head: boolean; index: number };
 
-const editable = (element: SVGPathElement) =>
-  element.isConnected &&
-  element.parentNode === layerManager.getCurrentLayerElement() &&
-  !element.closest(
-    '.lock, [data-lock="true"], [display="none"], [visibility="hidden"], [visibility="collapse"], [data-group-ids], [data-text-guide]',
-  ) &&
-  Number.parseFloat(element.style.opacity || element.getAttribute('opacity') || '1') !== 0 &&
-  element.style.display !== 'none' &&
-  !['collapse', 'hidden'].includes(element.style.visibility);
+const editable = (element: SVGPathElement) => {
+  const layer = layerManager.getCurrentLayerElement();
+
+  if (!element.isConnected || !layer || element.parentNode !== layer) return false;
+
+  const visibility =
+    element.style.visibility ||
+    element.getAttribute('visibility') ||
+    layer.style.visibility ||
+    layer.getAttribute('visibility');
+  const clip = element.style.clipPath || element.getAttribute('clip-path');
+
+  // Continuing a clipped outline could hide the entire new segment.
+  return (
+    (!clip || clip === 'none') &&
+    visibility !== 'hidden' &&
+    visibility !== 'collapse' &&
+    element.style.display !== 'none' &&
+    Number.parseFloat(element.style.opacity || element.getAttribute('opacity') || '1') !== 0 &&
+    !element.closest('.lock, [data-lock="true"], [display="none"], [data-group-ids], [data-text-guide]')
+  );
+};
 
 const readInfo = (element: Element, attribute: string): Record<number, number> => {
   try {
@@ -40,11 +57,15 @@ const readInfo = (element: Element, attribute: string): Record<number, number> =
 };
 
 // null is the common untransformed case. An unavailable matrix cannot be edited safely.
-const matrixFor = (element: SVGPathElement) => {
+const matrixFor = (element: SVGPathElement, placement?: { local?: DOMMatrix }) => {
   if (!hasRenderedTransform(element)) return element.hasAttribute('transform') ? matrixToCanvas(element) : null;
 
   try {
-    return matrixToCanvas(element.parentElement).multiply(renderedLocalMatrix(element));
+    const local = renderedLocalMatrix(element);
+
+    if (placement) placement.local = local;
+
+    return matrixToCanvas(element.parentElement).multiply(local);
   } catch {
     return undefined;
   }
@@ -185,6 +206,7 @@ export function findPenTarget(
     observer.observe(layer, {
       attributeFilter: [
         'class',
+        'clip-path',
         'd',
         'data-group-ids',
         'data-lock',
@@ -310,7 +332,8 @@ export function commitPenExtension(
   if (!editable(element) || (end && !editable(end.element))) return null;
 
   const model = shapeModel(element);
-  const matrix = matrixFor(element);
+  const placement: { local?: DOMMatrix } = {};
+  const matrix = matrixFor(element, placement);
 
   if (matrix === undefined) return null;
 
@@ -394,6 +417,25 @@ export function commitPenExtension(
     ['d', cornerAttribute, 'data-nodeTypes', 'data-segInfo'].map((name) => [name, element.getAttribute(name)]),
   );
 
+  // A percentage pivot relative to the fill/stroke box would move as soon
+  // as d changes. Freeze the measured local transform before extending it.
+  if (placement.local && ['fill-box', 'stroke-box'].includes(element.style.transformBox)) {
+    const frame = placementAttributes(element, '', placement.local);
+
+    for (const [name, value] of Object.entries(frame)) {
+      attrs[name] = element.getAttribute(name);
+
+      if (value === null) element.removeAttribute(name);
+      else element.setAttribute(name, value.trim());
+    }
+  }
+
+  if (element.style.getPropertyValue('d')) {
+    if (!('style' in attrs)) attrs.style = element.getAttribute('style');
+
+    element.style.removeProperty('d');
+  }
+
   writeContours(element, contours);
 
   const change = new history.ChangeElementCommand(element, { ...attrs }, 'Extend path');
@@ -405,7 +447,7 @@ export function commitPenExtension(
     change.newValues[name] = element.getAttribute(name);
   }
 
-  if (element.hasAttribute('transform')) {
+  if (element.hasAttribute('transform') && !('transform' in attrs)) {
     change.oldValues.transform = element.getAttribute('transform');
     change.newValues.transform = change.oldValues.transform;
   }

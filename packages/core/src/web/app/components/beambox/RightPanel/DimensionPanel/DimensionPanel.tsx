@@ -214,8 +214,8 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
   const startRotationPreview = useCallback(() => {
     // Angle alone cannot restore an imported pivot or the order of its transforms.
     const transform = elem?.getAttribute('transform');
-    const style = elem?.style.transform && elem.getAttribute('style');
-    const origin = style && elem?.getAttribute('transform-origin');
+    const style = (elem?.style?.transform || elem?.style?.transformOrigin) && elem.getAttribute('style');
+    const origin = elem?.getAttribute('transform-origin');
     const response = { dimensionValues: {} as DimensionValues };
 
     getDimensionValues(response);

@@ -1,5 +1,6 @@
 import type { SVGPathData } from 'svg-pathdata';
 
+import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { crc32 } from '@core/helpers/fcode/crc32';
 
 import { eligibleCorners, nodeEditPath, renderCorners, transformSource, vertexList } from './utils/geometry';
@@ -49,6 +50,13 @@ export function shapeModel(elem: Element): CornerModel | null {
   if (elem.closest('[data-stl], [data-np="1"], [data-textpath-g], [data-tempgroup]')) return null;
 
   if (elem.localName === 'path') {
+    // Inline geometry supersedes d, including metadata for an older contour.
+    if (elem.hasAttribute('style') && (elem as SVGElement).style.getPropertyValue('d')) {
+      const source = shapePath(elem);
+
+      return source ? { corners: {}, source, version: 1 } : null;
+    }
+
     return readCorners(elem) ?? { corners: {}, source: elem.getAttribute('d') ?? '', version: 1 };
   }
 

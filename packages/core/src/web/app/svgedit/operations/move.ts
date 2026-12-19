@@ -9,7 +9,12 @@ import changeAttribute from '../history/changeAttribute';
 import undoManager from '../history/undoManager';
 import selectionManager from '../selection';
 import { recalculateDimensions, setStartTransform } from '../transform/recalculate';
-import { hasInlineGeometry } from '../utils/renderedLocalMatrix';
+import {
+  hasIndividualTransform,
+  hasInlineGeometry,
+  placementAttributes,
+  renderedLocalMatrix,
+} from '../utils/renderedLocalMatrix';
 
 // TODO: decouple with svgcanvas
 
@@ -60,6 +65,25 @@ export function moveElements(
       // CSS overrides the transform attribute. Translate in the parent frame
       // ahead of that transform, leaving the authored transform-origin intact.
       const style = selected.hasAttribute('style') && (selected as SVGElement).style;
+
+      if (style && hasIndividualTransform(style)) {
+        if (!x && !y) continue;
+
+        const element = selected as SVGElement;
+        let matrix: DOMMatrix;
+
+        try {
+          matrix = renderedLocalMatrix(element);
+        } catch {
+          continue;
+        }
+
+        const command = changeAttribute(element, placementAttributes(element, `translate(${x} ${y})`, matrix));
+
+        if (command) batchCmd.addSubCommand(command);
+
+        continue;
+      }
 
       if (style && style.transform && style.transform !== 'none') {
         if (!x && !y) continue;

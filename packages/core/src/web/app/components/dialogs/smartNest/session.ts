@@ -170,7 +170,11 @@ const apply = (
 
             elem.removeAttribute('transform-origin');
 
-            if (elem.style.transformOrigin) elem.style.removeProperty('transform-origin');
+            if (elem.hasAttribute('style')) {
+              for (const property of ['transform-origin', 'transform-box', 'translate', 'rotate', 'scale']) {
+                elem.style.removeProperty(property);
+              }
+            }
 
             elem.setAttribute('transform', `matrix(${a} ${b} ${c} ${d} ${e} ${f})`);
             continue;

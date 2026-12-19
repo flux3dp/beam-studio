@@ -1,5 +1,7 @@
 import { getSVGEdit } from '@core/helpers/svg-editor-helper';
 
+import changeAttribute from '../history/changeAttribute';
+import { BatchCommand } from '../history/history';
 import { recalculateDimensions, setStartTransform } from '../transform/recalculate';
 
 /** Apply the dimension panel's translate–scale–translate around the measured origin. */
@@ -13,6 +15,29 @@ export function scaleFromPoint(
   const root = element.ownerSVGElement!;
   const { math, transformlist, utilities } = getSVGEdit();
   const transforms = transformlist.getTransformList(element);
+
+  // A CSS radius overrides r. A rotation following a stretch also cannot
+  // be taken out of order when baking the scale into the circle's geometry.
+  if (
+    element.tagName === 'circle' &&
+    !localCoordinates &&
+    sx === sy &&
+    sx > 0 &&
+    (element.style.getPropertyValue('r') ||
+      (transforms.numberOfItems > 1 && utilities.getRotationAngle(element) && transforms.getItem(0).type !== 4))
+  ) {
+    const scale = `matrix(${sx} 0 0 ${sy} ${x * (1 - sx)} ${y * (1 - sy)})`;
+
+    const command = changeAttribute(element, {
+      transform: `${scale} ${element.getAttribute('transform') ?? ''}`.trim(),
+    });
+    const batch = new BatchCommand('Resize circle');
+
+    if (command) batch.addSubCommand(command);
+
+    return batch;
+  }
+
   const origin = root.createSVGTransform();
   const scale = root.createSVGTransform();
   const back = root.createSVGTransform();

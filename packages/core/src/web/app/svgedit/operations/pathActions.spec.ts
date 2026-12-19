@@ -1376,6 +1376,21 @@ describe('Pen endpoint gestures', () => {
     expect(mockAddHistory).toHaveBeenCalledTimes(1);
   });
 
+  test('respects visibility overrides and skips clipped Pen targets', () => {
+    const line = addPath('M10 10H50');
+
+    setMouseMode('path');
+    line.setAttribute('visibility', 'hidden');
+    expect(actions.penTarget(50, 10)).toBeNull();
+    line.style.visibility = 'visible';
+    expect(actions.penTarget(50, 10)?.element).toBe(line);
+    line.setAttribute('clip-path', 'url(#mask)');
+    expect(actions.penTarget(50, 10)).toBeNull();
+    line.removeAttribute('clip-path');
+    line.style.clipPath = 'circle(5px)';
+    expect(actions.penTarget(50, 10)).toBeNull();
+  });
+
   test('updates cached Pen targets when an outline becomes fully transparent', () => {
     const line = addPath('M10 10H50');
 
@@ -1405,6 +1420,36 @@ describe('Pen endpoint gestures', () => {
       actions.finishPath();
       expect(line.getAttribute('d')).toBe('M10 10L50 10L80 60');
       expect(line.style.transform).toBe('translateX(100px)');
+    } finally {
+      parentMatrix.mockRestore();
+    }
+  });
+
+  test('freezes a fill-box percentage placement before extending and restores it on undo', () => {
+    const line = addPath('M10 10H50');
+    const parentMatrix = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(translation(0));
+
+    line.style.transformBox = 'fill-box';
+    line.style.transform = 'translateX(250%)';
+    line.getScreenCTM = () => translation(130);
+    getLayer().getScreenCTM = () => translation(30);
+
+    try {
+      setMouseMode('path');
+      drawPoint(150, 10);
+      drawPoint(180, 60);
+      actions.finishPath();
+      expect(line.getAttribute('d')).toBe('M10 10L50 10L80 60');
+      expect(line.getAttribute('transform')).toBe('matrix(1 0 0 1 100 0)');
+      expect(line.style.transformBox).toBe('');
+
+      const [command] = mockAddHistory.mock.calls[0];
+
+      command.unapply(handler);
+      expect(line.style.transform).toBe('translateX(250%)');
+      expect(line.style.transformBox).toBe('fill-box');
+      command.apply(handler);
+      expect(line.getAttribute('transform')).toBe('matrix(1 0 0 1 100 0)');
     } finally {
       parentMatrix.mockRestore();
     }

@@ -113,6 +113,7 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
           <OptionPanelIcons.RoundedCorner />
         </div>
         <OptionsInput
+          cancelOnEscape
           id="rounded-corner"
           isInch={isInch}
           min={0}

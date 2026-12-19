@@ -211,16 +211,19 @@ export default function ModelSlicer({ onClose }: ModelSlicerProps) {
           </div>
           {AXES.map((axis, i) => {
             const stats = comparison?.axes[axis];
+            const next = comparison && sourceHeight ? nextHeight(form, sourceHeight, comparison.dimensions[i]) : null;
+            const invalidHeight =
+              next?.height && (Number(next.height) < ranges.height[0] || Number(next.height) > ranges.height[1]);
 
             return (
               <button
                 aria-pressed={form.axis === axis}
-                disabled={busy || !comparison}
+                disabled={busy || !next || Boolean(invalidHeight)}
                 key={axis}
                 onClick={() => {
-                  if (!comparison || !sourceHeight || axis === form.axis) return;
+                  if (!next || axis === form.axis) return;
 
-                  update({ axis, ...nextHeight(form, sourceHeight, comparison.dimensions[i]) });
+                  update({ axis, ...next });
                 }}
                 title={stats && 'error' in stats ? t.error[stats.error] : undefined}
                 type="button"

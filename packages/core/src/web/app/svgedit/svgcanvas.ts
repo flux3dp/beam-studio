@@ -141,7 +141,7 @@ import {
   placementAttributes,
   renderedLocalMatrix,
 } from './utils/renderedLocalMatrix';
-import { serializedStyle } from './utils/serializedStyle';
+import { serializedClass, serializedStyle } from './utils/serializedStyle';
 import { attributesFor, cornerAttribute, readCorners } from './vertexCorners/model';
 import { fitCornerBounds } from './vertexCorners/resize';
 import workareaManager from './workarea';
@@ -443,7 +443,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   canvas.getRefElem = svgedit.utilities.getRefElem;
   canvas.assignAttributes = svgedit.utilities.assignAttributes;
 
-  var cleanupElement = (this.cleanupElement = svgedit.utilities.cleanupElement);
+  this.cleanupElement = svgedit.utilities.cleanupElement;
 
   // Map of deleted reference elements
   const removedElements: Partial<Record<string, Element>> = {};
@@ -1388,22 +1388,19 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       return false;
     };
 
-    // remove if both itself and all its children are unused.
+    // A reference can target any descendant of a definition. Test the
+    // subtree before removing anything, stopping at the first live target.
+    const usedInTree = (node: Element): boolean => {
+      if (isDefUsed(node)) return true;
+
+      for (let child = node.firstElementChild; child; child = child.nextElementSibling) {
+        if (usedInTree(child)) return true;
+      }
+
+      return false;
+    };
     const removeUnusedDef = (node) => {
-      let shouldIStay = false;
-      const children = node.childNodes;
-
-      if (isDefUsed(node)) {
-        shouldIStay = true;
-      } else if (children.length > 0) {
-        shouldIStay = Array.from(children)
-          .map((child) => removeUnusedDef(child))
-          .reduce((acc, cur) => acc && cur);
-      }
-
-      if (shouldIStay) {
-        return true;
-      }
+      if (usedInTree(node)) return true;
 
       // Good bye node
       removedElements[node.id] = node;
@@ -1551,8 +1548,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const minY = fixTopExpansion ? workareaManager.taskMinY : workareaManager.minY;
 
     if (elem) {
-      cleanupElement(elem);
-
+      // Serialization also runs on the live document. Even default paint
+      // values can override inherited styles, and rx=0 can cancel ry.
       const attrs = elem.attributes;
       let attr;
       const childs = elem.childNodes;
@@ -1649,11 +1646,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
             continue;
           }
 
-          if (attrVal) {
-            if (attr.localName === 'class' && attrVal.indexOf('se_') === 0) {
-              continue;
-            }
+          if (attr.localName === 'class') attrVal = serializedClass(attrVal);
 
+          // Attribute selectors distinguish a present empty attribute from
+          // a missing one. Keep these values literal, including empty strings.
+          if (attrVal || attr.localName.startsWith('data-')) {
             // a job's or an export's scene is one plain scene: no canvas tags
             if (canvasId !== undefined && attr.localName === CANVAS_ID_ATTR) {
               continue;
@@ -1674,7 +1671,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
               attrVal = pathActions.convertPath(elem, true);
             }
 
-            if (!literalAttributes.has(attr.localName)) {
+            if (attrVal && !literalAttributes.has(attr.localName)) {
               if (!Number.isNaN(Number(attrVal))) {
                 attrVal = svgedit.units.shortFloat(attrVal);
               } else if (unitRe.test(attrVal)) {

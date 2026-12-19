@@ -108,6 +108,16 @@ describe('local STL', () => {
 });
 
 describe('layer plans', () => {
+  it('accepts exact 1 mm walls on a single pin and rejects thinner walls', () => {
+    expect(build(box(5, 20, 12), { diameter: 3 })).toMatchObject({ count: 4 });
+    expect(run(box(4.99, 20, 12), { diameter: 3 })).toMatchObject({ error: 'hole' });
+  });
+
+  it('rounds decimal and integer half-layer requests consistently', () => {
+    expect(build(box(20, 20, 50), { height: 53.3, thickness: 2.6 }).count).toBe(21);
+    expect(build(box(20, 20, 50), { height: 41, thickness: 2 }).count).toBe(21);
+  });
+
   it('computes a complete default build with a true registration hole and progress for all axes', () => {
     const progress = jest.fn();
     const { selected } = compare(sampleMesh(), { ...config, diameter: 3 }, progress);

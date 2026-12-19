@@ -50,7 +50,7 @@ export type Field = keyof ReturnType<typeof limits>;
 const read = (raw: string) => {
   const value = raw.trim().replace(',', '.');
 
-  return /^-?(?:\d+\.?\d{0,3}|\.\d{1,3})$/.test(value) ? Number(value) : Number.NaN;
+  return /^[+-]?(?:\d+\.?\d{0,3}|\.\d{1,3})$/.test(value) ? Number(value) : Number.NaN;
 };
 
 export function parse(form: Form, bed: [number, number]) {

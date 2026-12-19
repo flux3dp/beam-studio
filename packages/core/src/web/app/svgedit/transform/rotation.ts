@@ -6,7 +6,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { changeAttribute } from '../history/changeAttribute';
 import { handleHistoryActionOptions } from '../history/utils/handleHistoryActionOptions';
 import { getBBox } from '../utils/getBBox';
-import { renderedLocalMatrix } from '../utils/renderedLocalMatrix';
+import { placementAttributes, renderedLocalMatrix } from '../utils/renderedLocalMatrix';
 
 import { getTransformList } from './transformlist';
 
@@ -53,8 +53,10 @@ export const setRotationAngle = (
 
   // CSS transform takes precedence over the SVG attribute. Preserve its full
   // placement as a matrix beneath the editable rotation in one history step.
-  if (elem.style?.transform) {
-    if (!value) return;
+  if (elem.style?.transform || elem.style?.transformOrigin || elem.hasAttribute('transform-origin')) {
+    const previous = elem.style?.transform ? 0 : getRotationAngleFromTransformList(tlist);
+
+    if (value === previous) return;
 
     let matrix;
 
@@ -67,17 +69,13 @@ export const setRotationAngle = (
     const { a, b, c, d, e, f } = matrix;
     const x = a * cx + c * cy + e;
     const y = b * cx + d * cy + f;
-    const style = document.createElement('span').style;
-
-    style.cssText = elem.style.cssText;
-    style.removeProperty('transform');
-    style.removeProperty('transform-origin');
-
-    const cmd = changeAttribute(elem, {
-      style: style.cssText || null,
-      transform: `rotate(${value} ${x} ${y}) matrix(${a} ${b} ${c} ${d} ${e} ${f})`,
-      'transform-origin': null,
-    });
+    // The rendered matrix already includes the pivot. Remove the old SVG
+    // angle around the visible center before applying the edited angle.
+    const frame = previous
+      ? new DOMMatrix().translate(x, y).rotate(-previous).translate(-x, -y).multiply(matrix)
+      : matrix;
+    const rotation = value ? `rotate(${value} ${x} ${y})` : '';
+    const cmd = changeAttribute(elem, placementAttributes(elem, rotation, frame));
 
     handleHistoryActionOptions(cmd, { addToHistory, parentCmd });
 

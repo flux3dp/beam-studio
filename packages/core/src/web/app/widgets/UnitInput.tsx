@@ -273,19 +273,19 @@ const UnitInput = ({
       if (appliesOverMixed) return;
 
       // Controlled InputNumber steps from its last committed value. For a
-      // pending length expression, step from the draft in internal units.
-      if (editedRef.current && !fireOnChange && typeof allowExpression === 'function') {
+      // pending numeric value or expression, step from the draft in internal units.
+      if (editedRef.current && !fireOnChange && (checksRange || typeof allowExpression === 'function')) {
         const draft = parser(inputRef.current?.value);
 
         if (!Number.isFinite(draft)) return;
 
-        value = draft + (type === 'up' ? 1 : -1) * Number(offset);
+        value = draft + (type === 'up' ? 1 : -1) * Math.abs(Number(offset));
       }
 
       editedRef.current = false;
       handleValueChange(value);
     },
-    [allowExpression, appliesOverMixed, fireOnChange, handleValueChange, parser],
+    [allowExpression, appliesOverMixed, checksRange, fireOnChange, handleValueChange, parser],
   );
 
   // InputNumber stores millimetres internally. Its default ARIA values bypass the formatter.

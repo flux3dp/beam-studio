@@ -11,7 +11,7 @@ export function applyCorners(elem: Element, model: CornerModel) {
   // A requested radius is in drawing units. Absorb any retained scale
   // into the source before constructing the tangent points and arcs.
   const list = getTransformList(elem as SVGGraphicsElement);
-  const placement: { transform?: null | string } = {};
+  const placement: { style?: null | string; transform?: null | string } = {};
 
   if (list && hasSizeTransform(elem as SVGElement)) {
     const rotation = elem.getAttribute('transform')?.match(/^\s*rotate\([^)]*\)/)?.[0];
@@ -22,6 +22,14 @@ export function applyCorners(elem: Element, model: CornerModel) {
   }
 
   if (elem.localName === 'path') {
+    if (elem.hasAttribute('style') && (elem as SVGPathElement).style.getPropertyValue('d')) {
+      const style = document.createElement('span').style;
+
+      style.cssText = (elem as SVGPathElement).style.cssText;
+      style.removeProperty('d');
+      placement.style = style.cssText || null;
+    }
+
     return { command: changeAttribute(elem, { ...attributesFor(model), ...placement }), path: elem as SVGPathElement };
   }
 

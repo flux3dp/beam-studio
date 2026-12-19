@@ -16,6 +16,7 @@ $scrollbar-x: 20px;
     left: calc($gap / -2);
     width: calc(100% + $gap);
     height: 27px;
+    pointer-events: none;
     background: linear-gradient(0, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0) 100%);
 
     @media screen and (max-width: 600px) {
