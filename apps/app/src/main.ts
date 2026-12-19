@@ -1,3 +1,6 @@
+// Run before the editor imports read and re-save preferences in each preloaded tab.
+import './V3-initialization';
+
 import { app } from '@electron/remote';
 import { Titlebar, TitlebarColor } from 'custom-electron-titlebar';
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented in the editor. Full circles, shape conversion, wrapped start positions and transformed guides verified in Chrome and Cypress Electron on 2026-12-14. |
+| Status | Implemented in the editor. Full circles, shape conversion, wrapped start positions and transformed guides verified in Chrome and Cypress Electron on 2026-12-14. Both text converters and the first desktop v3 launch verified in Electron on 2026-12-19. |
 | Author | Astra |
 | Created | 2026-12-14 |
 | Target product | Beam Studio desktop and web, 2D editor |
@@ -44,9 +44,14 @@ Reduce the steps from a straight label to an arc, preserve typography, keep laye
 | K | Choose a rectangle, rounded rectangle, ellipse, circle, polygon, polyline or line in Paths. Move Start Position to 0%, 25% and near the seam. Cancel, then apply and undo. | Show the first glyph at that fraction of the path length. Limit an open path to the range that fits. Let closed shapes wrap across the seam. Apply converts just the chosen shape into an editable path with the same identity, paint, grouping, transform, layer and order. Cancel and one Undo preserve the original shape. |
 | L | Choose 360° in both directions and drag back toward a shallow arc. | The minimum diameter fits one complete turn. The midpoint stays on the original baseline and neither endpoint clips a letter. |
 | M | Apply Arc, resize and rotate. Reveal its path. Repeat with hidden imported guides and with a scaled saved label. | Check the start, midpoint, end, bounds and node grips against the original baseline. Selection alone must not move the label. The exposed stroke has editable coordinates in the destination layer. |
+| N | Save filled curved text with its editable 0% guide. Reopen and run Paths with each text converter, then hide the guide layer and replay. | Both converters produce engraving. Hiding the layer removes only the editable stroke. The private guide never adds a stroke. Returning to Design preserves editable text. If both converters produce no outlines for a nonblank curved label, report an error and stop preparation. |
+| O | Start desktop v3 with an existing 1.0 choice or the 2.0 default. Open Preferences, choose 1.0, apply, open a second document and restart. | The first launch selects 2.0 without a prompt. Both the second document and the next launch respect the later 1.0 choice. |
 
 ## Must not change
 
+- `apps/app/src/main.ts` (repository root) → Electron renderer startup — retain version reporting, launch routes, file opening and tab synchronization. Preserve unrelated preferences, including the task path engine.
+- `helpers/api/svg-laser-parser.ts` → `convertTextToPathByGhost` — keep the upload protocol and all guide geometry. Leave visible artwork, document markup and normal SVG imports untouched.
+- `app/actions/beambox/font-funcs.ts` → `helpers/path/convertToPath.ts` — preserve valid legacy placement, Fontkit glyph positioning, undo and restoration of temporary job geometry.
 - `app/actions/beambox/textPathEdit.ts` → TextOptions — keep legacy start offsets, anchors and undo. Report closed-path positions as fractions of one turn.
 - `app/components/beambox/RightPanel/TextCurve` → ObjectPanel — preserve focus, dismissal and preview isolation. Shape conversion and binding share a single history entry.
 - `app/components/beambox/RightPanel/OptionsBlocks/TextOptions/components/StartOffsetBlock.tsx` → TextOptions — keep 0–100% input on desktop and mobile, including multi-value display. Retain one decimal place.
@@ -107,6 +112,7 @@ Build the Object List projection when needed. Limit draft updates to one label a
 
 1. Ship the inspector and reversible SVG command together with their tests.
 2. Ship guide exposure, persistence and source synchronization in the same release. Gate on A–M. Existing documents need no eager migration.
+3. On the first desktop v3 launch, `apps/app/src/V3-initialization.ts` upgrades a saved 1.0 text converter to 2.0 before the welcome page and preloaded editor read preferences. Record completion in `localStorage` under `beam-studio-v3-initialized`, including profiles already on 2.0. Keep this independent of the change log and the web build. Only the guide copy in the FluxSVG text upload may drop `display="none"` inside `<defs>`. An empty legacy outline falls back to Fontkit.
 
 ## Open decisions
 
@@ -118,6 +124,10 @@ Build the Object List projection when needed. Limit draft updates to one label a
 Compound paths have gaps and arbitrary direction. The rendered preview is the final check of spacing. Imported text with complex transforms and missing IDs requires reference and placement checks. Check converted output independently if the font engine changes. Future work can add tracking, direction reversal and multiline presets after testing real designs.
 
 ## Test plan
+
+For N, inspect the text upload and the prepared FCode with the guide layer visible and hidden. Exercise empty legacy output and a failed fallback in the font conversion tests. For O, verify the stored and active converter on first launch, in preloaded tabs and after restarting the same profile.
+
+On 2026-12-19, desktop 3.0.0 produced 3,311 engraving segments with FluxSVG and 3,316 with Fontkit for the same saved arc. Hiding the 0% layer removed all 65 vector segments and left both engraving counts unchanged. Simulating an empty FluxSVG response produced the Fontkit result and preserved the 1.0 preference. The first launch upgraded 1.0 to 2.0 in both the welcome page and preloaded editor. A manual switch back to 1.0 survived opening another document, a normal restart and a quick exit and relaunch. These checks generated FCode locally without running a machine.
 
 Scenarios K–M were verified on 2026-12-14. In Chrome 159 a rotated rounded rectangle and ellipse retained all seven letters at 95.5% before and after Apply, Undo, Redo and SVG reload. A line kept its requested 25.5% offset. Both full-circle directions kept all glyphs visible. A saved arc with 4.11018× scale revealed a 372.90 mm wide guide in layer coordinates. The five sampled points on a rotated SVG imported from a definition remained within 0.001 CSS pixel of the original. Cypress covers both converted shapes and both full-circle directions in `apps/web/cypress/e2e/right-panel/text-curve.spec.ts`.
 
