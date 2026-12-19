@@ -14,7 +14,10 @@ export const clock: Builder = ({ values: { diameter, inset, length, shaft } }) =
 
   const center = new paper.Point(r, r);
   const marks: paper.Path[] = [];
-  const weight = Math.min(3, r / 28);
+  // At noon the double mark reaches 1.5 weights from the centreline
+  // and its neighbouring dot another 0.42. Leave clearance within one tick.
+  const tickSpacing = (r - inset) * Math.sin(Math.PI / 30);
+  const weight = Math.min(3, r / 28, tickSpacing / 2.3);
 
   for (let i = 0; i < 60; i++) {
     const angle = i * 6;
@@ -109,7 +112,7 @@ export const ornament: Builder = ({ values: { fit, height, hole, stock, width } 
 };
 
 export const rack: Builder = ({ values: { fit, height, opening, pitch, stock, tubes } }) => {
-  if (tubes > 1 && pitch - opening < 5) return null;
+  if (tubes > 1 && pitch - opening < 5 - 1e-7) return null;
 
   const depth = opening + 30;
   const width = (tubes - 1) * pitch + opening + 42;

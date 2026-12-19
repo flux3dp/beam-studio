@@ -4,6 +4,8 @@ const SERIF = 'http://www.serif.com/';
 const artboard = /^artboard(?:[ _-]*\d+)?$/i;
 const isGroup = (node: Element) => node.namespaceURI === NS.SVG && node.localName === 'g';
 const serifName = (group: Element) => group.getAttributeNS(SERIF, 'id')?.trim();
+const layerChildren = (node: Element) =>
+  Array.from(node.children).filter((child) => !['desc', 'metadata', 'title'].includes(child.localName));
 const isLayer = (group: Element) => group.getAttributeNS(NS.INKSCAPE, 'groupmode') === 'layer';
 
 // Both dividers stop at the first named group. A board containing only named layers
@@ -30,7 +32,7 @@ const exposeLayers = (group: Element, references: Set<string>, css: string): boo
 
   // A single anonymous group may carry part of the board's transform.
   const ancestors = [group];
-  let children = Array.from(group.children);
+  let children = layerChildren(group);
 
   while (
     children.length === 1 &&
@@ -38,7 +40,7 @@ const exposeLayers = (group: Element, references: Set<string>, css: string): boo
     Array.from(children[0].attributes).every((a) => a.name === 'transform')
   ) {
     ancestors.push(children[0]);
-    children = Array.from(children[0].children);
+    children = layerChildren(children[0]);
   }
 
   const transform = ancestors

@@ -2,7 +2,17 @@ jest.mock('../text/curve/bounds', () => ({}));
 jest.mock('../text/textedit', () => ({ isFitText: () => false }));
 jest.mock('../transform/transformlist', () => ({}));
 
-import { ellipseBounds, getBBox, lineBounds, polygonBounds } from './getBBox';
+import { ellipseBounds, getBBox, lineBounds, pathBounds, polygonBounds } from './getBBox';
+
+it('measures the rotated vertices of a triangular path without empty corners', () => {
+  const k = Math.SQRT1_2;
+  const matrix = { a: k, b: k, c: -k, d: k, e: 20, f: 10 } as SVGMatrix;
+  const bounds = pathBounds('M0 0h10l-5 10z', matrix, 0.5)!;
+
+  expect(bounds.x).toBeCloseTo(20 - 5 * k - 0.5);
+  expect(bounds.width).toBeCloseTo(15 * k + 1);
+  expect(bounds.height).toBeCloseTo(15 * k + 1);
+});
 
 it('uses transformed vertices when aligning a polygon rotated 45 degrees', () => {
   const vertices = [

@@ -108,6 +108,38 @@ const open = async (centerline = false) => {
 
 const advance = () => act(async () => jest.advanceTimersByTimeAsync(110));
 
+test('uses the singular contour label and keeps a panned center on zoom out', async () => {
+  trace.mockResolvedValueOnce({ ...result, contours: 1 });
+
+  const { getByLabelText, getByRole, getByText } = await open();
+
+  await advance();
+  expect(getByText('1 contour · 4 segments')).toBeInTheDocument();
+
+  const viewport = getByRole('region');
+  let left = 0;
+
+  // Browsers cap scrollLeft as soon as the content gets smaller, before layout effects.
+  Object.defineProperties(viewport, {
+    clientWidth: { value: 300 },
+    scrollLeft: {
+      get: () =>
+        Math.min(left, (Number.parseFloat((viewport.firstElementChild as HTMLElement).style.width) / 100 - 1) * 300),
+      set: (value: number) => {
+        left = value;
+      },
+    },
+  });
+
+  const zoomIn = getByLabelText(i18n.lang.global.editing.zoom_in);
+
+  fireEvent.click(zoomIn);
+  fireEvent.click(zoomIn);
+  viewport.scrollLeft = 510;
+  fireEvent.click(getByLabelText(i18n.lang.global.editing.zoom_out));
+  expect(viewport.scrollLeft).toBe(180);
+});
+
 test('uses original pixels, coalesces changes and applies exactly the newest visible geometry in one undo step', async () => {
   let finish!: (value: TraceResult) => void;
 

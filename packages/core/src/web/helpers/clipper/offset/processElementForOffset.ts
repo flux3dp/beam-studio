@@ -1,7 +1,7 @@
+import { SVGPathData } from 'svg-pathdata';
 import { match } from 'ts-pattern';
 
-import { getRotationAngle } from '@core/app/svgedit/transform/rotation';
-import { getBBox } from '@core/app/svgedit/utils/getBBox';
+import { getTransformList } from '@core/app/svgedit/transform/transformlist';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 
 import type ClipperBase from '../clipper';
@@ -38,13 +38,18 @@ export async function processElementForOffset(
       return { isUnsupported: true, success: true };
     }
 
-    const bbox = getBBox(elem, { ignoreTransform: true });
-    const rotation = {
-      angle: getRotationAngle(elem),
-      cx: bbox.x + bbox.width / 2,
-      cy: bbox.y + bbox.height / 2,
-    };
-    const paths = ClipperLib.dPathToPointPathsAndScale(dPath, rotation, SCALE_FACTOR) as Path[];
+    // Offset distances are in canvas units. Apply the entire transform before
+    // flattening, including off-center rotations and any nonuniform scaling.
+    const transforms = getTransformList(elem as SVGGraphicsElement);
+    let path = dPath;
+
+    if (transforms?.numberOfItems) {
+      const { a, b, c, d, e, f } = svgedit.math.transformListToTransform(transforms).matrix;
+
+      path = new SVGPathData(dPath).normalizeHVZ(false).matrix(a, b, c, d, e, f).encode();
+    }
+
+    const paths = ClipperLib.dPathToPointPathsAndScale(path, { angle: 0 }, SCALE_FACTOR) as Path[];
 
     if (!paths || paths.length === 0 || paths.some((path) => !path || path.length === 0)) {
       console.warn('No scalable path points found or empty subpath for element:', elem);

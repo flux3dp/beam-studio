@@ -56,6 +56,7 @@ jest.mock('../utils/getBBox', () => ({
     return { height, width, x, y };
   },
 }));
+jest.mock('./scaleFromPoint', () => ({ scaleFromPoint: jest.fn() }));
 jest.mock('./move', () => ({ moveElements: (...args: any[]) => mockMoveElements(...args) }));
 
 import { flipSelectedElements } from './flip';

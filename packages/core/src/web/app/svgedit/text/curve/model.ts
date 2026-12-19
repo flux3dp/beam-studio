@@ -40,7 +40,15 @@ export function arcCurve(
   // An SVG arc whose two endpoints coincide draws nothing. Split long arcs at the baseline.
   const middle = angle > Math.PI / 2 ? ` ${arc} ${cx} ${cy}` : '';
 
-  return { d: `M${cx - half} ${y}${middle} ${arc} ${cx + half} ${y}` };
+  const d = `M${cx - half} ${y}${middle} ${arc} ${cx + half} ${y}`;
+
+  // Like a picked closed guide, a full circle needs a second lap for labels
+  // crossing its seam. Use a leading anchor and center the initial run.
+  if (angle === Math.PI) {
+    return { d: d + 'Z', start: Math.max(0, (1 - advance / (2 * Math.PI * r)) * 50), wrap: true };
+  }
+
+  return { d };
 }
 
 // Use SVG transforms, not screen coordinates. Hidden layers have no reliable screen CTM.
@@ -186,6 +194,11 @@ export function makeCurveGroup(text: SVGTextElement, curve: Curve, guideId: stri
   }
   copy.removeAttribute('transform');
   copy.setAttribute('data-textpath', '1');
+
+  const originalAnchor = text.getAttribute('text-anchor');
+
+  if (originalAnchor) copy.setAttribute('data-orig-anchor', originalAnchor);
+
   copy.setAttribute('text-anchor', curve.start === undefined ? 'middle' : 'start');
   label.setAttribute('startOffset', (curve.start ?? 50) / (curve.wrap ? 2 : 1) + '%');
   label.setAttribute('href', '#' + guideId);

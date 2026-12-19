@@ -12,6 +12,7 @@ import {
   getSplitGroupReplacements,
   getWholeGroupId,
   leaveGroup,
+  reflectGroupAngles,
   remapGroupIds,
   rotateGroup,
   rotateWholeGroups,
@@ -39,6 +40,24 @@ describe('crossLayerGroup', () => {
           <rect id="c1" data-group-ids="alone" />
         </g>
       </svg>`;
+  });
+
+  test('reflecting a group reverses both outer and nested turns and records originals', () => {
+    const group = [el('a1'), el('b1'), el('b2')];
+
+    rotateWholeGroups(group, 30);
+    rotateGroup(el('a1'), 'inner', -45);
+    rotateGroup(el('b1'), 'inner', -45);
+
+    const changes = reflectGroupAngles([...group, el('a2')]);
+
+    expect(changes.map(({ oldAngles }) => oldAngles)).toEqual(['30 -45', '30 -45', '30']);
+    expect(el('a1')).toHaveAttribute('data-group-angles', '-30 45');
+    expect(el('b1')).toHaveAttribute('data-group-angles', '-30 45');
+    expect(el('b2')).toHaveAttribute('data-group-angles', '-30');
+    expect(el('a2')).not.toHaveAttribute('data-group-angles');
+    reflectGroupAngles(group);
+    expect(el('a1')).toHaveAttribute('data-group-angles', '30 -45');
   });
 
   test('getGroupIds and setGroupIds', () => {

@@ -14,6 +14,21 @@ export const getTransformList = (
   return null;
 };
 
+/** Does the unrotated frame include more than a translation? */
+export const hasSizeTransform = (element: SVGElement): boolean => {
+  const list = getTransformList(element as SVGGraphicsElement);
+
+  if (!list) return false;
+
+  for (let i = 0; i < list.numberOfItems; i++) {
+    const { matrix, type } = list.getItem(i);
+
+    if (type !== 4 && (matrix.a !== 1 || matrix.b || matrix.c || matrix.d !== 1)) return true;
+  }
+
+  return false;
+};
+
 export default {
   getTransformList,
 };

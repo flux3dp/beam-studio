@@ -906,7 +906,9 @@ class TextActions {
     if (input.selectionStart !== input.selectionEnd) replaceTextSelection(input, '');
   };
 
-  newLine = () => replaceTextSelection(this.textinput, '\u0085');
+  newLine = () => {
+    if (this.getCurtextType() !== TextType.TEXT_PATH) replaceTextSelection(this.textinput, '\u0085');
+  };
 
   copyText = async () => {
     const { textinput } = this;
@@ -961,7 +963,12 @@ class TextActions {
 
     if (!this.isEditing || this.curtext !== target || document.activeElement !== textinput) return;
 
-    if (clipboardText) replaceTextSelection(textinput, clipboardText);
+    if (clipboardText) {
+      const value =
+        this.getCurtextType() === TextType.TEXT_PATH ? clipboardText.replaceAll('\u0085', ' ') : clipboardText;
+
+      replaceTextSelection(textinput, value);
+    }
   };
 
   selectAll = () => {

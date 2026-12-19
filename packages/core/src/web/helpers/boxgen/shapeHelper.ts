@@ -1,5 +1,8 @@
 import Vector2d from './vector2d';
 
+export const toothCount = (span: number, thickness: number, length: number) =>
+  Math.round((span - 2 * thickness) / length / 2);
+
 export const Direction = {
   DOWN: new Vector2d(0, 1),
   LEFT: new Vector2d(-1, 0),

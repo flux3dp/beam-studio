@@ -49,12 +49,11 @@ export const setRotationAngle = (
 
   if (!tlist) return;
 
-  // only remove the real rotational transform if present (i.e. at index=0)
-  if (tlist.numberOfItems > 0) {
-    const xform = tlist.getItem(0);
-
-    if (String(xform.type) === '4') {
-      tlist.removeItem(0);
+  // Replace the same rotation that getRotationAngle reports, even after a translation.
+  for (let i = 0; i < tlist.numberOfItems; i++) {
+    if (tlist.getItem(i).type === SVGTransform.SVG_TRANSFORM_ROTATE) {
+      tlist.removeItem(i);
+      break;
     }
   }
 

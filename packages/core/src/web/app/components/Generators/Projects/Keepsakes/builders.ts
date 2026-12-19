@@ -390,7 +390,7 @@ const markers: Builder = ({ lines, outline, values }) => {
   });
 };
 
-const tickets: Builder = ({ lines, outline, values }) => {
+const tickets: Builder = ({ lines, outline, values, workarea }) => {
   const { count, height, start, width } = values;
   const w = width * mm;
   const h = height * mm;
@@ -410,12 +410,18 @@ const tickets: Builder = ({ lines, outline, values }) => {
       rule(split * 0.72, h * y, split * 0.32),
   );
 
-  return batch(width, height, count, (i) => {
-    const serial = String(start + i).padStart(3, '0');
-    const number = label(outline(serial), (w + split) / 2, h / 2, 0.215 * w, 0.23 * h);
+  return batch(
+    width,
+    height,
+    count,
+    (i) => {
+      const serial = String(start + i).padStart(3, '0');
+      const number = label(outline(serial), (w + split) / 2, h / 2, 0.215 * w, 0.23 * h);
 
-    return number ? { cut: [edge], ...engraving([title, number, dots.join(''), ...bands]) } : null;
-  });
+      return number ? { cut: [edge], ...engraving([title, number, dots.join(''), ...bands]) } : null;
+    },
+    workarea,
+  );
 };
 
 export const builders: Partial<Record<ProjectId, Builder>> = {

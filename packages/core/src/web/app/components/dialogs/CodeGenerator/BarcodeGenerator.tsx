@@ -56,7 +56,18 @@ const BarcodeGenerator = ({
 }: Props & { ref?: React.Ref<BarcodeRef> }) => {
   const { barcode_generator: t, code_generator: tCode, qr_code_generator: tQr } = useI18n();
   const [localOptions, setLocalOptions] = useState(defaultOptions);
-  const options = controlledOptions ?? localOptions;
+  const requested = controlledOptions ?? localOptions;
+  // JsBarcode reserves space for EAN/UPC guard bars and caps each digit
+  // run at ten modules. Keep the field, export and preview in those units.
+  const splitCaption =
+    ['UPC', 'UPCE'].includes(requested.format ?? '') ||
+    (['EAN8', 'EAN13'].includes(requested.format ?? '') && !('flat' in requested && requested.flat));
+  const maxFontSize = splitCaption ? (requested.width ?? 2) * 10 : 100;
+  const options = useMemo(
+    () =>
+      requested.fontSize && requested.fontSize > maxFontSize ? { ...requested, fontSize: maxFontSize } : requested,
+    [requested, maxFontSize],
+  );
   const setOptions = onOptionsChange ?? setLocalOptions;
   const [validFontStyles, setValidFontStyles] = useState<string[]>([]);
   const formatOptions = formats.map((value) => ({ label: value, value }));
@@ -209,10 +220,13 @@ const BarcodeGenerator = ({
             />
           </div>
           <div className={styles.field}>
-            <span className={styles.label}>{t.font_size}</span>
+            <span className={styles.label}>
+              {t.font_size}
+              {splitCaption && ` ≤ ${maxFontSize}`}
+            </span>
             <InputNumber
               className={styles.control}
-              max={100}
+              max={maxFontSize}
               min={1}
               onChange={(fontSize) => {
                 if (fontSize !== null) setOptions({ ...options, fontSize });

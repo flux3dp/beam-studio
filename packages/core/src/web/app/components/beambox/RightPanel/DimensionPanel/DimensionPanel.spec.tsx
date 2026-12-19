@@ -352,6 +352,21 @@ describe('test DimensionPanel', () => {
     expect(mockReRenderImageSymbol).not.toHaveBeenCalled();
   });
 
+  it('preserves the displayed proportions of a circle stretched inside a selection', () => {
+    mockElement.tagName = 'circle';
+    mockGetDimensionValues.mockImplementation((response) => {
+      response.dimensionValues = { height: 400, width: 600 };
+    });
+    mockCreateBatchCommand.mockReturnValue({ addSubCommand: jest.fn(), isEmpty: () => false });
+
+    const { container } = renderDimensionPanel(mockElement);
+
+    fireEvent.change(container.querySelector('#size-w')!, { target: { value: '90' } });
+    expect(setSvgElemSize).toHaveBeenCalledTimes(1);
+    expect(setSvgElemSize).toHaveBeenCalledWith('width', 900);
+    expect(mockUpdateDimensionValues).toHaveBeenCalledWith({ height: 600, width: 900 });
+  });
+
   it('skips zero height when resizing an aspect-locked horizontal path', () => {
     mockElement.tagName = 'path';
     mockGetDimensionValues.mockImplementation((response) => {

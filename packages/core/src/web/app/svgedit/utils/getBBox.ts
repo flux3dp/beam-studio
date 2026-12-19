@@ -1,3 +1,4 @@
+import { SVGPathData } from 'svg-pathdata';
 import { match } from 'ts-pattern';
 
 import NS from '@core/app/constants/namespaces';
@@ -222,6 +223,21 @@ export const polygonBounds = (points: SVGPointList, matrix: SVGMatrix, offset: n
   return { height: maxY - minY + 2 * offset, width: maxX - minX + 2 * offset, x: minX - offset, y: minY - offset };
 };
 
+// Empty corners of a local frame can extend well beyond the transformed outline.
+export const pathBounds = (d: string, { a, b, c, d: sy, e, f }: SVGMatrix, offset: number) => {
+  try {
+    const path = new SVGPathData(d).toAbs().normalizeHVZ(false).matrix(a, b, c, sy, e, f);
+    const { maxX, maxY, minX, minY } = path.getBounds();
+
+    if (![minX, minY, maxX, maxY].every(Number.isFinite)) return null;
+
+    return { height: maxY - minY + 2 * offset, width: maxX - minX + 2 * offset, x: minX - offset, y: minY - offset };
+  } catch {
+    // Fall back to the browser's frame for incomplete or unsupported path data.
+    return null;
+  }
+};
+
 interface GetBBoxOptions {
   ignoreRotation?: boolean;
   ignoreTransform?: boolean;
@@ -309,6 +325,12 @@ export const getBBox = (
 
       if (useShapeBounds && tagName === 'line' && !ignoreRotation && tlist.numberOfItems) {
         return lineBounds(elem as SVGLineElement, matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
+      }
+
+      if (useShapeBounds && tagName === 'path' && (matrix.b || matrix.c)) {
+        const bounds = pathBounds(elem.getAttribute('d') ?? '', matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
+
+        if (bounds) return bounds;
       }
 
       // Alignment uses the actual vertices rather than empty corners of a

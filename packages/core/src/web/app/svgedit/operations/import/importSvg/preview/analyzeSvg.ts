@@ -49,7 +49,7 @@ function staticCopy(input: Document) {
     for (const attr of Array.from(node.attributes)) {
       if (attr.localName !== 'href' || attr.value.trim().startsWith('#')) continue;
 
-      if (node.localName === 'image' && /^data:image\/(png|jpeg|webp);base64,/i.test(attr.value)) continue;
+      if (node.localName === 'image' && /^data:image\/(png|jpeg|jpg|webp|bmp);base64,/i.test(attr.value)) continue;
 
       node.removeAttributeNode(attr);
     }
@@ -137,9 +137,9 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
       if (value && value !== 'inherit') style[key] = value;
     }
 
-    // Marker-bearing geometry is rasterized together with its marker.
+    // Markers can be rasterized and filters can suppress entire shapes.
     if (
-      ['marker', 'marker-start', 'marker-mid', 'marker-end'].some((key) => {
+      ['marker', 'marker-start', 'marker-mid', 'marker-end', 'filter'].some((key) => {
         const value = node.getAttribute(key);
 
         return value && value !== 'none';

@@ -176,3 +176,17 @@ test.each(['display="none"', 'data-ref="1"', 'data-repeat="0"', 'style="display:
     );
   },
 );
+
+test.each(['', 'transform="matrix(2,0,0,3,0,0)"'])('omits outlines entirely inside dash gaps %s', (transform) => {
+  const dash = `stroke-dasharray="${(5 * 254) / 72} ${(20 * 254) / 72}" stroke-dashoffset="${(6 * 254) / 72}"`;
+  const root = svg(`<g ${transform}>
+    <path fill="none" stroke="red" ${dash} d="M0 5H10"/>
+    <path fill="blue" stroke="red" ${dash} d="M0 0H3V3H0Z"/>
+    <path fill="none" stroke="green" ${dash} d="M0 5H21"/>
+  </g>`);
+
+  normalizeDividedDashes(root);
+  expect(root.querySelector('[stroke="red"]')).toBeNull();
+  expect(root.querySelector('[fill="blue"][stroke="none"]')).not.toBeNull();
+  expect(root.querySelector('[stroke="green"]')).not.toBeNull();
+});

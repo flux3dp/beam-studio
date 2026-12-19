@@ -15,6 +15,7 @@ import { setFitTextBBox } from '@core/app/svgedit/text/fitText';
 import { isFitText } from '@core/app/svgedit/text/textedit';
 import { getIsVertical } from '@core/app/svgedit/text/textedit/getters';
 import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
+import { hasSizeTransform } from '@core/app/svgedit/transform/transformlist';
 import { getSVGAsync, getSVGEditor } from '@core/helpers/svg-editor-helper';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import useForceUpdate from '@core/helpers/use-force-update';
@@ -167,6 +168,27 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
     [elem, updateDimensionValues, forceUpdate],
   );
 
+  const startRotationPreview = useCallback(() => {
+    // Angle alone cannot restore an imported pivot or the order of its transforms.
+    const transform = elem?.getAttribute('transform');
+    const response = { dimensionValues: {} as DimensionValues };
+
+    getDimensionValues(response);
+
+    const rotation = response.dimensionValues.rotation ?? 0;
+
+    return () => {
+      if (!elem) return;
+
+      if (transform) elem.setAttribute('transform', transform);
+      else elem.removeAttribute('transform');
+
+      updateDimensionValues({ rotation });
+      resizeSelector(elem);
+      forceUpdate();
+    };
+  }, [elem, forceUpdate, getDimensionValues, updateDimensionValues]);
+
   const handleRotationChange = useCallback(
     (val: number, addToHistory = false): void => {
       if (!elem) return;
@@ -203,16 +225,19 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
     (type: SizeKey, elemSize: number): ICommand | null => {
       let cmd: ICommand | null = null;
 
+      const setSizeAttribute = () => {
+        undoManager.beginUndoableChange(type, [elem!]);
+        svgCanvas.changeSelectedAttributeNoUndo(type, elemSize, [elem!]);
+
+        const batchCmd = undoManager.finishUndoableChange();
+
+        cmd = batchCmd.isEmpty() ? null : batchCmd;
+      };
+
       match(isBitmapUse(elem) ? 'image' : elem?.tagName)
-        .with('ellipse', 'rect', 'image', () => {
-          undoManager.beginUndoableChange(type, [elem!]);
-          svgCanvas.changeSelectedAttributeNoUndo(type, elemSize, [elem!]);
-
-          const batchCmd = undoManager.finishUndoableChange();
-
-          cmd = batchCmd.isEmpty() ? null : batchCmd;
-        })
-        .with('circle', 'g', 'polygon', 'polyline', 'path', 'text', 'use', (tag) => {
+        .with('ellipse', 'image', setSizeAttribute)
+        .with('rect', () => !hasSizeTransform(elem!), setSizeAttribute)
+        .with('circle', 'g', 'polygon', 'polyline', 'path', 'rect', 'text', 'use', (tag) => {
           if (tag === 'text' && isFitText(elem!)) {
             cmd = setFitTextBBox(elem as SVGTextElement, { [type]: elemSize }, { addToHistory: false });
           } else {
@@ -254,8 +279,9 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const newValues = { [type]: sizeVal };
 
-      if (elem?.tagName === 'circle') {
-        newValues[counterPart] = sizeVal;
+      if (elem?.tagName === 'circle' && dimensionValues[type] && dimensionValues[counterPart]) {
+        // A circle stretched by a group keeps that aspect when its radius changes.
+        newValues[counterPart] = (sizeVal / dimensionValues[type]!) * dimensionValues[counterPart]!;
       } else if (isRatioFixed && dimensionValues[counterPart]) {
         const ratio = sizeVal / dimensionValues[type]!;
         const newCounterPartVal = Math.max(minimum, ratio * dimensionValues[counterPart]!);
@@ -327,7 +353,14 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
     }
 
     if (type === 'rot') {
-      return <Rotation key="rot" onChange={handleRotationChange} value={dimensionValues.rotation || 0} />;
+      return (
+        <Rotation
+          key="rot"
+          onChange={handleRotationChange}
+          onPreviewStart={startRotationPreview}
+          value={dimensionValues.rotation || 0}
+        />
+      );
     }
 
     if (type === 'lock' && !isFitTextElem && elem?.tagName !== 'circle') {

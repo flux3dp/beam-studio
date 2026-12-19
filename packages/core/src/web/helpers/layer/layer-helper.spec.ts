@@ -308,6 +308,14 @@ describe('showMergeAlert', () => {
     });
   });
 
+  it('refuses a merge into a hidden layer even for matching modules', async () => {
+    layers['Laser 2'].setAttribute('display', 'none');
+    await expect(showMergeAlert('Laser 2', ['Laser <1>'])).resolves.toBe(false);
+    expect(alertCaller.popUp).toHaveBeenCalledWith({
+      message: expect.stringContaining('“Laser 2” is locked or hidden'),
+    });
+  });
+
   it('asks nothing when every layer is a laser layer', async () => {
     await expect(showMergeAlert('Laser <1>', ['Laser 2'])).resolves.toBe(true);
     expect(alertCaller.popUp).not.toHaveBeenCalled();

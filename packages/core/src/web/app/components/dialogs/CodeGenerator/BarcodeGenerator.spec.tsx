@@ -148,3 +148,19 @@ test('rejects a positive-height inverted preview when caption spacing cuts into 
   expect(document.querySelector('#barcode')).toHaveAttribute('height', '30px');
   expect(onArtworkSizeChange).toHaveBeenLastCalledWith(null);
 });
+
+test.each([
+  ['EAN13', '5901234123457'],
+  ['EAN8', '12345670'],
+  ['UPC', '123456789012'],
+])('shows the effective %s caption size when the bar width limits it', (format, text) => {
+  const { container } = renderGenerator({
+    options: { ...defaultOptions, displayValue: true, fontSize: 35, format, width: 2 },
+    text,
+  });
+  const captions = Array.from(container.querySelectorAll('#barcode text')).filter((el) => el.textContent);
+
+  expect(captions.length).toBeGreaterThan(0);
+  expect(screen.getByDisplayValue('20')).toHaveAttribute('aria-valuemax', '20');
+  for (const caption of captions) expect(caption.getAttribute('style')).toContain('20px');
+});

@@ -151,5 +151,59 @@ test('opposite screw slots must not sever the front and back panels', () => {
   expect(prismWarning({ ...data, tSlotLength: 30 }, workarea)).toBe('tSlot_overlap_warning');
   expect(prismWarning({ ...data, tSlotLength: 17.5 }, workarea)).toBe('tSlot_overlap_warning');
   expect(prismWarning({ ...data, tSlotLength: 12 }, workarea)).toBeUndefined();
-  expect(prismWarning({ ...data, cover: false, depth: 80, tSlotLength: 20 }, workarea)).toBeUndefined();
+  // With a lid removed, the vertical slot may extend past halfway, as
+  // long as its pocket still clears the slots coming in from the sides.
+  expect(
+    prismWarning({ ...data, cover: false, depth: 70, sheetThickness: 6, tSlotLength: 20 }, workarea),
+  ).toBeUndefined();
+  expect(prismWarning({ ...data, cover: false, depth: 80, tSlotLength: 20 }, workarea)).toBe('tSlot_overlap_warning');
+});
+
+test('butt-joint cap and wall labels and sheet packing use their actual cut dimensions', () => {
+  const data = { ...DEFAULT_CONTROLLER_MM, joint: 'edge' as const, sheetThickness: 12, teethLength: 400, width: 400 };
+
+  expect(getLayouts(400, 375, data, options).pages.length).toBeGreaterThan(0);
+  expect(getLayouts(376, 375, data, options).pages).toHaveLength(0);
+
+  const { label } = getLayouts(400, 375, { ...data, width: 25 }, options).pages[0];
+
+  expect(label).toHaveLength(6);
+  for (const { props } of label) {
+    const width = ['Back', 'Front'].includes(props.children) ? 80 : 1;
+
+    expect(props.fontSize * props.children.length).toBeLessThan(width);
+  }
+});
+
+test('rejects a requested short-edge slot that would disappear inside the walls', () => {
+  const data = {
+    ...DEFAULT_CONTROLLER_MM,
+    joint: 't-slot' as const,
+    sheetThickness: 12,
+    teethLength: 10,
+    tSlotCount: 1,
+    width: 30,
+  };
+
+  expect(prismWarning(data, workarea)).toBe('polygon_size_warning');
+  expect(getLayouts(300, 210, data, options).pages).toHaveLength(0);
+});
+
+test('an inch screw can intersect a perpendicular pocket even when opposite screws clear', () => {
+  const data = {
+    ...DEFAULT_CONTROLLER_MM,
+    depth: 76.2,
+    height: 76.2,
+    joint: 't-slot' as const,
+    sheetThickness: 3.175,
+    teethLength: 76.2 / 5,
+    tSlotCount: 2,
+    tSlotDiameter: 3.175,
+    tSlotLength: 25.4,
+    width: 76.2,
+  };
+
+  expect(prismWarning(data, workarea)).toBe('tSlot_overlap_warning');
+  expect(getLayouts(300, 210, data, options).pages).toHaveLength(0);
+  expect(prismWarning({ ...data, tSlotLength: 15.875 }, workarea)).toBeUndefined();
 });

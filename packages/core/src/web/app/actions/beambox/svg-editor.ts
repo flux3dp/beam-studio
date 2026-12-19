@@ -77,6 +77,7 @@ import {
   setMouseMode,
 } from '@core/app/stores/canvas/utils/mouseMode';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { hasSizeTransform } from '@core/app/svgedit/transform/transformlist';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { showPanel } from '@core/app/widgets/dockable/utils';
 import { getRotationAngle } from '@core/app/svgedit/transform/rotation';
@@ -290,7 +291,11 @@ const svgEditor = (window['svgEditor'] = (function () {
                 width: bb.width,
               });
             } else if (tagName === 'rect' && elem.hasAttribute('transform')) {
-              ({ x, y } = getBBox(elem));
+              const bbox = getBBox(elem);
+
+              x = bbox.x;
+              y = bbox.y;
+              ObjectPanelController.updateDimensionValues({ height: bbox.height, width: bbox.width });
             } else {
               x = Number(elem.getAttribute('x') || 0);
               y = Number(elem.getAttribute('y') || 0);
@@ -310,7 +315,7 @@ const svgEditor = (window['svgEditor'] = (function () {
           ellipse: ['cx', 'cy', 'rx', 'ry'],
           image: ['width', 'height'],
           line: ['x1', 'y1', 'x2', 'y2'],
-          rect: ['rx', 'width', 'height'],
+          rect: tagName === 'rect' && hasSizeTransform(elem) ? ['rx'] : ['rx', 'width', 'height'],
         };
 
         if (panels[tagName]) {

@@ -15,7 +15,9 @@ export type ImportFileType =
 
 /** File picker filter for the same list; `.js` is only offered where it is accepted */
 export const getImportAccept = (): string =>
-  ['.svg', '.bvg', '.jpg', '.png', '.dxf', ...(isDev() ? ['.js'] : []), '.beam', '.ai', '.pdf', '.stl'].join(',');
+  ['.svg', '.bvg', '.jpg', '.jpeg', '.png', '.dxf', ...(isDev() ? ['.js'] : []), '.beam', '.ai', '.pdf', '.stl'].join(
+    ',',
+  );
 
 /**
  * Which importer a file opened or dropped on the canvas goes to.

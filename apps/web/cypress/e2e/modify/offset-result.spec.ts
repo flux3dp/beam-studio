@@ -75,6 +75,25 @@ describe('offset result correctness', () => {
     cy.landingEditor();
   });
 
+  it('offsets a scaled shape in the coordinate system of its rotated group', () => {
+    cy.window().then((win) => {
+      const layer = win.document.querySelector('#svgcontent > g.layer')!;
+
+      layer.insertAdjacentHTML(
+        'beforeend',
+        '<g id="assembly" transform="rotate(90 1000 1000)"><g transform="translate(100 0)">' +
+          '<rect id="source" x="500" y="500" width="600" height="400" fill="black" transform="scale(1.5)"/></g></g>',
+      );
+      (win as unknown as { svgCanvas: { selectAll: () => void } }).svgCanvas.selectAll();
+    });
+    cy.showPanel('objects');
+    runOffset('outward', 5);
+    cy.inputValueCloseTo('#w_size', 70, 0.05);
+    cy.inputValueCloseTo('#h_size', 100, 0.05);
+    cy.get('#assembly').should('have.attr', 'transform', 'rotate(90 1000 1000)');
+    cy.get('#source').should('have.attr', 'transform', 'scale(1.5)');
+  });
+
   it('vector rect: outward grows and inward shrinks by 2×distance', () => {
     // --- outward distance 5 ---
     drawRect(100, 100, 300, 300);

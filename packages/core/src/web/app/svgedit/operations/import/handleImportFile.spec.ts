@@ -444,6 +444,7 @@ describe('handleImportFile', () => {
         try {
           await handleImportFile(makeFile(name, name.endsWith('.png') ? 'image/png' : ''));
 
+          expect(mockClearSelection).not.toHaveBeenCalled();
           expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ type: AlertConstants.SHOW_POPUP_ERROR }));
           expect(mockPopById).toHaveBeenCalledWith('loading_image');
           expect(mockAddImage).not.toHaveBeenCalled();

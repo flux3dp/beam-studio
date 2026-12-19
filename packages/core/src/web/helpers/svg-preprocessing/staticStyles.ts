@@ -1,3 +1,5 @@
+import { normalizeStaticEffects } from './staticEffects';
+
 // Resolve SVG conditional processing for the static drawing before dividing
 // into layers. Never concatenate all the alternate children of a switch.
 const features = new Set([
@@ -287,4 +289,6 @@ export function normalizeStaticStyles(doc: Document, relativeLengths = true) {
 
     node.setAttribute('font-weight', String(node.getAttribute('font-weight') === 'lighter' ? lighter : bolder));
   }
+
+  if (doc.querySelector('mask,filter')) normalizeStaticEffects(doc);
 }

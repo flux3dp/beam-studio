@@ -225,6 +225,16 @@ describe('ObjectListPanel', () => {
     expect(row('Front plate, Text, Mark')).toHaveAttribute('aria-selected', 'true');
   });
 
+  test('a single group member uses the selection that expands cross-layer groups', () => {
+    element('photo').setAttribute('data-group-ids', 'pair');
+    element('oval').setAttribute('data-group-ids', 'pair');
+    renderPanel();
+    fireEvent.click(row('Image, Mark'));
+
+    expect(mockMultiSelect).toHaveBeenCalledWith([element('photo')]);
+    expect(mockSelectOnly).not.toHaveBeenCalled();
+  });
+
   test('a drawing tool hands over to Select before the list selects', () => {
     mockMouseMode = 'rect';
     renderPanel();

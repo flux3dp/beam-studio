@@ -296,6 +296,28 @@ export const rotateWholeGroups = (
   });
 };
 
+/** A reflection reverses every remembered turn, including nested groups. */
+export const reflectGroupAngles = (elems: Element[]) => {
+  let replacements: Map<string, string> | undefined;
+
+  return elems.flatMap((elem) => {
+    const oldAngles = elem.getAttribute(GROUP_ANGLES_ATTR);
+
+    if (!oldAngles) return [];
+
+    const oldIds = elem.getAttribute(GROUP_IDS_ATTR);
+
+    replacements ??= getSplitGroupReplacements();
+    setGroupAngles(
+      elem,
+      getGroupAngles(elem).map((angle) => normalizeAngle(-angle)),
+    );
+    detachSplitGroups(elem, replacements);
+
+    return [{ elem, oldAngles, oldIds }];
+  });
+};
+
 /**
  * Gives the elements fresh group ids so that copies do not join the group they were copied from.
  * One old id maps to one new id within a call, which keeps nested structure intact.

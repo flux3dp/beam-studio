@@ -261,6 +261,9 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     };
   });
   const [mode, setMode] = useState<ArrayMode>('rectangular');
+  // Only flush edited coordinates on blur. Formatting an untouched picked
+  // center in inches would otherwise round away its exact canvas position.
+  const [editedCenter, setEditedCenter] = useState<string>();
   const [spacing, setSpacing] = useState<SpacingMode>('pitch');
   /** Columns takes focus only when the dialog opens, not each time the user switches back to it */
   const [hasSwitchedMode, setHasSwitchedMode] = useState(false);
@@ -582,7 +585,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             aria-describedby={error ? errorId : undefined}
             aria-invalid={error ? true : undefined}
             autoFocus={autoFocus}
-            changeOnBlur={!isCenter}
+            changeOnBlur={!isCenter || editedCenter === key}
             className={classNames(styles.input, { [styles.count]: isCount, [styles.spacing]: isSpacing })}
             data-testid={key}
             displayFractionDigits={isCount || isSpacing ? precision : undefined}
@@ -591,8 +594,11 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             inputMode={isCount ? 'numeric' : 'decimal'}
             max={max}
             min={min}
+            onBlur={isCenter ? () => setEditedCenter(undefined) : undefined}
             onChange={onChange}
             onInput={(text) => {
+              if (isCenter) setEditedCenter(key);
+
               if (isCount && Number.isNaN(parseCount(text))) onChange(null);
 
               if (isSpacing && !Number.isFinite(parseSpacing(text))) onChange(null);

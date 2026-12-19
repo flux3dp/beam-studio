@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-import { BOLT_HEX_WIDTH, nutPocketDepth } from '@core/app/constants/boxgen-constants';
-import { Direction, Plotter, transpose } from '@core/helpers/boxgen/shapeHelper';
+import { nutPocketDepth, nutPocketWidth } from '@core/app/constants/boxgen-constants';
+import { Direction, Plotter, toothCount, transpose } from '@core/helpers/boxgen/shapeHelper';
 import type Vector2d from '@core/helpers/boxgen/vector2d';
 import type { IController, IPlaneShape } from '@core/interfaces/IBoxgen';
 
@@ -10,10 +10,8 @@ const getTeethData = (params: { height: number; sheetThickness: number; teethLen
   const { sheetThickness, teethLength } = params;
   const outerWidth = params.width;
   const outerHeight = params.height;
-  const innerWidth = outerWidth - sheetThickness * 2;
-  const innerHeight = outerHeight - sheetThickness * 2;
-  const xCount = Math.round(innerWidth / teethLength / 2);
-  const yCount = Math.round(innerHeight / teethLength / 2);
+  const xCount = toothCount(outerWidth, sheetThickness, teethLength);
+  const yCount = toothCount(outerHeight, sheetThickness, teethLength);
 
   const xBegin = -outerWidth / 2 + (outerWidth - teethLength * (xCount * 2 - 1)) / 2;
   const yBegin = -outerHeight / 2 + (outerHeight - teethLength * (yCount * 2 - 1)) / 2;
@@ -65,11 +63,8 @@ const drawConcave = (shape: THREE.Shape, params: IController, pos: { x: number; 
   const length = params.teethLength;
   const tSlotDiameter = Number(params.tSlotDiameter);
   const tSlotLength = Number(params.tSlotLength);
-  const boltType = `M${tSlotDiameter}`;
   const boltThickness = nutPocketDepth(tSlotDiameter);
-  const boltWidth = Object.keys(BOLT_HEX_WIDTH).includes(boltType)
-    ? 0.25 + (BOLT_HEX_WIDTH[boltType as keyof typeof BOLT_HEX_WIDTH] - tSlotDiameter) / 2
-    : 2;
+  const boltWidth = (nutPocketWidth(tSlotDiameter) - tSlotDiameter) / 2;
 
   plotter.lineTo(pos.x, pos.y);
   plotter.vecTo(norm, -thickness);
@@ -131,7 +126,8 @@ export const getTopBottomShape = (params: IController): IPlaneShape => {
 
   shape.lineTo(-innerWidth / 2, -innerHeight / 2);
 
-  return { height: params.height, shape, width: params.width };
+  // With no protruding teeth, a cap stops at the inside of the walls.
+  return { height: teeth.xCount ? outerHeight : innerHeight, shape, width: teeth.yCount ? outerWidth : innerWidth };
 };
 
 export const getFrontBackShape = (params: IController): IPlaneShape => {
@@ -212,5 +208,5 @@ export const getLeftRightShape = (params: IController): IPlaneShape => {
 
   shape.lineTo(-innerWidth / 2, -outerHeight / 2);
 
-  return { height: params.height, shape, width: params.width };
+  return { height: outerHeight, shape, width: teeth.yCount ? outerWidth : innerWidth };
 };

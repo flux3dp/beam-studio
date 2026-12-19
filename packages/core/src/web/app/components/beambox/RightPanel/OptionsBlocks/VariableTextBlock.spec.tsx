@@ -67,6 +67,17 @@ describe('test VariableTextBlock', () => {
       '<g id="svg_1"><text id="svg_2" data-vt-type="3" data-vt-offset="10"></text><text id="svg_3"></text></g>';
   });
 
+  test('remembers a CSV source and its offset across toggles', () => {
+    const text = document.querySelector('text')!;
+    const { getByRole } = render(<VariableTextBlock elems={[text]} id="svg_2" />);
+
+    fireEvent.click(getByRole('switch'));
+    expect(text).toHaveAttribute('data-vt-type', '0');
+    fireEvent.click(getByRole('switch'));
+    expect(text).toHaveAttribute('data-vt-type', '3');
+    expect(text).toHaveAttribute('data-vt-offset', '10');
+  });
+
   test('not support variable texts', () => {
     mockIsVariableTextSupported.mockReturnValue(false);
 

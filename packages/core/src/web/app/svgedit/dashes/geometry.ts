@@ -66,14 +66,8 @@ export class DashDensityError extends RangeError {
   }
 }
 
-/** Emit intervals in curve parameter space. The same parameter locates the same point
- * before and after an affine transform. Zero gaps join adjoining painted intervals. */
-export function walkIntervals(
-  curves: paper.Curve[],
-  pattern: number[],
-  offset: number,
-  visit: (index: number, from: number, to: number, paint: boolean) => void,
-): void {
+// Every subpath starts at the same position in this repeating pattern.
+export function initialDash(pattern: number[], offset: number) {
   const period = pattern.reduce((sum, length) => sum + length, 0);
 
   if (!period || !Number.isFinite(period)) return;
@@ -89,7 +83,23 @@ export function walkIntervals(
     slot = (slot + 1) % pattern.length;
   }
 
-  let left = pattern[slot] - phase;
+  return { left: pattern[slot] - phase, period, slot };
+}
+
+/** Emit intervals in curve parameter space. The same parameter locates the same point
+ * before and after an affine transform. Zero gaps join adjoining painted intervals. */
+export function walkIntervals(
+  curves: paper.Curve[],
+  pattern: number[],
+  offset: number,
+  visit: (index: number, from: number, to: number, paint: boolean) => void,
+): void {
+  const initial = initialDash(pattern, offset);
+
+  if (!initial) return;
+
+  const { period } = initial;
+  let { left, slot } = initial;
   // Check before allocating the output. A tiny imported period on a bed-sized curve
   // can otherwise request billions of subpaths regardless of the input node count.
   const estimatedPeriods = curves.reduce((sum, curve) => sum + curve.length, 0) / period;

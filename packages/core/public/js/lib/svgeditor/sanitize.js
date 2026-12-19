@@ -685,6 +685,7 @@
       'data-single-line',
       'data-np',
       'data-textpath',
+      'data-orig-anchor',
       'data-origx',
       'data-origy',
       'class',

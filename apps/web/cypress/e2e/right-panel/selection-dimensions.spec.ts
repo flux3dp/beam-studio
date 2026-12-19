@@ -104,6 +104,116 @@ describe('selection dimensions', () => {
     cy.inputValueCloseTo('#h_size', 60, 0.01);
   });
 
+  it('undoes two alignments as two edits', () => {
+    select(rect + '<rect id="other" x="100" y="1600" width="950" height="350"/>');
+    cy.get('#left_align').click();
+    cy.get('#top_align').click();
+    cy.get('#piece').should('have.attr', 'x', '100');
+    cy.get('#other').should('have.attr', 'y', '700');
+    undo();
+    cy.get('#other').should('have.attr', 'y', '1600');
+    undo();
+    cy.get('#piece').should('have.attr', 'x', '500');
+  });
+
+  it('makes widths equal in the presence of an existing path scale', () => {
+    select(rect.replace('width="600"', 'width="950"') + `<path id="scaled" d="${triangle}" transform="scale(1.5)"/>`);
+    cy.get('#same-width').click();
+    cy.get('#scaled').should((paths) => {
+      const path = paths[0];
+      const reference = path.ownerDocument.getElementById('piece')!;
+
+      expect(path.getBoundingClientRect().width).to.be.closeTo(reference.getBoundingClientRect().width, 0.01);
+    });
+  });
+
+  it('stretches a circle with its selection and restores its original size on undo', () => {
+    select(rect + '<circle id="ball" cx="1500" cy="1100" r="120"/>');
+    cy.get('#lock').then((button) => {
+      if (button.attr('aria-pressed') === 'true') cy.wrap(button).click();
+    });
+    edit('w_size', '180');
+    select();
+    cy.inputValueCloseTo('#w_size', 180, 0.01);
+    undo();
+    select();
+    cy.inputValueCloseTo('#w_size', 112, 0.01);
+    cy.get('#ball').should('not.have.attr', 'transform');
+  });
+
+  it('flips and resizes a scaled rectangle about the displayed frame', () => {
+    select(rect.replace('<rect', '<rect transform="scale(1.5)"'));
+    cy.inputValueCloseTo('#w_size', 90, 0.01);
+    cy.get('#horizontal_flip').click();
+    select();
+    cy.inputValueCloseTo('#x_position', 75, 0.01);
+    edit('w_size', '95');
+    select();
+    cy.inputValueCloseTo('#w_size', 95, 0.01);
+    undo();
+    select();
+    cy.inputValueCloseTo('#w_size', 90, 0.01);
+  });
+
+  it('returns a sheared triangle to its first vertex after two reflections', () => {
+    select(`<path id="piece" d="${triangle}" transform="matrix(1 0 0.35 1 50 40)"/>`);
+    cy.get('#horizontal_flip').click();
+    cy.get('#horizontal_flip').click();
+    cy.get<SVGPathElement>('#piece').should((paths) => {
+      expect(paths[0].getPointAtLength(0).x).to.be.closeTo(795, 0.01);
+    });
+  });
+
+  it('removes a trailing rotation and restores the original pivot and transform order on undo', () => {
+    const original = 'translate(100 100) rotate(30 600 700)';
+
+    select(rect.replace('<rect', `<rect transform="${original}"`));
+    edit('rotate', '0');
+    select();
+    cy.inputValueCloseTo('#rotate', 0, 0.01);
+    undo();
+    cy.get('#piece').should('have.attr', 'transform', original);
+  });
+
+  it('keeps inherited dashes and opacity in the ungroup command', () => {
+    select(
+      '<g id="assembly" opacity=".5" stroke-dasharray="20 10" stroke-dashoffset="4">' +
+        rect +
+        '<rect id="other" x="100" y="1600" width="950" height="350" opacity=".8" stroke-dasharray="3 2"/></g>',
+    );
+    cy.get('#ungroup').click();
+    cy.get('#piece').should('have.attr', 'stroke-dasharray', '20 10');
+    cy.get('#piece').should('have.attr', 'stroke-dashoffset', '4');
+    cy.get('#other').should('have.attr', 'stroke-dasharray', '3 2');
+    cy.get('#other').should('have.attr', 'opacity', '0.4');
+    undo();
+    cy.get('#assembly #piece').should('not.have.attr', 'opacity');
+    cy.get('#assembly #piece').should('not.have.attr', 'stroke-dasharray');
+    cy.get('#assembly #other').should('have.attr', 'opacity', '.8');
+    cy.get('[title^="Redo ("]').first().click();
+    cy.get('#other').should('have.attr', 'opacity', '0.4');
+  });
+
+  it('keeps the scaled child in place when ungrouping a rotated assembly', () => {
+    select(
+      '<g id="assembly" transform="rotate(30 875 1500)">' +
+        rect.replace('<rect', '<rect transform="scale(1.5)"') +
+        '<rect id="other" x="100" y="1600" width="950" height="350"/></g>',
+    );
+    cy.get('#piece').then((pieces) => {
+      const before = pieces[0].getBoundingClientRect();
+
+      cy.get('#ungroup').click();
+      cy.get('#assembly').should('not.exist');
+      cy.get('#piece').should((moved) => {
+        const after = moved[0].getBoundingClientRect();
+
+        expect(after.left).to.be.closeTo(before.left, 0.05);
+        expect(after.top).to.be.closeTo(before.top, 0.05);
+      });
+    });
+  });
+
   it('resizes an open polyline', () => {
     select('<polyline id="piece" points="500,700 1100,800 600,1100"/>');
     cy.inputValueCloseTo('#w_size', 60, 0.01);

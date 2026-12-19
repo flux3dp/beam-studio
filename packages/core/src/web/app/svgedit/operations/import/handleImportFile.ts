@@ -206,8 +206,10 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
     return;
   }
 
-  // 2D vector imports clear selection only after their last cancellable dialog and validation.
-  if (!isSceneFile(fileType) && !['ai', 'dxf', 'pdf', 'svg'].includes(fileType)) selectionManager.clearSelection();
+  // Vector imports clear after validation. Bitmaps select the new image only after a successful decode.
+  if (!isSceneFile(fileType) && !['ai', 'bitmap', 'dxf', 'pdf', 'svg'].includes(fileType)) {
+    selectionManager.clearSelection();
+  }
 
   // Whether artwork reached the canvas: a cancelled dialog (SVG layering, DXF unit, the too-large
   // warning) or a file that could not be read leaves the document's name and unsaved state alone

@@ -161,6 +161,10 @@ export function prepareEditableText(text: Element): boolean {
     return false;
   }
 
+  // Parent offsets apply to the first character only. A positioned tspan can
+  // reset that coordinate, which a single fixed-x multiline label cannot do.
+  if (spans.length > 1 && text.matches('[dx],[dy]')) return false;
+
   const first = spans[0];
   const x = first.getAttribute('x') ?? text.getAttribute('x') ?? '0';
   const y = first.getAttribute('y') ?? text.getAttribute('y') ?? '0';

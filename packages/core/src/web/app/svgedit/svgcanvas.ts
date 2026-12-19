@@ -95,6 +95,7 @@ import {
   rotateWholeGroups,
   splitIntoUnits,
 } from './group/crossLayerGroup';
+import changeAttribute from './history/changeAttribute';
 import history from './history/history';
 import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
@@ -2777,8 +2778,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const m = svgedit.math.transformListToTransform(glist).matrix;
     const batchCmd = new history.BatchCommand('Push group properties');
 
-    // TODO: get all fill/stroke properties from the group that we are about to destroy
-    // "fill", "fill-opacity", "fill-rule", "stroke", "stroke-dasharray", "stroke-dashoffset",
+    // TODO: get remaining fill/stroke properties from the group that we are about to destroy
+    // "fill", "fill-opacity", "fill-rule", "stroke",
     // "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity",
     // "stroke-width"
     // and then for each child, if they do not have the attribute (or the value is 'inherit')
@@ -2813,12 +2814,26 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         continue;
       }
 
-      if (gattrs.opacity !== null && gattrs.opacity !== 1) {
-        var c_opac = elem.getAttribute('opacity') || 1;
-        var new_opac = Math.round((elem.getAttribute('opacity') || 1) * gattrs.opacity * 100) / 100;
+      // Record presentation changes in the same batch as the reparenting.
+      const presentation: Record<string, string> = {};
 
-        changeSelectedAttribute('opacity', new_opac, [elem]);
+      if (g.hasAttribute('opacity') && gattrs.opacity !== 1) {
+        const opacity = Number(elem.getAttribute('opacity') ?? 1) * gattrs.opacity;
+
+        if (Number.isFinite(opacity)) presentation.opacity = String(opacity);
       }
+
+      for (const key of ['stroke-dasharray', 'stroke-dashoffset']) {
+        const inherited = g.getAttribute(key);
+
+        if (inherited && (!elem.hasAttribute(key) || elem.getAttribute(key) === 'inherit')) {
+          presentation[key] = inherited;
+        }
+      }
+
+      const presentationCmd = changeAttribute(elem, presentation);
+
+      if (presentationCmd) batchCmd.addSubCommand(presentationCmd);
 
       if (gattrs.filter) {
         // If child has no current filter, get group's filter or clone it.

@@ -186,6 +186,24 @@ export function layoutRuns(text: Element) {
         }
       }
 
+      const font = ['font-size', 'font-family', 'font-style', 'font-weight', 'letter-spacing'];
+      const vertical = style.writingMode.startsWith('vertical');
+      const spaced = Boolean(Number.parseFloat(style.wordSpacing));
+      let neutral: DOMRect | undefined;
+
+      // Browser start positions follow the requested baseline even though Beam
+      // labels always use the alphabetic one. Measure the same font without
+      // baseline adjustments to recover the offset in local SVG coordinates.
+      if (vertical || (style.dominantBaseline && !['alphabetic', 'auto'].includes(style.dominantBaseline))) {
+        const reference = document.createElementNS(NS.SVG, 'text');
+
+        for (const key of font) reference.setAttribute(key, style.getPropertyValue(key));
+        reference.textContent = value;
+        reference.setAttributeNS(NS.XML, 'xml:space', 'preserve');
+        svg.appendChild(reference);
+        neutral = reference.getExtentOfChar(0);
+      }
+
       let run: Element | undefined;
       let end: DOMPoint | undefined;
       let previousAngle = 0;
@@ -193,32 +211,49 @@ export function layoutRuns(text: Element) {
       for (let index = 0; index < value.length; ) {
         const char = String.fromCodePoint(value.codePointAt(index)!);
         const point = span.getStartPositionOfChar(index);
+        const next = span.getEndPositionOfChar(index);
         const angle = span.getRotationOfChar(index);
 
         if (!Number.isFinite(point.x + point.y + angle)) return false;
 
-        if (!run || !end || angle || previousAngle || Math.hypot(end.x - point.x, end.y - point.y) > 0.02) {
+        // One editable horizontal run can contain adjacent glyphs, including
+        // a joined RTL word. Split at measured gaps and vertical advances.
+        if (!run || !end || vertical || angle || previousAngle || Math.hypot(end.x - point.x, end.y - point.y) > 0.02) {
           run = doc.createElementNS(NS.SVG, 'text');
           copy(node, run, paints, true);
 
           if (lines.size) run.setAttribute('text-decoration', [...lines].join(' '));
 
-          for (const key of ['font-size', 'font-family', 'font-style', 'font-weight', 'letter-spacing']) {
-            run.setAttribute(key, style.getPropertyValue(key));
+          for (const key of font) run.setAttribute(key, style.getPropertyValue(key));
+
+          let { x, y } = point;
+          let anchor = next.x < x ? 'end' : 'start';
+
+          if (neutral && !angle) {
+            const extent = span.getExtentOfChar(index);
+
+            if (vertical) {
+              x = extent.x + extent.width / 2;
+              y = extent.y + (extent.height - neutral.height) / 2 - neutral.y;
+              anchor = 'middle';
+            } else {
+              y = extent.y - neutral.y;
+            }
           }
-          run.setAttribute('text-anchor', 'start');
-          run.setAttribute('x', String(point.x));
-          run.setAttribute('y', String(point.y));
+
+          run.setAttribute('text-anchor', anchor);
+          run.setAttribute('x', String(x));
+          run.setAttribute('y', String(y));
           run.setAttributeNS(NS.XML, 'xml:space', 'preserve');
 
-          if (angle) run.setAttribute('transform', 'rotate(' + [angle, point.x, point.y].join(' ') + ')');
+          if (angle) run.setAttribute('transform', 'rotate(' + [angle, x, y].join(' ') + ')');
 
           group.appendChild(run);
         }
 
         run.appendChild(doc.createTextNode(char));
         previousAngle = angle;
-        end = span.getEndPositionOfChar(index);
+        end = spaced && /\s/.test(char) ? undefined : next;
         index += char.length;
       }
     }

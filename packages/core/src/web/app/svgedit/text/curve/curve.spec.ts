@@ -80,13 +80,27 @@ test('arc midpoint follows the baseline, with opposite sweeps and a minimum long
   expect(metrics).toMatchObject({ cx: 70, cy: 90, diameter: 10 });
   expect(metrics.min * 10 * Math.PI).toBeGreaterThanOrEqual(metrics.advance);
   expect((metrics.min - 0.1) * 10 * Math.PI).toBeLessThan(metrics.advance);
-  expect(arcCurve(metrics, metrics.min, false).d).toBe('M70 122 A16 16 0 0 1 70 90 A16 16 0 0 1 70 122');
-  expect(arcCurve(metrics, metrics.min, true).d).toBe('M70 58 A16 16 0 0 0 70 90 A16 16 0 0 0 70 58');
+  expect(arcCurve(metrics, metrics.min, false).d).toBe('M70 122 A16 16 0 0 1 70 90 A16 16 0 0 1 70 122Z');
+  expect(arcCurve(metrics, metrics.min, true).d).toBe('M70 58 A16 16 0 0 0 70 90 A16 16 0 0 0 70 58Z');
   expect(arcCurve(metrics, 10, false).d).toContain('A50 50 0 0 1');
   expect(arcCurve(metrics, 10, true).d).toContain('A50 50 0 0 0');
   expect(supportsCurve(text)).toBe(true);
   text.append(text.firstElementChild!.cloneNode(true));
   expect(supportsCurve(text)).toBe(false);
+});
+
+test('a full arc gets two laps, a leading anchor and a recoverable original alignment', () => {
+  const metrics = measureText(text);
+  const curve = arcCurve(metrics, metrics.min, false);
+
+  text.setAttribute('text-anchor', 'end');
+
+  const group = makeCurveGroup(text, curve, 'dial');
+
+  expect(group.querySelector('path')).toHaveAttribute('data-text-guide-wrap', '1');
+  expect(group.querySelector('path')).toHaveAttribute('d', curve.d + ' ' + curve.d);
+  expect(group.querySelector('text')).toHaveAttribute('text-anchor', 'start');
+  expect(group.querySelector('text')).toHaveAttribute('data-orig-anchor', 'end');
 });
 
 test('preview is detached, apply preserves order, typography and source layer, one undo/redo swaps the label', () => {

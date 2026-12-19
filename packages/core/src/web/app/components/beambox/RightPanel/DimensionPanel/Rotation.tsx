@@ -16,16 +16,17 @@ import styles from './DimensionPanel.module.scss';
 
 interface Props {
   onChange: (value: number, addToHistory?: boolean) => void;
+  onPreviewStart?: () => () => void;
   value: number;
 }
 
-const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
+const Rotation = ({ onChange, onPreviewStart, value }: Props): React.JSX.Element => {
   const inputRef = useRef<HTMLInputElement>(null);
   const objectPanelEventEmitter = useMemo(() => eventEmitterFactory.createEventEmitter('object-panel'), []);
   const isMobile = useIsMobile();
   const i18n = useI18n();
   const t = i18n.topbar.menu;
-  const previewRef = useRef<{ isPreviewing: boolean; original: number }>({ isPreviewing: false, original: value });
+  const previewRef = useRef<null | { original: number; restore: () => void }>(null);
 
   useEffect(() => {
     const handler = (newValues?: { rotation?: number }) => {
@@ -45,22 +46,20 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
     (val: null | number) => {
       if (val === null) return;
 
-      if (!previewRef.current.isPreviewing) {
-        previewRef.current = { isPreviewing: true, original: value };
+      if (!previewRef.current) {
+        previewRef.current = { original: value, restore: onPreviewStart?.() ?? (() => onChange(value, false)) };
       }
 
       onChange(val, false);
     },
-    [onChange, value],
+    [onChange, onPreviewStart, value],
   );
   const onChangeComplete = useCallback(
     (val: null | number) => {
       if (val === null) return;
 
-      if (previewRef.current.isPreviewing) {
-        onChange(previewRef.current.original, false);
-        previewRef.current.isPreviewing = false;
-      }
+      previewRef.current?.restore();
+      previewRef.current = null;
 
       onChange(val, true);
     },
@@ -68,10 +67,12 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
   );
 
   const cancelPreview = () => {
-    const { original } = previewRef.current;
+    if (!previewRef.current) return;
 
-    previewRef.current.isPreviewing = false;
-    onChange(original, false);
+    const { original, restore } = previewRef.current;
+
+    previewRef.current = null;
+    restore();
 
     if (inputRef.current) inputRef.current.value = original.toFixed(2);
   };
@@ -79,7 +80,7 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
   const finishPreview = () => {
     const input = inputRef.current;
 
-    if (!input || !previewRef.current.isPreviewing) return;
+    if (!input || !previewRef.current) return;
 
     // While typing an expression its numeric prefix has already rotated the artwork.
     const raw = input.value
@@ -114,7 +115,7 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
     <div
       className={styles.dimension}
       onKeyDownCapture={(evt) => {
-        if (evt.key !== 'Escape' || evt.nativeEvent.isComposing || !previewRef.current.isPreviewing) return;
+        if (evt.key !== 'Escape' || evt.nativeEvent.isComposing || !previewRef.current) return;
 
         cancelPreview();
       }}

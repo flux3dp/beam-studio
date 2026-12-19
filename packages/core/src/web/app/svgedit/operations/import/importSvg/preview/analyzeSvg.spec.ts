@@ -205,3 +205,27 @@ it.each(['<path stroke="red" d="M0 0 L"/>', '<path stroke="red" fill="none" mark
     expect((await analyzeSvg(drawing(body + rect), false)).colors).toBeUndefined();
   },
 );
+
+it('keeps a local BMP in the isolated preview without permitting external images', async () => {
+  const bmp = 'data:image/bmp;base64,Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAATCwAAEwsAAAAAAAAAAAAAAAAAAA==';
+  const result = await analyzeSvg(
+    drawing(`<image href="${bmp}"/><image href="https://example.org/other.bmp"/>`),
+    false,
+  );
+
+  expect(result.source).toContain(bmp);
+  expect(result.source).not.toContain('https:');
+});
+
+it('does not advertise a color removed by a transparent filter', async () => {
+  const result = await analyzeSvg(
+    drawing(
+      '<defs><filter id="empty"><feFlood flood-opacity="0"/></filter></defs>' +
+        '<rect width="20" height="20" fill="red" filter="url(#empty)"/>' +
+        rect,
+    ),
+    false,
+  );
+
+  expect(result.colors).toBeUndefined();
+});

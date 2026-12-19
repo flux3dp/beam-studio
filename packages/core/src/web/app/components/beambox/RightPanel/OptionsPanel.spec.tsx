@@ -72,6 +72,14 @@ describe('should render correctly', () => {
     mockGetData.mockReturnValue('configName');
   });
 
+  test('an imported polygon without construction data has no side-count control', () => {
+    document.body.innerHTML = '<svg><polygon id="triangle" points="0,0 30,20 10,20"/></svg>';
+
+    const { container } = render(<OptionsPanel elem={getElem('triangle')} />);
+
+    expect(container.querySelector('dummy-polygon-options')).not.toBeInTheDocument();
+  });
+
   test('a rect shows the Options heading', () => {
     document.body.innerHTML = '<rect id="rect" />';
 
@@ -181,7 +189,7 @@ describe('should render correctly', () => {
 
   describe('polygon', () => {
     test('desktop version', () => {
-      document.body.innerHTML = '<polygon id="polygon" />';
+      document.body.innerHTML = '<polygon id="polygon" sides="5" cx="0" cy="20" />';
 
       const { container } = render(<OptionsPanel elem={getElem('polygon')} />);
 
@@ -190,7 +198,7 @@ describe('should render correctly', () => {
 
     test('web version', () => {
       window.FLUX.version = 'web';
-      document.body.innerHTML = '<polygon id="polygon" />';
+      document.body.innerHTML = '<polygon id="polygon" sides="5" cx="0" cy="20" />';
 
       const { container } = render(<OptionsPanel elem={getElem('polygon')} />);
 
@@ -274,7 +282,7 @@ describe('should render correctly in mobile', () => {
 
   describe('polygon', () => {
     test('desktop version', () => {
-      document.body.innerHTML = '<polygon id="polygon" />';
+      document.body.innerHTML = '<polygon id="polygon" sides="5" cx="0" cy="20" />';
 
       const { container } = render(<OptionsPanel elem={getElem('polygon')} />);
 
@@ -283,7 +291,7 @@ describe('should render correctly in mobile', () => {
 
     test('web version', () => {
       window.FLUX.version = 'web';
-      document.body.innerHTML = '<polygon id="polygon" />';
+      document.body.innerHTML = '<polygon id="polygon" sides="5" cx="0" cy="20" />';
 
       const { container } = render(<OptionsPanel elem={getElem('polygon')} />);
 

@@ -9,6 +9,7 @@ import {
   convertUseToPath,
   generateImageRect,
 } from '@core/helpers/path/convertToPath';
+import { getSVGEdit } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 interface ValidationResult {
@@ -30,17 +31,30 @@ export async function validateAndPrepareOffsetData(currentElems: SVGElement[] | 
   }
 
   const elementsToOffset: SVGElement[] = [];
-  const groups: SVGElement[] = [];
+  const groups: Array<{ element: SVGElement; parentTransform: string }> = [];
   const sources: SVGElement[] = [];
-  const prepare = (source: SVGElement, path: SVGElement = source) => {
+  const prepare = (source: SVGElement, path: SVGElement = source, parentTransform = '') => {
     sources.push(source);
-    elementsToOffset.push(path);
+
+    if (parentTransform) {
+      // Rectangles need a live getBBox. Read before detaching, then compose
+      // only the selected groups on a transient path, leaving the source untouched.
+      const data = getSVGEdit().utilities.getPathDFromElement(path);
+      const copy = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+      if (data) copy.setAttribute('d', data);
+
+      copy.setAttribute('transform', [parentTransform, path.getAttribute('transform')].join(' ').trim());
+      elementsToOffset.push(copy);
+    } else {
+      elementsToOffset.push(path);
+    }
   };
 
   for await (const element of originalElements) {
     await match(element)
       .with({ children: { length: P.not(0) }, tagName: 'g' }, (elem) => {
-        groups.push(elem);
+        groups.push({ element: elem, parentTransform: '' });
       })
       .when(
         (elem) => elem.tagName === 'use' && !isBitmapUse(elem),
@@ -79,18 +93,20 @@ export async function validateAndPrepareOffsetData(currentElems: SVGElement[] | 
 
     if (!group) continue;
 
-    for await (const element of group.children) {
+    const transform = [group.parentTransform, group.element.getAttribute('transform')].join(' ').trim();
+
+    for await (const element of group.element.children) {
       await match(element as SVGElement)
         .with({ tagName: 'g' }, (element) => {
-          groups.push(element);
+          groups.push({ element, parentTransform: transform });
         })
         .with({ tagName: 'text' }, async (element) => {
           const { path } = await convertTextToPath(element, { parentCmd: command });
 
-          prepare(element, path!);
+          prepare(element, path!, transform);
         })
         .otherwise((element) => {
-          prepare(element);
+          prepare(element, element, transform);
         });
     }
   }

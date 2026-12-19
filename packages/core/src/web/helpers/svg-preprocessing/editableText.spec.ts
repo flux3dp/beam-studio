@@ -77,3 +77,11 @@ it.each(['25.4mm', '2.54cm', '1in', '6pc', '72pt'])('measures baseline spacing a
   expect(prepareEditableText(text)).toBe(true);
   expect(Number(text.getAttribute('data-line-spacing'))).toBeCloseTo(0.25);
 });
+
+it('leaves positioned lines with a first-character shift for individual run measurement', () => {
+  const text = label('<tspan x="25" y="35">AB</tspan><tspan x="25" dy="10">CD</tspan>');
+
+  text.setAttribute('dx', '10');
+  expect(prepareEditableText(text)).toBe(false);
+  expect(text.childElementCount).toBe(2);
+});

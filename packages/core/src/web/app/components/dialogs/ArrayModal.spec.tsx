@@ -891,6 +891,15 @@ describe('ArrayModal', () => {
       );
     });
 
+    test('restores the last valid center when leaving an unfinished coordinate', () => {
+      const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      setValue(container, 'center-x', '-');
+      fireEvent.blur(getByTestId('center-x'));
+      expect(getValue(container, 'center-x')).toBe('150');
+    });
+
     test('shows the size of the whole circular array and warns outside the work area', () => {
       const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
 

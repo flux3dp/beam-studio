@@ -6,6 +6,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand, ICommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { GROUP_ANGLES_ATTR, GROUP_IDS_ATTR, reflectGroupAngles } from '../group/crossLayerGroup';
 import changeAttribute from '../history/changeAttribute';
 import undoManager from '../history/undoManager';
 import { isSymbolInstance } from '../symbolDef/getters';
@@ -15,6 +16,7 @@ import { getTransformList } from '../transform/transformlist';
 import { getBBox } from '../utils/getBBox';
 
 import { moveElements } from './move';
+import { scaleFromPoint } from './scaleFromPoint';
 
 const { svgedit } = window;
 
@@ -115,32 +117,7 @@ export const flipElement = async (
   if (elem.tagName === 'image') {
     addSubCommand(batchCmd, await flipImage(elem as SVGImageElement, params));
   } else {
-    setStartTransform(elem.getAttribute('transform'));
-
-    const svgroot = document.getElementById('svgroot') as unknown as SVGSVGElement;
-    const tlist = getTransformList(elem)!;
-    const translateOrigin = svgroot.createSVGTransform();
-    const scale = svgroot.createSVGTransform();
-    const translateBack = svgroot.createSVGTransform();
-
-    translateOrigin.setTranslate(-cx, -cy);
-    scale.setScale(horizon, vertical);
-    translateBack.setTranslate(cx, cy);
-
-    // Mirror about the element's own center: [translateBack][scale][translateOrigin].
-    if (svgedit.math.hasMatrixTransform(tlist)) {
-      const pos = angle ? 1 : 0;
-
-      tlist.insertItemBefore(translateOrigin, pos);
-      tlist.insertItemBefore(scale, pos);
-      tlist.insertItemBefore(translateBack, pos);
-    } else {
-      tlist.appendItem(translateBack);
-      tlist.appendItem(scale);
-      tlist.appendItem(translateOrigin);
-    }
-
-    addSubCommand(batchCmd, recalculateDimensions(elem));
+    addSubCommand(batchCmd, scaleFromPoint(elem, { x: cx, y: cy }, horizon, vertical));
   }
 
   // Then mirror the element's position across the shared center.
@@ -163,7 +140,9 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
   const params = { horizon, vertical };
 
   for (const elem of selectedElements) {
-    const bbox = getBBox(elem);
+    // A shear is baked into path geometry on the first flip. Measure its
+    // actual outline both before and after baking so the pivot stays fixed.
+    const bbox = getBBox(elem, { useShapeBounds: true });
     const centers: Point[] = [{ x: bbox.x + bbox.width / 2, y: bbox.y + bbox.height / 2 }];
     // `exitAngle` marks the second visit of a group, after all its children were flipped.
     const stack: Array<{ elem: SVGGraphicsElement; exitAngle?: number }> = [{ elem }];
@@ -193,6 +172,15 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
       stack.push({ elem: current, exitAngle: angle });
       centers.push(toLocalPoint(centers[centers.length - 1], current));
       Array.from(current.children).forEach((child) => stack.push({ elem: child as SVGGraphicsElement }));
+    }
+
+    if (horizon * vertical < 0 && elem.getAttribute('data-tempgroup') === 'true') {
+      reflectGroupAngles(Array.from(elem.children)).forEach(({ elem: member, oldAngles, oldIds }) => {
+        addSubCommand(
+          batchCmd,
+          new history.ChangeElementCommand(member, { [GROUP_ANGLES_ATTR]: oldAngles, [GROUP_IDS_ATTR]: oldIds }),
+        );
+      });
     }
 
     const elemSelector = selector.getSelectorManager().requestSelector(elem);

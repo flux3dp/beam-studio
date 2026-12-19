@@ -32,24 +32,24 @@ export default function TextSettingForm({ className, handleChange, isInch, setti
   const lengthUnit = isInch ? 'in/s' : 'mm/s';
   const workarea = useWorkarea();
   const presetList = usePresetList(workarea, getDefaultModule());
-  const maxSpeed = useMemo(() => getWorkarea(workarea).maxSpeed, [workarea]);
+  const { maxSpeed, minSpeed } = getWorkarea(workarea);
   const dropdownOptions = useMemo(
     () => presetList.map(({ key, name }) => ({ label: name, value: key || name })),
     [presetList],
   );
 
   const handleSelectChange = (value: string) => {
-    const targetPreset = presetList.find(({ key }) => key === value);
+    const targetPreset = presetList.find(({ key, name }) => (key || name) === value);
 
     handleChange({
-      power: targetPreset?.power || 15,
+      power: targetPreset?.power ?? 15,
       select: { label: targetPreset?.name || value, value },
-      speed: targetPreset?.speed || 20,
+      speed: targetPreset?.speed ?? 20,
     });
   };
 
   const handleValueChange = (key: Param, value: number) => {
-    const { max, min } = key === 'power' ? { max: 100, min: 1 } : { max: maxSpeed, min: 1 };
+    const { max, min } = key === 'power' ? { max: 100, min: 1 } : { max: maxSpeed, min: minSpeed };
 
     handleChange({
       ...setting,
@@ -94,7 +94,7 @@ export default function TextSettingForm({ className, handleChange, isInch, setti
           isInch={isInch}
           key="text-speed"
           max={maxSpeed}
-          min={1}
+          min={minSpeed}
           onChange={(value) => handleValueChange('speed', value!)}
           precision={4}
           step={isInch ? 25.4 : 1}

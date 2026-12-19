@@ -90,6 +90,21 @@ describe('Keepsakes', () => {
     expect(build('G12', { gap: 18, height: 20 })).toBeNull();
   });
 
+  test('packs a wide ticket batch to the bed without scaling it or losing serials', () => {
+    const plan = withPaperProject(() =>
+      builders.G13!({
+        lines: ['Night'],
+        outline,
+        values: { count: 7, height: 60, start: 1, width: 140 },
+        workarea: { height: 375, width: 400 },
+      }),
+    )!;
+
+    expect(plan).toMatchObject({ heightMm: 249, widthMm: 283 });
+    expect(plan.cut).toHaveLength(7);
+    expect(plan.pages).toBeUndefined();
+  });
+
   test('ticket serials start at the supplied number and roll over', () => {
     const draw = jest.fn(outline);
 

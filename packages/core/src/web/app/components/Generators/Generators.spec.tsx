@@ -1,6 +1,8 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
+
+import { DrawerExit } from '@core/app/widgets/drawerExit';
 
 // Mock dependencies before importing the component
 const mockSetDrawerMode = jest.fn();
@@ -74,6 +76,25 @@ describe('Generators', () => {
 
     expect(mockSetDrawerMode).toHaveBeenCalledWith('none');
     expect(mockOnClick).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])('opens after focus restoration only if the drawer closed (%s)', async (closed) => {
+    let finish!: (value: boolean) => void;
+    const wait = () =>
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      });
+    const { getByText } = render(
+      <DrawerExit value={wait}>
+        <Generators />
+      </DrawerExit>,
+    );
+
+    fireEvent.click(getByText('Box Generator'));
+    expect(mockSetDrawerMode).toHaveBeenCalledWith('none');
+    expect(mockOnClick).not.toHaveBeenCalled();
+    await act(async () => finish(closed));
+    expect(mockOnClick).toHaveBeenCalledTimes(closed ? 1 : 0);
   });
 
   it('should handle keyboard Enter key on generator items', () => {

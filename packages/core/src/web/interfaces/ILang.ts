@@ -5690,13 +5690,16 @@ export interface ILang {
     alpha_required: string;
     centerline: string;
     centerline_counts: string;
+    centerline_counts_one?: string;
     centerline_description: string;
     centerline_empty: string;
     centerline_replace: string;
     centerline_simplify: string;
+    centerline_single_segment?: string;
     centerline_too_dense: string;
     changed: string;
     counts: string;
+    counts_one?: string;
     cutoff: string;
     description: string;
     empty: string;

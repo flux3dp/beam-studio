@@ -10,7 +10,7 @@ import selectionManager from '../selection';
 import { resizeSelector } from '../selector';
 
 import { MAX_POLYGON_SIDES } from './limits';
-import { resamplePolygon } from './resamplePolygon';
+import { hasPolygonConstruction, resamplePolygon } from './resamplePolygon';
 
 let svgCanvas: ISVGCanvas;
 let svgEditor: ISVGEditor;
@@ -116,6 +116,9 @@ export const updatePolygonSides = (polygon: Element, sideChange: number, opts: H
   const edge = Number(polygon.getAttribute('edge'));
   const angleOffset = Number(polygon.getAttribute('angle_offset'));
   const currentSides = Number(polygon.getAttribute('sides'));
+
+  if (!hasPolygonConstruction(polygon)) return currentSides;
+
   const newSides = Math.max(currentSides + sideChange, 3);
 
   if (!Number.isSafeInteger(newSides) || newSides > MAX_POLYGON_SIDES || newSides === currentSides) {
@@ -123,8 +126,11 @@ export const updatePolygonSides = (polygon: Element, sideChange: number, opts: H
   }
 
   const vertices = (polygon as SVGPolygonElement).points;
+
+  if (vertices?.numberOfItems !== currentSides && !(Number.isFinite(edge) && edge > 0)) return currentSides;
+
   const points =
-    currentSides >= 3 && vertices?.numberOfItems === currentSides
+    vertices?.numberOfItems === currentSides
       ? resamplePolygon(vertices, cx, cy, newSides)
       : computePolygonPoints(cx, cy, edge, angleOffset, newSides);
 

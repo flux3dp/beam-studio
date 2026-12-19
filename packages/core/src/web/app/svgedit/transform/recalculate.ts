@@ -525,6 +525,18 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
 
           startTransform = child.getAttribute('transform');
 
+          // A circle has only one radius. Keep a nonuniform group scale as an
+          // affine transform so both axes survive the resize and its undo.
+          if (child.tagName === 'circle' && !isNegligible(Math.abs(sm.a) - Math.abs(sm.d))) {
+            const combined = svgedit.math.matrixMultiply(tm, sm, tmn, m);
+
+            childTlist.clear();
+            childTlist.appendItem(svgroot.createSVGTransformFromMatrix(combined));
+            batchCmd.addSubCommand(new ChangeElementCommand(child, { transform: startTransform }));
+            startTransform = oldStartTransform;
+            continue;
+          }
+
           if (childAngle || svgedit.math.hasMatrixTransform(childTlist)) {
             const e2t = svgroot.createSVGTransform();
 
@@ -597,7 +609,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       e2t.setMatrix(m);
       tlist.clear();
       tlist.appendItem(e2t);
-    } else if ((N === 1 || (N > 1 && tlist.getItem(1).type !== 3)) && tlist.getItem(0).type === 2) {
+    } else if (N > 0 && tlist.getItem(0).type === 2 && (N <= 2 || tlist.getItem(1).type !== 3)) {
       // Translate: [T1][M] → [M][T2]
       operation = 2;
 
@@ -914,7 +926,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       tlist.clear();
       tlist.appendItem(e2t);
       m = svgroot.createSVGMatrix();
-    } else if ((N === 1 || (N > 1 && tlist.getItem(1).type !== 3)) && tlist.getItem(0).type === 2) {
+    } else if (N > 0 && tlist.getItem(0).type === 2 && (N <= 2 || tlist.getItem(1).type !== 3)) {
       // Translate: [T1][M] → [M][T2]
       operation = 2;
 
@@ -1016,7 +1028,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       if (rotation) {
         const { angle, oldCenter } = rotation;
         const newCenter =
-          !svgedit.math.hasMatrixTransform(tlist) && selected.tagName !== 'text'
+          !tlist.numberOfItems && selected.tagName !== 'text'
             ? { x: oldCenter.x + m.e, y: oldCenter.y + m.f }
             : rotation.newCenter;
         const newRot = svgroot.createSVGTransform();

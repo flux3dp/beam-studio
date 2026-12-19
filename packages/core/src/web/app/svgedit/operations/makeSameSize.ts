@@ -10,6 +10,7 @@ import undoManager from '../history/undoManager';
 import selectionManager from '../selection';
 import { setFitTextBBox } from '../text/fitText';
 import { getIsVertical, isFitText } from '../text/textedit/getters';
+import { hasSizeTransform } from '../transform/transformlist';
 import { getBBox } from '../utils/getBBox';
 
 import { scaleFromPoint } from './scaleFromPoint';
@@ -31,8 +32,14 @@ export function makeSameSize(axis: 'height' | 'width'): void {
 
   try {
     const measurements = elements.map((element) => {
-      // Text and symbols have their own dimension-panel measurement (including data-xform).
-      const local = (element.tagName !== 'use' || isBitmapUse(element)) && element.tagName !== 'text';
+      // Match the dimension panel's unrotated frame, including existing vector scales.
+      const vector = ['circle', 'ellipse', 'g', 'line', 'path', 'polygon', 'polyline', 'rect'].includes(
+        element.tagName,
+      );
+      const local =
+        !(vector && hasSizeTransform(element)) &&
+        (element.tagName !== 'use' || isBitmapUse(element)) &&
+        element.tagName !== 'text';
       const box = getBBox(element, { ignoreTransform: local });
 
       return { box, element, local };

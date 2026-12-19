@@ -92,9 +92,9 @@ export function moveSelectedElements(
   dy: number | number[],
   undoable = true,
 ): IBatchCommand | null {
-  // if single values, scale them to the zoom
+  // Record and notify once after all selectors have been resized.
   const selectedElements = selectionManager.getSelectedElements();
-  const batchCmd = moveElements(dx, dy, selectedElements, undoable);
+  const batchCmd = moveElements(dx, dy, selectedElements, false, true);
   const selectorManager = selector.getSelectorManager();
 
   selectedElements.forEach((elem: Element) => {
