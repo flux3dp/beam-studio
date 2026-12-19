@@ -602,6 +602,10 @@ const convertTextToPathByGhost = async (
 
     const convertRes = await getPathAndTransformFromSvg(outputs.data, isFilled);
 
+    // A successful divide can still return an empty SVG. Let Fontkit try the
+    // original text without applying FluxSVG's bounding-box translation.
+    if (!convertRes.d.trim()) return null;
+
     return { ...convertRes, moveElement: bbox };
   } catch (err) {
     console.error(`Unable to handle font ${textElem.getAttribute('font-postscript')} by ghost, ${err}`);
@@ -849,6 +853,7 @@ const convertTextToPath = async (
   await Progress.openNonstopProgress({ id: 'parsing-font', message: LANG.wait_for_parsing_font });
 
   const batchCmd = new history.BatchCommand('Text to Path');
+  const curvedText = Boolean(textElement.textContent.trim() && textElement.querySelector('textPath'));
 
   try {
     const { isSubCommand = false, pathPerChar = false, splitText = false, weldingTexts = false } = opts || {};
@@ -955,10 +960,10 @@ const convertTextToPath = async (
     let frame: SVGGElement | undefined;
 
     if (res) {
-      const { moveElement, transform } = res;
-      const { d, glyphs } = res;
+      const { d, glyphs, moveElement, transform } = res;
+      const hasOutline = typeof d === 'string' ? Boolean(d.trim()) : d.some((part) => part.trim());
 
-      if (splitText && typeof d === 'string' && !d.trim()) throw new Error(LANG.text_to_path.retry);
+      if ((splitText || curvedText) && !hasOutline) throw new Error(LANG.text_to_path.retry);
 
       const { attributes, keepFrame } = outlinePresentation(textElement as SVGTextElement, transform, !!moveElement);
 
@@ -994,15 +999,7 @@ const convertTextToPath = async (
         if (!keepFrame) recalculateDimensions(path);
       }
     } else {
-      if (!batchCmd.isEmpty()) batchCmd.unapply();
-
-      Alert.popUp({
-        caption: `#846 ${LANG.text_to_path.error_when_parsing_text}`,
-        message: LANG.text_to_path.retry,
-        type: AlertConstants.SHOW_POPUP_ERROR,
-      });
-
-      return { command: null, path: null, status: ConvertResult.CONTINUE };
+      throw new Error(LANG.text_to_path.retry);
     }
 
     const parent = textElement.parentNode!;
@@ -1027,7 +1024,8 @@ const convertTextToPath = async (
       type: AlertConstants.SHOW_POPUP_ERROR,
     });
 
-    return { command: null, path: null, status: ConvertResult.CONTINUE };
+    // A partial job could otherwise run the guide alone after losing the label.
+    return { command: null, path: null, status: curvedText ? ConvertResult.CANCEL_OPERATION : ConvertResult.CONTINUE };
   } finally {
     Progress.popById('parsing-font');
   }

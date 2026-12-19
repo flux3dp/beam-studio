@@ -1001,17 +1001,21 @@ export default (parserOpts: {
 
       let defs = '';
 
-      for (let i = 0; i < textElement.childNodes.length; i += 1) {
-        const childNode = textElement.childNodes[i] as Element;
+      for (const label of textElement.querySelectorAll('textPath')) {
+        const href = label.getAttribute('href');
+        const source = href?.startsWith('#') ? textElement.ownerDocument.getElementById(href.slice(1)) : null;
 
-        if (childNode.nodeName === 'textPath') {
-          const href = childNode.getAttribute('href');
-          const hrefElem = href ? document.querySelector(href) : null;
+        if (!(source instanceof SVGElement)) continue;
 
-          if (hrefElem) {
-            defs += hrefElem.outerHTML;
-          }
-        }
+        // FluxSVG discards display:none geometry even when referenced by textPath.
+        // Only the copy in <defs> needs to be measurable. It is never painted.
+        const guide = source.cloneNode(true) as SVGElement;
+
+        if (guide.getAttribute('display') === 'none') guide.removeAttribute('display');
+
+        if (guide.style.display === 'none') guide.style.removeProperty('display');
+
+        defs += guide.outerHTML;
       }
 
       const { height, width, x, y } = bbox;

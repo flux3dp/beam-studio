@@ -54,6 +54,58 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+it.each(['display="none"', 'style="display:none"'])(
+  'exposes a hidden text guide only in the FluxSVG definitions (%s)',
+  async (hidden) => {
+    const parser = svgLaserParser({});
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+    svg.innerHTML = `
+      <g data-textpath-g="1" transform="scale(3)">
+        <path id="guide" data-text-guide="source" ${hidden} fill="none" stroke="none" d="M0 30Q50 0 100 30"/>
+        <text><textPath href="#guide" startOffset="50%">Beam</textPath></text>
+      </g>
+      <g data-strength="0"><path id="source" d="M0 90Q150 0 300 90" stroke="blue"/></g>`;
+    document.body.append(svg);
+
+    const before = svg.outerHTML;
+
+    try {
+      const upload = parser.uploadPlainTextSVG(svg.querySelector('text')!, { height: 40, width: 100, x: 0, y: 0 });
+
+      mockSocket.onMessage({ status: 'continue' });
+
+      const file = mockSend.mock.calls.at(-1)![0] as Blob;
+
+      expect(mockSend).toHaveBeenCalledWith(`upload_plain_svg text-svg ${file.size}`);
+      mockSocket.onMessage({ status: 'ok' });
+      await expect(upload).resolves.toBe('ok');
+
+      const xml = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(file);
+      });
+      const copy = new DOMParser().parseFromString(xml, 'image/svg+xml');
+      const guide = copy.querySelector('defs > path#guide')!;
+
+      expect(guide.getAttribute('d')).toBe('M0 30Q50 0 100 30');
+      expect(guide.getAttribute('fill')).toBe('none');
+      expect(guide.getAttribute('stroke')).toBe('none');
+      expect(guide.hasAttribute('display')).toBe(false);
+      expect(guide.getAttribute('style') ?? '').not.toContain('display');
+      expect(copy.querySelectorAll('path')).toHaveLength(1);
+      expect(copy.querySelector('textPath')?.getAttribute('href')).toBe('#guide');
+      expect(svg.outerHTML).toBe(before);
+    } finally {
+      svg.remove();
+      parser.dispose();
+    }
+  },
+);
+
 it('uses the original path for normalized SVGs and sends the size of the actual UTF-8 payload', async () => {
   const parser = svgLaserParser({});
   const svg = '<svg><image xlink:href="picture.png"/><text>圖層</text></svg>';
