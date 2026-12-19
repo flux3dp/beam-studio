@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | Implemented and verified in the browser, physical machine and Electron restart checks pending |
+| Status | Illustrated alerts verified in Error Lab v6 on 2026-12-19. Physical machine and Electron restart checks pending |
 | Author | Codex |
 | Created | 2026-12-18 |
 | Target product | Beam Studio web and desktop |
 | Owner area | Feedback, machine monitoring and support |
-| Related code | packages/core/src/web/app/components/dialogs/Alert.tsx, packages/core/src/web/helpers/help-center.ts, packages/core/src/web/app/contexts/MonitorContext.tsx, packages/core/src/web/helpers/device/taskPausePrompt.ts |
+| Related code | packages/core/src/web/app/components/dialogs/Alert.tsx, packages/core/src/web/app/components/dialogs/ErrorArt, packages/core/src/web/helpers/help-center.ts, packages/core/src/web/app/contexts/MonitorContext.tsx, packages/core/src/web/helpers/device/taskPausePrompt.ts |
 | Companion PRD | [Support headings](support-error-headings.md), [calibration errors](calibration-task-errors.md) |
 | Playground | [Beam Studio Error Lab](https://beam-studio-error-lab.smxk.chatgpt.site/) · [Beambox II #920](https://beam-studio-error-lab.smxk.chatgpt.site/#fbb2-920) |
 | External repos | Read-only reference to BeamOS_NX_backend cfda9c0 and ador-panel 5ab49ff6 |
@@ -33,6 +33,7 @@ Preserve control semantics, resolve numbers at the event, make instructions disc
 3. For a paused sensor warning, inspect the machine, then deliberately choose Resume when safe. The app requests resume once and can show a fresh pause if the condition persists. Escape sends no command. Stop remains available on the calibration prompt. No Resume for an alarm or fatal state. Multiple causes keep separate codes. A possible fire prioritizes safety and never auto-resumes.
 4. Compare #805 (network and USB) and a camera preview interrupted after two photos. The network case gives ordered checks. The camera retains opt-in testing, manual comparison, progress and controls. An unnumbered timeout never becomes #803.
 5. Open recent errors from Welcome and Help with no project. Close and reopen, then clear, cancel once and confirm once. History is bounded and remains clear after relaunch. Invalid records, unavailable storage or a denied clipboard cannot prevent handling a machine error.
+6. In Error Lab, open every numbered example in both languages. Match a 112 px black and yellow isometric illustration to the incident, including the head-mounted camera and missing preview on #845. At narrow widths keep advice and controls readable. With reduced motion enabled the complete illustration remains still. A caller-provided picture or video takes precedence. Unknown numbers and unnumbered prompts retain their original presentation.
 
 ## Must not change
 
@@ -56,6 +57,8 @@ Preserve control semantics, resolve numbers at the event, make instructions disc
 
 ## Design
 
+In app/components/dialogs/ErrorArt, use a local, decorative inline SVG for each supported number with separate variants when the meaning changes. Put the art to the left of the explanation without obscuring the number, heading or state. Keep ink and brand yellow as the primary palette. Contextual accents distinguish faults and media such as coolant. A short animation illustrates the reported condition without suggesting a machine command. Use the same static end state for reduced motion. Preserve the text as the only source of instructions and leave the history schema unchanged.
+
 Keep the code and descriptive title prominent with a separate copy action. Prefer concise guidance, a two-row receipt for dispatch, steps for network checks and the existing conditional CameraCheck for questions. Separate report consent from copy, help and QR. A safety warning appears before troubleshooting. A user who has checked the machine can consciously resume a resumable pause. History has no machine controls.
 
 ## Data contracts
@@ -65,6 +68,8 @@ Only trusted message identities and scalar status fields enter history. A record
 ## Performance and packaging
 
 Local storage scoped to this installation or web origin. Fail to a session list if storage is unavailable. Keep records out of the settings and bug report payload. For other alerts, generate QR locally with Ant Design, with no additional package or backend request.
+
+Render only the illustration for the primary issue. Multiple causes keep all the text and prioritize the fire sensor. No image requests, embedded bitmaps, playback timers or additional dependencies are required for illustrations. At viewport widths through 520 px the illustration shrinks to 72 px beside the title and the advice uses the full row.
 
 ## Rollout
 
@@ -82,6 +87,10 @@ Different models use different repair steps. Prefer the matching guide and avoid
 ## Test plan
 
 Test scenarios 1 and 5 with storage reinitialization, locale changes and copy failures. Test 2 against model-specific article IDs and real translation keys. Exercise 3 with simulated repeated pause, alarm, multiple causes and a stale session. Verify 4 in the alert and preview suites. Check long copy, keyboard access and narrow layouts.
+
+For scenario 6, open the [illustration gallery](https://beam-studio-error-lab.smxk.chatgpt.site/?lang=zh-tw#messages) and select [#845](https://beam-studio-error-lab.smxk.chatgpt.site/?lang=zh-tw#error-camera_invalid). Only the preview should lose two bands. Replay from the toolbar without changing the diagnostic state. Compare all four #830 outcomes and try #910 on beamo II and Beambox II. Repeat with reduced motion. The gallery stays still and the dialog skips movement.
+
+The December 19 review covered 75 primary codes and 105 examples, including 83 distinct drawings when counting the model-specific #910. The same disconnection image fits #891 and #892. Vertical homing uses the same drawing for #916 and the vertical-axis variant of #910. The browser harness verified 30 flows, 489 nodes and 1,179 transitions per language and viewport at 1,380 px and 375 px. Standalone SVGs and the dialog use the same vector shapes. Simulated first-time users reviewed the unlabeled images and a second group reviewed revised artwork.
 
 ## Guided diagnostics and review page
 
