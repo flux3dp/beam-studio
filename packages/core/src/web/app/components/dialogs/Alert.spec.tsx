@@ -391,13 +391,31 @@ describe('test Alert', () => {
 
       const { baseElement, getByRole } = render(<Alert data={{ ...plain, message: '#805 Timed out' }} />);
       const body = baseElement.querySelector('.ant-modal-body')!;
-      const texts = Array.from(body.children).map((el) => el.textContent);
 
       expect(getByRole('heading')).toHaveTextContent('#805');
-      expect(texts).toEqual(expect.arrayContaining(['Timed out', 'Learn More', guideName]));
+      expect(within(body).getByText('Timed out')).toBeInTheDocument();
+      expect(within(body).getByRole('button', { name: guideName })).toBeInTheDocument();
+      expect(body.querySelector('svg[data-error-art="805"]')).toHaveAttribute('aria-hidden', 'true');
       fireEvent.click(getByRole('button', { name: 'Learn More' }));
       expect(mockOpen).toHaveBeenCalledWith('https://help/805');
       expect(mockPopFromStack).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { iconUrl: 'https://example.com/help.svg' },
+      { animationSrcs: [{ src: 'tutorial.webm', type: 'video/webm' }] },
+    ])('keeps caller media instead of adding a second illustration', (media) => {
+      const { baseElement } = render(<Alert data={{ ...plain, ...media, message: '#805 Timed out' }} />);
+
+      expect(baseElement.querySelector('svg[data-error-art]')).toBeNull();
+      expect(baseElement.querySelector('img, video')).toBeInTheDocument();
+    });
+
+    it('keeps the original numbered layout for an unknown code', () => {
+      const { baseElement, getByRole } = render(<Alert data={{ ...plain, message: '#819 Unknown' }} />);
+
+      expect(getByRole('heading')).toHaveTextContent('#819');
+      expect(baseElement.querySelector('svg[data-error-art]')).toBeNull();
     });
 
     it('offers no troubleshooting button for Promark', () => {

@@ -1,0 +1,118 @@
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+// Nothing essential depends on motion. Each detail settles once into its normal SVG state.
+@media (prefers-reduced-motion: no-preference) {
+  .art [data-motion] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation-duration: 1.8s;
+    animation-timing-function: ease-in-out;
+  }
+
+  @each $name in pulse, pop, tick, shake, rise, drop, flow, spin, scan, glitch {
+    .art [data-motion='#{$name}'] {
+      animation-name: #{$name};
+    }
+  }
+}
+
+@keyframes pulse {
+  30%,
+  70% {
+    opacity: 0.32;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes pop {
+  0%,
+  32% {
+    transform: scale(0.75);
+  }
+  52% {
+    transform: scale(1.08);
+  }
+  72% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tick {
+  0% {
+    transform: rotate(-35deg);
+  }
+  60% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes shake {
+  25%,
+  55% {
+    transform: translateX(-3px);
+  }
+  40%,
+  70% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(5px);
+  }
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes flow {
+  from {
+    stroke-dashoffset: 26;
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(-1turn);
+  }
+}
+
+@keyframes scan {
+  25% {
+    transform: translateX(-5px);
+  }
+  65% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes glitch {
+  0%,
+  22% {
+    opacity: 1;
+  }
+  34% {
+    transform: translateX(4px);
+    opacity: 0.1;
+  }
+  50% {
+    transform: translateX(-3px);
+    opacity: 0.82;
+  }
+  68% {
+    transform: translateX(2px);
+    opacity: 0;
+  }
+}

@@ -30,6 +30,7 @@ import browser from '@core/implementations/browser';
 import type { AlertButton, IAlert, MessageIcon } from '@core/interfaces/IAlert';
 
 import styles from './Alert.module.scss';
+import { renderErrorArt } from './ErrorArt';
 import { Copy, EmailPreview } from './RecentErrors/Copy';
 import { Help } from './RecentErrors/Help';
 import { IncidentHeader } from './RecentErrors/IncidentHeader';
@@ -209,6 +210,8 @@ const Alert = ({
   const fromCaption = extractSupportCode(caption);
   const issue = event?.issues[0];
   const code = issue?.code;
+  const art = issue && !iconUrl && !animationSrcs?.length ? renderErrorArt(issue, event?.model) : null;
+  const headingId = `${messageId}-heading`;
   const description = issue && describeIssue(issue, i18n, event?.model);
   const known = !!description?.title && !!fromMessage;
   const timeout = issue?.key === 'connectionTimeout';
@@ -327,6 +330,10 @@ const Alert = ({
   const glyph = renderSeverityIcon(effectiveIcon, token);
   const hasHeading = !!code || (compact && !!heading);
   const describedById = isStackBelow600 || severityLabel || hasHeading ? messageId : undefined;
+  const headingProps = {
+    id: art ? headingId : undefined,
+    style: fire && danger ? { color: token.colorErrorText } : undefined,
+  };
   const title =
     hardware && event?.model && code ? (
       <>
@@ -347,7 +354,7 @@ const Alert = ({
             </span>
           )}
         </IncidentHeader>
-        <h2 className={styles.heading} style={fire && danger ? { color: token.colorErrorText } : undefined}>
+        <h2 className={styles.heading} {...headingProps}>
           <span className={styles['visually-hidden']}>#{code} </span>
           <span className={styles.caption}>
             {showContext && <span className={styles.context}>{context}</span>}
@@ -357,10 +364,7 @@ const Alert = ({
       </>
     ) : hasHeading ? (
       <>
-        <h2
-          className={classNames(styles.heading, code && styles.coded)}
-          style={fire && danger ? { color: token.colorErrorText } : undefined}
-        >
+        <h2 className={classNames(styles.heading, code && styles.coded)} {...headingProps}>
           <span className={styles.number}>
             {glyph}
             {code && <SupportCode code={code} title={sprintf(lang.error_code, code)} />}
@@ -564,6 +568,8 @@ const Alert = ({
     onClose?.();
   };
 
+  const explanation = renderMessage(body, hasHeading ? null : glyph, describedById, severityLabel, support);
+
   return (
     <Modal
       afterOpenChange={handleAfterOpenChange}
@@ -591,10 +597,21 @@ const Alert = ({
       maskClosable={false}
       onCancel={handleEscape}
       open
-      title={title}
-      width={width}
+      title={art ? undefined : title}
+      width={width ?? (art ? 580 : undefined)}
     >
       {renderIcon(iconUrl)}
+      {art && (
+        // Keep the heading, artwork and advice in one scrolling grid. Ant only labels dialogs with a title prop.
+        <div
+          className={styles.report}
+          ref={(el) => el?.closest('[role="dialog"]')?.setAttribute('aria-labelledby', headingId)}
+        >
+          {title}
+          <div className={styles.artwork}>{art}</div>
+          {explanation}
+        </div>
+      )}
       {receipt.length > 0 && (
         <div className={styles.receipt} style={{ background: token.colorFillTertiary }}>
           {receipt.map((line) => (
@@ -602,7 +619,7 @@ const Alert = ({
           ))}
         </div>
       )}
-      {renderMessage(body, hasHeading ? null : glyph, describedById, severityLabel, support)}
+      {!art && explanation}
       {!hardware && showResumeHint && <div className={styles.pause}>{i18n.recent_errors.resume_hint}</div>}
       {help}
       {animation}
