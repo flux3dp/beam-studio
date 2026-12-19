@@ -20,13 +20,12 @@
 
 ## 充分性分析
 - 就測試表「選擇不同參數於欄列、可否匯出、匯出內容正確」而言已充分：欄列即時重算、匯出落地、掃描軸（strength／speed）端點與區間、圖層／文字／Frame 結構全數覆蓋。
-- 第 62 行 bug 約束：`generateSvgInfo.ts` 第 62 行把 staticParams 陣列展開進物件，導致 repeat 等固定參數落在數字索引鍵（`r[0].repeat`）而非頂層 `r.repeat`（已知、修復進行中）。本 spec 因此刻意只斷言被掃描的軸參數（strength／speed），不對每格斷言固定參數（repeat／frequency 等）的靜態值，避免把 bug 行為寫死進期望。待修復落地後，可再補「每格帶齊具名固定參數」的斷言。
+- beamo 表格沿用圖層的固定參數。這支測試檢查掃描軸 `strength` 和 `speed`，不要求每格都有 `repeat` 或 `frequency`。
 - 分工：純數列的內插／取整／命名由 Jest `generateSvgInfo.spec.ts` 手算逐格鎖住；本 spec 不重複純數學，只驗整合。
 - 刻意未涵蓋：各機型 TableSetting 參數集組成，由 `TableSetting.spec.ts` 覆蓋。
 
 ## 本次改進
-無，經檢視後判斷現有測試已足夠。（在第 62 行 bug 未修前，避開固定參數斷言、只鎖掃描軸與結構，是正確且穩健的選擇。）
+[固定參數的數字索引鍵問題](../../bugs/generateSvgInfo-靜態參數落入數字索引鍵.md)已修正，具名欄位與省略欄位由單元測試分開驗證。
 
 ## 待確認問題（Open Questions）
-- 待第 62 行 bug 修復後，固定參數（repeat／frequency）應以具名頂層欄位出現在每格；屆時是否要在本 spec 補「每格固定參數具名且值正確」的斷言？需先確認修復後的預期形狀。
 - 測試表未指明哪些欄列參數組合最關鍵。目前以 strength × speed 為主；Promark 等機型的 frequency × pulseWidth 是否為高風險組合而需另建值域案例？

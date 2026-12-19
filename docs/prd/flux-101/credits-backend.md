@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Implemented on flux-id `feat/flux101-credits` (2026-10-05, branched from `main`, not yet committed/PR'd); §4 decisions still open |
+| **Status** | Backend design and implementation notes from 2026-10-05. See flux-id #682 for deployment status and §4 for outstanding decisions. |
 | **Created** | 2026-09-18 |
 | **Owner** | flux-id repo (`../flux-id`, Django / DRF) |
 | **Companion of** | [FLUX 101 — Gamified Beginner Course](flux-101.md) (Beam Studio client; owns the UX and the client-side contract in its R12a / R14 / §9) |
 | **Tracking** | ClickUp <https://app.clickup.com/t/5719332/86ey3weh9> |
-| **Branching note** | flux-id is currently on `feat/material-catalog` with uncommitted edits to `fluxid/apps/beam_studio/{admin.py, models/__init__.py, urls.py, constants.py}`. This work **branches from `main`** and touches the same files, so expect a rebase once material-catalog merges. |
+| **Development branch** | `feat/flux101-credits` branched from `main` and shared files with `feat/material-catalog`. |
 
 ---
 

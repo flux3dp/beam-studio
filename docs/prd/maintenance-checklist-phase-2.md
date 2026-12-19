@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Partly implemented on branch simon, 2026-12-10 — awaiting product-owner review. Built: 2a (attribution, job/day counts, v2 migration, usage rows, print, badge) and 2b (observed running time, coverage, usage summary, job-end card, daily suppression, preference), plus the 2c hour-limit mechanism with a test fixture. 2026-12-11: the badge moved from the separate top-bar maintenance button to the machine button and its menu ([parent D13](maintenance-checklist.md)). Missing: FLUX-service-approved hour limits (none shipped), the "Loading usage…"/"Couldn't load usage." states (§7.2), the 21 other locales, and the hardware measurements of §9. See §10. |
+| **Status** | Partly implemented on branch simon, 2026-12-10 — awaiting product-owner review. Built: 2a (attribution, job/day counts, v2 migration, usage rows, print, badge) and 2b (observed running time, coverage, usage summary, job-end card, daily suppression, preference), plus the 2c hour-limit mechanism with a test fixture. 2026-12-11: the badge moved from the separate top-bar maintenance button to the machine button and its menu ([parent D13](maintenance-checklist.md)). Missing: FLUX-service-approved hour limits (none shipped), the "Loading usage…"/"Couldn't load usage." states (§7.2), and the hardware measurements of §9. All 23 language files now include `maintenance_usage`. See §10. |
 | **Author** | Product design (Codex, UI/UX designer role) |
 | **Created** | 2026-12-10 |
 | **Target product** | Beam Studio Electron, web and mobile web |

@@ -8,7 +8,7 @@
 | Target product | Beam Studio desktop and web |
 | Owner area | Support diagnostics, file open, device logs |
 | Related code | `packages/core/src/web/helpers/output-error.ts`, `helpers/device-master.ts`, `app/actions/beambox/menuDeviceActions.tsx`, `app/actions/beambox/svgeditor-function-wrapper.ts`, `helpers/bug-report/review/`, `app/components/dialogs/BugReportReview/`, `apps/app/src/implementations/os.ts` |
-| Companion PRD | [Automatic uploads](error-report-upload.md) |
+| Companion PRD | [Automatic uploads](error-report-upload/error-report-upload.md) |
 | External repos | Existing fluxghost log downloads, Swiftray and SVG WASM. No protocol change. |
 
 ## Summary

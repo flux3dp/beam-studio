@@ -9,8 +9,8 @@
 | **Owner area** | Prepare Job File, Dashboard, File menu, Preferences and shared local storage |
 | **Related code** | Built: `packages/core/src/web/helpers/job-history/` (store, capture, observer, resend), `packages/core/src/web/app/components/JobHistory/` (Work Manager, resend preview, entry points, retention setting; `JobHistoryPanel.tsx` is the list shared by the Work Manager and the Dashboard's History tab, `DashboardHistoryTab.tsx` loads it into the tab). Existing: `packages/core/src/web/app/components/beambox/TopBar/GoButton.tsx`, `packages/core/src/web/app/actions/beambox/export/GoButton/`, `packages/core/src/web/app/actions/beambox/export-funcs.ts`, `packages/core/src/web/app/contexts/MonitorContext.tsx`, `packages/core/src/web/app/components/monitor/`, `packages/core/src/web/helpers/device-master.ts`, `packages/core/src/web/helpers/api/beam-easy-api.ts` |
 | **Source findings** | [51-13, Machine dashboard](../../uiux_analytics/51-machine-dashboard.md) · [81-5, Missing features and opportunities](../../uiux_analytics/81-missing-features-and-opportunities.md) · [Audit dispositions](../../uiux_analytics/00-all-findings.md) |
-| **Companion PRD** | [Work Manager](work-manager.md) — parent software specification. [Machine Task Queue](machine-task-queue-firmware.md) owns the later machine-side contract. |
-| **External repos** | Local capture, history, resend and the later app-held queue use existing single-job transports. Only a machine-held queue needs new firmware plus fluxghost/device-client support, or equivalent support in a participating Swiftray transport. |
+| **Companion PRD** | [Production queue](production-queue.md) covers the manual queue on machine storage. [Work Manager](work-manager.md) and [Machine Task Queue](machine-task-queue-firmware.md) describe the proposed J6 and J7 flows. |
+| **External repos** | Local history, resend and the manual production queue use existing transports. The proposed J7 firmware queue would require new firmware and transport support. |
 
 ## 1. Summary
 

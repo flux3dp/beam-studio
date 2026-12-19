@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Merged: fluxghost #122, Swiftray #530 (1.4.11), beam-studio #1006 (Auto Fit v2). In review: beam-studio `feat/snap-to-object-center` (PRs 1 + 5 + 6 + rotation snap) and Swiftray `feat/segment-stability` (detector filters, §5.2). §10 item 2 pending |
+| **Status** | Merged in Beam Studio #1006 (Auto Fit v2), #1007 (Snap to Object Center) and #1027 (ONNX availability check). Backend dependencies include fluxghost #122 and Swiftray #530 (1.4.11). See §5.2 for `feat/segment-stability` in Swiftray. §10 item 2 remains open. |
 | **Author** | Product (AI PM agent) with Dean |
 | **Created** | 2026-09-21 |
 | **Target product** | Beam Studio desktop (Electron). Web falls back to the OpenCV engine (no Swiftray). |

@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| **Status** | 實作中（branch `promark-lens-profiles`，未 commit）：L-1、L-2 依 2026-10-20 的決定實作完成，單元測試通過；尚未硬體測試。其他 21 種語言除 zh-cn 外先放英文。flux-id 的新 key 已在 branch `feat/promark-lens-profiles` 加入，部署前保存時上傳新 key 會失敗（§9.1） |
+| **Status** | Beam Studio 已於 2026-10-29 合併 L-1、L-2（#1036）。原驗收紀錄為單元測試通過，硬體尚待驗證。雲端儲存相依性見 §9.1。 |
 | **Author** | EstherFu（整理：Claude） |
 | **Created** | 2026-10-19 |
 | **Target product** | Beam Studio 桌面版（Promark `fpm1`），Desktop / MOPA / UV 都適用 |
 | **Owner area** | Promark 機台設定、機器初始化、雲端設定、送出前的場鏡切換 |
 | **Related code** | `helpers/device/promark/{promark-data-store,lens-profiles,apply-red-dot}.ts`、`helpers/api/flux-id/cloudConfig.ts`、`app/components/dialogs/promark/{PromarkSettings,LensProfileBlock,FieldBlock,LensBlock,RedDotBlock}.tsx`、`app/pages/InitializeMachine/Promark/{SelectPromarkLaserSource,PromarkSettings}.tsx`、`helpers/device-master.ts`（`select`、`setField`）、`helpers/device/framing.ts`、`helpers/api/swiftray-control.ts`（`setField`、`setLensCorrection`）、`app/actions/beambox/export-funcs.ts`（`promarkTaskCache`）、`app/actions/beambox/export/GoButton/handleExportAlerts.ts`、`app/constants/promark-constants.ts`、`interfaces/Promark.d.ts` |
-| **Depends on** | [`promark-uv-inner-engraving.md`](promark-uv-inner-engraving.md)（UV 雷射源、UV 工作範圍、`isInnerEngravingActive()`），見 §9.1 |
-| **External repos** | flux-id：雲端 `CONFIG_KEYS`、工廠設定檢視頁。檢視頁已合併（#685）；本 PRD 的變動在 branch `feat/promark-lens-profiles`（從 main `0fce783` 切出，未 commit） |
+| **Depends on** | [Promark UV 與內雕 Phase 1](promark-uv-inner-engraving/phase1.md)（UV 雷射源、UV 工作範圍、`isInnerEngravingActive()`），見 §9.1 |
+| **External repos** | flux-id：雲端 `CONFIG_KEYS`、工廠設定檢視頁。檢視頁已合併（#685）；新設定鍵的開發分支為 `feat/promark-lens-profiles`，部署狀態需另查 flux-id |
 
 （以下路徑除非以 `packages/`、`Swiftray`、`flux-id` 開頭，否則都相對於 `packages/core/src/web/`。行號以 branch `promark-3d-inner-carving` 的 `6a0198f56` 為準。）
 

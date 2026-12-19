@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Original proposal. For implemented behavior see [local history and resend](job-history-and-resend.md) and the [storage-based production queue](production-queue.md). The two-tier scheduler below remains a proposal. |
 | **Author** | Product (AI PM agent) |
 | **Created** | 2026-06-30 |
 | **Target product** | Beam Studio (desktop Electron + web) |
@@ -15,7 +15,7 @@
 
 ## 1. Summary
 
-Today Beam Studio is **fire-and-forget**: the user presses **Go**, the design is converted to FCode, the [Monitor](../../packages/core/src/web/app/components/monitor/Monitor.tsx) dialog opens, the job runs, and when the Monitor is closed **all record of that job is gone**. There is no history of what was sent, no way to re-run an identical job without re-opening and re-processing the design, no way to line up several jobs to run back-to-back, and no record when a machine drops connection mid-run.
+Before job history, closing the [Monitor](../../packages/core/src/web/app/components/monitor/Monitor.tsx) left no record of a dispatch. Repeating the job required reopening and processing the design. The implemented workflow now retains local dispatches and lets operators upload jobs to machine storage, start them individually and mark them complete.
 
 This PRD introduces a **Work Manager**: a persistent, cross-tab record of every task sent from Beam Studio, with live status monitoring (running / completed / aborted / **disconnected**), a **queue** of tasks lined up for a machine, and per-task metadata (name, target machine, required vs. elapsed time, editable tags). A finished task can be **re-sent** with one click and **framed** without re-opening the design, because each stored task carries its **compiled FCode + embedded framing data + thumbnail + metadata**. The Work Manager is a single dialog with **Queued / In Progress / Finished** tabs (the Queued tab is hidden until the user actually queues something, so existing users see no new clutter), and a condensed **Tasks** tab is added to the per-machine Monitor.
 
@@ -31,9 +31,9 @@ Competitive note: **no laser competitor ships a real queue or job history.** Lig
 
 ---
 
-## 2. Background & current state
+## 2. Background before job history
 
-### 2.1 How sending a task works today
+### 2.1 Original send flow
 
 1. **Go button** — [`GoButton.tsx`](../../packages/core/src/web/app/components/beambox/TopBar/GoButton.tsx) (top-right of TopBar) calls `handleExportClick`. It is throttled (2000 ms) and disabled when no machine is discovered or not in Draw mode.
 2. **Orchestration** — [`handleExportClick.ts`](../../packages/core/src/web/app/actions/beambox/export/GoButton/handleExportClick.ts) runs prerequisite checks then `checkDeviceStatus()` then `exportTask()`.
@@ -54,7 +54,7 @@ Competitive note: **no laser competitor ships a real queue or job history.** Lig
 
 [`device-constants.ts`](../../packages/core/src/web/app/constants/device-constants.ts) defines `status` (IDLE=0, INIT=1, STARTING=4, RUNNING=16, PAUSED=32, `PAUSED_FROM_*`/`PAUSING_FROM_*`, COMPLETED=64, ABORTED=128, ALARM=256, FATAL=512, TOOLHEAD_CHANGE=1024, RECONNECTING=516, plus negative `TASK_*` maintenance states) and a `statusColor` map (64→green, 128/256/512→red, 32/36/38/48/50→orange, 16/4/6/18→blue, 0→grey). Live status is read by polling `DeviceMaster.getReport()` → `IReport { st_id, st_label, prog, error[] }`. **The Work Manager maps these existing codes onto its own task lifecycle (§6.2); it does not invent new device states.**
 
-### 2.3 Persistence, preferences & multi-tab today
+### 2.3 Original persistence, preferences and tab handling
 
 - **Preferences** — [`beambox-preference.ts`](../../packages/core/src/web/app/actions/beambox/beambox-preference.ts) (`read`/`write`, `DEFAULT_PREFERENCE`), typed in [`Preference.d.ts`](../../packages/core/src/web/interfaces/Preference.d.ts), reactive via [`globalPreferenceStore.ts`](../../packages/core/src/web/app/stores/globalPreferenceStore.ts) (Zustand). Writing a global preference broadcasts `TabEvents.GlobalPreferenceChanged` to other tabs.
 - **Multi-tab** — Beam Studio (Electron) is multi-tab/multi-window. [`tabController.ts`](../../packages/core/src/web/app/actions/tabController.ts) + [`ipcEvents.ts`](../../packages/core/src/web/app/constants/ipcEvents.ts) `TabEvents` (`GetAllTabs`, `TabFocused`, `StorageValueChanged`, `UpdateDevices`, `GlobalPreferenceChanged`, …) provide the cross-tab event bus via `communicator`. **Device discovery is already shared across tabs; per-document state is not.** There is **no shared notion of "tasks in flight"** today — each tab opens its own Monitor for the job it sent.

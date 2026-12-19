@@ -1,7 +1,7 @@
 # Beam Studio 功能地圖
 
-> FLUX 雷射機器的隨附軟體。資料來源：測試表（331 項）、程式碼、語言檔 `en.ts`／`zh-tw.ts`。測試覆蓋詳情見 `docs/tests/<分類>/Summary.md`。英文版：`feature-map.en.md`。
-> 入口與元件層級（功能住在哪一層／哪個元件）見 → `docs/ui-entry-map.zh-TW.md`。
+> **歷史快照（2026 年 7 月）**　這份清單依當時的 331 項發版測試和程式碼整理。Web 草稿救援、SVG 前處理與 Beamy 對話等後續變更，請從[文件索引](README.md)查閱對應規格。
+> [英文版](feature-map.en.md) · [UI 入口與元件層級](ui-entry-map.zh-TW.md) · [測試回顧](tests/Overall-Analysis.md)
 
 ## 平台與後端
 

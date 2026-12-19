@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In review — PR 1 (#1021) merged 2026-10-19; PRs 2–5 combined in #1028 (opened 2026-10-20); flux-id #683 merged 2026-10-19, DevTools integration acceptance passed 2026-10-27 (scope in §13); production error-entry smoke tests remain unverified manually |
+| **Status** | Beam Studio merged #1021 on 2026-10-19 and #1028 on 2026-10-28. flux-id #683 merged on 2026-10-19. DevTools integration passed on 2026-10-27 (§13). Manual checks of production error entry points remain unverified. |
 | **Author** | Product (zh-tw source PRD v1.1) + engineering scoping |
 | **Created** | 2026-10-06 |
 | **Revised** | 2026-10-27 (DevTools integration acceptance recorded); 2026-10-20 (status and §10 after #1021 / #683 merged and #1028 opened); 2026-10-14 (§7.4 wired and corrected while building steps 3–5; 2026-10-08 full error-site sweep, D4 settled; D1–D5 on 2026-10-06, see §11) |
@@ -262,7 +262,7 @@ Procedure: record the baseline column for one week before step 6 of §10 ships; 
 3. Replace `uploadBackendErrorLog` and delete `aws-helper.ts`; wire the §7.4 wave-1 sites through `withErrorReportConsent`. Done 2026-10-13: nine sites; `UploadErrorReportOptions.device` added for sites that fire before `currentDevice` is updated, device log read only when the current socket belongs to that machine.
 3b. Wire the §7.4 wave-2 camera sites (same mechanism). Done 2026-10-14 on the same branch; the separate-PR idea was dropped because the diff is six call sites of the same shape. `BeamPreviewManager` now reuses `handlePreviewSetupError`.
 4. One-time Always prompt + toast. Done 2026-10-14.
-5. Remaining 21 languages (done 2026-10-14, machine-drafted, native review pending; the four orphaned upload strings and `#819` removed); feature-review; bilingual PR for steps 2–5: **#1028**, opened 2026-10-20.
+5. Remaining 21 languages (done 2026-10-14, machine-drafted, native review pending; the four orphaned upload strings and `#819` removed); feature-review; bilingual PR for steps 2–5: **#1028**, opened 2026-10-20 and merged 2026-10-28.
 6. flux-id: companion PRD, `STORAGES['error_report']` alias + R2 bucket + lifecycle rule, DRF view with throttle, daily stat rows with Slack digest and alerts, gunicorn access log enabled, Cloudflare WAF rule. Code built 2026-10-15, flux-id PR #683 merged 2026-10-19; buckets, webhook, lifecycle and WAF rule set 2026-10-15; the baseline week of §9.2 is still to read out. Can land in parallel with 1–2; step 3 targets staging until then.
 
 ## 11. Open decisions

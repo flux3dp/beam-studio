@@ -1,11 +1,13 @@
-# Release-Test Automation: Coverage Analysis & Execution Plan
+# Release-test automation plan · July 2026
+
+> **Historical plan for 2.6.9.** The case counts, priorities and estimates below describe the July baseline. Before planning work, check the [Cypress specs](../../apps/web/cypress/e2e/), [core tests](../../packages/core/src/) and [Electron tests](../../apps/app/src/). See [Cypress CI](cypress-ci.md) for current execution and [the July review](../tests/Overall-Analysis.md) for follow-up findings.
 
 Source: "Beam Studio Test 2026JUL.xlsx" (331 test cases) cross-referenced against the repo
 on branch 2.6.9, 2026-07-04. Row numbers below are the xlsx row numbers.
 
 Companion guides: `.agents/skills/unit-test/SKILL.md` (Jest), `.agents/skills/e2e-test/SKILL.md` (Cypress).
 
-## 1. Current State
+## 1. July baseline
 
 | Status per spreadsheet | Cases | Notes |
 |---|---:|---|
@@ -16,43 +18,33 @@ Companion guides: `.agents/skills/unit-test/SKILL.md` (Jest), `.agents/skills/e2
 | Explicitly skipped (暫不測/不用) | 8 | |
 | Other annotations | 7 | |
 
-Infrastructure facts that shape the plan:
+The July survey counted 68 Cypress specs, 412 Jest spec files and no Electron tests.
+Since then, Electron has gained tests for [tab management](../../apps/app/src/node/tabManager.spec.ts)
+and [native menus](../../apps/app/src/node/menu-manager.spec.ts). The [PR workflow](../../.github/workflows/web.e2e.yml)
+now distributes the web specs across five Windows runners using a [shard script](../../apps/web/scripts/cy-shard.mjs).
 
-- CI (`web.e2e.yml`) runs the **entire** web suite on every PR across 5 parallel Windows
-  containers against a static build. No FLUXGhost, no machine, no spec filtering.
-- 68 Cypress specs exist; 25+ mature custom commands; md5/crc32 content assertions;
-  no visual-regression tooling.
-- 412 Jest spec files (~108k lines) exist, but coverage is uneven: helpers/widgets rich;
-  `app/stores` (2 of ~15), `app/actions` (~33%), svgedit internals, and most tool-dialog
-  *logic* (boxgen geometry, material-test grid, curve-engraving math, autoFit) are untested.
-- **apps/app (Electron) has zero automated tests** — multi-tab, native menus, window
-  management are human-only today.
+### 1.1 Six missing specs, since added
 
-### 1.1 Data-integrity problem: phantom specs (fix first)
+All six files missing from the original inventory are present as of 2026-12-19.
+Check the assertions against the release rows before counting coverage.
 
-Six spec files named in the sheet's status column **do not exist and never existed in git
-history**. ~20 cases are claimed-automated but have zero coverage:
-
-| Sheet reference | Covers (rows) | Reality |
+| Sheet reference | Covers (rows) | Current spec |
 |---|---|---|
-| `qrcode.spec.ts` | 58 (QR error-tolerance levels, invert) | missing |
-| `search-font.spec.ts` | 42 (font search) | missing |
-| `boxgen.spec.ts` | 212, 214 (boxgen limits, live 3D update) | missing (Jest specs for Boxgen UI exist, but not this E2E) |
-| `speed-limit-warning.spec.ts` | 263 (vector 20 mm/s limit) | missing |
-| `svg-pdf-ai.spec.ts` | 116, 136, 156–157 (SVG layer-split color) | missing |
-| `weld-text&path.spec.ts` | 103 (weld text) | missing |
+| `qrcode.spec.ts` | 58 (QR error-tolerance levels, invert) | [left-panel/qrcode.spec.ts](../../apps/web/cypress/e2e/left-panel/qrcode.spec.ts) |
+| `search-font.spec.ts` | 42 (font search) | [right-panel/search-font.spec.ts](../../apps/web/cypress/e2e/right-panel/search-font.spec.ts) |
+| `boxgen.spec.ts` | 212, 214 (boxgen limits, live 3D update) | [top-bar/boxgen.spec.ts](../../apps/web/cypress/e2e/top-bar/boxgen.spec.ts) |
+| `speed-limit-warning.spec.ts` | 263 (vector 20 mm/s limit) | [right-panel/speed-limit-warning.spec.ts](../../apps/web/cypress/e2e/right-panel/speed-limit-warning.spec.ts) |
+| `svg-pdf-ai.spec.ts` | 116, 136, 156–157 (SVG layer-split color) | [right-panel/svg-pdf-ai.spec.ts](../../apps/web/cypress/e2e/right-panel/svg-pdf-ai.spec.ts) |
+| `weld-text&path.spec.ts` | 103 (weld text) | [modify/weld-text&path.spec.ts](../../apps/web/cypress/e2e/modify/weld-text&path.spec.ts) |
 
-Either these were planned and never written, or live in someone's unpushed branch. **Action:
-confirm with the team, then write them (Session 1 below) or blank out the sheet cells.**
-
-## 2. Tiering: what to automate, by whom, and what to leave alone
+## 2. Original automation priorities
 
 ### Tier A — Agent-easy (Cypress or Jest, runs in CI, no new infrastructure)
 
 Straight applications of existing patterns. A Sonnet/Opus session with the two skill guides
 can do each of these unattended; verify by running the spec locally.
 
-**A1. The six phantom specs** (rows above) — highest priority, they close claimed-coverage gaps.
+**A1. Completed.** See §1.1 for the six specs.
 
 **A2. New Cypress specs for uncovered UI features** (all machine-free):
 
@@ -121,10 +113,9 @@ exist — the missing piece is a documented checklist/launchd job and a results-
 | Fake-camera FLUXGhost simulator to automate Camera rows 199–209 | Highest-value hard project (10 cases/release), but Cypress can't intercept WebSockets and injecting a stub PreviewManager means invasive test seams in prod code. Do the cheap tiers first; if camera manual cost still hurts, spike this as its own project (est. 1–2 weeks) before committing. |
 | Automating trackpad gestures | Synthetic pinch events don't reproduce OS gesture pipelines; false confidence. |
 
-## 3. Suggested session sequence (for later agent sessions)
+## 3. Original work sequence
 
-1. **Phantom specs** — write `qrcode`, `search-font`, `speed-limit-warning`,
-   `weld-text&path`, `svg-pdf-ai`, `boxgen` E2E specs (Tier A1). Update sheet column.
+1. **Completed** — the six Tier A1 specs were added (§1.1).
 2. **Tool dialogs** — Google Fonts panel, barcode/QR tool, material test generator,
    Boxgen rows 213–218 (Tier A2), + Jest for `generateSvgInfo`/boxgen geometry (A3).
 3. **Workarea & settings** — rows 181–184, 257, 290–294, 266–268, 77, 80 (A2).
@@ -136,10 +127,10 @@ exist — the missing piece is a documented checklist/launchd job and a results-
 7. **Local-rig runbook** — document + schedule the FLUXGhost/machine run (B, mostly human).
 
 Each session: read both skill guides first, run the new specs locally
-(`pnpm nx run web:cy:dev` / `pnpm test <file>`), and record the new spec filename against the
+(`pnpm nx run web:cy:dev` / `pnpm test --runInBand <file>`), and record the new spec filename against the
 sheet rows it covers (keep the spreadsheet the single source of truth).
 
-## 4. Expected outcome
+## 4. Original estimate
 
 Tiers A+B close ~70 of the 93 blank cases plus the ~20 phantom-covered cases, lifting real
 automated coverage from ~56% (205−20 of 331) to ~85%, with the remaining 15% being genuinely

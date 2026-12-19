@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | G01–G50 implemented and verified locally on `simon`, 2026-12-12. Layout reviewed at desktop and phone sizes. Assembly verification pending. |
+| Status | G01–G50 implemented and verified locally on `simon`, 2026-12-12. Layout reviewed at desktop and phone sizes. Assembly verification pending. See [Generator expansion](generator-expansion.md) for G51–G52 and later changes to the original designs. |
 | Author | Codex |
 | Created | 2026-12-12 |
 | Target product | Beam Studio web and desktop |
@@ -13,7 +13,7 @@
 Extend 20 original parametric projects to 50 across ten families. Preserve the existing quick tools. A two-column category selector and shared search keep the first level short.
 
 ## Background and current state
-`Generators/generators.config.tsx` exposes eight desktop and seven mobile generators and a restricted inner engraving list. The [December sample](../cuttle-generator-opportunities.zh-TW.md) overrepresents seasonal products. [Cuttle's categories](https://cuttle.xyz/templates) mix recipients, occasions, materials and objects. Select by useful changing geometry, year-round demand and fit with Beam's two common operations. We weight repeat orders alongside gifts and workshop work. Cuttle provides evidence of jobs to do only. All outlines, controls, names, illustrations, defaults and compositions are authored here. Do not fetch or reproduce their files, screenshots, text, art or layouts.
+`Generators/generators.config.tsx` exposes eight desktop and seven mobile generators and a restricted inner engraving list. Choose projects with useful changes in geometry, year-round demand and a clear use for cutting or engraving. Consider repeat orders alongside gifts and workshop jobs. Create original outlines, controls, names, illustrations, defaults and compositions. Do not import third-party templates, screenshots, text, art or layouts.
 
 ## Goals and non-goals
 See one small group at a time, find a finished item directly, edit dimensions, preview and import vectors. No new document format, external template service, machine settings or automatic production. Numbers are stable proposal references, not ranks. The first ten refine earlier ideas. This iteration prioritizes feasible constructions over replicating all proposed modes.
@@ -36,20 +36,20 @@ For each ID below open its default preview, change one input, check that the geo
 | Play & learning | G39 complete domino set with variable maximum, G40 tic-tac-toe board and tokens, G41 fraction circle sectors, G42 pegboard grid with margins, G43 matching memory tiles in pairs, G44 adjustable counting rods |
 | Desk & stationery | G45 matched punched notebook covers, G46 stepped index dividers, G47 page holder with thumb hole, G48 cord winder, G49 semicircular protractor with ticks, G50 bookmark with tassel opening and text |
 
-For G21–G50 vary at least one functional dimension on each design. Check paired parts and count sequences, keep adjacent pieces separate and reject impossible fits. Defaults must fit the 300 × 210 mm work area. The [Cuttle catalog](https://cuttle.xyz/templates) lists decor, wearables, business, school, paper and toys as separate themes. Group by the item a Beam user wants to make. Use independent constructions. Avoid seasonal variants or copying existing visuals. No popularity rank is assigned to this group.
+For G21–G50 vary at least one functional dimension on each design. Check paired parts and count sequences, keep adjacent pieces separate and reject impossible fits. Defaults must fit the 300 × 210 mm work area. Group projects by the item a Beam user wants to make.
 
 ### Selection rationale
-The [Cut / Popular list](https://cuttle.xyz/templates) is a snapshot. Four of the first five designs used family names on 12 December. Changing the occasion alone should not require another generator. Each project here changes a shape, physical arrangement or lettering layout. Keep the product taxonomy separate from the code modules shared by the builders.
+Changing the occasion alone should not require another generator. Each project here changes a shape, physical arrangement or lettering layout. Keep the product taxonomy separate from the code modules shared by the builders.
 
-| Family | Evidence | Design choice |
-| --- | --- | --- |
-| Names | Text at ranks 9 and 10, [name puzzles](https://cuttle.xyz/templates/toys-and-puzzles) | Build continuous joined lettering, a nonseasonal multi-name plaque, interchangeable tiles and a two-level street sign. |
-| Events | [Weddings](https://cuttle.xyz/templates/weddings-and-parties), ranks 21, 29 and 31 | Use a line per guest and variable-width arches. Separate stem size, support length and ticket serials. |
-| Keepsakes | Ranks 4 and 12, [bag tags](https://cuttle.xyz/templates/bag-tags), [photo frames](https://cuttle.xyz/templates/photo-frames) | Design around the ring, strap or opening that holds the object. |
-| Storage | [Boxes](https://cuttle.xyz/templates/laser-cut-boxes) | Use a horizontal pivot, drawer inserts and tabbed bases. Leave the existing box tool unchanged. |
-| Workshop | [Tools and testers](https://cuttle.xyz/templates/tools-and-testers) | Prioritize repeated alignment, stock tolerances and tracing over more power and speed grids. |
+| Family | Design choice |
+| --- | --- |
+| Names | Build continuous joined lettering, a nonseasonal multi-name plaque, interchangeable tiles and a two-level street sign. |
+| Events | Use a line per guest and variable-width arches. Separate stem size, support length and ticket serials. |
+| Keepsakes | Design around the ring, strap or opening that holds the object. |
+| Storage | Use a horizontal pivot, drawer inserts and tabbed bases. Leave the existing box tool unchanged. |
+| Workshop | Prioritize repeated alignment, stock tolerances and tracing over more power and speed grids. |
 
-G01–G10 keep their original research references. The first build uses a supporting line without intersection scoring, family rows without a crossword, pasted names without CSV pagination, and tiles instead of loose letter outlines. G08–G10 are available by project, separate from the direct tools. Dimensions refer to flat layouts including the space between parts. No claims about physical fit are implied by the preview.
+The first build uses a supporting line without intersection scoring, family rows without a crossword, pasted names without CSV pagination, and tiles instead of loose letter outlines. G08–G10 are available by project, separate from the direct tools. Dimensions refer to flat layouts including the space between parts. No claims about physical fit are implied by the preview.
 
 ## Must not change
 - `Generators/ResetToDefaultButton.tsx` — ProjectDialog keeps confirmation, focus restoration and defaults. Other generators keep their full text button.

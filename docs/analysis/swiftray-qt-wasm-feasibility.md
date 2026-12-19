@@ -1,5 +1,7 @@
 # Swiftray 處理層能否用 Qt for WebAssembly 動態載入？
 
+> **歷史評估**　文中套件大小、載入時間與限制來自原型。後續已實作 [SVG 前處理與 Web 路徑預覽](../prd/svg-preprocessing-v2.md)，路徑比對見[實測紀錄](wasm-path-parity.md)。
+
 評估日期 2026-12-12。範圍為 Beam Studio Web 的檔案處理與預覽，未修改產品、連機或執行加工。本文區分原始碼查證、文末的小型實驗，以及尚待驗證的工程推估。
 
 ## 決策摘要

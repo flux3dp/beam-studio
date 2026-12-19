@@ -5,7 +5,7 @@
 | **Status** | Draft — authored by the Beam Studio (client) side; flux-id backend implements to match |
 | **Client types** | `packages/core/src/web/interfaces/IMaterial.d.ts` (source of truth for shapes) |
 | **Shared fixture** | `docs/material-catalog-example.json` (both repos test against it) |
-| **Related PRD** | `material-browser.md` (Material Browser PRD) |
+| **Related PRD** | [Material Browser](prd/material-browser.md) |
 
 The Material Browser sources its catalog from three layers, all sharing **one schema**:
 

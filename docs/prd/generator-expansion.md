@@ -8,7 +8,7 @@
 | Target product | Beam Studio 桌面及 Web，含手機版 |
 | Owner area | 編輯器 · 產生器 |
 | Related code | [作品目錄](../../packages/core/src/web/app/components/Generators/Projects/catalog.ts)、[專案對話框](../../packages/core/src/web/app/components/Generators/Projects/ProjectDialog.tsx)、[匯入](../../packages/core/src/web/app/components/dialogs/RecipeGenerator/exportToCanvas.ts)、[STL](../../packages/core/src/web/app/svgedit/operations/import/importStl/index.ts) |
-| 參照 | [Atomm 雙榜與 20 款建議](../analysis/atomm-generators.zh-TW.md)、[現有作品規格](generator-projects.md) |
+| 參照 | [G01–G50 作品規格](generator-projects.md) · [產生器操作介面](project-generator-interface.md) |
 
 ## 摘要
 
@@ -53,7 +53,7 @@
 
 ### 1　姓名禮物 · G01、G02、G03、G08
 
-[官方姓名禮物](https://www.atomm.com/creativetools/name-gift-generator)已有連字與筆畫強化。[既有 G01](../../packages/core/src/web/app/components/Generators/Projects/Lettering/joined.ts)會連底線、補離散字點。[G08](../../packages/core/src/web/app/components/Generators/Projects/Keepsakes/catalog.ts)已有雙層定位孔。以「姓名禮物」搜尋導向同一組既有作品，各作品保留原入口。
+[既有 G01](../../packages/core/src/web/app/components/Generators/Projects/Lettering/joined.ts)會連底線、補離散字點。[G08](../../packages/core/src/web/app/components/Generators/Projects/Keepsakes/catalog.ts)已有雙層定位孔。以「姓名禮物」搜尋導向同一組既有作品，各作品保留原入口。
 
 1. 輸入「Ivy」，切換單片字牌、雙層吊牌、雕刻底牌。選單片時顯示底線與最小連接寬，選吊牌時顯示左右孔位、孔徑及孔邊距。圓點脫離時可點選孤島預覽短橋、移端點或改為底牌。
 2. 貼上「Ivy、林安、Ivy」三行。切換「同一件／每人一件」，前者映射 G02 標題及子項，後者沿用 G03 的批次方式。保留重複列與內部空格。使用不含中文字形的字體時，第二列指出缺字，提供換字體，不自動刪字。
@@ -62,7 +62,7 @@
 
 ### 2　相框 · G15
 
-[官方相框](https://www.atomm.com/creativetools/photo-frame-generator)支援相紙與多層預覽。[既有 G15](../../packages/core/src/web/app/components/Generators/Projects/Keepsakes/builders.ts)從內窗出發，固定日出裝飾和題字。保留舊款。新模式從實際相紙出發，款式提供圓角、切角、方框，搭配不等寬下框。
+[既有 G15](../../packages/core/src/web/app/components/Generators/Projects/Keepsakes/builders.ts)從內窗出發，固定日出裝飾和題字。保留舊款。新模式從實際相紙出發，款式提供圓角、切角、方框，搭配不等寬下框。
 
 1. 選 4 × 6 in，直式，每邊遮 3 mm，框寬 12 mm。相紙 101.6 × 152.4 mm，內窗 95.6 × 146.4 mm，等寬外框 119.6 × 170.4 mm。切橫式時只互換相紙軸；加寬下框 8 mm 後只增加外高。
 2. 選照片預覽時以半透明區指出遮邊。照片僅作參照，未明確選取雕刻不得輸出。留空題字可匯入。切換單框、背板、上抽式換照夾層時同步更新零件數。顯示外框與排版尺寸，保留取片缺口。
@@ -94,14 +94,14 @@
 
 ### 6　組裝小屋 · 新 G52
 
-[官方房屋](https://www.atomm.com/creativetools/house-ornament-generator)和社群村屋合為一種結構。用原創山牆、圓形採光口和可變窗距構成街屋。依需求切換模型或 LED 燈罩，進階才展開可換立面、穿線、檢修蓋、出簷及連棟基座。
+用原創山牆、圓形採光口和可變窗距構成街屋。依需求切換模型或 LED 燈罩，進階才展開可換立面、穿線、檢修蓋、出簷及連棟基座。
 
 1. 屋身寬 78、深 58、牆高 64、屋脊升高 26、板厚 3 mm。屋身高 90 mm，側牆夾在前後牆間，側牆淨深 52 mm。展開為前牆一片、後牆一片、側牆兩片、屋頂兩片、底板一片，共七片。屋身、外包絡、展開用料分列。
 2. 改窗數、門型及坡度，立面與展開同步。側窗離接縫不足時可減窗或加深。LED 模式依實測燈座和檢修空間設底孔，模型模式移除孔。兩棟並排時標示相交屋簷。第一版只驗證單棟膠合，插榫和連棟需另試組。
 
 ### 7　3D 模型疊層 · 獨立 2D 工具
 
-[官方切片](https://www.atomm.com/creativetools/3d-model-layer-slicer)已可調整方向、板厚與定位。[現有 STL 匯入](../../packages/core/src/web/app/svgedit/operations/import/importStl/index.ts)將模型作為內雕物件。僅沿用解析方式，2D 工具獨立處理單位確認、網格檢查、分層、排版與匯入。
+[現有 STL 匯入](../../packages/core/src/web/app/svgedit/operations/import/importStl/index.ts)將模型作為內雕物件。僅沿用解析方式，2D 工具獨立處理單位確認、網格檢查、分層、排版與匯入。
 
 1. 在一般 2D 文件選本機封閉 STL、確認單位與目標尺寸。三軸比較層數、用板數和最小接觸區。選方向後依板厚取最接近的整層，顯示實際尺寸和誤差。高度 61、板厚 3 mm 得 20 層、60 mm，短 1 mm。使用者確認後按比例調整，或改板厚，不偷偷拉伸單軸。
 2. 檢視堆疊、展開、逐層及分板。截面取層中點，保留內孔與多個外輪廓。定位孔從各層共同實心區求解，檢查最小孔壁。失敗時指向問題層，提供移孔、取消孔或換方向。相鄰層無黏合區時阻擋。

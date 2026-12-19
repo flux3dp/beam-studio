@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Phase 1 implemented (PR #931) — usage-aware cadence (Phase 2) and cloud/fleet (Phase 3) still pending; see §12. 2026-12-11: the separate top-bar maintenance button was folded into the machine menu (D13) |
+| **Status** | Phase 1 merged in #931. Phase 2 usage counters and reminders are implemented. Approved hour limits and Phase 3 cloud and fleet support remain pending. The machine menu has hosted the checklist since 2026-12-11 (D13). |
 | **Author** | Product (AI PM agent) |
 | **Created** | 2026-06-30 |
 | **Target product** | Beam Studio (desktop + web) |
@@ -14,17 +14,17 @@
 
 ## 1. Summary
 
-Beam Studio today has **no in-software maintenance support**. Maintenance lives entirely in Help Center articles (e.g. *4-1 Beambox II – Maintenance Checklist*) plus a downloadable PDF grid that the user is expected to **print and tick by hand**. Regular maintenance directly governs cut quality and the lifespan of the laser tube, mirrors, and chiller — yet the current experience is paper, out-of-app, easy to forget, and impossible for the software to remind on.
+Before Phase 1, maintenance instructions lived in Help Center articles and printable checklists. Operators had to keep track of when they last cleaned the machine and which tasks were due.
 
 This PRD specifies a **digital maintenance checklist**: a per-machine popup dialog, opened from a menu/TopBar entry, that lists each maintenance task for the connected machine's model, shows its status (OK / due soon / overdue) computed from when it was last done, and lets the user **mark a task done** (or, for inspection tasks, Pass/Fail) with one click. A **machine dropdown** at the top switches which machine's records are shown. The dialog gives **positive feedback** — a per-task celebratory toast and a machine-level "health" state that congratulates the user when all essential tasks are current.
 
-The change is mostly **new** (no maintenance subsystem exists), but it **reuses** established patterns: model/workarea config (`workArea`, `getWorkarea`), connected-device selection (`get-device.ts`, `SelectMachineButton`), per-device local storage keyed by UUID/serial (`deviceStore.ts`), the central dialog registry (`dialog-caller.tsx`), the toast system (`message-caller.ts`), and `en.ts` i18n.
+The checklist **reuses** established patterns: model/workarea config (`workArea`, `getWorkarea`), connected-device selection (`get-device.ts`, `SelectMachineButton`), per-device local storage keyed by UUID/serial (`deviceStore.ts`), the central dialog registry (`dialog-caller.tsx`), the toast system (`message-caller.ts`), and `en.ts` i18n.
 
 The single most important design choice: each model's checklist is described by a **declarative schedule config** (a typed data object), not hard-coded UI. This is what makes "different machines need different tables" cheap — adding HEXA's or Ador's table is data, not code — and sets up a future where FLUX **pushes schedule updates remotely** without an app release.
 
-## 2. Background & current state
+## 2. Background before Phase 1
 
-### 2.1 What exists today
+### 2.1 Original workflow
 
 - **Maintenance is documentation-only.** The canonical artifact is the Help Center article *4-1 Beambox II – Maintenance Checklist* and its printable PDF. The PDF is a static grid: **Area × Item × Key Points × Weeks (W1–W12 over 3 months)**, with dashes marking which weeks each item is due. The article explicitly says *"Print the following table for the machine user or maintenance personnel."*
 - **HEXA has a separate checklist** (article *4-1 HEXA – Maintenance Checklist*), confirming that **schedules are model-specific** and that any solution must be multi-model from day one.
@@ -296,7 +296,7 @@ This is the capability paper and competitors structurally cannot offer.
 
 - **Phase 0 — Foundations:** ✅ **Shipped (PR #931).** `MaintenanceSchedule`/`Cadence` types, status engine, storage key, i18n namespace, `dialog-caller` registration.
 - **Phase 1 — Core (this PRD's MVP):** ✅ **Shipped (PR #931).** dialog UI, schedules for **9 models** (Ador, beamo, beamo II, Beambox, Beambox Pro, Beambox II, HEXA, HEXA RF, Promark — FLUX-authored only, exceeding the original Beambox II + HEXA scope), per-machine records, Mark-done/Pass-Fail, material-driven lube cadence, machine dropdown, per-task toasts + health celebration, **both** Machines + Help menu entries **and** the TopBar badge (folded into the machine menu on 2026-12-11, D13), Print/PDF. **No startup reminder.** `per_operation` uses a usage gate off the `'device'` job-start bus (`lastUsedAt`) rather than a pure elapsed-time proxy.
-- **Phase 2 — Usage-aware:** operation-day counter + engraving-hours from job/monitor events; "whichever comes first"; smarter `per_operation`. Introduce the **tuned, opt-out startup reminder** (deferred from Phase 1).
+- **Phase 2 — Usage-aware.** The [Phase 2 implementation](maintenance-checklist-phase-2.md) tracks completed jobs, operating days and observed running time. It offers reminders at job completion. Hour-based limits still require service approval.
 - **Phase 3 — Cloud & fleet:** remote-fetchable schedules (update tables without release, like material presets); optional account-level sync of records across computers; multi-user "by" attribution; possible store deep-links for consumables.
 
 ## 13. Edge cases & risks

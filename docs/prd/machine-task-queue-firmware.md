@@ -8,7 +8,7 @@
 | **Target** | FLUX machine **firmware** — storage-capable models (Ador `ado1`, Beambox II `fbb2`, beamo II `fbm2`, HEXA `fhexa1`, HEXA RF `fhx2rf`, Promark `fpm1`) |
 | **Owner area** | Machine firmware — task execution & storage |
 | **Companion PRD** | [Work Manager (software)](work-manager.md) — the Beam Studio side that consumes this contract (§7.6) |
-| **Scope note** | This document specifies the **firmware contract only**. It is deliberately **additive and minimal**; the software ships and works **without** it (app-side-only queue) and lights up the machine-backed behavior when a machine advertises support. |
+| **Scope note** | This draft covers a proposed firmware queue with persistent task IDs. The implemented [production queue](production-queue.md) uses existing file operations and manual completion. It works without this contract. |
 
 ---
 

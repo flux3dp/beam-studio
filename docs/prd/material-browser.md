@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented on `feat/material-browser`, PR #992 in review. Shipped in 2.7.2 with the rollout gate OFF (`materialBrowserReleased = false`); release = flip the constant once the preset package is confirmed. See §11 for open items. |
+| **Status** | Merged as #992 on 2026-12-15. The [rollout gate](../../packages/core/src/web/helpers/checkFeature.ts) remains off. Development builds and the local `dev-material-browser` flag can enable it. See §11 for open items. |
 | **Author** | Product (AI PM agent) with Dean. Supersedes the 2026-06-26 product draft (not in the repo); §7 records where the build departed from it. |
 | **Created** | 2026-09-30 (this document); feature work started 2026-08-07 |
 | **Target product** | Beam Studio desktop + web. Multi-tab sync (scenario S11) covers both: Electron tabs and browser tabs. |
@@ -213,7 +213,7 @@ The 2026-06-26 draft was written before the code. Its goals G1–G7, requirement
 
 ## 10. Rollout
 
-1. **PR #992** (this branch): full feature, gate OFF. Ships in 2.7.2 so QA can enable it with the `dev-material-browser` flag on release builds.
+1. **PR #992** merged with the rollout gate off. QA can enable it with the `dev-material-browser` flag on release builds.
 2. **Release**: flip `materialBrowserReleased = true` in `checkFeature.ts` once PM confirms the 2.7.2 preset package; `materialBrowserRegions` starts at `['tw']` (TW + HK). Adding a second region makes the Preferences region picker appear on its own.
 3. **Cloud**: flux-id ships the endpoint, then flip `CLOUD_CATALOG_ENABLED`.
 4. **Phase 2** (not scheduled): cloud sync of user content, favorites in cloud, richer shop integration.

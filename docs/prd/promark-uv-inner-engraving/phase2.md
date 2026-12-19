@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | 進行中（2026-10-22）：P2-2 3D 多選已實作（框選除外，手勢待定）；P2-3 照片轉 3D 的 Beam Studio、Swiftray、flux-id 已實作（flux-id 只做了靜態檢查，§11）；P2-4 填充水平面已實作；P2-5、P2-7 已完成。以上都待上機確認 |
+| **Status** | Beam Studio 已於 2026-11-02 合併 Phase 2（#1041）。2026-10-22 的實作與驗收紀錄如下。P2-2 3D 多選已實作（框選除外，手勢待定）；P2-3 照片轉 3D 的 Beam Studio、Swiftray、flux-id 已實作（flux-id 只做了靜態檢查，§11）；P2-4 填充水平面已實作；P2-5、P2-7 已完成。以上都待上機確認 |
 | **Author** | EstherFu（整理：Claude） |
 | **Created** | 2026-10-19 |
 | **Target product** | Beam Studio 桌面版（Promark `fpm1` UV） |

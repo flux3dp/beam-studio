@@ -1,5 +1,7 @@
 # Beam Studio 的 SVG 匯入能否移到瀏覽器？
 
+> **歷史評估**　下方的 TypeScript 方案是實作前的建議。現行 2D SVG 匯入採用 [Swiftray WASM 前處理](../prd/svg-preprocessing-v2.md)，停用時或遇到不支援的內容時可回退至 FLUXGhost。
+
 2026-12-12 · 技術評估 · 範圍涵蓋 Web 與 Electron 的外部 SVG 匯入，含 3D 內雕。本文沒有實作替代引擎。
 
 ## 決策摘要

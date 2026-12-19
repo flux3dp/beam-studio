@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Phase 1 實作完成（branch `promark-3d-inner-carving` + Swiftray `codex/promark-3d-inner-carving-pr`），待送審。Phase 2 見 [`phase2.md`](phase2.md) |
+| **Status** | Beam Studio 已於 2026-10-28 合併 Phase 1（#1029）。Swiftray 相依版本見下方 External repos。後續功能見 [Phase 2](phase2.md)。 |
 | **Author** | EstherFu（整理：Claude） |
 | **Created** | 2026-10-13 |
 | **Target product** | Beam Studio 桌面版（Promark `fpm1` + UV 雷射源）。網頁版不支援 |

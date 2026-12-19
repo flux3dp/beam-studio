@@ -48,3 +48,11 @@ Thumbs.db
 
 # UI/UX audit process screenshots: kept locally, not published
 uiux_analytics/screenshots/
+
+# Local product research and source data
+/docs/analysis/ai-layer-decomposition.zh-TW.md
+/docs/analysis/atomm-generators.zh-TW.md
+/docs/analysis/atomm-laser-*.csv
+/docs/competitive-gap-analysis.zh-TW.md
+/docs/cuttle-generator-opportunities.zh-TW.md
+/docs/dithering-practical-notes.zh-TW.md

@@ -32,7 +32,7 @@
 | apply.spec.ts | Jest 單元測試 | 自動對位套用：主件縮放／旋轉／位移，及依輪廓複製定位 | Claude 自動產生 (2026-07) |
 | dimension.spec.ts | Jest 單元測試 | 自動對位底層幾何 helper（旋轉後中心點計算） | Claude 自動產生 (2026-07) |
 | dockableStore.spec.ts | Jest 單元測試 | 右側可停靠面板顯示狀態 store（預設值、獨立複本、選擇性通知） | Claude 自動產生 (2026-07) |
-| `apps/web/cypress/e2e/right-panel/text-to-path-web-font.spec.ts` | Cypress E2E | Web 字型（Noto Sans/Fira Sans）轉路徑 + 複製>原地貼上>轉路徑，bbox 容差驗證與顯示一致（發現顯示/轉換字型來源差異約 2.5%，見 bugs/） | Claude 自動產生 (2026-07) |
+| `apps/web/cypress/e2e/right-panel/text-to-path-web-font.spec.ts` | Cypress E2E | Web 字型（Noto Sans/Fira Sans）轉路徑 + 複製>原地貼上>轉路徑，用 bbox 檢查幾何變化。[量測澄清](../bugs/Web字型顯示與轉路徑結果寬度差約2.5%25.md)區分選取框與實際筆畫寬度。 | Claude 自動產生 (2026-07) |
 | `packages/core/src/web/helpers/convertToPath.spec.ts` | Jest 單元測試 | 文字轉路徑邏輯：單一/批次轉換、revert 復原、取消短路、字型替換警告閘門（10 個測試） | Claude 自動產生 (2026-07) |
 | `apps/web/cypress/e2e/right-panel/image-edit-panel.spec.ts` | Cypress E2E | Edit Image 全視窗編輯器：橡皮擦/魔術棒/圓角、undo/redo、套用後影像變更、取消不變（6 個測試） | Claude 自動產生 (2026-07) |
 

@@ -2,7 +2,7 @@
 
 > 撰寫背景：2026-07-04 起的自動化測試建置，共新增 21 支 Cypress E2E spec、17 個 Jest 測試套件（142 個單元測試），
 > 覆蓋原「Beam Studio Test」表 331 項中約 60 項，並經過逐案審查（各分類 `notes/`）、變異測試驗證與人工可讀筆記整理。
-> 過程中發現的未解問題整理於 `docs/tests/bugs/`，各分類測試現況見各資料夾 `Summary.md`。
+> **歷史回顧**　各分類的 `Summary.md`、`notes/` 和 `bugs/` 記錄當時的測試與判斷。後續補上的六支測試見[測試計畫 §1.1](../testing/test-coverage-plan.md)，執行方式見 [Cypress CI](../testing/cypress-ci.md)。
 
 ## 一、測試表與程式碼已經脫節，需要一個「單一事實來源」流程
 
@@ -51,11 +51,11 @@
 - 本地 rig 一鍵執行器與 `.agents/skills/e2e-test/SKILL.md` 中的接線規範（未來新增受限 spec 只需在清單加一行）。
 - Google Fonts 的「攔截層＋真實 API 契約層」雙層模式——適合推廣到其他外部依賴（雲端 API 契約、FLUXGhost 版本升級煙霧測試）。
 
-**優先次序建議（成本效益由高至低）**：
-1. 修 `generateSvgInfo` 靜態參數 bug（修復已在進行）與 `upload-with-machine` 過期斷言——兩者都在掩蓋真實覆蓋。
+**當時的優先次序與後續進度**
+1. `generateSvgInfo` 的[靜態參數問題](bugs/generateSvgInfo-靜態參數落入數字索引鍵.md)已修正。`upload-with-machine` 的[列印圖層斷言](bugs/upload-with-machine測試斷言過期.md)需另行核對。
 2. staging 後端 CSRF 白名單——解鎖雲端 8 項的完整 E2E。
 3. 決策 Ador 邊界顯示的預期行為——決定後即可補上 4 項數值斷言，並消除使用者面向的不一致。
-4. 剩餘 A3 單元測試（convertToPath、auto-save-helper、rotary-axis、googleFontService、OpacitySlider、curve-measurer 錯誤路徑）。
+4. A3 單元測試中的 `convertToPath`、`auto-save-helper`、`rotary-axis`、`googleFontService`、`OpacitySlider` 都已有測試檔。新增前先核對案例，曲面雕刻的錯誤路徑仍需逐項確認。
 5. 相機模擬層 spike（表上 10 項相機測試的前置投資，約 1–2 週）——在以上便宜項目收割完之後再評估。
 
 **最後一個觀察**：這次能在一天內建起 60 項覆蓋，最大的功臣是專案裡已經存在的兩份技能文件（unit-test.md／e2e-test.md）與 25+ 個成熟的自訂指令。**文件化的測試慣例是可以複利的資產**——每次把新的踩坑（FLUXGhost 接線、testIsolation、受控輸入打字）寫回去，下一輪的邊際成本就更低。

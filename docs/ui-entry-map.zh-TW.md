@@ -1,8 +1,8 @@
 # Beam Studio UI 入口與元件層級地圖
 
-> 這是「WHERE」文件：新功能該住在哪一層、從哪個入口進入。搭配「WHAT」文件 `docs/feature-map.zh-TW.md`（功能清單）一起讀。
-> 撰寫 PRD 時，先用本文件判斷入口與層級，避免重複發生「橋接 tabs 功能被競品分析漏掉」的錯誤（該功能其實住在 `components/TabPanel`，由右側面板物件動作列開啟）。
-> 檔名／元件名／路徑保留英文。所有元件路徑相對於 repo 根目錄 `/Users/simon/Dev/beam-studio`，皆已驗證存在。資料來源：實際程式碼走查（2026-07-04）。
+> **歷史快照（2026-07-04）**　本文保留當時的 UI 層級與元件名稱。後續新增的[物件清單](prd/object-list.md)、[多畫布](prd/multi-canvas.md)和[產生器](prd/generator-expansion.md)請查各自的規格。
+> 盤點入口時，請同時檢查物件動作列及其開啟的對話框。例如右側面板的橋接按鈕會開啟 `components/TabPanel`。
+> 搭配[功能地圖](feature-map.zh-TW.md)閱讀。路徑以專案根目錄為基準，可能已有異動。
 
 ---
 
@@ -283,7 +283,7 @@ web 與 Electron 共用同一組 8 個頂層選單（File / Edit / View / Machin
 6. **需要多少畫面空間？** 欄位多／需預覽 → L5 對話框；1–3 個控制項 → L4 區塊；單一開關 → L4 選項或 L6 捷徑。
 
 **已落地的決策範例（可直接引用）：**
-- **橋接 Tabs**：與選取物件相關（步驟 2）＋需要獨立幾何運算畫布（Paper.js）→ 入口放 L4 ActionsPanel 動作按鈕，實體為 L5 `TabPanel` 對話框。撰寫 PRD／競品分析時，這類「入口在動作列、實體是對話框」的功能最容易被漏。
+- **橋接 Tabs**：與選取物件相關（步驟 2）＋需要獨立幾何運算畫布（Paper.js）→ 入口放 L4 ActionsPanel 動作按鈕，實體為 L5 `TabPanel` 對話框。
 - **深度模式 PWM**：影像即時屬性（步驟 2）＋單一開關 → L4 `OptionsBlocks/ImageOptions/PwmBlock`，且 gated 在 Shading 開啟後才出現（步驟 5）。
 - **材質測試產生器**：一組產生工具、非高頻（步驟 4）→ L2 Generator 抽屜項目，開 L5 `MaterialTestGeneratorPanel`；手機隱藏。
 
@@ -293,9 +293,9 @@ web 與 Electron 共用同一組 8 個頂層選單（File / Edit / View / Machin
 
 1. **AdvancedBlock 長捲動 Collapse**（`RightPanel/ConfigPanel/AdvancedBlock.tsx`）
    - 「進階設定」是單一 Collapse，內容依機型/模組把 10+ 個 Block 平鋪堆疊（Focus/Diode/Wobble/Frequency/PulseWidth/SCurve/AmDensity/RefreshInterval/Nozzle/SingleColor…）。多模組機型展開後很長，需大幅捲動、缺乏分組。
-   - 討論方向：改用 LightBurn 式 popup／分頁重構（見照片雕刻相關 PRD 討論、`docs/dithering-practical-notes.zh-TW.md`）。
+   - 當時的討論方向是把參數分頁或移入彈出視窗。
 2. **物件動作列的隱藏對話框入口**（`RightPanel/ActionsPanel.tsx`）
-   - 多個看似「面板內動作」的按鈕其實開 L5 對話框（橋接 Tab、Offset、Array、Crop、影像編輯、印章、Smart Nest、Rotary Warped）。從 UI 表面難以判斷哪些是即時、哪些會彈窗——這正是橋接被競品分析漏掉的結構性原因。做功能盤點時務必展開每個元件型別的動作集。
+   - 多個看似「面板內動作」的按鈕其實開 L5 對話框（橋接 Tab、Offset、Array、Crop、影像編輯、印章、Smart Nest、Rotary Warped）。從 UI 表面難以判斷哪些是即時、哪些會彈窗。做功能盤點時務必展開每個元件型別的動作集。
 3. **相機預覽子工具分散**
    - 左側只有單一 Preview 按鈕；精準/廣角/即時/清除/調整高度等子工具進入預覽模式後才出現在 `SvgEditor/PreviewFloatingBar.tsx`（畫布浮動列），與左側工具列脫節，新人不易發現。
 4. **設定入口雙生但實體同一**

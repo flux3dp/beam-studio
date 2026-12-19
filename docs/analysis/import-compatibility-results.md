@@ -2,7 +2,9 @@
 
 2026-12-12 · Beam Studio `simon` 工作區 · macOS arm64，Chrome 無頭模式、實際網頁編輯器與本機 FLUXGhost 2.5.8、FluxSVG 2.7.9。以畫布圖層、物件、幾何和對話框為準，未連接實體機器。詳見 [Swiftray WebAssembly 評估](swiftray-qt-wasm-feasibility.md)、[SVG 引擎替換評估](fluxsvg-browser-feasibility.md)、[向量匯入規格](../prd/vector-import-compatibility.md)、[PDF 匯入規格](../prd/pdf-import-reliability.md)。
 
-## 匯入路徑
+## 2026-12-12 測試環境的匯入路徑
+
+以下保留當時的 FLUXGhost 測試基準。現行 SVG 分流見[前處理引擎規格](../prd/svg-preprocessing-v2.md)及[匯入實作](../../packages/core/src/web/app/svgedit/operations/import/importSvg/utils/uploadAndDivideSvg.ts)。
 
 | 輸入 | 進入編輯器前 |
 |---|---|

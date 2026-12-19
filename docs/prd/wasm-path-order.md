@@ -75,6 +75,6 @@ The solver samples convergence after 500 ms and then at one-second intervals. Fa
 
 ## Test plan
 
-1. Follow the [build and verification commands](../../tools/svg-preprocessing/README.md#verify-the-bundled-272-engine). All 41 Swiftray tests and six workspace boundary checks passed. The Chrome worker test checks the full order and direction of eight open strokes, one and two layers of 400 rectangles, disabled GA, optional progress, repeated cuts, input limits and recovery after a failed module fetch.
+1. To reproduce the 2.7.2 measurements, follow the [build and verification commands](../../tools/svg-preprocessing/README.md) from the older baseline and stop applying patches after `2.7.2-path-order.patch`. In that build, all 41 Swiftray tests and six workspace boundary checks passed. The Chrome worker test checks the full order and direction of eight open strokes, one and two layers of 400 rectangles, disabled GA, optional progress, repeated cuts, input limits and recovery after a failed module fetch.
 2. In Beam Studio, run Jest with `--runInBand` on `helpers/svg-preprocessing/client.spec.ts` and the PathPreview suites `localVectors.spec.ts`, `PathPreview.spec.tsx` and `PreviewPreparation.spec.tsx`. All 92 tests passed. A browser cancellation at 3% followed by reopening the village also returned the original record hash.
 3. Compare `_solve` with the 2.7.1 build using small open, closed, mixed and tied endpoints. In 104 comparisons covering both GA and greedy, path indices, reversal flags and travel costs matched exactly.

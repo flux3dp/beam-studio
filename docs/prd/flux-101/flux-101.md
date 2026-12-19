@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented on `feat/flux-101` (2026-10-06), PR pending; companion flux-id PR #682 open, credits UI appears once it deploys |
+| **Status** | Beam Studio merged #1017 on 2026-10-13. Confirm credit grants separately against the [flux-id backend](credits-backend.md) (PR #682). |
 | **Author** | Product (AI PM agent); revised with Engineering |
 | **Created** | 2026-06-30 |
 | **Revised** | 2026-10-06 (decisions D11–D24 below supersede the v1 text; §8a is the merge checklist) |

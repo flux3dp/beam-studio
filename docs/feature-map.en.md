@@ -1,7 +1,7 @@
 # Beam Studio Feature Map
 
-> Companion app for FLUX laser machines. Sources: release-test sheet (331 cases), codebase, `lang/en.ts` · `zh-tw.ts`. Test coverage details: `docs/tests/<category>/Summary.md`. Chinese version: `feature-map.zh-TW.md`.
-> Entry-point / component hierarchy (which level & component each feature lives in): `docs/ui-entry-map.zh-TW.md`.
+> **Historical snapshot · July 2026.** This inventory reflects the 331-case release sheet and the code at the time. See the [documentation index](README.md) for newer specifications, including browser recovery, SVG preprocessing and native Beamy chat.
+> [Traditional Chinese](feature-map.zh-TW.md) · [UI entry points](ui-entry-map.zh-TW.md) · [Test review](tests/Overall-Analysis.md)
 
 ## Platforms & Backends
 
