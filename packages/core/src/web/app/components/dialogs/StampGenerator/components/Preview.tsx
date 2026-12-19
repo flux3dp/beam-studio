@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 
-import { Spin } from 'antd';
+import { Radio, Spin } from 'antd';
 
 import Die from '@core/app/components/common/StampPreview/Die';
 import Impression from '@core/app/components/common/StampPreview/Impression';
@@ -19,12 +19,17 @@ import { buildModel } from './stampPreview/model';
 import { dimensions, paintSurface } from './stampPreview/surface';
 import useStampSurface from './stampPreview/useStampSurface';
 
-const Preview = (): React.JSX.Element => {
+interface PreviewProps {
+  mode: Mode;
+  onChange: (mode: Mode) => void;
+}
+
+const Preview = ({ mode, onChange }: PreviewProps): React.JSX.Element => {
+  const [kraft, setKraft] = useState(false);
   const previewSvg = useStampStore((s) => s.previewSvg);
   const isPending = useStampStore((s) => s.pendingTemplateId !== null);
   const { flipHorizontal, shape, sizeRatio } = useStampSurface();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<Mode>('design');
 
   const createModel = useCallback(
     () => shape && buildModel({ flipHorizontal, shape, sizeRatio }),
@@ -84,7 +89,24 @@ const Preview = (): React.JSX.Element => {
             </div>
           )}
           {mode === '3d' && shape && <Die createModel={createModel} />}
-          {mode === 'imprint' && shape && <Impression paint={paint} />}
+          {mode === 'imprint' && shape && (
+            <>
+              <div className={kraft ? styles.kraft : undefined} style={{ display: 'contents' }}>
+                <Impression paint={paint} />
+              </div>
+              <div className={styles.paperChoice}>
+                <Radio.Group
+                  onChange={(event) => setKraft(event.target.value)}
+                  options={[
+                    { label: t.basic.white_paper, value: false },
+                    { label: t.basic.kraft, value: true },
+                  ]}
+                  optionType="button"
+                  value={kraft}
+                />
+              </div>
+            </>
+          )}
           {isPending && (
             <div className={styles.loading}>
               <Spin />
@@ -93,7 +115,7 @@ const Preview = (): React.JSX.Element => {
         </div>
         <Photo active={mode === 'photo'} />
       </div>
-      <Modes mode={mode} onChange={setMode} />
+      <Modes mode={mode} onChange={onChange} />
     </div>
   );
 };

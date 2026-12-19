@@ -20,10 +20,11 @@ export function paintSurface(
   canvas: HTMLCanvasElement,
   { flipHorizontal, shape }: StampSurface,
   side: 'die' | 'paper',
+  resolution = 1024,
 ) {
   const { bounds, cut, engrave } = shape;
   const mirror = side === 'die' ? flipHorizontal : !flipHorizontal;
-  const scale = 1024 / Math.max(bounds.width, bounds.height);
+  const scale = resolution / Math.max(bounds.width, bounds.height);
 
   canvas.width = Math.max(1, Math.round(bounds.width * scale));
   canvas.height = Math.max(1, Math.round(bounds.height * scale));

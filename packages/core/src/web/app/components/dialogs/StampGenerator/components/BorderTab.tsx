@@ -2,6 +2,7 @@ import React, { memo } from 'react';
 
 import { InputNumber, Switch } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 
 import IconSelectorGrid from '@core/app/widgets/IconSelectorGrid';
 import useI18n from '@core/helpers/useI18n';
@@ -17,7 +18,7 @@ import panelStyles from './OptionsPanel.module.scss';
  * export scale) and dash rows, or the frame style grid.
  */
 const BorderTab = (): null | React.JSX.Element => {
-  const { stamp_generator: t } = useI18n();
+  const { beambox, stamp_generator: t } = useI18n();
   const border = useStampStore((s) => s.state?.border);
   const shape = useStampStore((s) => s.template?.border?.shape ?? 'rect');
   const hasStyles = useStampStore((s) => s.template?.border?.styles !== false);
@@ -51,7 +52,11 @@ const BorderTab = (): null | React.JSX.Element => {
         <IconSelectorGrid
           className={classNames(styles.grid, { [styles.wideGrid]: isWide })}
           itemClassName={isWide ? styles.wide : undefined}
-          items={frameStyles.map((s) => ({ innerHTML: s.svg, key: s.key }))}
+          items={frameStyles.map((s, index) => ({
+            innerHTML: s.svg,
+            key: s.key,
+            label: sprintf(beambox.elements_panel.variant_name, t.border.frame, index + 1),
+          }))}
           onSelect={select}
           selectedKey={border.style}
         />

@@ -70,3 +70,50 @@
     @include generator.card-body;
   }
 }
+
+.help {
+  margin-top: -8px;
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.warning {
+  margin-top: -8px;
+  color: #88460b;
+  background: #fff5dd;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.proof {
+  @include generator.card;
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 12px;
+  background: #fffefa;
+  cursor: zoom-in;
+  color: inherit;
+  width: 100%;
+  &:hover {
+    border-color: variables.$primary-blue;
+  }
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+  }
+  > span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  font-size: 12px;
+  font-weight: 500;
+
+  canvas {
+    width: 100%;
+    height: clamp(100px, 16vh, 160px);
+    object-fit: contain;
+  }
+}

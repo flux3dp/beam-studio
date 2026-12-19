@@ -26,8 +26,17 @@ jest.mock('@core/app/components/common/StampPreview/model', () => ({
 
 import useStampStore from '../useStampStore';
 
-import Preview from './Preview';
 import { initialView } from '@core/app/components/common/StampPreview/model';
+import type { Mode } from '@core/app/components/common/StampPreview/Modes';
+
+import PaperProof from './PaperProof';
+import StampPreview from './Preview';
+
+function Preview() {
+  const [mode, setMode] = React.useState<Mode>('design');
+
+  return <StampPreview mode={mode} onChange={setMode} />;
+}
 
 const labels = i18n.lang.support.stamp;
 const choose = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -58,6 +67,23 @@ afterEach(() => {
   window.ResizeObserver = originalObserver;
   jest.restoreAllMocks();
   jest.useRealTimers();
+});
+
+it('updates the compact paper proof when the die orientation changes', () => {
+  const enlarge = jest.fn();
+
+  render(<PaperProof onEnlarge={enlarge} />);
+  fireEvent.click(screen.getByRole('button', { name: labels.imprint }));
+  expect(enlarge).toHaveBeenCalledTimes(1);
+
+  const ink = screen.getByRole('img', { name: labels.ink }) as HTMLCanvasElement;
+
+  expect(ink.width).toBe(256);
+  expect(ink.getContext('2d')!.scale).toHaveBeenCalledWith(256 / 120, 128 / 60);
+  act(() => useStampStore.setState({ state: { flipHorizontal: false } as StampState }));
+  expect(ink.getContext('2d')!.scale).toHaveBeenLastCalledWith(-256 / 120, 128 / 60);
+  act(() => useStampStore.setState({ pendingTemplateId: 'another' }));
+  expect(screen.queryByRole('img')).toBeNull();
 });
 
 it('keeps the design SVG unmodified while the impression reacts to scale and mirror edits', () => {

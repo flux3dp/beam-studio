@@ -3,8 +3,10 @@ import React, { useCallback, useState } from 'react';
 import { Button } from 'antd';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import type { Mode } from '@core/app/components/common/StampPreview/Modes';
 import GeneratorDialog, { GeneratorWorkspace } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
+import GeneratorTitle from '@core/app/components/Generators/GeneratorTitle';
 import { isSameSettings, rememberSettings } from '@core/app/components/Generators/rememberedSettings';
 import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
 import alertConstants from '@core/app/constants/alert-constants';
@@ -28,6 +30,7 @@ interface StampGeneratorProps {
 
 const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => {
   const { generators: tGenerators, global: tGlobal, recipe_generator, stamp_generator: t } = useI18n();
+  const [mode, setMode] = useState<Mode>('design');
   const [isExporting, setIsExporting] = useState(false);
   // While a template's font probe is pending, the bar and picker already show that template as current.
   const pendingTemplateId = useStampStore((s) => s.pendingTemplateId);
@@ -125,10 +128,11 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
       maskClosable={false}
       onCancel={onClose}
       open
-      title={tGenerators.stamp_generator}
+      recenterOnResize
+      title={<GeneratorTitle id="stamp" />}
     >
       <GeneratorWorkspace
-        preview={<Preview />}
+        preview={<Preview mode={mode} onChange={setMode} />}
         tabs={
           <ScrollableTabs
             activeKey={category}
@@ -146,7 +150,7 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
           <TemplatePicker category={category} currentTemplateId={templateId} onSelect={handleTemplateChange} />
         }
       >
-        <OptionsPanel />
+        <OptionsPanel onEnlarge={() => setMode('imprint')} showProof={mode === 'design'} />
       </GeneratorWorkspace>
     </GeneratorDialog>
   );

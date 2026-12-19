@@ -184,6 +184,19 @@
   }
 }
 
+.kraft .paper {
+  background:
+    repeating-linear-gradient(110deg, rgba(111, 68, 20, 0.028) 0 1px, transparent 1px 4px),
+    linear-gradient(124deg, #f0d29e, #d9b27e);
+  canvas {
+    mix-blend-mode: multiply;
+  }
+}
+.paperChoice {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 12px;
+}
 .paper {
   display: flex;
   align-items: center;

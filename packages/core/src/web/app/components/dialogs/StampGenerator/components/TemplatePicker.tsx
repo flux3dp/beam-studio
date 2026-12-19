@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import { getVisibleTemplates } from '../templates';
 import type { TemplateCategory } from '../types';
 
+import { ImpressionCanvas } from './PaperProof';
 import styles from './TemplatePicker.module.scss';
 
 interface TemplatePickerProps {
@@ -21,11 +22,15 @@ const TemplatePicker = ({ category, currentTemplateId, onSelect }: TemplatePicke
         .map((template) => {
           return (
             <button
+              aria-label={template.id}
+              aria-pressed={template.id === currentTemplateId}
               className={classNames(styles.item, { [styles.active]: template.id === currentTemplateId })}
               key={template.id}
               onClick={() => onSelect(template.id)}
+              type="button"
             >
-              <img alt={template.id} src={template.thumbnail} />
+              <img alt="" src={template.thumbnail} />
+              {template.id === currentTemplateId && <ImpressionCanvas thumbnail />}
             </button>
           );
         })}

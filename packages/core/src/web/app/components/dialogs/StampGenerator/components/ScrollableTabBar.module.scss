@@ -27,7 +27,11 @@
   overflow-x: auto;
   scrollbar-width: none;
 
-  :global(.ant-tabs-nav) {
+  // Ant normally gets its flex layout from the direct Tabs > nav selector.
+  // This scroll wrapper breaks that chain and otherwise puts overflow actions on a second line.
+  > :global(.ant-tabs-nav) {
+    display: flex;
+    align-items: center;
     width: max-content;
     min-width: 100%;
     min-height: 40px;
