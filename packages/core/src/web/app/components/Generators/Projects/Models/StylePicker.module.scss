@@ -10,7 +10,7 @@
   flex-wrap: wrap;
   margin-bottom: 4px;
 
-  span {
+  > span {
     color: v.$tertiary-gray;
     font-size: 12px;
     font-weight: 400;
@@ -29,7 +29,7 @@
     row-gap: 4px;
 
     .option {
-      grid-template-rows: 40px 1fr;
+      grid-template-rows: var(--sample-height, 40px) 1fr;
     }
   }
 }
@@ -92,6 +92,52 @@
   &:has(:focus-visible) {
     outline: 2px solid v.$primary-gray;
     outline-offset: -2px;
+  }
+}
+
+.architecture {
+  --sample-height: 52px;
+
+  .heading {
+    align-items: center;
+    min-height: 28px;
+  }
+
+  .option {
+    padding-inline: 2px;
+    word-break: keep-all;
+  }
+
+  img {
+    height: 60px;
+  }
+}
+
+.restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  min-height: 28px;
+  color: v.$primary-gray;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+
+  &:enabled:hover {
+    background: v.$backgroundColor;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    color: v.$disabled-gray;
+    cursor: default;
   }
 }
 

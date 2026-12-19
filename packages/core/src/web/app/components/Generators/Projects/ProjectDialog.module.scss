@@ -336,6 +336,10 @@
   }
 }
 
+.dialog.model [data-generator-project='G56'] .sizes {
+  row-gap: 4px;
+}
+
 // Eight box styles and up to five rows of controls.
 .dialog.model:has([data-generator-project='G54']) {
   --workspace-height: min(600px, calc(100dvh - 160px));

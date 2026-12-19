@@ -211,7 +211,10 @@ const importRecipeBuildUnlocked = async (
 
       if (build.parts) {
         // Folded kits use the canvas-bound template representation to preserve their face poses.
-        recordRecipeKit(title, build.parts, cuts, { template: build.parts.some((part) => !!part.panels) });
+        recordRecipeKit(title, build.parts, cuts, {
+          template: build.parts.some((part) => !!part.panels),
+          viewDirection: build.viewDirection,
+        });
       }
 
       for (const { layer } of hidden) {

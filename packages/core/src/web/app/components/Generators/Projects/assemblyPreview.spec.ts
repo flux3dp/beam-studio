@@ -17,7 +17,7 @@ import type { RecipeBuild } from '../../dialogs/RecipeGenerator/types';
 import { previewParts } from './assemblyPreview';
 import { buildProject } from './build';
 import { projects } from './catalog';
-import { defaultForm } from './form';
+import { defaultForm, selectStyle } from './form';
 
 jest.mock('uuid', () => ({ v4: () => jest.requireActual<{ randomUUID: () => string }>('node:crypto').randomUUID() }));
 jest.mock('../../beambox/PathPreview/AssemblyLab/view', () => ({ createView: jest.fn() }));
@@ -91,7 +91,10 @@ async function compare(build: RecipeBuild, count: number) {
     return { created, indices, layer: { element }, marks };
   });
 
-  recordRecipeKit('Project', build.parts!, sheets, { template: build.parts!.some((p) => !!p.panels) });
+  recordRecipeKit('Project', build.parts!, sheets, {
+    template: build.parts!.some((p) => !!p.panels),
+    viewDirection: build.viewDirection,
+  });
 
   const root = new DOMParser().parseFromString(
     new XMLSerializer().serializeToString(svg),
@@ -114,6 +117,8 @@ async function compare(build: RecipeBuild, count: number) {
         part.name === expected.name && part.kit?.pose.position.every((n, i) => n === expected.kit?.pose.position[i]),
     );
 
+    expect(actual?.kit?.interior).toEqual(expected.kit?.interior);
+    expect(actual?.kit?.viewDirection).toEqual(expected.kit?.viewDirection);
     expect(actual?.kit?.pose.rotation).toEqual(expected.kit?.pose.rotation);
     expect(
       assembly.instances
@@ -226,3 +231,21 @@ test.each(['G53', 'G55', 'G56'])('%s separates pieces only in the inspection vie
   expect(result.build).toEqual(original);
   await compare(result.build, parts.length);
 });
+
+test.each([12, 12, 12, 11, 9, 14, 16, 9].map((pieces, style) => ({ pieces, style })))(
+  'house $style preserves its recommended proportions, interior shading and street view on reopen',
+  async ({ pieces, style }) => {
+    const project = projects.find((p) => p.id === 'G56')!;
+    const form = defaultForm(project);
+
+    form.dimensions = selectStyle(project, form, project.fields[0], String(style));
+
+    const result = await buildProject(project, form);
+
+    if (!('build' in result)) throw new Error(JSON.stringify(result));
+
+    expect(result.build.viewDirection).toHaveLength(3);
+    expect(result.build.parts?.every((p) => p.interior)).toBe(true);
+    await compare(result.build, pieces);
+  },
+);

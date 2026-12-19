@@ -40,6 +40,9 @@ export function validPart(part: RecipePart): boolean {
   return (
     !!part &&
     validPose(part) &&
+    (part.interior === undefined ||
+      part.interior === true ||
+      (vector(part.interior, 3) && part.interior[0] > 0 && part.interior[1] > 0)) &&
     (part.frosted === undefined || (typeof part.frosted === 'boolean' && part.opacity !== undefined)) &&
     (part.panels === undefined ||
       (!part.bend &&
@@ -250,6 +253,7 @@ export function recordRecipeKit(
     color,
     cuts,
     frosted,
+    interior,
     name: label,
     opacity,
     packingAngle,
@@ -271,6 +275,7 @@ export function recordRecipeKit(
       ...(template ? { bend, frosted, panels, stitchMm } : {}),
       color,
       cuts,
+      interior,
       name: label,
       opacity,
       packingAngle,

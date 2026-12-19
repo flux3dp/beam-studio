@@ -47,6 +47,8 @@ export interface Project {
   /** Numerals on technical tools use a fixed bundled face even without text input. */
   numbered?: boolean;
   presets?: Array<{ label: Copy; values: Values }>;
+  /** Suggested dimensions keyed by style index. Preserve measurements the user has overridden. */
+  styleSizes?: Values[];
   text?: { initial: string; label: Copy; maxChars?: number; maxLines?: number; optional?: boolean };
   /** Construction or use tip in the editor. */
   tip: Copy;

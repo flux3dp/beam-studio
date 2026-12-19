@@ -229,12 +229,14 @@ async function assemble(pages: Page[], read: ReadPath, firstCanvasId: string): P
         group: false,
         id: key + '/' + part.cuts[0],
         kit: {
-          ...(data.canvasId ? { bend: part.bend, stitchMm: part.stitchMm, viewDirection: data.viewDirection } : {}),
+          ...(data.canvasId ? { bend: part.bend, stitchMm: part.stitchMm } : {}),
           id: key,
+          interior: part.interior,
           layerKey: key + '/' + data.page,
           name,
           pathIds,
           pose: { position: part.position, rotation: part.rotation },
+          viewDirection: data.viewDirection,
         },
         layers: [
           {

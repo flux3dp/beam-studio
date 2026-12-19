@@ -49,14 +49,19 @@ export function previewParts(plan: Plan, spread = false) {
     }));
   });
   const sources: Source[] = faces.map(
-    ({ color, cuts, d: face, name, opacity, position: [x, y, z], rotation, spread: delta, thickness }, i) => ({
+    (
+      { color, cuts, d: face, interior, name, opacity, position: [x, y, z], rotation, spread: delta, thickness },
+      i,
+    ) => ({
       canvasId: id,
       group: false,
       id: String(i),
       kit: {
         id,
+        interior,
         name,
         pose: { position: spread && delta ? [x + delta[0], y + delta[1], z + delta[2]] : [x, y, z], rotation },
+        viewDirection: spread ? undefined : plan.viewDirection,
       },
       layers: [
         {
@@ -96,7 +101,7 @@ export function createPreview(canvas: HTMLCanvasElement) {
       }));
 
       view.update({
-        assembly: { id, instances, joints: [], name: id },
+        assembly: { id, instances, joints: [], kitId: plan.viewDirection ? id : undefined, name: id },
         conflicts: new Set(),
         focus: null,
         library: new Map(parts.map((part) => [part.id, part])),

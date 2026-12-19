@@ -30,6 +30,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import { prepareSnap } from './faceSnap';
 import { reposition, turn } from './kinematics';
+import { shadeInterior } from './shadeInterior';
 import { snapFace } from './snap';
 import { createHandles, type Handle, measureHandle } from './transformHandles';
 import type { Assembly, Instance, Sheet, SurfaceArt, Vec3 } from './types';
@@ -228,7 +229,12 @@ export function createView(canvas: HTMLCanvasElement): LabView {
     grid.position.z = box.isEmpty() ? -0.1 : Math.min(0, box.min.z) - 0.05;
     shadow.position.z = grid.position.z - 0.025;
     grid.scale.setScalar(Math.max(1, span / 500));
-    key.position.copy(center).add(new Vector3(-span * 1.4, -span, span * 2.5));
+
+    // Tall facades cast long shadows across a narrow card. Bring the key
+    // nearer the street axis so the shadow ends inside the preview.
+    const lateral = kit?.interior && card ? 0.55 : 1.4;
+
+    key.position.copy(center).add(new Vector3(-span * lateral, -span, span * 2.5));
     key.target.position.copy(center);
     Object.assign(key.shadow.camera, { bottom: -span, far: span * 8, left: -span, right: span, top: span });
     key.shadow.camera.updateProjectionMatrix();
@@ -297,6 +303,9 @@ export function createView(canvas: HTMLCanvasElement): LabView {
           roughness: sheet.material === 'acrylic' ? 0.16 : 0.72,
           transparent: sheet.opacity !== undefined && sheet.opacity < 1,
         });
+
+        if (part.kit?.interior) shadeInterior(material, part.kit.interior);
+
         const mesh = new Mesh(geometry.solid, material);
         const outline = new LineSegments(geometry.outline, edges);
 

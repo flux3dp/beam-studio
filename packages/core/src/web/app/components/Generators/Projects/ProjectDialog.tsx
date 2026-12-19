@@ -25,7 +25,7 @@ import type { Outcome } from './build';
 import { buildProject } from './build';
 import Drawing from './Drawing';
 import type { Form } from './form';
-import { defaultForm, parse, sourceLines, stepOf } from './form';
+import { defaultForm, parse, selectStyle, sourceLines, stepOf } from './form';
 import PrintPreview from './Keepsakes/PrintPreview';
 import { printSize } from './Keepsakes/printSize';
 import StylePicker from './Models/StylePicker';
@@ -214,7 +214,14 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
   const textError = project.id === 'G02' && lines.length < 2 ? t.minimum : !lines.length ? r.errors.required : limit;
 
   const renderField = (field: NumberField) => {
-    const change = (value: string) => update({ dimensions: { ...form.dimensions, [field.key]: value } });
+    const change = (value: string) => {
+      const track = project.styleSizes && Object.hasOwn(project.styleSizes[0], field.key);
+
+      update({
+        dimensions: { ...form.dimensions, [field.key]: value },
+        ...(track && { overrides: Array.from(new Set([...(form.overrides ?? []), field.key])) }),
+      });
+    };
     const value = form.dimensions[field.key];
 
     return (
@@ -509,7 +516,17 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
             field={styleField}
             layered={project.id === 'G55' && !!values.construction}
             locale={locale}
-            onChange={(value) => update({ dimensions: { ...form.dimensions, [styleField.key]: value } })}
+            onChange={(value) => update({ dimensions: selectStyle(project, form, styleField, value) })}
+            onRestoreSizes={
+              form.overrides?.length
+                ? () => {
+                    update({
+                      dimensions: selectStyle(project, form, styleField, form.dimensions[styleField.key], true),
+                      overrides: [],
+                    });
+                  }
+                : undefined
+            }
             project={project}
             value={form.dimensions[styleField.key]}
           />

@@ -53,6 +53,7 @@ export interface Source {
   kit?: {
     bend?: SheetBend;
     id: string;
+    interior?: true | Vec3;
     layerKey?: string;
     name: string;
     pathIds?: string[];

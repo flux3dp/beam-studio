@@ -102,6 +102,8 @@ export interface RecipePart {
   cuts: number[];
   /** Light engraving on colored acrylic, as in the tree cards. */
   frosted?: boolean;
+  /** Shade a panel back, optionally also the indoor part of a floor (half width, half depth, centre Y in mm). */
+  interior?: [number, number, number] | true;
   name: string;
   opacity?: number;
   /** Clockwise rotation applied when packing a featured drawing, in radians. */
@@ -142,6 +144,8 @@ export interface RecipeBuild {
   parts?: RecipePart[];
   /** Single-sheet fold paths. Lengths are native SVG scene units like cut geometry. */
   score?: { dash?: [number, number]; paths: string[] };
+  /** Optional object-to-camera direction for a featured elevation. */
+  viewDirection?: RecipePart['position'];
   widthMm: number;
 }
 

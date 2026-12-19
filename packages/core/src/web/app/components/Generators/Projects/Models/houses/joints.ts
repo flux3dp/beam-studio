@@ -31,25 +31,34 @@ export function joints(stock: number, fit: number, height: number) {
     return [-1, 1].flatMap((sign) => sockets(x + sign * edgeKey(w), y, d));
   }
 
-  function wall(x: number, y: number, w: number, end: boolean, rise: number) {
+  function wall(x: number, y: number, w: number, end: boolean, rise: number, ridge = 0, crown = 0) {
     const base = y + height;
     const mid = x + w / 2;
     const key = edgeKey(w);
-    const pitch = Math.atan2(rise, w / 2);
-    const c = Math.cos(pitch);
-    const s = Math.sin(pitch);
     let path = `M${x} ${y}`;
 
-    if (end) {
+    if (crown) {
+      const step = w / 9;
+
+      for (let i = 0; i < 9; i++) {
+        const courses = Math.min(i + 1, 9 - i);
+        const top = y - stock - 2.5 - ((crown - stock - 2.5) * (courses - 1)) / 4;
+
+        path += `V${top}H${x + (i + 1) * step}`;
+      }
+    } else if (end) {
       // Each sloping key uses the roof's own tangent and normal. On a
       // horizontal floor these reduce to a pair of rectangular tenons.
       for (const sign of [-1, 1]) {
+        const pitch = Math.atan2(rise, w / 2 - sign * ridge);
+        const c = Math.cos(pitch);
+        const s = Math.sin(pitch);
         const cx = mid + sign * key;
-        const cy = y - rise + key * Math.tan(pitch);
+        const cy = y - rise + (key - sign * ridge) * Math.tan(pitch);
 
         path += `L${cx - (tenon * c) / 2} ${cy - (sign * tenon * s) / 2}l${sign * stock * s} ${-stock * c}l${tenon * c} ${sign * tenon * s}l${-sign * stock * s} ${stock * c}`;
 
-        if (sign === -1 && rise) path += `L${mid} ${y - rise}`;
+        if (sign === -1 && rise) path += `L${mid + ridge} ${y - rise}`;
       }
     }
 
