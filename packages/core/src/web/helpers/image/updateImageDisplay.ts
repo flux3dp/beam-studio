@@ -51,6 +51,29 @@ const updateImageDisplay = (
     // A failed editor repaint keeps its last preview. File loads that need
     // guaranteed pixels still reject, including errors from the load callback.
     const failed = (error: unknown) => (rejectOnError ? reject(error) : resolve());
+    const display = (result: Pick<IImageDataResult, 'pngBase64'>) => {
+      if (pending.get(elem) !== request || imgUrl !== elem.getAttribute('origImage')) {
+        if (rejectOnError) reject(new Error('Image changed while loading'));
+        else resolve();
+
+        return;
+      }
+
+      if (elem.hasAttribute('href')) elem.setAttribute('href', result.pngBase64);
+
+      if (!elem.hasAttribute('href') || elem.hasAttribute('xlink:href')) {
+        elem.setAttributeNS(NS.XLINK, 'xlink:href', result.pngBase64);
+      }
+
+      // using this image to avoid redundant update
+      if (isFullColor) {
+        elem.setAttribute('display-fullcolor', '1');
+      } else {
+        elem.removeAttribute('display-fullcolor');
+      }
+
+      resolve();
+    };
     const loading = imageData(imgUrl, {
       grayscale: isFullColor
         ? undefined
@@ -61,30 +84,9 @@ const updateImageDisplay = (
             threshold,
           },
       height: useNativeSize ? undefined : Number.parseFloat(elem.getAttribute('height') ?? '0'),
-      onComplete: (result: IImageDataResult) => {
-        if (pending.get(elem) !== request || imgUrl !== elem.getAttribute('origImage')) {
-          if (rejectOnError) reject(new Error('Image changed while loading'));
-          else resolve();
-
-          return;
-        }
-
-        if (elem.hasAttribute('href')) elem.setAttribute('href', result.pngBase64);
-
-        if (!elem.hasAttribute('href') || elem.hasAttribute('xlink:href')) {
-          elem.setAttributeNS(NS.XLINK, 'xlink:href', result.pngBase64);
-        }
-
-        // using this image to avoid redundant update
-        if (isFullColor) {
-          elem.setAttribute('display-fullcolor', '1');
-        } else {
-          elem.removeAttribute('display-fullcolor');
-        }
-
-        resolve();
-      },
+      onComplete: display,
       onError: failed,
+      onNativePng: rejectOnError && useNativeSize ? display : undefined,
       width: useNativeSize ? undefined : Number.parseFloat(elem.getAttribute('width') ?? '0'),
     });
 

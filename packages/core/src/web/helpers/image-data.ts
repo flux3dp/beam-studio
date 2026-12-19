@@ -1,6 +1,8 @@
 /**
  * To get image data
  */
+import { Buffer } from 'buffer';
+
 import exifr from 'exifr';
 
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -9,6 +11,38 @@ import type { IImageDataResult } from '@core/interfaces/IImage';
 
 import grayScale from './grayscale';
 import { displaySize } from './image/displaySize';
+
+// Called after the normal decoder has validated the source. Only a plain RGBA8
+// PNG can replace the canvas preview without reintroducing a profile or EXIF.
+const isPlainPng = (bytes: Buffer): boolean => {
+  if (
+    bytes.length < 45 ||
+    bytes.readUInt32BE(0) !== 0x89504e47 ||
+    bytes.readUInt32BE(4) !== 0x0d0a1a0a ||
+    bytes.readUInt32BE(8) !== 13 ||
+    bytes.toString('ascii', 12, 16) !== 'IHDR' ||
+    bytes[24] !== 8 ||
+    bytes[25] !== 6
+  ) {
+    return false;
+  }
+
+  // Each chunk has a four-byte length, type and CRC in addition to its payload.
+  let offset = 33;
+
+  while (offset + 12 <= bytes.length) {
+    const length = bytes.readUInt32BE(offset);
+    const type = bytes.toString('ascii', offset + 4, offset + 8);
+
+    if (type === 'IEND') return offset > 33 && length === 0 && offset + 12 === bytes.length;
+
+    if (type !== 'IDAT') return false;
+
+    offset += length + 12;
+  }
+
+  return false;
+};
 
 export const imageData = async (
   source: Blob | string,
@@ -23,6 +57,8 @@ export const imageData = async (
     isFullResolution?: boolean;
     onComplete?: (result: IImageDataResult) => Promise<void> | void;
     onError?: (error: unknown) => void;
+    /** Accept the validated native PNG in place of a full canvas result. */
+    onNativePng?: (result: Pick<IImageDataResult, 'pngBase64'>) => void;
     purpose?: string;
     type?: string;
     useBrowserDecoder?: boolean;
@@ -78,6 +114,23 @@ export const imageData = async (
       URL.revokeObjectURL(url);
     }
 
+    const size = displaySize(
+      opts.width || image.bitmap.width,
+      opts.height || image.bitmap.height,
+      useGlobalPreferenceStore.getState()['image_downsampling'] !== false,
+      opts.isFullResolution,
+    );
+
+    if (opts.onNativePng && size.width === image.bitmap.width && size.height === image.bitmap.height) {
+      const bytes = Buffer.from(arrayBuffer);
+
+      if (isPlainPng(bytes)) {
+        opts.onNativePng({ pngBase64: `data:image/png;base64,${bytes.toString('base64')}` });
+
+        return;
+      }
+    }
+
     const imageCanvas = document.createElement('canvas');
 
     imageCanvas.width = image.bitmap.width;
@@ -91,13 +144,6 @@ export const imageData = async (
 
     const resultCanvas = document.createElement('canvas');
     const resultCtx = resultCanvas.getContext('2d') as CanvasRenderingContext2D;
-
-    const size = displaySize(
-      opts.width || image.bitmap.width,
-      opts.height || image.bitmap.height,
-      useGlobalPreferenceStore.getState()['image_downsampling'] !== false,
-      opts.isFullResolution,
-    );
 
     resultCanvas.width = size.width;
     resultCanvas.height = size.height;

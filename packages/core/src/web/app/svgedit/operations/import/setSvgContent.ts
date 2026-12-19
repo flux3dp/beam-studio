@@ -44,17 +44,19 @@ const postContentChange = (resetView = true) => {
 
     if (val) {
       if (val.indexOf('data:') === 0) {
+        // Already embedded. Re-encoding this PNG would cache a second copy with
+        // the entire original data URL escaped inside its metadata.
         const m = val.match(/svgedit_url=(.*?);/);
 
-        if (m) {
-          const url = decodeURIComponent(m[1]);
-          const tempImage = new Image();
+        if (!m) return;
 
-          tempImage.onload = () => {
-            image.setAttributeNS(NS.XLINK, 'xlink:href', url);
-          };
-          tempImage.src = url;
-        }
+        const url = decodeURIComponent(m[1]);
+        const tempImage = new Image();
+
+        tempImage.onload = () => {
+          image.setAttributeNS(NS.XLINK, 'xlink:href', url);
+        };
+        tempImage.src = url;
       }
 
       svgCanvas.embedImage(val);

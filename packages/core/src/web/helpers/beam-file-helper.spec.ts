@@ -607,6 +607,28 @@ describe('opening a project over existing work', () => {
     expectUnchanged();
   });
 
+  test.each([true, false])('keeps the incoming canvas measurable but hidden until install settles (%s)', async (ok) => {
+    const root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+    root.id = 'svgroot';
+    root.style.opacity = '0.8';
+    document.body.append(root);
+    mockImportBvgString.mockImplementationOnce(
+      async (_text: string, { beforeInstall }: { beforeInstall: () => void }) => {
+        expect(root.style.opacity).toBe('0.8');
+        beforeInstall();
+        await Promise.resolve();
+        expect(root.style.opacity).toBe('0');
+        expect(root.style.display).toBe('');
+
+        return ok;
+      },
+    );
+
+    await expect(load(beamFileHelper.generateSvgOnlyBeamBuffer(scene))).resolves.toBe(ok);
+    expect(root.style.opacity).toBe('0.8');
+  });
+
   test('rechecks a cloud open after the workarea dialog and before swapping SVG', async () => {
     const canApply = jest.fn(() => true);
     const install = jest.fn();

@@ -98,3 +98,49 @@ describe('long, thin display images', () => {
 it('preserves narrow artwork below a pixel when display downsampling is disabled', () => {
   expect(displaySize(20, 0.4, false)).toEqual({ height: 1, width: 20 });
 });
+
+describe('project display PNG reuse', () => {
+  const originalFetch = global.fetch;
+  // Same white RGBA pixel, with and without an sRGB chunk.
+  const plain = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGP4DwQACfsD/fteaysAAAAASUVORK5CYII=';
+  const profiled =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAAXNSR0IArs4c6QAAAAtJREFUeJxj+A8EAAn7A/37XmsrAAAAAElFTkSuQmCC';
+  const onNativePng = jest.fn();
+  const onComplete = jest.fn();
+  const load = (src: string, width = 1) => {
+    global.fetch = jest.fn().mockResolvedValue({
+      arrayBuffer: async () => Uint8Array.from(Buffer.from(src, 'base64')).buffer,
+    });
+
+    return imageData('blob:project', { onComplete, onNativePng, width });
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRead.mockResolvedValue({ bitmap: { data: new Uint8Array(4), height: 1, width: 1 } });
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('reuses a decoded plain PNG without a canvas round trip', async () => {
+    await load(plain);
+    expect(mockRead).toHaveBeenCalledTimes(1);
+    expect(onNativePng).toHaveBeenCalledWith({ pngBase64: `data:image/png;base64,${plain}` });
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it('keeps color-managed and resized previews on the canvas path', async () => {
+    await load(profiled);
+    await load(plain, 2);
+    expect(onNativePng).not.toHaveBeenCalled();
+    expect(onComplete).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a decoder failure even if the source looks reusable', async () => {
+    mockRead.mockRejectedValueOnce(new Error('bad pixels'));
+    await expect(load(plain)).rejects.toThrow('bad pixels');
+    expect(onNativePng).not.toHaveBeenCalled();
+  });
+});

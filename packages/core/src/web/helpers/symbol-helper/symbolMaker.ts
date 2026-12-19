@@ -257,7 +257,11 @@ const getStrokeWidth = (imageRatio: number, scale: number) => {
   return Math.max(4, strokeWidth);
 };
 
-const sendTaskToWorker = async (svgString: string): Promise<Blob> => {
+const createPreviewBlob = async (svgString: string): Promise<Blob> => {
+  // For small previews the worker only wraps the string in a Blob. Avoid starting a
+  // separate thread per symbol while retaining background encoding for large SVGs.
+  if (svgString.length <= 64 * 1024) return new Blob([svgString], { type: 'image/svg+xml' });
+
   const worker = createImageSymbolWorker();
 
   try {
@@ -428,7 +432,7 @@ const makeImageSymbol = async (
     tempUse.setAttribute('transform', `translate(${0.5 * strokeWidth}, ${0.5 * strokeWidth}) scale(${imageRatio})`);
 
     const svgString = new XMLSerializer().serializeToString(tempSvg);
-    const svgBlob = await sendTaskToWorker(svgString);
+    const svgBlob = await createPreviewBlob(svgString);
 
     // Another drawing can reuse this ID. Never replace its preview with the old worker's result.
     if (!symbol.isConnected || !symbol.isSameNode(document.getElementById(symbol.id))) return null;

@@ -37,6 +37,14 @@ const source = (id: string) => {
   return symbol;
 };
 
+const largeSource = (id: string) => {
+  const symbol = source(id);
+
+  symbol.textContent = 'x'.repeat(65536);
+
+  return symbol;
+};
+
 const worker = () => ({
   onerror: jest.fn(),
   onmessage: jest.fn(),
@@ -70,7 +78,7 @@ describe('makeImageSymbol', () => {
 
     mockCreateWorker.mockReturnValueOnce(pending);
 
-    const promise = symbolMaker.makeImageSymbol(source('part'));
+    const promise = symbolMaker.makeImageSymbol(largeSource('part'));
 
     document.querySelector('#svg_defs')!.innerHTML = '<defs><symbol id="part"/><symbol id="part_image"/></defs>';
 
@@ -89,7 +97,7 @@ describe('makeImageSymbol', () => {
     mockCreateWorker.mockReturnValueOnce(pending);
     jest.spyOn(console, 'warn').mockImplementation(() => {});
 
-    const promise = symbolMaker.makeImageSymbol(source('part'));
+    const promise = symbolMaker.makeImageSymbol(largeSource('part'));
 
     pending.onerror(new ErrorEvent('error'));
     expect(await promise).toBeNull();
@@ -99,21 +107,19 @@ describe('makeImageSymbol', () => {
   });
 
   it('records simultaneous previews when inserted so redo never references a missing sibling', async () => {
-    const first = worker();
-    const second = worker();
     const parentCmd = new BatchCommand('Import');
-
-    mockCreateWorker.mockReturnValueOnce(first).mockReturnValueOnce(second);
 
     const previews = Promise.all([
       symbolMaker.makeImageSymbol(source('a'), { parentCmd }),
       symbolMaker.makeImageSymbol(source('b'), { parentCmd }),
     ]);
 
-    first.onmessage({ data: new Blob() });
-    second.onmessage({ data: new Blob() });
-
     const [a, b] = await previews;
+
+    expect(mockCreateWorker).not.toHaveBeenCalled();
+    expect(updateImageSymbol).toHaveBeenCalledWith(
+      expect.objectContaining({ svgBlob: expect.objectContaining({ type: 'image/svg+xml' }) }),
+    );
 
     expect(a?.isConnected).toBe(true);
     expect(b?.isConnected).toBe(true);

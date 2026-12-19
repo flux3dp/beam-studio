@@ -1,3 +1,4 @@
+const mockEmbedImage = jest.fn();
 const mockPrepare = jest.fn();
 const mockConvertGradients = jest.fn();
 const mockResetDrawing = jest.fn();
@@ -14,7 +15,9 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
     callback({
       Canvas: {
         convertGradients: (...args: unknown[]) => mockConvertGradients(...args),
+        embedImage: (url: string) => mockEmbedImage(url),
         getContentElem: () => mockContent,
+        getHref: (image: Element) => image.getAttribute('href'),
         prepareSvg: (...args: unknown[]) => mockPrepare(...args),
         resetCurrentDrawing: (...args: unknown[]) => mockResetDrawing(...args),
         setContentElem: (element: Element) => {
@@ -64,6 +67,14 @@ describe('replacing a project SVG', () => {
     mockContent = original;
     mockSelected = document.getElementById('old')!;
     useCanvasesStore.setState({ activeCanvasId: 'canvas2' });
+  });
+
+  test('embeds external links but skips images that are already data URLs', () => {
+    setSvgContent(`<svg xmlns="http://www.w3.org/2000/svg">
+      <image href="data:image/png;base64,AAAA"/>
+      <image href="external.png"/>
+    </svg>`);
+    expect(mockEmbedImage.mock.calls).toEqual([['external.png']]);
   });
 
   test('rejects invalid XML without clearing the selection or touching the drawing', () => {

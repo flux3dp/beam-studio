@@ -737,11 +737,25 @@ const applyBeam = async (
 ): Promise<boolean> => {
   const command = new history.BatchCommand('Load Beam File');
   let resumeCapture: (() => void) | undefined;
+  let revealCanvas: (() => void) | undefined;
   const beforeInstall = () => {
     // The workarea prompt can outlive the cloud account that requested this scene.
     if (!canApply()) throw new Error('Project open cancelled before installation');
 
     resumeCapture = pauseCapture();
+
+    // The incoming SVG is temporarily at unit scale while its previews are measured.
+    // Keep layout available for getBBox and leave the document's own styles untouched.
+    const root = document.getElementById('svgroot');
+
+    if (root) {
+      const { opacity } = root.style;
+
+      root.style.opacity = '0';
+      revealCanvas = () => {
+        root.style.opacity = opacity;
+      };
+    }
   };
   const previousStl = useStlStore.getState();
   const previousText = useVariableTextState.getState();
@@ -799,6 +813,7 @@ const applyBeam = async (
 
     throw error;
   } finally {
+    revealCanvas?.();
     resumeCapture?.();
   }
 };
