@@ -669,6 +669,8 @@ class TextActions {
 
     this.preferredColumn = rowTarget(this.chardata, target, { column: index, focus, value }, this.preferredColumn);
 
+    this.wrappedEnd = this.preferredColumn.wrappedEnd ? this.preferredColumn.focus : null;
+
     return this.preferredColumn.focus;
   };
 
@@ -890,7 +892,18 @@ class TextActions {
       extend,
       acrossRows ? (focus) => this.adjacentRowIndex(focus, forward ? 1 : -1) : undefined,
     );
-    this.wrappedEnd = null;
+
+    if (!acrossRows) this.wrappedEnd = null;
+  };
+
+  deleteToLineStart = () => {
+    const input = this.textinput;
+
+    if (input.selectionStart === input.selectionEnd) {
+      this.onArrowKey(this.isVertical ? 'ArrowUp' : 'ArrowLeft', true, true);
+    }
+
+    if (input.selectionStart !== input.selectionEnd) replaceTextSelection(input, '');
   };
 
   newLine = () => replaceTextSelection(this.textinput, '\u0085');

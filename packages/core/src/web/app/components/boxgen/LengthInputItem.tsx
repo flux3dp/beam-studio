@@ -18,6 +18,8 @@ const LengthInputItem = ({
   max,
   min = 0,
   name,
+  onCommit,
+  onFocus,
   size,
   step = 1,
   tooltip,
@@ -29,6 +31,8 @@ const LengthInputItem = ({
   max?: number;
   min?: number;
   name: string;
+  onCommit?: () => void;
+  onFocus?: () => void;
   size?: InputNumberProps['size'];
   step?: number;
   tooltip?: string;
@@ -48,6 +52,8 @@ const LengthInputItem = ({
   const parser = useCallback((text?: string) => Number(text) * unitRatio, [unitRatio]);
 
   const explainClamp = () => {
+    onCommit?.();
+
     const value = typed.current;
 
     typed.current = null;
@@ -82,6 +88,7 @@ const LengthInputItem = ({
         max={max}
         min={min}
         onBlur={explainClamp}
+        onFocus={onFocus}
         onInput={(text) => {
           setNotice(undefined);
           typed.current = text.trim() === '' ? null : Number(text) * unitRatio;

@@ -34,6 +34,7 @@ import workareaManager from '@core/app/svgedit/workarea';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
 import { cssVariable } from '@core/helpers/designTokens';
+import { PLAIN_NUMBER } from '@core/helpers/evaluateExpression';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import useCanvasPointPicker from '@core/helpers/hooks/useCanvasPointPicker';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
@@ -170,6 +171,12 @@ const isValidCount = (value: null | number): value is number =>
 /** Forget the remembered values, as a page reload does. Exposed for tests. */
 export const resetArraySessionConfig = (): void => {
   sessionConfig = null;
+};
+
+const parseSpacing = (text: string) => {
+  const normalized = text.trim().replaceAll(',', '.');
+
+  return PLAIN_NUMBER.test(normalized) ? Number(normalized) : Number.NaN;
 };
 
 const countTheme = {
@@ -571,7 +578,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
           </label>
           <UnitInput
             addonAfter={addon}
-            allowExpression={isCount ? parseCount : undefined}
+            allowExpression={isCount ? parseCount : isSpacing ? parseSpacing : undefined}
             aria-describedby={error ? errorId : undefined}
             aria-invalid={error ? true : undefined}
             autoFocus={autoFocus}
@@ -588,7 +595,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             onInput={(text) => {
               if (isCount && Number.isNaN(parseCount(text))) onChange(null);
 
-              if (isSpacing && !Number.isFinite(Number.parseFloat(text.replaceAll(',', '.')))) onChange(null);
+              if (isSpacing && !Number.isFinite(parseSpacing(text))) onChange(null);
             }}
             outOfRange={isCenter ? 'clamp' : undefined}
             precision={precision}

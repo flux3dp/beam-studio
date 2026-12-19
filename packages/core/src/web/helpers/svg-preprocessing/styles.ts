@@ -233,33 +233,43 @@ export async function flattenStyles(doc: Document) {
 
     if (performance.now() > deadline) await yieldToEditor();
   }
+
+  // Custom properties are inherited as computed values. Resolve references
+  // in an alias against its defining element, before a child can shadow them.
+  function resolveVariables(node: Element, value: string, budget = { remaining: 12 }): string {
+    while (value.includes('var(')) {
+      if (--budget.remaining < 0 || value.length > 16384) throw new Error('css-value');
+
+      const variable = value.match(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/);
+
+      if (!variable) throw new Error('css-value');
+
+      let replacement = variable[2];
+
+      for (let parent: Element | null = node; parent; parent = parent.parentElement) {
+        const def = winners.get(parent)?.get(variable[1]);
+
+        if (def && def.value !== 'inherit') {
+          replacement = resolveVariables(parent, def.value, budget);
+          break;
+        }
+      }
+
+      if (!replacement) throw new Error('css-value');
+
+      value = value.replace(variable[0], () => replacement);
+
+      if (value.length > 16384) throw new Error('css-value');
+    }
+
+    return value;
+  }
+
   for (const [node, properties] of winners) {
     for (const [name, { value }] of properties) {
       if (name.startsWith('--')) continue;
 
-      let resolved = value;
-
-      for (let count = 0; resolved.includes('var('); count++) {
-        if (count >= 12 || resolved.length > 16384) throw new Error('css-value');
-
-        const variable = resolved.match(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/);
-
-        if (!variable) throw new Error('css-value');
-
-        let def;
-
-        for (let parent: Element | null = node; parent; parent = parent.parentElement) {
-          def = winners.get(parent)?.get(variable[1]);
-
-          if (def) break;
-        }
-
-        const replacement = def?.value ?? variable[2];
-
-        if (!replacement) throw new Error('css-value');
-
-        resolved = resolved.replace(variable[0], () => replacement);
-      }
+      const resolved = resolveVariables(node, value);
 
       if (value !== resolved && !CSS.supports(name, resolved)) throw new Error('css-value');
 

@@ -24,7 +24,7 @@ interface KeyChainGeneratorProps {
 }
 
 const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Element => {
-  const { generators: tGenerators, global: tGlobal, keychain_generator: t, topbar } = useI18n();
+  const { generators: tGenerators, global: tGlobal, keychain_generator: t, recipe_generator, topbar } = useI18n();
   const defaultCategory = getDefaultCategory();
   const [isExporting, setIsExporting] = useState(false);
 
@@ -39,6 +39,9 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
     (shape.bounds.width * sizeRatio > canvasWidth * PX_TO_MM_RATIO ||
       shape.bounds.height * sizeRatio > canvasHeight * PX_TO_MM_RATIO);
   const invalidPunch = shape?.invalidPunch;
+  const textPending = useKeychainShapeStore(
+    (s) => s.category?.isCustomShape && s.state.customShapeText !== s.builtText,
+  );
   const empty = shape && !(shape.bounds.width > 0 && shape.bounds.height > 0);
   const setCategoryState = useKeychainShapeStore((s) => s.setCategoryState);
   const keychainState = useKeychainShapeStore((s) => s.state);
@@ -110,9 +113,10 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
           </Button>
           {outside && <span role="alert">{topbar.alerts.outside_work_area_message}</span>}
           {invalidPunch && <span role="alert">{t.hole_fit_warning}</span>}
-          {empty && <span role="alert">{topbar.alerts.add_content_first}</span>}
+          {shape?.missingText && !textPending && <span role="alert">{recipe_generator.errors.font_unavailable}</span>}
+          {empty && !shape.missingText && <span role="alert">{topbar.alerts.add_content_first}</span>}
           <Button
-            disabled={!shape || Boolean(empty) || invalidPunch}
+            disabled={!shape || Boolean(empty) || invalidPunch || textPending || shape.missingText}
             loading={isExporting}
             onClick={handleImport}
             type="primary"

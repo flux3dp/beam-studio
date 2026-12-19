@@ -4,6 +4,8 @@
  * Licensed under the MIT License
  */
 
+import { SVGPathData } from 'svg-pathdata';
+
 import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { remapCorners } from '@core/app/svgedit/vertexCorners/model';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -132,6 +134,21 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
       } else {
         const pt1 = remap(changes.x, changes.y);
 
+        if (elName === 'rect' && (Math.abs(m.a) !== 1 || Math.abs(m.d) !== 1)) {
+          const rx = selected.getAttribute('rx');
+          const ry = selected.getAttribute('ry');
+
+          // An omitted radius inherits the other one. Only a nonuniform scale
+          // needs to make that implicit value explicit.
+          if (rx != null || ry != null) {
+            const uniform = Math.abs(m.a) === Math.abs(m.d);
+
+            if (rx != null || !uniform) changes.rx = Math.abs(scalew(svgedit.units.convertToNum('rx', rx ?? ry)));
+
+            if (ry != null || !uniform) changes.ry = Math.abs(scaleh(svgedit.units.convertToNum('ry', ry ?? rx)));
+          }
+        }
+
         changes.width = scalew(changes.width);
         changes.height = scaleh(changes.height);
         changes.x = pt1.x + Math.min(0, changes.width);
@@ -218,7 +235,7 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
       }
       selected.setAttribute('points', pstr);
 
-      if (changes.cx && changes.cy) {
+      if (changes.cx != null && changes.cy != null) {
         const c = remap(changes.cx, changes.cy);
 
         changes.cx = c.x;
@@ -231,6 +248,17 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
     }
     case 'path': {
       if (remapCorners(selected, m) || remapPreparedPath(selected, m, svgedit.math.transformPoint)) break;
+
+      const d = selected.getAttribute('d');
+
+      // Applying an affine map to the points alone misses the axis rotation and
+      // sweep of arcs. H/V commands also need their other coordinate under shear.
+      if (d && (m.b || m.c || ((m.a !== 1 || m.d !== 1) && /[aA]/.test(d)))) {
+        const path = new SVGPathData(d).normalizeHVZ(false).matrix(m.a, m.b, m.c, m.d, m.e, m.f);
+
+        selected.setAttribute('d', path.encode());
+        break;
+      }
 
       const segList = (selected as any).pathSegList;
       const len = segList.numberOfItems;

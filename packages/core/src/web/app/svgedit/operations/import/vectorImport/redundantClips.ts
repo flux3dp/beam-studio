@@ -123,7 +123,34 @@ export function removeRedundantStrokeClips(doc: Document): void {
     try {
       const box = rectangle(clip);
 
-      if (box && enclosesStroke(box, group.firstElementChild!)) group.removeAttribute('clip-path');
+      if (!box) continue;
+
+      const path = group.firstElementChild!;
+      const d = path.getAttribute('d');
+
+      // A fully clipped fill must not contribute a layer or change the placement origin.
+      // Compare only plain paths in the clip's local coordinates.
+      if (
+        path.localName === 'path' &&
+        d &&
+        d.length <= 65536 &&
+        !path.hasAttribute('transform') &&
+        !path.closest(
+          '[style],[filter],[marker],[marker-start],[marker-mid],[marker-end],[stroke]:not([stroke="none"])',
+        )
+      ) {
+        const { maxX, maxY, minX, minY } = new SVGPathData(d).getBounds();
+
+        if (
+          [minX, minY, maxX, maxY].every(Number.isFinite) &&
+          (maxX < box.left || maxY < box.top || minX > box.right || minY > box.bottom)
+        ) {
+          group.remove();
+          continue;
+        }
+      }
+
+      if (enclosesStroke(box, path)) group.removeAttribute('clip-path');
     } catch {
       // Unrecognized geometry keeps the original clip and disassembly protection.
     }

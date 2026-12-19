@@ -46,3 +46,18 @@ describe('rectangular clips on imported strokes', () => {
     expect(clipAfterImport(drawing, frame, 'filter="url(#blur)"')).toBe('url(#frame)');
   });
 });
+
+it('drops fully clipped fills while preserving partially visible fills', () => {
+  const doc = new DOMParser().parseFromString(
+    `<svg xmlns="http://www.w3.org/2000/svg">
+      <defs><clipPath id="frame"><path d="${frame}"/></clipPath></defs>
+      <g clip-path="url(#frame)"><path fill="red" d="M120 10L130 10L130 30Z"/></g>
+      <g clip-path="url(#frame)"><path fill="blue" d="M90 10L130 10L130 30Z"/></g>
+    </svg>`,
+    'image/svg+xml',
+  );
+
+  removeRedundantStrokeClips(doc);
+  expect(doc.querySelector('path[fill="red"]')).toBeNull();
+  expect(doc.querySelector('g[clip-path] path[fill="blue"]')).not.toBeNull();
+});

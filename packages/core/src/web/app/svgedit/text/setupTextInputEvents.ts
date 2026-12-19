@@ -84,6 +84,10 @@ export const setupTextInputEvents = () => {
       const mac = getOS() === 'MacOS';
 
       textActions.onArrowKey(evt.key, evt.shiftKey, evt.metaKey && mac, mac ? evt.altKey : evt.ctrlKey);
+    } else if (getOS() === 'MacOS' && evt.metaKey && evt.key === 'Backspace' && !evt.isComposing) {
+      // Native delete-to-start sees a single line, even across our NEL separators.
+      evt.preventDefault();
+      textActions.deleteToLineStart();
     } else if (evt.key === 'Escape') {
       textActions.toSelectMode();
     }

@@ -432,6 +432,11 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
     }
   }
 
+  if (selected.tagName === 'rect' && (selected.hasAttribute('rx') || selected.hasAttribute('ry'))) {
+    initial.rx = selected.getAttribute('rx');
+    initial.ry = selected.getAttribute('ry');
+  }
+
   initial.transform = startTransform || '';
 
   // GROUP HANDLING

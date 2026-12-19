@@ -1,0 +1,30 @@
+import { SVGPathData } from 'svg-pathdata';
+
+beforeAll(() => {
+  require('../../../../../public/js/lib/svgeditor/svgutils.js');
+});
+
+const toPath = (attrs: Record<string, string>) => {
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  Object.assign(rect, { getBBox: () => ({ height: 2200, width: 2200, x: 0, y: 0 }) });
+  for (const [name, value] of Object.entries(attrs)) rect.setAttribute(name, value);
+
+  return new SVGPathData(window.svgedit.utilities.getPathDFromElement(rect));
+};
+
+test.each(['rx', 'ry'])('inherits %s and preserves a large circular corner at the diagonal', (radius) => {
+  const path = toPath({ [radius]: '1000' });
+  const corner = path.commands[1];
+
+  if (corner.type !== SVGPathData.CURVE_TO) throw new Error('Expected a cubic corner');
+
+  const x = (3 * corner.x1 + 3 * corner.x2 + corner.x) / 8;
+  const y = (1000 + 3 * corner.y1 + 3 * corner.y2 + corner.y) / 8;
+
+  expect(Math.hypot(x - 1000, y - 1000)).toBeCloseTo(1000);
+});
+
+test('an explicit zero radius disables rounding', () => {
+  expect(toPath({ rx: '1000', ry: '0' }).commands.some(({ type }) => type === SVGPathData.CURVE_TO)).toBe(false);
+});

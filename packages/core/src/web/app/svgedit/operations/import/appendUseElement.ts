@@ -11,7 +11,8 @@ import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import normalizeLayerColor from '@core/helpers/color/normalizeLayerColor';
 import rgbToHex from '@core/helpers/color/rgbToHex';
 import i18n from '@core/helpers/i18n';
-import { getData, getDefaultConfig, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
+import { canImportIntoLayer, hasInitialLayerSettings } from '@core/helpers/layer/importLayer';
+import { getData, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { createLayer } from '@core/helpers/layer/layer-helper';
 import { getDefaultModule } from '@core/helpers/layer-module/layer-module-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -27,7 +28,7 @@ getSVGAsync((globalSVG) => {
 });
 
 const checkLayerModule = (layer: Element, targetModule: LayerModuleType): boolean => {
-  if (!layer) return false;
+  if (!layer || !canImportIntoLayer(layer)) return false;
 
   const currentModule = getData(layer, 'module') as LayerModuleType;
   const isCurrentPrinting = printingModules.has(currentModule);
@@ -56,26 +57,18 @@ const isPlaceholder = (layer: Layer, hex: string): boolean => {
   }
 
   const group = layer.getGroup();
-  const defaults = getDefaultConfig();
 
-  return (
-    !group.querySelector(':scope > :not(title):not(filter)') &&
-    (['power', 'speed', 'repeat'] as const).every((key) => getData(group, key) === defaults[key])
-  );
+  return !group.querySelector(':scope > :not(title):not(filter)') && hasInitialLayerSettings(group);
 };
 
 // A layer's paint survives a rename. Its old hex name can also survive a change of paint.
 const findColorLayer = (hex: string, targetModule: LayerModuleType, importedName?: string) => {
   const matches = (layer: Layer): boolean => {
-    if (normalizePaint(layer.getColor()) !== hex || !layer.isVisible() || layer.getFullColor()) return false;
+    if (normalizePaint(layer.getColor()) !== hex || layer.getFullColor()) return false;
 
     const group = layer.getGroup();
 
-    return (
-      !group.matches('[data-lock="true"],[data-ref="1"],[data-ref="true"]') &&
-      getData(group, 'module') === targetModule &&
-      !isPlaceholder(layer, hex)
-    );
+    return canImportIntoLayer(group) && getData(group, 'module') === targetModule && !isPlaceholder(layer, hex);
   };
   const assigned = importedName && layerManager.getLayerByName(importedName);
 
@@ -91,6 +84,10 @@ const findColorLayer = (hex: string, targetModule: LayerModuleType, importedName
 
   return layerManager.getAllLayers().findLast(matches);
 };
+
+// An empty name denotes loose artwork in the import-local destination map.
+// A named source layer may have the same label as the active layer.
+const ungrouped = '';
 
 export function selectImportLayer(
   batchCmd: IBatchCommand,
@@ -132,6 +129,10 @@ export function selectImportLayer(
         ? layerManager.getLayerByName(importedLayerName)
         : layerManager.getLayerByDisplayName(requestedLayerName);
       targetLayerName = importedLayerName ? toDisplayLayerName(importedLayerName) : requestedLayerName;
+
+      if (type === 'layer' && targetLayer && targetLayer.getName() === layerNames?.get(ungrouped)) {
+        targetLayer = null;
+      }
     }
 
     if (!targetLayer || (!laserColor && !checkLayerModule(targetLayer.getGroup(), targetModule))) {
@@ -204,6 +205,12 @@ export function selectImportLayer(
       targetLayer = layer;
 
       layerManager.setCurrentLayer(newLayerName);
+    }
+
+    if (type === 'layer' && layerNames) {
+      const destination = layerManager.getCurrentLayerName();
+
+      if (destination) layerNames.set(ungrouped, destination);
     }
 
     if (printingModules.has(targetModule)) {

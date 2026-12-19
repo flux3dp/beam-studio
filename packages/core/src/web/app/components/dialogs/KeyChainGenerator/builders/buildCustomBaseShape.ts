@@ -113,7 +113,9 @@ export const generateCustomBaseShape = async (
   const pathD = await generateShapeTextPathD(textValues);
   const hasElement = elementOption && elementValues.enabled && elementValues.shapeKey;
 
-  if (!pathD && !hasElement) {
+  // An icon-only design is valid only when the user left the text empty.
+  // Never build a plausible but incomplete outline when the font is offline.
+  if (!pathD && (textValues.text.trim() || !hasElement)) {
     return { basePath: null, innerPath: null, project, sizeRatio: 1 };
   }
 

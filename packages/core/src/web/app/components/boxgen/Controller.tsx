@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { Button, Divider, Form, InputNumber, Radio, Slider, Space, Switch, Tooltip } from 'antd';
@@ -37,6 +37,13 @@ function formValues(data: IController) {
   };
 }
 
+// Stock is stored to 0.001 mm. Show enough decimals to distinguish adjacent
+// stored values in either unit, including after switching box type.
+const stockOption = (value: number, unit: string, unitRatio: number) => ({
+  label: `${+(value / unitRatio).toFixed(unit === 'mm' ? 3 : 5)} ${unit}`,
+  value,
+});
+
 const Controller = (): React.JSX.Element => {
   const { boxgen: lang, global: tGlobal } = useI18n();
   const { boxData, setBoxData } = useBoxgenStore();
@@ -52,7 +59,12 @@ const Controller = (): React.JSX.Element => {
   const [thicknessOptions, setOptions] = useState<DefaultOptionType[]>([]);
   const [jointWarning, setJointWarning] = useState<string | undefined>(undefined);
   const canAddCustomThickness = useMemo(() => {
-    if (customThickness <= 0 || boxData.sheetThickness === round(customThickness * unitRatio, 3)) return false;
+    if (
+      round(customThickness * unitRatio, 3) <= 0 ||
+      boxData.sheetThickness === round(customThickness * unitRatio, 3)
+    ) {
+      return false;
+    }
 
     return !thicknessOptions.some((option) => option.value === round(customThickness * unitRatio, 3));
   }, [boxData.sheetThickness, customThickness, thicknessOptions, unitRatio]);
@@ -70,8 +82,8 @@ const Controller = (): React.JSX.Element => {
 
     if (thicknessOptions.some((option) => option.value === value)) return thicknessOptions;
 
-    return [...thicknessOptions, { label: `${+(value / unitRatio).toFixed(decimal)} ${unit}`, value }];
-  }, [boxData.sheetThickness, thicknessOptions, unitRatio, decimal, unit]);
+    return [...thicknessOptions, stockOption(value, unit, unitRatio)];
+  }, [boxData.sheetThickness, thicknessOptions, unitRatio, unit]);
 
   const maxTSlotCount = useMemo(
     () => Math.floor(Math.min(boxData.width, boxData.height, boxData.depth) / 30),
@@ -85,7 +97,13 @@ const Controller = (): React.JSX.Element => {
 
   const [form] = Form.useForm();
 
+  const editingDimension = useRef(false);
+
   const onValuesChange = (): void => {
+    // A partial dimension (e.g. the first digit of 125) can force an
+    // irreversible switch to butt joints. Validate the finished edit.
+    if (editingDimension.current) return;
+
     setJointWarning(undefined);
 
     const fields: IController = form.getFieldsValue(true);
@@ -101,13 +119,17 @@ const Controller = (): React.JSX.Element => {
 
     if (fields.sides !== undefined) depth = width / Math.sin(Math.PI / fields.sides);
 
+    const shortest = Math.min(width, height, depth);
+    const slotLimit = Math.floor(shortest / 30);
+    const fingerLimit = shortest - fields.sheetThickness * 2 - 5;
+
     if (joint === 't-slot') {
-      if (maxTSlotCount < 1) {
+      if (slotLimit < 1) {
         joint = 'edge';
         form.setFieldValue('joint', joint);
         setJointWarning(lang.tSlot_warning);
       } else {
-        tSlotCount = Math.min(Math.max(tSlotCount, 1), maxTSlotCount);
+        tSlotCount = Math.min(Math.max(tSlotCount, 1), slotLimit);
         form.setFieldValue('tSlotCount', tSlotCount);
         teethLength = Math.min(width, height, depth) / (tSlotCount * 2 + 1);
         form.setFieldValue('teethLength', teethLength);
@@ -120,12 +142,12 @@ const Controller = (): React.JSX.Element => {
           teethLength = limit;
           form.setFieldValue('teethLength', teethLength);
         }
-      } else if (maxTeethLength < 1) {
+      } else if (fingerLimit < 1) {
         joint = 'edge';
         form.setFieldValue('joint', joint);
         setJointWarning(lang.finger_warning);
       } else {
-        teethLength = Math.min(Math.max(teethLength, 1), maxTeethLength);
+        teethLength = Math.min(Math.max(teethLength, 1), fingerLimit);
         form.setFieldValue('teethLength', teethLength);
       }
     }
@@ -147,34 +169,20 @@ const Controller = (): React.JSX.Element => {
     setBoxData(newData);
   };
 
-  useEffect(() => {
-    const { joint, tSlotCount }: IController = form.getFieldsValue(true);
-
-    if (joint === 't-slot' && (maxTSlotCount < 1 || tSlotCount > maxTSlotCount)) {
+  const dimensionEvents = {
+    onCommit: () => {
+      editingDimension.current = false;
       onValuesChange();
-    }
-    // eslint-disable-next-line hooks/exhaustive-deps
-  }, [maxTSlotCount]);
-
-  useEffect(() => {
-    const { joint, teethLength }: IController = form.getFieldsValue(true);
-
-    if (!polygon && joint === 'finger' && (maxTeethLength < 1 || teethLength > maxTeethLength)) {
-      onValuesChange();
-    }
-    // eslint-disable-next-line hooks/exhaustive-deps
-  }, [maxTeethLength]);
+    },
+    onFocus: () => {
+      editingDimension.current = true;
+    },
+  };
 
   const addThicknessOptions = () => {
     if (!canAddCustomThickness) return;
 
-    setOptions([
-      ...thicknessOptions,
-      {
-        label: `${+customThickness.toFixed(decimal)} ${unit}`,
-        value: round(customThickness * unitRatio, 3),
-      },
-    ]);
+    setOptions([...thicknessOptions, stockOption(round(customThickness * unitRatio, 3), unit, unitRatio)]);
   };
 
   const width = (workarea.canvasWidth / unitRatio).toFixed(isMM ? 0 : 2);
@@ -222,15 +230,30 @@ const Controller = (): React.JSX.Element => {
             </Form.Item>
           )}
           <LengthInputItem
+            {...dimensionEvents}
             label={polygon ? lang.side_length : tGlobal.width}
             lengthUnit={lengthUnit}
             max={longSideLimit}
             min={1}
             name="width"
           />
-          <LengthInputItem label={tGlobal.height} lengthUnit={lengthUnit} max={shortSideLimit} min={1} name="height" />
+          <LengthInputItem
+            {...dimensionEvents}
+            label={tGlobal.height}
+            lengthUnit={lengthUnit}
+            max={shortSideLimit}
+            min={1}
+            name="height"
+          />
           {!polygon && (
-            <LengthInputItem label={lang.depth} lengthUnit={lengthUnit} max={shortSideLimit} min={1} name="depth" />
+            <LengthInputItem
+              {...dimensionEvents}
+              label={lang.depth}
+              lengthUnit={lengthUnit}
+              max={shortSideLimit}
+              min={1}
+              name="depth"
+            />
           )}
         </div>
         {warning && (

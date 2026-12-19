@@ -107,11 +107,13 @@ export const computePuzzleGeometry = (state: PuzzleState, shapeType: ShapeType):
   }
 
   const borderExpansion = state.border.enabled ? state.border.width * 2 : 0;
-  const bleedExpansion = state.image.enabled && state.image.dataUrl !== null ? state.image.bleed * 2 : 0;
+  const bleedExpansion =
+    state.image.enabled && state.image.exportAs !== 'none' && state.image.dataUrl !== null ? state.image.bleed * 2 : 0;
   const frameExpansion = Math.max(borderExpansion, bleedExpansion);
 
   const frameWidth = layout.width + frameExpansion;
-  const frameHeight = meta.boundaryHeight + frameExpansion;
+  // The heart's Bézier construction height exceeds its visible bounds.
+  const frameHeight = layout.height + frameExpansion;
 
   const clipContext: ClipContext = {
     centerYOffset: meta.centerYOffset,

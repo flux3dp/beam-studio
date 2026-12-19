@@ -154,3 +154,17 @@ test('clearing custom thickness forgets the last entry before adding an option',
   typeInto(input, 4.7);
   expect(add).toBeEnabled();
 });
+
+test('distinguishes adjacent custom stock thicknesses at the stored precision', () => {
+  const { container, getByText } = render(<Controller />);
+
+  fireEvent.mouseDown(container.querySelector('.ant-select-selector')!);
+
+  const input = document.querySelector('.ant-select-dropdown input[type="number"]')!;
+
+  for (const value of [3.175, 3.17]) {
+    typeInto(input, value);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(getByText(`${value} mm`)).toBeInTheDocument();
+  }
+});

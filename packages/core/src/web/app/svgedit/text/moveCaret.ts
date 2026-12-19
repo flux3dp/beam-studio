@@ -89,6 +89,7 @@ export interface PreferredColumn {
   column: number;
   focus: number;
   value: string;
+  wrappedEnd?: boolean;
 }
 
 export function rowTarget(
@@ -98,7 +99,12 @@ export function rowTarget(
   previous: null | PreferredColumn,
 ): PreferredColumn {
   const { focus, value } = current;
-  const column = previous?.focus === focus && previous.value === value ? previous.column : current.column;
+  // The SVG bboxes and DOM selection use UTF-16 offsets. Carry a grapheme
+  // count between rows so a multi-unit character still occupies one column.
+  const column =
+    previous?.focus === focus && previous.value === value
+      ? previous.column
+      : Array.from(segmenter.segment(value.slice(focus - current.column, focus))).length;
   let offset = 0;
 
   for (let i = 0; i < target; i++) {
@@ -107,9 +113,11 @@ export function rowTarget(
 
   const { bboxes, isWrapped } = rows[target];
 
-  const clipped = offset + Math.max(0, Math.min(bboxes.length - (isWrapped ? 2 : 1), column));
+  const end = offset + bboxes.length - 1;
+  const glyphs = Array.from(segmenter.segment(value.slice(offset, end)));
+  const next = glyphs[column] ? offset + glyphs[column].index : end;
 
-  return { column, focus: segmenter.segment(value).containing(clipped)?.index ?? value.length, value };
+  return { column, focus: next, value, wrappedEnd: Boolean(isWrapped && next === end) };
 }
 
 export function selectDrag(input: HTMLInputElement, anchor: number, focus: number) {

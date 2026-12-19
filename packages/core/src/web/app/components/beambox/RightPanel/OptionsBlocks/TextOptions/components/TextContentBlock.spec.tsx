@@ -152,6 +152,19 @@ describe('TextContentBlock', () => {
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 
+  test('deletes a line-break-only object in the same undo step as its text edit', () => {
+    const { getByRole } = render(<TextContentBlock textElement={mockTextElement} />);
+    const textarea = getByRole('textbox');
+
+    fireEvent.focus(textarea);
+    fireEvent.change(textarea, { target: { value: '\n\n' } });
+    fireEvent.blur(textarea);
+
+    expect(mockDeleteElements).toHaveBeenCalledWith([mockTextElement], true);
+    expect(mockAddSubCommand).toHaveBeenCalledTimes(2);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
   test('should not create ChangeTextCommand on blur when text unchanged', () => {
     const { container } = render(<TextContentBlock textElement={mockTextElement} />);
     const textarea = container.querySelector('textarea')!;

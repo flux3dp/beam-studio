@@ -1,3 +1,7 @@
+import NS from '@core/app/constants/namespaces';
+
+import { textLength } from './textLength';
+
 // Only the 2D editor asks for these records. No source markup crosses the
 // placement boundary: create fresh text and tspan elements from primitive data.
 export interface TextPlacement {
@@ -85,16 +89,31 @@ const unsupported = [
   '[stroke^="url("]',
 ].join(',');
 
+// A relative or malformed length can still be laid out as a rich text run.
+function editableLength(raw: null | string, em?: number) {
+  try {
+    return textLength(raw, undefined, em);
+  } catch {
+    return Number.NaN;
+  }
+}
+
 // Every Beam line shares one font, x coordinate and line-height multiplier.
 // Keep rich text and per-character positioning on the existing outline path.
 export function prepareEditableText(text: Element): boolean {
   if (text.closest(unsupported) || text.matches('[rotate],[textLength],[lengthAdjust]')) return false;
 
-  const length = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:px|pt|mm|cm|in|em|%)?$/i;
+  const length = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:px|pt|mm|cm|in|pc|em|%)?$/i;
 
   if (['x', 'y', 'dx', 'dy'].some((key) => !length.test(text.getAttribute(key)?.trim() ?? '0'))) return false;
 
-  const preserve = text.closest('[xml\\:space]')?.getAttribute('xml:space') === 'preserve';
+  let space: null | string = null;
+
+  for (let node: Element | null = text; node && !space; node = node.parentElement) {
+    space = node.getAttributeNS(NS.XML, 'space');
+  }
+
+  const preserve = space === 'preserve';
   const normalize = (value: string) =>
     preserve ? value.replace(/[\t\r\n]/g, ' ') : value.replace(/[ \t\n\r]+/g, ' ').trim();
   const spans = Array.from(text.children);
@@ -145,7 +164,9 @@ export function prepareEditableText(text: Element): boolean {
   const first = spans[0];
   const x = first.getAttribute('x') ?? text.getAttribute('x') ?? '0';
   const y = first.getAttribute('y') ?? text.getAttribute('y') ?? '0';
-  const size = Number.parseFloat(text.closest('[font-size]')?.getAttribute('font-size') ?? '16');
+  const size = editableLength(
+    text.closest('[font-size]:not([font-size="inherit"])')?.getAttribute('font-size') ?? '16',
+  );
   let spacing: number | undefined;
 
   if (!length.test(x) || !length.test(y) || !/^0(?:em|px)?$/.test(first.getAttribute('dy') ?? '0')) return false;
@@ -159,10 +180,8 @@ export function prepareEditableText(text: Element): boolean {
 
     const step =
       dy !== null
-        ? dy.endsWith('em')
-          ? Number(dy.slice(0, -2))
-          : Number(dy) / size
-        : (Number(absolute) - Number(y)) / (size * i);
+        ? editableLength(dy, size) / size
+        : (editableLength(absolute, size) - editableLength(y, size)) / (size * i);
 
     if (!Number.isFinite(step) || step <= 0 || (spacing !== undefined && Math.abs(step - spacing) > 0.00001)) {
       return false;

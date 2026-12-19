@@ -259,7 +259,7 @@ const svgEditor = (window['svgEditor'] = (function () {
 
         if (currentMode !== 'pathedit') {
           // Elements in this array already have coord fields
-          if (['circle', 'ellipse', 'line'].includes(tagName)) {
+          if (['ellipse', 'line'].includes(tagName)) {
           } else {
             let x = 0;
             let y = 0;
@@ -272,18 +272,15 @@ const svgEditor = (window['svgEditor'] = (function () {
                 x = bb.x;
                 y = bb.y;
 
-                if (tagName !== 'polyline') {
-                  // Curves keep their scale on the group. Native getBBox only
-                  // measures its children in unscaled local coordinates.
-                  const bbox = elem.hasAttribute('data-textpath-g') ? getBBox(elem) : elem.getBBox();
+                // Match setSvgElemSize, including any scale or shear kept on the element.
+                const bbox = getBBox(elem);
 
-                  ObjectPanelController.updateDimensionValues({
-                    height: bbox.height,
-                    width: bbox.width,
-                  });
-                }
+                ObjectPanelController.updateDimensionValues({
+                  height: bbox.height,
+                  width: bbox.width,
+                });
               }
-            } else if (['text'].includes(tagName)) {
+            } else if (['circle', 'text'].includes(tagName)) {
               const bb = getBBox(elem);
 
               x = bb.x;
@@ -292,6 +289,8 @@ const svgEditor = (window['svgEditor'] = (function () {
                 height: bb.height,
                 width: bb.width,
               });
+            } else if (tagName === 'rect' && elem.hasAttribute('transform')) {
+              ({ x, y } = getBBox(elem));
             } else {
               x = Number(elem.getAttribute('x') || 0);
               y = Number(elem.getAttribute('y') || 0);
@@ -320,7 +319,9 @@ const svgEditor = (window['svgEditor'] = (function () {
           const newDimensionValue: Record<string, string | number> = {};
 
           curPanels.forEach((item) => {
-            newDimensionValue[item] = Number(elem.getAttribute(item) || 0);
+            const fallback = tagName === 'rect' && item === 'rx' ? elem.getAttribute('ry') : null;
+
+            newDimensionValue[item] = Number(elem.getAttribute(item) ?? fallback ?? 0);
           });
           ObjectPanelController.updateDimensionValues(newDimensionValue);
         }

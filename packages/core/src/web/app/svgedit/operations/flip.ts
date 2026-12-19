@@ -95,9 +95,18 @@ export const flipElement = async (
   const oldTransform = elem.getAttribute('transform') ?? '';
 
   setRotationAngle(elem, 0);
-  recalculateDimensions(elem);
+  setStartTransform(oldTransform);
+
+  // Absorbing a matrix changes the geometry as well as the transform. Restore
+  // both together on undo, before putting the original rotation back.
+  const baked = recalculateDimensions(elem);
+
+  addSubCommand(batchCmd, baked);
+
+  const beforeRotation = baked ? elem.getAttribute('transform') : oldTransform;
+
   setRotationAngle(elem, -angle);
-  addSubCommand(batchCmd, new history.ChangeElementCommand(elem, { transform: oldTransform }));
+  addSubCommand(batchCmd, new history.ChangeElementCommand(elem, { transform: beforeRotation }));
 
   const bbox = getBBox(elem);
   const cx = bbox.x + bbox.width / 2;

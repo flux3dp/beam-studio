@@ -147,7 +147,10 @@ it('removes active and externally linked content and omits uncertain mixed artwo
 });
 
 it('omits the color estimate for paint servers', async () => {
-  const result = await analyzeSvg(drawing('<linearGradient id="g"/><g fill="url(#g)">' + rect + '</g>'), false);
+  const result = await analyzeSvg(
+    drawing('<linearGradient id="g"><stop offset="0"/></linearGradient><g fill="url(#g)">' + rect + '</g>'),
+    false,
+  );
 
   expect(result.colors).toBeUndefined();
   expect(result.layers).toBe(1);
@@ -171,3 +174,34 @@ it('excludes empty geometry and provides a compact color sample for actual paint
 
   expect(result).toMatchObject({ colors: 1, layers: 1, swatches: ['#123456'] });
 });
+
+it('collects paints across all instances without exposing invisible copies', async () => {
+  const source = '<defs><rect id="tile" width="10" height="10"/></defs><use href="#tile" fill="blue"/>';
+  const mixed = await analyzeSvg(drawing(source + '<use href="#tile" x="20" fill="none" stroke="red"/>'), false);
+
+  expect(mixed).toMatchObject({ colors: 2, hasFill: true });
+  expect(mixed.outline).toContain('non-scaling-stroke');
+
+  const hidden = await analyzeSvg(drawing(source + '<use href="#tile" x="20" fill="none"/>'), false);
+
+  expect(hidden).toMatchObject({ colors: 1, hasFill: true });
+  expect(hidden.outline).toBeUndefined();
+  expect(hidden.source).toContain('fill="none"');
+});
+
+it('counts auto radii, curves and stroked segments, excluding moves and fill-only edges', async () => {
+  const doc = drawing(
+    '<ellipse rx="5" fill="blue"/><ellipse rx="auto" ry="3" fill="red"/>' +
+      '<path d="M0 0L5 6ZM2 3H8" fill="yellow"/><path d="M2 3" stroke="orange"/>' +
+      '<path d="M0 0Q3 2 4 0" fill="green"/><path d="M0 0 3 4" stroke="black" fill="none"/>',
+  );
+
+  expect(await analyzeSvg(doc, false)).toMatchObject({ colors: 4, hasFill: true });
+});
+
+it.each(['<path stroke="red" d="M0 0 L"/>', '<path stroke="red" fill="none" marker-end="url(#mark)" d="M0 0L10 10"/>'])(
+  'avoids advertising vector counts for incomplete or rasterized artwork %s',
+  async (body) => {
+    expect((await analyzeSvg(drawing(body + rect), false)).colors).toBeUndefined();
+  },
+);

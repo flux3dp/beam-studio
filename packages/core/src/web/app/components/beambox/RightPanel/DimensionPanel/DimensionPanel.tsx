@@ -15,7 +15,7 @@ import { setFitTextBBox } from '@core/app/svgedit/text/fitText';
 import { isFitText } from '@core/app/svgedit/text/textedit';
 import { getIsVertical } from '@core/app/svgedit/text/textedit/getters';
 import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
-import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import { getSVGAsync, getSVGEditor } from '@core/helpers/svg-editor-helper';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import useForceUpdate from '@core/helpers/use-force-update';
 import type { ICommand } from '@core/interfaces/IHistory';
@@ -56,6 +56,7 @@ const panelMap: DimensionOrderMap = {
 };
 
 const panelMapMobile: DimensionOrderMap = {
+  circle: ['w', 'h', 'rot', 'x', 'y'],
   ellipse: ['rx', 'lock', 'ry', 'rot', 'cx', 'cy'],
   g: ['w', 'lock', 'h', 'rot', 'x', 'y'],
   image: ['w', 'lock', 'h', 'rot', 'x', 'y'],
@@ -63,6 +64,7 @@ const panelMapMobile: DimensionOrderMap = {
   line: ['x1', 'y1', 'lock', 'x2', 'y2', 'rot'],
   path: ['w', 'lock', 'h', 'rot', 'x', 'y'],
   polygon: ['w', 'lock', 'h', 'rot', 'x', 'y'],
+  polyline: ['w', 'lock', 'h', 'rot', 'x', 'y'],
   rect: ['w', 'lock', 'h', 'rot', 'x', 'y'],
   text: ['w', 'lock', 'h', 'rot', 'x', 'y'],
   use: ['w', 'lock', 'h', 'rot', 'x', 'y'],
@@ -148,7 +150,12 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
         return;
       }
 
-      if (isBitmapUse(elem) || !['text', 'use'].includes(elem.tagName)) {
+      const positionByBounds =
+        elem.tagName === 'circle' ||
+        (elem.tagName === 'rect' && elem.getAttribute('transform')) ||
+        (['text', 'use'].includes(elem.tagName) && !isBitmapUse(elem));
+
+      if (!positionByBounds) {
         svgCanvas.changeSelectedAttribute(type, posVal, [elem]);
       } else {
         svgCanvas.setSvgElemPosition(type as 'x' | 'y', posVal, elem);
@@ -176,12 +183,12 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       const groupAngle = isTempGroup ? getSelectedGroupAngle(elem) : 0;
       let finalRotation = rotationDeg;
 
-      if (isTempGroup && !addToHistory) {
-        setRotationAngle(elem, rotationDeg - groupAngle, { addToHistory: false });
-      } else {
-        setRotationAngle(elem, rotationDeg - groupAngle, { addToHistory });
+      setRotationAngle(elem, rotationDeg - groupAngle, { addToHistory });
 
-        if (isTempGroup) finalRotation = getSelectedGroupAngle(elem);
+      if (isTempGroup && addToHistory) {
+        // Committing distributes the transform to the children, changing the selection frame.
+        finalRotation = getSelectedGroupAngle(elem);
+        getSVGEditor().updateContextPanel();
       }
 
       updateDimensionValues({ rotation: finalRotation });
@@ -205,7 +212,7 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
           cmd = batchCmd.isEmpty() ? null : batchCmd;
         })
-        .with('g', 'polygon', 'path', 'text', 'use', (tag) => {
+        .with('circle', 'g', 'polygon', 'polyline', 'path', 'text', 'use', (tag) => {
           if (tag === 'text' && isFitText(elem!)) {
             cmd = setFitTextBBox(elem as SVGTextElement, { [type]: elemSize }, { addToHistory: false });
           } else {
@@ -233,7 +240,8 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       const { dimensionValues } = response;
       const isRatioFixed = dimensionValues.isRatioFixed || false;
       // Use the applied SVG size for both the panel and aspect-ratio calculations.
-      const sizeVal = Math.max(0.1, val * Constant.dpmm);
+      const minimum = type === 'rx' || type === 'ry' ? 0.05 : 0.1;
+      const sizeVal = Math.max(minimum, val * Constant.dpmm);
       const counterPart = fixedSizeMapping[type];
 
       if (dimensionValues[type] === 0) return;
@@ -246,9 +254,11 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const newValues = { [type]: sizeVal };
 
-      if (isRatioFixed && dimensionValues[counterPart]) {
+      if (elem?.tagName === 'circle') {
+        newValues[counterPart] = sizeVal;
+      } else if (isRatioFixed && dimensionValues[counterPart]) {
         const ratio = sizeVal / dimensionValues[type]!;
-        const newCounterPartVal = Math.max(0.1, ratio * dimensionValues[counterPart]!);
+        const newCounterPartVal = Math.max(minimum, ratio * dimensionValues[counterPart]!);
 
         cmd = changeSize(counterPart, newCounterPartVal);
 
@@ -267,13 +277,16 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       forceUpdate();
     },
-    [changeSize, getDimensionValues, updateDimensionValues, forceUpdate],
+    [changeSize, elem, getDimensionValues, updateDimensionValues, forceUpdate],
   );
 
   const handleFixRatio = useCallback((): void => {
     const isRatioFixed = elem?.getAttribute('data-ratiofixed') === 'true';
 
-    if (elem) {
+    if (elem?.getAttribute('data-tempgroup') === 'true') {
+      // This wrapper exists only until deselection and has no persistent history.
+      elem.setAttribute('data-ratiofixed', String(!isRatioFixed));
+    } else if (elem) {
       svgCanvas.changeSelectedAttribute('data-ratiofixed', String(!isRatioFixed), [elem]);
     }
 
@@ -317,7 +330,7 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       return <Rotation key="rot" onChange={handleRotationChange} value={dimensionValues.rotation || 0} />;
     }
 
-    if (type === 'lock' && !isFitTextElem) {
+    if (type === 'lock' && !isFitTextElem && elem?.tagName !== 'circle') {
       return <RatioLock isLocked={dimensionValues.isRatioFixed || false} key="lock" onClick={handleFixRatio} />;
     }
 

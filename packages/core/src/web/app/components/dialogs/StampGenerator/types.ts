@@ -152,6 +152,7 @@ export interface StampShape {
   group: paper.Group;
   /** Only independent inscriptions survive. Knockouts and inverted faces are compound paths. */
   lettering?: Map<paper.PathItem, StampLettering>;
+  missingText?: boolean;
   outsideCut?: boolean;
 }
 

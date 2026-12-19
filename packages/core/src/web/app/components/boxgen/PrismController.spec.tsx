@@ -61,3 +61,20 @@ test('switching modes restores a custom stock entry with its unit', () => {
   fireEvent.click(getByText('Basic Box'));
   expect(getByText('4.75 mm')).toBeVisible();
 });
+
+test('validates joints against the committed width, including a single-digit width', () => {
+  useBoxgenStore.getState().reset();
+
+  const { container } = render(<Settings />);
+  const width = container.querySelector<HTMLInputElement>('input#width')!;
+
+  fireEvent.focus(width);
+  for (const value of ['1', '12', '125']) fireEvent.change(width, { target: { value } });
+  fireEvent.blur(width);
+  expect(useBoxgenStore.getState().boxData).toMatchObject({ joint: 'finger', teethLength: 40, width: 125 });
+
+  fireEvent.focus(width);
+  fireEvent.change(width, { target: { value: '8' } });
+  fireEvent.blur(width);
+  expect(useBoxgenStore.getState().boxData).toMatchObject({ joint: 'edge', width: 8 });
+});

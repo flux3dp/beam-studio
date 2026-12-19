@@ -24,7 +24,9 @@ const CategorySelector = ({
   return (
     <div className={styles['category-selector']}>
       {categories.map((category) => {
-        const label = t.types[category.nameKey] ?? category.nameKey;
+        const name = t.types[category.nameKey] ?? category.nameKey;
+        const label =
+          category.nameKey === 'text' && category.options.customShapeElement ? `${t.element} + ${name}` : name;
 
         return (
           <button

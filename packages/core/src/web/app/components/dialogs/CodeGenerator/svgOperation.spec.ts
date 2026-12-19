@@ -2,10 +2,12 @@
 // codes through the same functions, so their output must stay the same for the same inputs.
 const mockImportSvgString = jest.fn();
 
-jest.mock('@core/app/svgedit/operations/import/importSvgString', () => ({
-  __esModule: true,
-  default: (...args: unknown[]) => mockImportSvgString(...args),
-}));
+jest.mock(
+  '@core/app/svgedit/operations/import/importSvgString',
+  () =>
+    (...args: unknown[]) =>
+      mockImportSvgString(...args),
+);
 
 const mockTryWorkerBoolean = jest.fn();
 
@@ -181,6 +183,16 @@ describe('test svgOperation output', () => {
     return svg;
   };
 
+  it('does not import bars alone when an inverted caption has no outline', async () => {
+    const svg = invertedBarcode();
+
+    mockConvertTextToPathByFontkit.mockReturnValueOnce(null);
+
+    await expect(importBarcodeSvgElement(svg, true)).rejects.toThrow('Unable to outline barcode caption');
+    expect(mockImportSvgString).not.toHaveBeenCalled();
+    expect(mockTryWorkerBoolean).not.toHaveBeenCalled();
+  });
+
   it('uses the intrinsic barcode dimensions for inverse fill at 50 percent preview zoom', async () => {
     const svg = invertedBarcode();
 
@@ -207,7 +219,8 @@ describe('test svgOperation output', () => {
 
     svg.querySelector('text')!.setAttribute('style', 'font: 12.5px Noto Sans');
     await importBarcodeSvgElement(svg, false, { editableCaption: true });
-    expect(mockImportSvgString.mock.calls[0][0]).toContain('font-size="12.5"');
+    expect(mockImportSvgString.mock.calls[0][0]).toContain('font-size="125"');
+    expect(mockImportSvgString.mock.calls[0][0]).toContain('transform="scale(0.1)"');
     expect(mockRequestFonts).toHaveBeenCalledWith('Noto Sans');
   });
 
@@ -274,8 +287,8 @@ describe('test svgOperation output', () => {
     const doc = new DOMParser().parseFromString(mockImportSvgString.mock.calls[0][0], 'image/svg+xml');
 
     expect(doc.querySelector('text')?.textContent).toBe('A & B');
-    expect(doc.querySelector('tspan')?.getAttribute('x')).toBe('111');
-    expect(doc.querySelector('tspan')?.getAttribute('y')).toBe('132');
+    expect(doc.querySelector('tspan')?.getAttribute('x')).toBe('1110');
+    expect(doc.querySelector('tspan')?.getAttribute('y')).toBe('1320');
     expect(doc.querySelector('path')?.getAttribute('d')).toBe('M10 10h4v100h-4z');
     expect(mockConvertTextToPathByFontkit).not.toHaveBeenCalled();
     expect(mockTryWorkerBoolean).not.toHaveBeenCalled();

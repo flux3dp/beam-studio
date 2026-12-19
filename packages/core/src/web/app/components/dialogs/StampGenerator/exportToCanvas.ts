@@ -46,6 +46,8 @@ const exportToCanvasUnlocked = async (): Promise<void> => {
 
   if (!shape || !state) throw new Error('No template selected');
 
+  if (shape.missingText) throw new Error(i18n.lang.recipe_generator.errors.font_unavailable);
+
   const { layers: tLayers } = i18n.lang.stamp_generator;
   const batchCmd = new history.BatchCommand('Export Stamp');
   const flip = () => state.flipHorizontal && shape.group.scale(-1, 1, shape.bounds.center);

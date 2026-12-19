@@ -135,3 +135,16 @@ test('a cleared caption size never sends null to JsBarcode', () => {
   expect(input).toHaveValue('24');
   expect(onOptionsChange).not.toHaveBeenCalled();
 });
+
+test('rejects a positive-height inverted preview when caption spacing cuts into the bars', () => {
+  const onArtworkSizeChange = jest.fn();
+
+  renderGenerator({
+    isInvert: true,
+    onArtworkSizeChange,
+    options: { ...defaultOptions, displayValue: true, textMargin: -40 },
+    text: '123456',
+  });
+  expect(document.querySelector('#barcode')).toHaveAttribute('height', '30px');
+  expect(onArtworkSizeChange).toHaveBeenLastCalledWith(null);
+});

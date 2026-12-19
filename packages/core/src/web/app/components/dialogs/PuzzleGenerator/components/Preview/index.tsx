@@ -65,6 +65,7 @@ const Preview = ({
       image.bleed,
       image.dataUrl,
       image.enabled,
+      image.exportAs,
       orientation,
       pieceSize,
       puzzleRadius,

@@ -481,17 +481,21 @@ const path = require('path');
         d = 'M' + elem.getAttribute('points').trim().replace(/ /g, ' L') + ' Z';
         break;
       case 'rect':
-        var r = $(elem).attr(['rx', 'ry']);
+        var horizontal = elem.getAttribute('rx');
+        var vertical = elem.getAttribute('ry');
         var b = elem.getBBox();
         var x = b.x,
           y = b.y,
           w = b.width,
           h = b.height;
-        rx = Math.min(w / 2, r.rx);
-        ry = Math.min(h / 2, r.ry || rx);
-        num = 4 - num; // Why? Because!
+        // A missing radius inherits the other value before each axis is clipped.
+        rx = Math.min(w / 2, Number(horizontal ?? vertical));
+        ry = Math.min(h / 2, Number(vertical ?? horizontal));
+        // A quarter ellipse's cubic controls are kappa radii from the endpoints.
+        var kappa = (4 * (Math.SQRT2 - 1)) / 3;
+        num = 1 / (1 - kappa);
 
-        if (!rx && !ry) {
+        if (!(rx > 0 && ry > 0)) {
           // Regular rect
           d = svgedit.utilities.getPathDFromSegments([
             ['M', [x, y]],

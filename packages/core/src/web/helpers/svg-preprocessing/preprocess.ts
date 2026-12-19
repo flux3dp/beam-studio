@@ -1,11 +1,11 @@
-import { divide } from './client';
+import { divide, type VectorMode } from './client';
 import { type TextPlacement, validPlacement } from './editableText';
 import { rasterEffects } from './rasterEffects';
 import { normalizeStaticStyles } from './staticStyles';
 import { flattenStyles } from './styles';
 import { outlineText, type ResolveFont } from './text';
 
-export type SvgPart = Blob & { grouped?: true; texts?: TextPlacement[] };
+export type SvgPart = Blob & { grouped?: true; layerOrder?: number; texts?: TextPlacement[] };
 export type Parts = Record<string, SvgPart> & { bitmapOffset?: [number, number] };
 type Result =
   | {
@@ -87,19 +87,19 @@ export async function preprocessSvg(
   byLayer: boolean,
   resolve: ResolveFont,
   editable = false,
-  preserveGroups = false,
+  mode: VectorMode = 'plain',
 ): Promise<Result> {
   try {
     let prepared = await prepare(source, resolve, editable, editable);
-    const grouped = preserveGroups && !byLayer;
-    let result = await divide(prepared.source, byLayer, editable, grouped);
+    const vectorMode = byLayer ? 'plain' : mode;
+    let result = await divide(prepared.source, byLayer, editable, vectorMode);
 
     if (editable && result.ok === false && result.reason === 'text-composition') {
       // A use instance may add a clip that the source label cannot see.
       // Retry locally with outlines, retaining CSS and isolated bitmap effects.
       prepared = await prepare(source, resolve, false, true);
       editable = false;
-      result = await divide(prepared.source, byLayer, false, grouped);
+      result = await divide(prepared.source, byLayer, false, vectorMode);
     }
 
     if (result.ok === false) {
@@ -119,7 +119,7 @@ export async function preprocessSvg(
     const [root, ...groups] = result.parts;
     const ordered = byLayer && root && root.name !== 'nolayer' ? [...groups, root] : result.parts;
 
-    for (const { name, svg, texts } of ordered) {
+    for (const [index, { name, svg, texts }] of ordered.entries()) {
       if (!name || reserved.has(name) || name in parts || (!byLayer && name !== 'colors' && name !== 'strokes')) {
         throw new Error('invalid-layer-name');
       }
@@ -127,6 +127,9 @@ export async function preprocessSvg(
       if (!svg || typeof svg !== 'string') throw new Error('invalid-part');
 
       const part: SvgPart = new Blob([svg], { type: 'image/svg+xml' });
+
+      // Object.keys orders integer-like names numerically, regardless of insertion order.
+      if (byLayer) part.layerOrder = index;
 
       if (texts !== undefined) {
         if (!editable || !Array.isArray(texts) || texts.length > 4096 || !texts.every(validPlacement)) {
@@ -137,7 +140,10 @@ export async function preprocessSvg(
       }
 
       // Transport metadata is trusted only on locally produced parts, never on an uploaded SVG.
-      if (grouped && (svg.includes('data-source-groups=') || texts?.some((text) => text.sourceGroups))) {
+      if (
+        vectorMode === 'grouped' &&
+        (svg.includes('data-source-groups=') || texts?.some((text) => text.sourceGroups))
+      ) {
         part.grouped = true;
       }
 

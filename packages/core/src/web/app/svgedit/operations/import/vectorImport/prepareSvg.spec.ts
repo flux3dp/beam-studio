@@ -201,3 +201,11 @@ it('keeps the base drawing and drops active content and references before either
     /outside|onload|onclick|onerror|target|animate|<set|elsewhere/,
   );
 });
+
+it('keeps late definitions in place for sibling and positional CSS selectors', async () => {
+  const doc = await parse(
+    svg('', '<rect/><defs><clipPath id="clip"/></defs><style>rect:first-child{fill:red}</style>'),
+  );
+
+  expect(doc.documentElement.firstElementChild?.localName).toBe('rect');
+});

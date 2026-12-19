@@ -75,6 +75,7 @@ export async function processOutputData(
         parts.push({ input, layerName: name === 'nolayer' ? undefined : name });
       }
     }
+    parts.sort((a, b) => (a.input.layerOrder ?? 0) - (b.input.layerOrder ?? 0));
   } else if (divided) {
     if (outputData.strokes) parts.push({ input: outputData.strokes });
 

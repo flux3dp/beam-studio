@@ -60,6 +60,15 @@ jest.mock('./components/OptionsPanel', () => ({ onStateChange, state }: any) => 
       <button onClick={() => onStateChange({ border: { ...state.border, radius: 3 } })} type="button">
         reduce-radius
       </button>
+      <button
+        onClick={() => onStateChange({ border: { ...state.border, enabled: true, radius: 17.5, width: 5.2 } })}
+        type="button"
+      >
+        fractional-board
+      </button>
+      <button onClick={() => onStateChange({ radius: 50 })} type="button">
+        large-radius
+      </button>
       <button onClick={() => onStateChange({ rows: state.rows + 1 })} type="button">
         add-row
       </button>
@@ -85,10 +94,19 @@ describe('test PuzzleGenerator remembered settings', () => {
   it('prevents a rectangular board corner from cutting through the puzzle', () => {
     render(<PuzzleGenerator onClose={jest.fn()} />);
     fireEvent.click(screen.getByText('thin-board'));
-    expect(screen.getByRole('alert')).toHaveTextContent('Board Radius ≤ 3 mm');
+    expect(screen.getByRole('alert')).toHaveTextContent('Board Radius ≤ 3.41 mm');
     expect(screen.getByText('Import to Canvas').closest('button')).toBeDisabled();
     fireEvent.click(screen.getByText('reduce-radius'));
     expect(screen.getByText('Import to Canvas').closest('button')).toBeEnabled();
+  });
+
+  it('accepts fractional radii with clearance and warns about clamped puzzle corners', () => {
+    render(<PuzzleGenerator onClose={jest.fn()} />);
+    fireEvent.click(screen.getByText('fractional-board'));
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeEnabled();
+    fireEvent.click(screen.getByText('large-radius'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Radius ≤ 37.5 mm');
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeDisabled();
   });
 
   it('warns on design changes but ignores preview-only changes', () => {

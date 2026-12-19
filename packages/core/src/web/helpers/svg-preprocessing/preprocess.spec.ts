@@ -188,7 +188,7 @@ it('keeps labels in the correct part without resolving fonts and refuses invalid
   const result = await preprocessSvg(xml, false, resolve, true);
 
   expect(resolve).not.toHaveBeenCalled();
-  expect(divide).toHaveBeenCalledWith(expect.stringContaining('<text'), false, true, false);
+  expect(divide).toHaveBeenCalledWith(expect.stringContaining('<text'), false, true, 'plain');
   expect(result.engine === 'wasm' && result.parts.colors.texts).toEqual([label]);
   for (const index of [0, -1, 2.1, 60000]) {
     const invalid = { ...label, guide: { d: 'M0 0L1 2', index, offset: 0, percent: false } };
@@ -210,7 +210,7 @@ it('keeps labels in the correct part without resolving fonts and refuses invalid
 it('retries composited instances locally with outlines before considering a backend', async () => {
   jest.mocked(divide).mockResolvedValueOnce({ ok: false, reason: 'text-composition' }).mockResolvedValueOnce(success);
   expect((await preprocessSvg('<svg/>', true, resolve, true)).engine).toBe('wasm');
-  expect(divide).toHaveBeenLastCalledWith('<svg/>', true, false, false);
+  expect(divide).toHaveBeenLastCalledWith('<svg/>', true, false, 'plain');
 });
 
 it('forwards local page and geometry warnings even when the only contour is unusable', async () => {
@@ -245,7 +245,7 @@ it.each(['underline', 'line-through overline', 'underline overline line-through'
       expect.stringContaining('text-decoration="' + decoration + '"'),
       false,
       true,
-      false,
+      'plain',
     );
   },
 );
@@ -255,13 +255,31 @@ it('keeps source identities through the local outline retry and marks only reque
 
   jest.mocked(divide).mockResolvedValueOnce({ ok: false, reason: 'text-composition' }).mockResolvedValue(response);
 
-  const result = await preprocessSvg('<svg/>', false, resolve, true, true);
+  const result = await preprocessSvg('<svg/>', false, resolve, true, 'grouped');
 
-  expect(divide).toHaveBeenNthCalledWith(1, '<svg/>', false, true, true);
-  expect(divide).toHaveBeenNthCalledWith(2, '<svg/>', false, false, true);
+  expect(divide).toHaveBeenNthCalledWith(1, '<svg/>', false, true, 'grouped');
+  expect(divide).toHaveBeenNthCalledWith(2, '<svg/>', false, false, 'grouped');
   expect(result.engine === 'wasm' && result.parts.colors.grouped).toBe(true);
 
   const plain = await preprocessSvg('<svg/>', false, resolve, true);
 
   expect(plain.engine === 'wasm' && plain.parts.colors.grouped).toBeUndefined();
+});
+
+it('retains the source order of integer layer names independently of object enumeration', async () => {
+  const names = ['nolayer', '13', '2', '1'];
+
+  jest.mocked(divide).mockResolvedValue({ ...success, parts: names.map((name) => ({ ...part, name })) });
+
+  const result = await preprocessSvg('<svg/>', true, resolve);
+
+  expect(result.engine === 'wasm' && names.map((name) => result.parts[name].layerOrder)).toEqual([0, 1, 2, 3]);
+});
+
+it('preserves the wireframe request when retrying with outlined text', async () => {
+  jest.mocked(divide).mockResolvedValueOnce({ ok: false, reason: 'text-composition' }).mockResolvedValue(success);
+  await preprocessSvg('<svg/>', false, resolve, true, 'wireframe');
+
+  expect(divide).toHaveBeenNthCalledWith(1, '<svg/>', false, true, 'wireframe');
+  expect(divide).toHaveBeenNthCalledWith(2, '<svg/>', false, false, 'wireframe');
 });

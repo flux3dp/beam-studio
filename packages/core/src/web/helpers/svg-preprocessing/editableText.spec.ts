@@ -58,3 +58,22 @@ it('retains a local guide and its start offset on an editable label', () => {
   expect(text.firstElementChild?.getAttribute('href')).toBe('#guide');
   expect(text.textContent).toBe('A B');
 });
+
+it('respects inherited xml:space and a local reset', () => {
+  const text = label('   A   B  ');
+
+  text.parentElement!.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+  expect(prepareEditableText(text)).toBe(true);
+  expect(text.textContent).toBe('   A   B  ');
+  text.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'default');
+  expect(prepareEditableText(text)).toBe(true);
+  expect(text.textContent).toBe('A B');
+});
+
+it.each(['25.4mm', '2.54cm', '1in', '6pc', '72pt'])('measures baseline spacing against a %s font size', (size) => {
+  const text = label('<tspan x="7">A</tspan><tspan x="7" dy="18">B</tspan>');
+
+  text.parentElement!.setAttribute('font-size', size);
+  expect(prepareEditableText(text)).toBe(true);
+  expect(Number(text.getAttribute('data-line-spacing'))).toBeCloseTo(0.25);
+});

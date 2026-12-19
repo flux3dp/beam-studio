@@ -57,7 +57,13 @@ jest.mock('../i18n', () => ({
   __esModule: true,
   default: { lang: { beambox: { right_panel: { layer_panel: { layer1: 'Layer 1' } } } } },
 }));
-jest.mock('./layer-config-helper', () => ({ initLayerConfig: jest.fn() }));
+jest.mock('./layer-config-helper', () => ({
+  attributeMap: { power: 'data-strength', speed: 'data-speed' },
+  initLayerConfig: (group: Element) => {
+    group.setAttribute('data-strength', '15');
+    group.setAttribute('data-speed', '20');
+  },
+}));
 
 import { deleteLayerByName, deleteLayers, removeDefaultLayerIfEmpty } from './deleteLayer';
 
@@ -143,6 +149,19 @@ describe('removeDefaultLayerIfEmpty', () => {
   test('removes the empty default layer when there is another layer', () => {
     expect(removeDefaultLayerIfEmpty()).toBe(command);
     expect(mockRemoveLayerByName).toHaveBeenCalledWith('Layer 1', { parentCmd: undefined });
+  });
+
+  test.each([
+    ['data-strength', '37'],
+    ['data-speed', '42'],
+    ['data-color', '#CC0011'],
+    ['data-lock', 'true'],
+    ['data-ref', '1'],
+    ['display', 'none'],
+  ])('keeps an empty layer with %s=%s during import', (attribute, value) => {
+    layer.setAttribute(attribute, value);
+    expect(removeDefaultLayerIfEmpty()).toBeNull();
+    expect(mockRemoveLayerByName).not.toHaveBeenCalled();
   });
 
   test('keeps a layer with content, and the only layer', () => {

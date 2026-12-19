@@ -201,6 +201,8 @@ const exportToCanvasUnlocked = async (): Promise<void> => {
     shape = await applyOptions();
   }
 
+  if (shape.missingText) throw new Error(i18n.lang.recipe_generator.errors.font_unavailable);
+
   const { sizeRatio } = useKeychainShapeStore.getState();
   const batchCmd = new history.BatchCommand('Export Keychain');
   // the outline, then the separate emboss piece; engraving and the emboss guide are not cut

@@ -443,6 +443,7 @@ describe('Affinity source layers', () => {
       i18n.lang,
       mode === 'layer' ? expect.stringContaining('groupmode') : undefined,
       true,
+      mode === 'nolayer',
     );
   });
 });

@@ -128,6 +128,15 @@ const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<Barcode
         const width = Number.parseFloat(element.getAttribute('width') ?? '');
         const height = Number.parseFloat(element.getAttribute('height') ?? '');
 
+        // JsBarcode adds fontSize + textMargin to the height. A negative
+        // contribution consumes the quiet zone and can clip inverted bars.
+        if (inverted && options.displayValue && Number(options.textMargin) < -Number(options.fontSize)) {
+          setError(`${textMargin} — ${t.invalid_value}`);
+          onRenderRef.current?.(null);
+
+          return;
+        }
+
         if (!(Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0)) {
           setError(
             options.displayValue && Number(options.textMargin) < 0 ? `${textMargin} — ${positiveSize}` : positiveSize,

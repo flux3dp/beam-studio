@@ -93,3 +93,21 @@ it('extends a backward drag from its left-hand focus', () => {
   moveCaret(input, false, true);
   expect([input.selectionStart, input.selectionEnd, input.selectionDirection]).toEqual([1, 5, 'backward']);
 });
+
+it.each(['😀', '👩‍🔬', 'e\u0301'])('counts %s as a single column when moving in both directions', (character) => {
+  const value = `ABC\u0085${character.repeat(3)}`;
+  const rows = [row(0, 3), row(10, character.length * 3)];
+  const focus = 4 + character.length * 2;
+
+  expect(rowTarget(rows, 1, { column: 2, focus: 2, value }, null).focus).toBe(focus);
+  expect(rowTarget(rows, 0, { column: character.length * 2, focus, value }, null).focus).toBe(2);
+});
+
+it('keeps the previous-row affinity at the end of a wrapped line', () => {
+  const rows = [{ ...row(0, 3), isWrapped: true }, { ...row(10, 2), isWrapped: true }, row(20, 3)];
+  const value = 'ABCDEFGH';
+  const next = rowTarget(rows, 1, { column: 3, focus: 3, value }, null);
+
+  expect(next).toMatchObject({ focus: 5, wrappedEnd: true });
+  expect(rowTarget(rows, 0, { column: 2, focus: 5, value }, next)).toMatchObject({ focus: 3, wrappedEnd: true });
+});

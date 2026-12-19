@@ -206,6 +206,17 @@ describe('ArrayModal', () => {
     expect(getConfirmButton(getByText)).toBeEnabled();
   });
 
+  it.each(['12..5', '3mm', '2,0,1'])('rejects malformed pitch %s until corrected', async (pitch) => {
+    const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+    setValue(container, 'dx', pitch);
+    fireEvent.blur(getByTestId('dx'));
+    expect(getConfirmButton(getByText)).toBeDisabled();
+    expect(await getLatestGeneratePreview()()).toBeNull();
+    setValue(container, 'dx', '12,5');
+    expect(getConfirmButton(getByText)).toBeEnabled();
+  });
+
   describe('manual spacing', () => {
     it.each([1.9921 * 254, 506])('keeps a quarter-inch gap for a %f px selection through Create', async (width) => {
       setStorage('default-units', 'inches');

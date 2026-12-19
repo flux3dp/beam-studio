@@ -27,7 +27,7 @@ interface StampGeneratorProps {
 }
 
 const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => {
-  const { generators: tGenerators, global: tGlobal, stamp_generator: t } = useI18n();
+  const { generators: tGenerators, global: tGlobal, recipe_generator, stamp_generator: t } = useI18n();
   const [isExporting, setIsExporting] = useState(false);
   // While a template's font probe is pending, the bar and picker already show that template as current.
   const pendingTemplateId = useStampStore((s) => s.pendingTemplateId);
@@ -38,6 +38,7 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
   const isModified = useStampStore((s) => s.isModified);
   // User edits are debounced. The old shape may still be on screen during the next build.
   const canImport = useStampStore((s) => !s.pendingTemplateId && s.shape !== null && s.builtState === s.state);
+  const missingText = useStampStore((s) => s.shape?.missingText);
   const outsideCut = useStampStore((s) => s.shape?.outsideCut);
   const selectTemplate = useStampStore((s) => s.selectTemplate);
   const canReset = useStampStore((s) => Boolean(s.defaults && s.state && !isSameSettings(s.defaults, s.state)));
@@ -108,8 +109,14 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}
           </Button>
+          {canImport && missingText && <span role="alert">{recipe_generator.errors.font_unavailable}</span>}
           {canImport && outsideCut && <span role="alert">{t.outside_cut}</span>}
-          <Button disabled={!canImport || outsideCut} loading={isExporting} onClick={handleImport} type="primary">
+          <Button
+            disabled={!canImport || missingText || outsideCut}
+            loading={isExporting}
+            onClick={handleImport}
+            type="primary"
+          >
             {tGenerators.general.import_to_canvas}
           </Button>
         </GeneratorFooter>

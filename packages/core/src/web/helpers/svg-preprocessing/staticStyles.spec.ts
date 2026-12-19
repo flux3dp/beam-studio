@@ -53,3 +53,15 @@ it('uses the declared fallback for an empty tile and preserves usable patterns',
   expect(doc.querySelector('rect')?.getAttribute('fill')).toBe('lime');
   expect(doc.querySelector('rect')?.getAttribute('stroke')).toBe('url(#tile)');
 });
+
+it('removes paints using empty gradients and keeps inherited stops', () => {
+  const doc = prepare(
+    '<linearGradient id="empty"/><radialGradient id="alias" href="#empty"/>' +
+      '<linearGradient id="ink"><stop offset="0"/></linearGradient><linearGradient id="copy" href="#ink"/>' +
+      '<rect fill="url(#alias) red" stroke="url(#copy)"/><circle fill="url(#empty)"/>',
+  );
+
+  expect(doc.querySelector('rect')?.getAttribute('fill')).toBe('none');
+  expect(doc.querySelector('rect')?.getAttribute('stroke')).toBe('url(#copy)');
+  expect(doc.querySelector('circle')?.getAttribute('fill')).toBe('none');
+});

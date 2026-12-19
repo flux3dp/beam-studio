@@ -3358,6 +3358,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const xform = svgroot.createSVGTransform();
     const tlist = svgedit.transformlist.getTransformList(selected);
 
+    setStartTransform(selected.getAttribute('transform'));
     xform.setTranslate(dx, dy);
 
     if (tlist.numberOfItems) {
@@ -3391,6 +3392,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       case 'height':
         sy = val / bbox.height;
         break;
+    }
+
+    if (selected.tagName === 'circle') {
+      if (para === 'width') sy = sx;
+      else sx = sy;
     }
 
     const cmd = scaleFromPoint(selected, bbox, sx, sy);

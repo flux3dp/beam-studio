@@ -263,6 +263,21 @@ test('ellipse W and H convert the displayed diameters before halving once, leavi
   expect(mockAddHistory).toHaveBeenCalledTimes(2);
 });
 
+test.each([
+  ['10', 'ArrowUp', 110],
+  ['1in + 1mm', 'ArrowDown', 254],
+] as const)('steps from the pending length %s and commits only once', (draft, key, expected) => {
+  const sizes = start();
+  const input = field('Width');
+
+  edit(input, draft);
+  fireEvent.keyDown(input, { key });
+  act(() => input.blur());
+
+  expect(sizes.width).toBeCloseTo(expected);
+  expect(mockAddHistory).toHaveBeenCalledTimes(1);
+});
+
 test('a locked ellipse batches both radii into one size change', () => {
   const sizes = start(true, 'ellipse');
   const width = field('Width');

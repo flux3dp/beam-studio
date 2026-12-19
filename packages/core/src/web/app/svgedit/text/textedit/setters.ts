@@ -13,7 +13,7 @@ import { recordReflow } from '../reflowHistory';
 
 import { getCurText } from './curText';
 import type { FitTextAlign } from './getters';
-import { getFitTextAlign, getIsVertical } from './getters';
+import { getFitTextAlign, getFitTextSize, getIsVertical, isFitText } from './getters';
 import { renderText } from './renderText';
 
 export const textContentEvents = eventEmitterFactory.createEventEmitter('text-content');
@@ -98,6 +98,8 @@ export const setFontWeight = (fontWeight: number, isSubCmd: boolean, textElems: 
   return cmd.isEmpty() ? null : cmd;
 };
 
+const anchorRatio = { end: 1, justify: 0.5, middle: 0.5, start: 0 } as const;
+
 export const setIsVertical = (val: boolean, textElems: SVGTextElement[]): void => {
   const command = new history.BatchCommand('Set Vertical');
 
@@ -106,7 +108,17 @@ export const setIsVertical = (val: boolean, textElems: SVGTextElement[]): void =
 
     if (oldValue === val) continue;
 
-    const subCommand = changeAttribute(text, { 'data-verti': val.toString() });
+    const attrs: Record<string, string> = { 'data-verti': val.toString() };
+
+    if (isFitText(text)) {
+      // Horizontal x includes the alignment offset. Vertical x stays at the
+      // same column regardless of alignment, which now acts along y.
+      const offset = (anchorRatio[getFitTextAlign(text)] - 0.5) * getFitTextSize(text);
+
+      attrs.x = String(Number(text.getAttribute('x')) + (val ? -offset : offset));
+    }
+
+    const subCommand = changeAttribute(text, attrs);
 
     if (subCommand) {
       command.addSubCommand(subCommand);
@@ -176,10 +188,9 @@ export const setFitTextAlign = (text: SVGTextElement, align: FitTextAlign): void
   const attrs: Record<string, string> = { 'data-fit-text-align': align };
 
   if (!isVertical) {
-    const anchorRatio = { end: 1, justify: 0.5, middle: 0.5, start: 0 } as const;
     const oldRatio = anchorRatio[currentAlign];
     const newRatio = anchorRatio[align];
-    const width = Number.parseFloat(text.getAttribute('data-fit-text-size') || '0');
+    const width = getFitTextSize(text);
     const currentX = Number.parseFloat(text.getAttribute('x') || '0');
 
     attrs.x = (currentX + (newRatio - oldRatio) * width).toString();

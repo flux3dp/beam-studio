@@ -1,0 +1,228 @@
+diff --git a/src/svg_preprocessor/VERSION b/src/svg_preprocessor/VERSION
+index 834f2629..dbe59006 100644
+--- a/src/svg_preprocessor/VERSION
++++ b/src/svg_preprocessor/VERSION
+@@ -1 +1 @@
+-2.8.0
++2.8.1
+diff --git a/src/svg_preprocessor/abi.cpp b/src/svg_preprocessor/abi.cpp
+index 0d19c034..3c8b7df6 100644
+--- a/src/svg_preprocessor/abi.cpp
++++ b/src/svg_preprocessor/abi.cpp
+@@ -18,7 +18,7 @@ char* process(const char* data, int size, int flags, bool plan,
+                     !(options->speedLimit >= 0 && std::isfinite(options->speedLimit)))) {
+       svg::reject("range", "layer settings");
+     }
+-    result = svg::Divider().run(QByteArrayView(data, size), flags & 1, plan, options, flags & 2, flags & 4);
++    result = svg::Divider().run(QByteArrayView(data, size), flags & 1, plan, options, flags & 2, flags & 4, flags & 8);
+   } catch (const svg::Reject& ex) {
+     result = {{"ok", false}, {"reason", ex.reason}, {"detail", ex.detail}};
+   } catch (...) {
+diff --git a/src/svg_preprocessor/divider.cpp b/src/svg_preprocessor/divider.cpp
+index f790ea98..1efe2125 100644
+--- a/src/svg_preprocessor/divider.cpp
++++ b/src/svg_preprocessor/divider.cpp
+@@ -410,7 +410,8 @@ void Divider::text(const Node& node, const State& state, double opacity) {
+   const auto fillOpacity = alpha(style.value("fill-opacity", "1"));
+   const auto strokeOpacity = alpha(style.value("stroke-opacity", "1"));
+   if (!fillOpacity) fill = "none";
+-  if (!strokeOpacity) stroke = "none";
++  const double strokeWidth = units(style.value("stroke-width", "1"), -1);
++  if (!strokeOpacity || strokeWidth <= 0) stroke = "none";
+   if (fill == "none" && stroke == "none") return;
+   const auto spacing = style.value("letter-spacing", "normal");
+   const auto tracking = spacing == "normal" ? 0. : units(spacing, -1) / size;
+@@ -433,7 +434,7 @@ void Divider::text(const Node& node, const State& state, double opacity) {
+       {"spacing", tracking}, {"lineSpacing", scalar(a.value("data-line-spacing", "1"))},
+       {"opacity", opacity}, {"fill", fill}, {"stroke", stroke},
+       {"fillOpacity", fillOpacity}, {"strokeOpacity", strokeOpacity},
+-      {"strokeWidth", units(style.value("stroke-width", "1"), -1)}};
++      {"strokeWidth", strokeWidth}};
+   if (!state.sourceGroups.isEmpty()) placement.insert("sourceGroups", state.sourceGroups);
+   if (!style.value("text-decoration").isEmpty())
+     placement.insert("decoration", style.value("text-decoration"));
+@@ -590,7 +591,7 @@ void Divider::paint(const QString& d, const State& state, const QString& fill,
+       if (!gradient) out += attr("transform", matrix(state.map));
+     }
+     const auto path = pathData(d, (stroked || gradient) ? QTransform() : state.map,
+-                               nullptr, editableText ? &incompleteGeometry : nullptr);
++                               nullptr, editableText ? &incompleteGeometry : nullptr, p == "none");
+     if (path.isEmpty()) return;
+     // A paint split emits the stroke first. Link that one contour only.
+     if (!emitted && guideIndex >= 0) {
+@@ -607,6 +608,9 @@ void Divider::paint(const QString& d, const State& state, const QString& fill,
+     parts[part].body += out;
+   };
+   if (byLayer) emitPath(state.layer, f != "none", p != "none");
++  // A laser wireframe uses one contour per source occurrence. Prefer the
++  // stroke to keep its dash pattern. Coincident source objects remain distinct.
++  else if (singleOutline && p != "none") emitPath(0, false, true);
+   else {
+     // FluxSVG compares a lowercased fill with the original stroke token.
+     // Preserve its editable segment membership without lowercasing a URL.
+@@ -655,7 +659,8 @@ QJsonObject Divider::planLayer(const QSizeF& size) {
+ }
+
+ QJsonObject Divider::run(QByteArrayView bytes, bool layers, bool plan,
+-                         std::optional<LayerPlan> options, bool editable, bool preserveGroups) {
++                         std::optional<LayerPlan> options, bool editable, bool preserveGroups, bool wireframe) {
++  singleOutline = wireframe && !layers && !plan;
+   editableText = editable && !plan;
+   colorGroups = preserveGroups && !layers && !plan;
+   layerPlan = options;
+diff --git a/src/svg_preprocessor/divider.h b/src/svg_preprocessor/divider.h
+index 56b667e2..6eb3ed13 100644
+--- a/src/svg_preprocessor/divider.h
++++ b/src/svg_preprocessor/divider.h
+@@ -68,7 +68,7 @@ class Divider {
+  public:
+   QJsonObject run(QByteArrayView bytes, bool layers, bool plan,
+                   std::optional<LayerPlan> options = std::nullopt, bool editable = false,
+-                  bool preserveGroups = false);
++                  bool preserveGroups = false, bool wireframe = false);
+
+  private:
+   void parse(QByteArrayView bytes);
+@@ -106,6 +106,7 @@ class Divider {
+   QJsonArray paths;
+   bool editableText = false;
+   bool colorGroups = false;
++  bool singleOutline = false;
+   bool incompleteGeometry = false;
+   int textCount = 0;
+   bool byLayer = false;
+diff --git a/src/svg_preprocessor/geometry.cpp b/src/svg_preprocessor/geometry.cpp
+index 195dfaf0..c1dd5dec 100644
+--- a/src/svg_preprocessor/geometry.cpp
++++ b/src/svg_preprocessor/geometry.cpp
+@@ -83,8 +83,12 @@ class Path {
+     if (trace) painter.moveTo(map.map(p));
+     out += "M" + point(map.map(p));
+     current = start = p;
++    hasLine = false;
+   }
+   void line(QPointF p) {
++    canFill |= hasLine;
++    hasLine = true;
++    hasSegment = true;
+     if (trace) painter.lineTo(map.map(p));
+     out += "L" + point(map.map(p));
+     current = p;
+@@ -95,6 +99,7 @@ class Path {
+     current = start;
+   }
+   void cubic(QPointF a, QPointF b, QPointF p) {
++    hasSegment = canFill = true;
+     if (trace) painter.cubicTo(map.map(a), map.map(b), map.map(p));
+     out += "C" + point(map.map(a)) + " " + point(map.map(b)) + " " + point(map.map(p));
+     current = p;
+@@ -138,6 +143,7 @@ class Path {
+     }
+   }
+
++  bool hasSegment = false, canFill = false;
+   QPainterPath painter;
+   QString out;
+   QPointF current;
+@@ -146,6 +152,7 @@ class Path {
+   QPointF start;
+   QTransform map;
+   bool trace;
++  bool hasLine = false;
+ };
+ }  // namespace
+
+@@ -324,7 +331,7 @@ static void parsePath(const QString& input, Path& path, bool flat) {
+   }
+ }
+
+-QString pathData(const QString& input, const QTransform& map, QPainterPath* flat, bool* incomplete) {
++QString pathData(const QString& input, const QTransform& map, QPainterPath* flat, bool* incomplete, bool fillOnly) {
+   Path path(map, flat != nullptr);
+   try {
+     parsePath(input, path, flat != nullptr);
+@@ -333,8 +340,10 @@ QString pathData(const QString& input, const QTransform& map, QPainterPath* flat
+     // Never scan ahead or join the prefix to a later moveto.
+     if (!incomplete || flat || error.reason != "geometry") throw;
+     *incomplete = true;
+-    if (!path.out.contains('L') && !path.out.contains('C')) return {};
+   }
++  // The editable importer can discard empty paths and fill-only subpaths
++  // with just one straight edge. Even a single curve may enclose an area.
++  if (incomplete && (!path.hasSegment || (fillOnly && !path.canFill))) return {};
+   if (flat) *flat = path.painter;
+   return path.out;
+ }
+@@ -373,8 +382,11 @@ QString geometry(const QString& tag, const Attrs& a, const QSizeF& user, bool* i
+   }
+   if (tag == "circle" || tag == "ellipse") {
+     const double r = length(a.value("r"), std::hypot(user.width(), user.height()) / std::sqrt(2.));
+-    const double rx = tag == "circle" ? r : x("rx");
+-    const double ry = tag == "circle" ? r : y("ry");
++    // Resolve percentages on the specified axis before copying an auto radius.
++    const bool autoX = a.value("rx", "auto") == "auto";
++    const bool autoY = a.value("ry", "auto") == "auto";
++    const double rx = tag == "circle" ? r : !autoX ? x("rx") : !autoY ? y("ry") : 0;
++    const double ry = tag == "circle" || autoY ? rx : y("ry");
+     if (rx < 0 || ry < 0) reject("geometry", "negative radius");
+     if (!rx || !ry) return {};
+     const QPointF center(x("cx"), y("cy")), dx(rx, 0);
+diff --git a/src/svg_preprocessor/geometry.h b/src/svg_preprocessor/geometry.h
+index ff82821e..5f0e6fe8 100644
+--- a/src/svg_preprocessor/geometry.h
++++ b/src/svg_preprocessor/geometry.h
+@@ -35,7 +35,7 @@ Viewport viewport(const Attrs& attrs, QSizeF parent = {}, bool root = false,
+ // Emit absolute M/L/C/Z commands. Stroke coordinates stay in local space for
+ // the editor's dash normalization. The fill-only path can be mapped directly.
+ QString pathData(const QString& input, const QTransform& map, QPainterPath* flat = nullptr,
+-                 bool* incomplete = nullptr);
++                 bool* incomplete = nullptr, bool fillOnly = false);
+ QString geometry(const QString& tag, const Attrs& attrs, const QSizeF& user,
+                  bool* incomplete = nullptr);
+ }  // namespace svg
+diff --git a/src/svg_preprocessor/test.mjs b/src/svg_preprocessor/test.mjs
+index cae47025..0960c509 100644
+--- a/src/svg_preprocessor/test.mjs
++++ b/src/svg_preprocessor/test.mjs
+@@ -718,3 +718,41 @@ test('expanded group markers count towards existing output budgets', () => {
+   const label = '<text id="batch">' + 'A'.repeat(5500) + '</text>';
+   assert.equal(invoke(document(repeat(label, 4096)), 6).detail, 'text output');
+ });
++
++test('auto ellipse radii use the resolved length of the other axis', () => {
++  const ellipse = attrs => run('<ellipse ' + attrs + '/>', 2).parts[1].svg;
++  assert.equal(ellipse('rx="25%"'), ellipse('rx="10" ry="10"'));
++  assert.equal(ellipse('rx="auto" ry="25%"'), ellipse('rx="5" ry="5"'));
++  assert.doesNotMatch(ellipse('rx="0" ry="5"'), /<path/);
++  assert.doesNotMatch(ellipse('rx="auto"'), /<path/);
++});
++
++test('editable labels ignore a zero width stroke including inherited values', () => {
++  const result = run('<g stroke="green" stroke-width="0"><text fill="red">A</text><text fill="none">B</text></g>', 2);
++  assert.equal(result.shapeCount, 1);
++  assert.equal(result.parts[1].texts[0].stroke, 'none');
++  assert.equal(result.parts[1].texts[0].strokeWidth, 0);
++});
++
++test('editable vector parts exclude moves and single straight fills, keeping curves and strokes', () => {
++  const body = '<path d="M0 0M1 2" stroke="red"/><path d="M0 0L5 5ZM1 0H4"/>' +
++    '<path d="M0 0L5 5" fill="none" stroke="green"/><path d="M1 2Q3 4 8 3"/>';
++  const result = run(body, 2);
++  assert.equal(result.shapeCount, 2);
++  assert.equal(result.parts[0].svg.match(/<path/g).length, 1);
++  assert.equal(result.parts[1].svg.match(/<path/g).length, 1);
++  assert.match(result.parts[1].svg, /M10 20C/);
++});
++
++test('laser wireframes keep one dashed contour per occurrence and preserve fill-only objects', () => {
++  const square = '<path d="M0 0H10V10Z" stroke="blue" stroke-dasharray="2 1" fill="red"/>';
++  const body = square + square + shape;
++  for (const flags of [8, 10]) {
++    const { parts, shapeCount } = run(body, flags);
++    assert.equal(shapeCount, 3);
++    assert.equal(parts[0].svg.match(/stroke-dasharray/g).length, 2);
++    assert.equal(parts[1].svg.match(/<path/g).length, 1);
++  }
++  assert.equal(run(body, 2).parts[1].svg.match(/<path/g).length, 3);
++  assert.deepEqual(run(body, 11), run(body, 3));
++});

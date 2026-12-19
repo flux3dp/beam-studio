@@ -26,6 +26,7 @@ export async function uploadAndDivideSvg(
   lang: ILang,
   normalized?: string,
   editableText = false,
+  wireframe = false,
 ): Promise<null | Parts> {
   const legacy = () => divideWithGhost(file, importType, lang, normalized);
 
@@ -78,7 +79,7 @@ export async function uploadAndDivideSvg(
       return resolveFont(...args);
     },
     editableText,
-    editableText && importType === 'color',
+    editableText && importType === 'color' ? 'grouped' : wireframe ? 'wireframe' : 'plain',
   );
 
   if (result.engine === 'wasm') {

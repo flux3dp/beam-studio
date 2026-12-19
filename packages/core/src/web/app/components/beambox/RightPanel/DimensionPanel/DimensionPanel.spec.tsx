@@ -367,7 +367,7 @@ describe('test DimensionPanel', () => {
     expect(setSvgElemSize).toHaveBeenCalledWith('width', 550);
   });
 
-  it('reports the actual minimum ellipse radius to the panel', () => {
+  it.each(['0.001', '0.005'])('applies the diameter minimum to ellipse radius %s', (radius) => {
     mockElement.tagName = 'ellipse';
     mockGetDimensionValues.mockImplementation((response) => {
       response.dimensionValues = { rx: 300, ry: 200 };
@@ -377,8 +377,9 @@ describe('test DimensionPanel', () => {
 
     const { container } = renderDimensionPanel(mockElement);
 
-    fireEvent.change(container.querySelector('#size-rx')!, { target: { value: '0.005' } });
-    expect(mockUpdateDimensionValues).toHaveBeenCalledWith({ rx: 0.1 });
+    fireEvent.change(container.querySelector('#size-rx')!, { target: { value: radius } });
+    expect(mockChangeSelectedAttributeNoUndo).toHaveBeenCalledWith('rx', 0.05, [mockElement]);
+    expect(mockUpdateDimensionValues).toHaveBeenCalledWith({ rx: 0.05 });
   });
 
   test('rerender image symbol', () => {

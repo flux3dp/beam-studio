@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import React, { memo, useEffect, useMemo, useState } from 'react';
 
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
@@ -16,6 +16,7 @@ import styles from './FitTextAlignBlock.module.scss';
 
 interface Props {
   textElements: SVGTextElement[];
+  vertical: boolean;
 }
 
 const getValue = (textElements: SVGTextElement[]): FitTextAlign | null => {
@@ -30,17 +31,21 @@ const getValue = (textElements: SVGTextElement[]): FitTextAlign | null => {
   return firstAlign;
 };
 
-const FitTextAlignBlock = ({ textElements }: Props): React.ReactNode => {
-  const t = useI18n().beambox.right_panel.object_panel.option_panel;
+const FitTextAlignBlock = ({ textElements, vertical }: Props): React.ReactNode => {
+  const {
+    beambox,
+    manual_config: { region },
+  } = useI18n();
+  const t = beambox.right_panel.object_panel.option_panel;
 
   const alignOptions: Array<{ Icon: React.ComponentType; title: string; value: FitTextAlign }> = useMemo(
     () => [
-      { Icon: OptionPanelIcons.AlignLeft, title: t.text_align_left, value: 'start' },
+      { Icon: OptionPanelIcons.AlignLeft, title: vertical ? region.top : t.text_align_left, value: 'start' },
       { Icon: OptionPanelIcons.AlignCenter, title: t.text_align_center, value: 'middle' },
-      { Icon: OptionPanelIcons.AlignRight, title: t.text_align_right, value: 'end' },
+      { Icon: OptionPanelIcons.AlignRight, title: vertical ? region.bottom : t.text_align_right, value: 'end' },
       { Icon: OptionPanelIcons.Justify, title: t.text_align_justify, value: 'justify' },
     ],
-    [t],
+    [t, vertical, region],
   );
   const isMobile = useIsMobile();
   const [currentAlign, setCurrentAlign] = useState(getValue(textElements));
@@ -61,7 +66,11 @@ const FitTextAlignBlock = ({ textElements }: Props): React.ReactNode => {
         {alignOptions.map(({ Icon, title, value }) =>
           isMobile ? (
             <ObjectPanelItem.Item
-              content={<Icon />}
+              content={
+                <span className={vertical ? styles.vertical : undefined}>
+                  <Icon />
+                </span>
+              }
               id={`fit-text-align-${value}`}
               isActive={currentAlign === value}
               key={value}
@@ -71,7 +80,11 @@ const FitTextAlignBlock = ({ textElements }: Props): React.ReactNode => {
           ) : (
             <Button
               className={classNames(styles.btn, { [styles.active]: currentAlign === value })}
-              icon={<Icon />}
+              icon={
+                <span className={vertical ? styles.vertical : undefined}>
+                  <Icon />
+                </span>
+              }
               key={value}
               onClick={() => handleClick(value)}
               title={title}

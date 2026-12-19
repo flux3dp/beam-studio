@@ -210,6 +210,20 @@ describe('generateCustomBaseShape', () => {
     mockGetFontOfPostscriptName.mockReturnValue(null);
   });
 
+  it('does not silently fall back to an icon when the requested font is missing', async () => {
+    const elementDef: CustomShapeElementOptionDef = {
+      defaults: { enabled: true, shapeKey: 'basic/icon-heart1', size: 100 },
+      options: [],
+      positionRef: 'leftCenter',
+    };
+
+    const result = await generateCustomBaseShape(elementDef, defaultTextValues, elementDef.defaults, 3);
+
+    expect(result.basePath).toBeNull();
+    expect(result.innerPath).toBeNull();
+    expect(mockOffset).not.toHaveBeenCalled();
+  });
+
   it('should return null paths when no text and no element', async () => {
     const result = await generateCustomBaseShape(
       undefined,

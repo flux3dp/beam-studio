@@ -1,3 +1,5 @@
+import { SVGPathData } from 'svg-pathdata';
+
 import NS from '@core/app/constants/namespaces';
 import { resolveLocalHref } from '@core/app/svgedit/utils/href';
 import { normalizeStaticStyles } from '@core/helpers/svg-preprocessing/staticStyles';
@@ -62,12 +64,50 @@ const positive = (value: string) => Number.parseFloat(value) > 0;
 function estimate(doc: Document, printing: boolean, result: SvgAnalysis, serialize: () => string) {
   const layers = new Set<number>();
   const colors = new Set<string>();
+  const unpainted = new Set<Element>();
+  const paths = new Map<Element, 'empty' | 'line' | 'shape'>();
+  let pathCharacters = 0;
   const vectors = new Map<Element, { fill: boolean; stroke: boolean }>();
   const context = document.createElement('canvas').getContext('2d');
   let knownColors = Boolean(context);
   let mixed = false;
   let nextLayer = 0;
   let visits = 0;
+
+  // Match the divider for moves, line-only subpaths and incomplete commands.
+  // Bound parsing separately from the use-visit budget, reusing each classification.
+  function classifyPath(node: Element) {
+    const cached = paths.get(node);
+
+    if (cached) return cached;
+
+    const d = node.getAttribute('d') ?? '';
+
+    pathCharacters += d.length;
+
+    if (pathCharacters > 2_000_000 || d.length > 65_536) throw new Error('SVG preview complexity');
+
+    let line = false;
+    let kind: 'empty' | 'line' | 'shape' = 'empty';
+
+    for (const command of SVGPathData.parse(d)) {
+      if (command.type === SVGPathData.MOVE_TO) {
+        line = false;
+      } else if (command.type !== SVGPathData.CLOSE_PATH) {
+        if (line || !(command.type & SVGPathData.LINE_COMMANDS)) {
+          kind = 'shape';
+          break;
+        }
+
+        line = true;
+        kind = 'line';
+      }
+    }
+
+    paths.set(node, kind);
+
+    return kind;
+  }
 
   function color(value: string) {
     if (!value || !context || !knownColors) return;
@@ -95,6 +135,17 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
       const value = node.getAttribute(key)?.trim().toLowerCase();
 
       if (value && value !== 'inherit') style[key] = value;
+    }
+
+    // Marker-bearing geometry is rasterized together with its marker.
+    if (
+      ['marker', 'marker-start', 'marker-mid', 'marker-end'].some((key) => {
+        const value = node.getAttribute(key);
+
+        return value && value !== 'none';
+      })
+    ) {
+      mixed = true;
     }
 
     if (tag === 'use') {
@@ -132,11 +183,16 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
 
     if (tag === 'circle' && !positive(node.getAttribute('r') ?? '')) return;
 
-    if (tag === 'ellipse' && (!positive(node.getAttribute('rx') ?? '') || !positive(node.getAttribute('ry') ?? ''))) {
-      return;
+    if (tag === 'ellipse') {
+      const rx = node.getAttribute('rx') ?? 'auto';
+      const ry = node.getAttribute('ry') ?? 'auto';
+
+      if (!positive(rx === 'auto' ? ry : rx) || !positive(ry === 'auto' ? rx : ry)) return;
     }
 
-    if (tag === 'path' && !node.getAttribute('d')?.trim()) return;
+    const path = tag === 'path' && classifyPath(node);
+
+    if (path === 'empty') return;
 
     if ((tag === 'polygon' || tag === 'polyline') && !node.getAttribute('points')?.trim()) return;
 
@@ -149,9 +205,13 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
     const stroke = positive(style['stroke-opacity']) && positive(style['stroke-width']) ? paint(style.stroke) : '';
 
     // The divider suppresses literal hex white on shapes, before normalizing other color spellings.
-    if (tag === 'line' || (!text && /^#f{3}(?:f{3})?$/.test(fill))) fill = '';
+    if (tag === 'line' || (path === 'line' && !stroke) || (!text && /^#f{3}(?:f{3})?$/.test(fill))) fill = '';
 
-    if (!fill && !stroke) return;
+    if (!fill && !stroke) {
+      if (!text) unpainted.add(node);
+
+      return;
+    }
 
     layers.add(layer);
     color(stroke);
@@ -166,7 +226,10 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
     }
 
     color(fill);
-    vectors.set(node, { fill: Boolean(fill), stroke: Boolean(stroke) });
+
+    const previous = vectors.get(node);
+
+    vectors.set(node, { fill: Boolean(fill || previous?.fill), stroke: Boolean(stroke || previous?.stroke) });
   }
 
   visit(doc.documentElement, defaults, 0, 0);
@@ -182,6 +245,10 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
   if (printing || !vectors.size) return;
 
   result.hasFill = Array.from(vectors.values()).some(({ fill }) => fill);
+
+  // Repainting a shared definition would reveal invisible instances. In
+  // this case retain the original preview with the computed layer hints.
+  if (Array.from(unpainted).some((node) => vectors.has(node))) return;
 
   if (result.layers === 1 && layers.has(0) && !doc.querySelector('use, text')) {
     for (const [node, { fill, stroke }] of vectors) {

@@ -18,6 +18,7 @@ import type { IBatchCommand, ICommand } from '@core/interfaces/IHistory';
 
 import i18n from '../i18n';
 
+import { canImportIntoLayer, hasInitialLayerSettings } from './importLayer';
 import { initLayerConfig } from './layer-config-helper';
 
 // TODO: add unittest
@@ -113,7 +114,7 @@ export const removeDefaultLayerIfEmpty = ({ parentCmd }: { parentCmd?: IBatchCom
     const childNodes = Array.from(layer.childNodes);
     const isEmpty = childNodes.every((node) => definitions.includes((node as Element).tagName));
 
-    if (isEmpty) {
+    if (isEmpty && canImportIntoLayer(layer) && hasInitialLayerSettings(layer)) {
       return deleteLayerByName(defaultLayer.getName(), { parentCmd });
     }
   }

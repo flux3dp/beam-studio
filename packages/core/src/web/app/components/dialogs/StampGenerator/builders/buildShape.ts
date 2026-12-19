@@ -120,6 +120,12 @@ export const buildStampShape = async (
   // Elements first: a text slot with `clearOf` lays out around the element's built bounds.
   const elementsById = await buildElementPaths(paper.project, template, state);
   const built = await buildTextPaths(parsed, template, state, elementsById);
+  // Check requested slots before merging glyphs into a knockout or inverted face.
+  const missingText = template.texts.some(({ id }) => {
+    const values = state.texts[id];
+
+    return values?.enabled && values.text.trim() && !built.some(({ slot }) => slot.id === id);
+  });
   const elements = Object.values(elementsById);
   const texts: paper.PathItem[] = [];
   let frames = parsed.frames.map((f) => f.clone());
@@ -166,7 +172,7 @@ export const buildStampShape = async (
     built.filter(({ item }) => engrave.includes(item)).map(({ item, source }) => [item, source]),
   );
 
-  return { bounds: cut.bounds.clone(), cut, engrave, group, lettering, outsideCut };
+  return { bounds: cut.bounds.clone(), cut, engrave, group, lettering, missingText, outsideCut };
 };
 
 /** Renders the engraved face into a standalone <svg viewBox="0 0 150 150"> for the preview. */

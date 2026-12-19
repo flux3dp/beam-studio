@@ -6,9 +6,9 @@
 const rgbToHex = (rgbStr: string): string => {
   const rgb = rgbStr.substring(4).split(',');
   let hex = (
-    Math.round(Number.parseFloat(rgb[0]) * 2.55) * 65536 +
-    Math.round(Number.parseFloat(rgb[1]) * 2.55) * 256 +
-    Math.round(Number.parseFloat(rgb[2]) * 2.55)
+    Math.round((Number.parseFloat(rgb[0]) * 255) / 100) * 65536 +
+    Math.round((Number.parseFloat(rgb[1]) * 255) / 100) * 256 +
+    Math.round((Number.parseFloat(rgb[2]) * 255) / 100)
   ).toString(16);
 
   if (hex === 'NaN') {

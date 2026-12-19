@@ -6,6 +6,11 @@ import { useScreenStore } from '@core/app/stores/screenStore';
 import { ObjectPanelContext } from '../contexts/ObjectPanelContext';
 
 const changeSelectedAttribute = jest.fn();
+const mockChangeElementsAttribute = jest.fn();
+
+jest.mock('@core/app/svgedit/history/changeAttribute', () => ({
+  changeElementsAttribute: (...args: unknown[]) => mockChangeElementsAttribute(...args),
+}));
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback) => {
@@ -61,6 +66,27 @@ describe('should render correctly', () => {
     fireEvent.change(container.querySelector('input')!, { target: { value: 9 } });
     fireEvent.blur(container.querySelector('input')!);
     expect(changeSelectedAttribute).toHaveBeenCalledWith('rx', 60, [elem]);
+  });
+
+  test('uses the live size and edits both explicit radii together', () => {
+    const elem = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    elem.setAttribute('width', '600');
+    elem.setAttribute('height', '400');
+    elem.setAttribute('rx', '40');
+    elem.setAttribute('ry', '80');
+
+    const { container } = render(
+      <ObjectPanelContext
+        value={{ dimensionValuesRef: { current: { rx: 40 } }, updateDimensionValues: jest.fn() } as any}
+      >
+        <RectOptions elem={elem} />
+      </ObjectPanelContext>,
+    );
+
+    elem.setAttribute('width', '60');
+    fireEvent.change(container.querySelector('input')!, { target: { value: '9' } });
+    expect(mockChangeElementsAttribute).toHaveBeenCalledWith([elem], { rx: '30', ry: '30' }, { addToHistory: true });
   });
 
   test('delegates rounded corner changes for an editable 3D source', () => {

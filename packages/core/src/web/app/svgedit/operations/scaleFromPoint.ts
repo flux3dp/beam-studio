@@ -18,11 +18,26 @@ export function scaleFromPoint(
   const back = root.createSVGTransform();
 
   setStartTransform(element.getAttribute('transform'));
+
+  const insertBeforeMatrix = !localCoordinates && math.hasMatrixTransform(transforms);
+
+  if (!localCoordinates && !insertBeforeMatrix && transforms.numberOfItems) {
+    // Appended scales act in local coordinates. The measured box includes
+    // translations and axis scales after the optional editor rotation.
+    const start = utilities.getRotationAngle(element) ? 1 : 0;
+
+    if (start < transforms.numberOfItems) {
+      const inverse = math.transformListToTransform(transforms, start).matrix.inverse();
+
+      ({ x, y } = math.transformPoint(x, y, inverse));
+    }
+  }
+
   origin.setTranslate(-x, -y);
   scale.setScale(sx, sy);
   back.setTranslate(x, y);
 
-  if (!localCoordinates && math.hasMatrixTransform(transforms)) {
+  if (insertBeforeMatrix) {
     const position = utilities.getRotationAngle(element) ? 1 : 0;
 
     transforms.insertItemBefore(origin, position);
