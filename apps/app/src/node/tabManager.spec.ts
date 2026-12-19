@@ -10,7 +10,7 @@
  *
  * Deliberately NOT covered (Tier D / not unit-testable):
  *   - real rendering, native menus, actual IPC transport
- *   - Electron window lifecycle side-effects (openDevTools, loadURL, sessions)
+ *   - native window lifecycle effects (only the calls to Electron are checked)
  * These are faked so the pure bookkeeping logic can be exercised.
  */
 import { MenuEvents, MiscEvents, TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
@@ -233,6 +233,37 @@ describe('TabManager', () => {
   });
 
   describe('tab creation', () => {
+    test('electron . leaves DevTools closed for welcome, project, preloaded and machine tabs', () => {
+      const original = Object.getOwnPropertyDescriptor(process, 'defaultApp');
+
+      Object.defineProperty(process, 'defaultApp', { configurable: true, value: true });
+      try {
+        const [, project] = addTabs(manager, 2);
+
+        emitIpc(TabEvents.OpenMachines, { id: project });
+        expect(createdViews).toHaveLength(4);
+        createdViews.forEach(({ webContents }) => expect(webContents.openDevTools).not.toHaveBeenCalled());
+      } finally {
+        if (original) Object.defineProperty(process, 'defaultApp', original);
+        else Reflect.deleteProperty(process, 'defaultApp');
+      }
+    });
+
+    test.each([
+      { args: ['--debug-mode'], calls: 1 },
+      { args: ['--debug-mode', '--test'], calls: 0 },
+    ])('respects the debug and test flags with $args', ({ args, calls }) => {
+      const argv = jest.replaceProperty(process, 'argv', ['electron', '.', ...args]);
+
+      try {
+        getPrivate(manager).isDebug = true;
+        manager.addNewTab();
+        expect(createdViews[0].webContents.openDevTools).toHaveBeenCalledTimes(calls);
+      } finally {
+        argv.restore();
+      }
+    });
+
     test('first tab becomes the welcome tab and is focused', () => {
       const [id] = addTabs(manager, 1);
 

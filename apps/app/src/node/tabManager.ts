@@ -375,7 +375,7 @@ class TabManager {
     initStore(webContents, isWelcomeTab, machines);
     webContents.loadURL(url.toString());
 
-    if (!process.argv.includes('--test') && (process.defaultApp || this.isDebug)) {
+    if (this.isDebug && !process.argv.includes('--test')) {
       webContents.openDevTools();
     }
 
