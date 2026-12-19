@@ -9,9 +9,16 @@ import NS from '@core/app/constants/namespaces';
 import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { BatchCommand, ChangeElementCommand } from '@core/app/svgedit/history/history';
 
+import changeAttribute from '../history/changeAttribute';
 import { isSymbolInstance } from '../symbolDef/getters';
 import { guideFrame, updateGuideFrame } from '../text/curve/model';
 import { getBBox } from '../utils/getBBox';
+import {
+  hasInlineGeometry,
+  hasRenderedTransform,
+  placementAttributes,
+  renderedLocalMatrix,
+} from '../utils/renderedLocalMatrix';
 import { cornerAttribute } from '../vertexCorners/model';
 
 import { remapElement } from './coords';
@@ -503,6 +510,21 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       const sm = tlist.getItem(N - 2).matrix;
       const tmn = tlist.getItem(N - 1).matrix;
       let groupMatrix: DOMMatrix | undefined;
+      // Collect the CSS and explicit-pivot frames together, before changing
+      // any sibling. Attribute-only artwork needs no layout reads.
+      const frames = new Map<SVGElement, DOMMatrix>();
+
+      for (const item of selected.children) {
+        if (!item.hasAttribute('style') && !item.hasAttribute('transform-origin')) continue;
+
+        if (!(item instanceof SVGGraphicsElement) || !item.isConnected || !hasRenderedTransform(item)) continue;
+
+        try {
+          frames.set(item, renderedLocalMatrix(item));
+        } catch {
+          // Fall back to the original SVG transform list for singular frames.
+        }
+      }
 
       const children = selected.childNodes;
       let c = children.length;
@@ -517,6 +539,19 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
           const childTlist = getTransformList(child as SVGGraphicsElement);
 
           if (!childTlist) continue;
+
+          const graphic = child as SVGElement;
+          const frame = frames.get(graphic);
+
+          if (frame || hasInlineGeometry(graphic)) {
+            const local = frame ?? svgedit.math.transformListToTransform(childTlist).matrix;
+            const combined = svgedit.math.matrixMultiply(tm, sm, tmn, local);
+            const command = changeAttribute(graphic, placementAttributes(graphic, '', combined));
+
+            if (command) batchCmd.addSubCommand(command);
+
+            continue;
+          }
 
           let r: null | { angle: number; center: { x: number; y: number } } = null;
 
@@ -671,10 +706,18 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
                 childTlist.appendItem(newxlate);
               }
 
-              const cmd = recalculateDimensions(child);
+              if (hasInlineGeometry(child as SVGElement)) {
+                // CSS coordinates override attributes. Retain the translation
+                // in the matrix rather than writing an ineffective cx or x.
+                const matrix = svgedit.math.transformListToTransform(childTlist).matrix;
 
-              if (cmd && !cmd.isEmpty()) {
-                batchCmd.addSubCommand(cmd);
+                childTlist.clear();
+                childTlist.appendItem(svgroot.createSVGTransformFromMatrix(matrix));
+                batchCmd.addSubCommand(new ChangeElementCommand(child, { transform: startTransform }));
+              } else {
+                const cmd = recalculateDimensions(child);
+
+                if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
               }
 
               // Impose reverse translate on <use> elements referencing this child

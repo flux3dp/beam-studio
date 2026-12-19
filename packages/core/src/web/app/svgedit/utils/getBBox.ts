@@ -376,8 +376,16 @@ export function groupBounds(
     const list = child.transform.baseVal;
     let matrix = parent;
 
-    for (let i = 0; i < list.numberOfItems; i++) {
-      matrix = matrix.multiply(list.getItem(i).matrix);
+    if (child.isConnected && hasRenderedTransform(child)) {
+      try {
+        matrix = parent.multiply(renderedLocalMatrix(child));
+      } catch {
+        return null;
+      }
+    } else {
+      for (let i = 0; i < list.numberOfItems; i++) {
+        matrix = matrix.multiply(list.getItem(i).matrix);
+      }
     }
 
     let bounds;
@@ -544,11 +552,8 @@ export const getBBox = (
         tagName === 'g' &&
         (matrix.b ||
           matrix.c ||
-          (withStroke &&
-            elem.querySelector(
-              ':scope > [stroke-width], :scope > [style*="stroke-width"], :scope > ellipse[transform], :scope > circle[transform]',
-            )) ||
-          elem.querySelector(':scope > line[transform]'))
+          (withStroke && elem.querySelector(':scope > [stroke-width], :scope > [style*="stroke-width"]')) ||
+          elem.querySelector(':scope > :is(line,ellipse,circle)[transform], :scope > [transform-origin]'))
       ) {
         const bounds = groupBounds(elem as SVGGElement, matrix, withStroke, offset);
 

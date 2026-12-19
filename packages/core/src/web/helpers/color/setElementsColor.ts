@@ -9,6 +9,9 @@ import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 const endByLayerSymbol = Symbol('end by_layer');
 const endByColorSymbol = Symbol('end by_color');
 
+// Paint servers carry geometry and transparency that a layer tint cannot replace.
+const localPaint = /^url\(\s*['"]?#[^'")\s]+['"]?\s*\)/i;
+
 // On file open a group may supply the only fill declaration on a cut outline.
 // Read the nearest declaration without depending on a mounted, visible SVG.
 function groupPaint(element: Element, key: 'fill' | 'fill-opacity') {
@@ -77,11 +80,16 @@ const setElementsColor = (
 
           elem.setAttribute('vector-effect', 'non-scaling-stroke');
 
-          if (((isWireFrame && svgByColor === 0) || attrStroke) && attrStroke !== 'none') {
+          if (
+            ((isWireFrame && svgByColor === 0) || attrStroke) &&
+            attrStroke !== 'none' &&
+            !localPaint.test(attrStroke ?? '')
+          ) {
             elem.setAttribute('stroke', color);
           }
 
           if (
+            !localPaint.test(attrFill) &&
             !['#fff', '#ffffff', 'none', 'transparent'].includes(attrFill) &&
             Number.parseFloat(attrFillOpacity ?? '1') !== 0 &&
             !isWireFrame

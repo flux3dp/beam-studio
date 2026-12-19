@@ -135,10 +135,17 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
       }),
     [workarea, hasModule, editingPresets, filter],
   );
-  const [selectedPreset, setSelectedPreset] = useState<null | Preset>(
+  const [selection, setSelectedPreset] = useState<null | Preset>(
     initPreset
       ? (displayList.find((p) => initPreset === p.name || initPreset === p.key) ?? displayList[0])
       : displayList[0],
+  );
+
+  // Filtering and importing may replace the list. Derive the current detail
+  // from visible rows so actions cannot target a hidden or unrelated preset.
+  const selectedPreset = useMemo(
+    () => (selection && displayList.includes(selection) ? selection : (displayList[0] ?? null)),
+    [selection, displayList],
   );
 
   useEffect(() => {
@@ -314,7 +321,7 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
       setCommittedCatalogue(serializeCatalogue(newPresets));
       setEditingValues({});
       setEditingPresets(newPresets);
-      setSelectedPreset(newPresets[0]);
+      setSelectedPreset(null);
     }
   }, []);
 
@@ -420,6 +427,10 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
     if (printingModules.has(presetModule)) {
       newPreset.halftone = moduleBaseConfig[presetModule]?.halftone ?? baseConfig.halftone;
       newPreset.speed = moduleBaseConfig[presetModule]?.printingSpeed ?? baseConfig.printingSpeed;
+    }
+
+    if (filter !== Filter.ALL && (filter === Filter.PRINT) !== printingModules.has(presetModule)) {
+      setFilter(Filter.ALL);
     }
 
     setEditingPresets([...editingPresets, newPreset]);
@@ -565,6 +576,7 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
                 handleChange={handleChange}
                 isInch={isInch}
                 lengthUnit={lengthUnit}
+                maxRepeat={workareaObj.maxRepeat}
                 maxSpeed={workareaObj.maxSpeed}
                 minSpeed={workareaObj.minSpeed}
                 preset={displayPreset}

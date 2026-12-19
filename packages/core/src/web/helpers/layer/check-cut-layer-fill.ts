@@ -37,6 +37,15 @@ export const isFilled = (elem: Element, style = getComputedStyle(elem)): boolean
 
   // same as Swiftray (mysvg-functions.h): alpha 0 or near-white (qGray > 248) is not engraved;
   // fluxsvg skips #fff / #ffffff. Gradients (url(...)) count as filled in both
+  if (fill.startsWith('color(srgb ')) {
+    const [red, green, blue, alpha = 1] = fill
+      .slice(11, -1)
+      .split(/[\s/]+/)
+      .map(Number);
+
+    return alpha !== 0 && ((red * 11 + green * 16 + blue * 5) * 255) / 32 <= 248;
+  }
+
   const [r, g, b, a = 1] = fill.match(/[\d.]+/g)?.map(Number) ?? [];
 
   if (!fill.startsWith('rgb') || r === undefined) return !/^(#fff|#ffffff|white)$/i.test(fill);
@@ -44,43 +53,84 @@ export const isFilled = (elem: Element, style = getComputedStyle(elem)): boolean
   return a !== 0 && (r * 11 + g * 16 + b * 5) / 32 <= 248;
 };
 
-// below root, defs content is only drawn through a reference and clipPath / mask content only shapes
-// other elements; root itself may sit in the document defs, as every symbol does
-const isDrawn = (elem: Element, root: Element): boolean => {
-  for (let node = elem.parentElement; node && node !== root; node = node.parentElement) {
-    if (['clipPath', 'defs', 'mask'].includes(node.tagName)) return false;
-  }
+// SVG implicitly closes an open polygon for filling. A single straight
+// segment still has zero area. Only inspect short candidates for this case.
+function singleLine(elem: Element) {
+  const inline = elem.hasAttribute('style') && (elem as SVGElement).style.getPropertyValue('d');
+  const d = inline ? /^path\(\s*["'](.+)["']\s*\)$/.exec(inline)?.[1] : elem.getAttribute('d');
 
-  return true;
-};
+  if (!d || d.length > 256 || !/^\s*m/i.test(d) || /[acqst]/i.test(d)) return false;
 
-const doesContentContainFill = (root: Element, visited: Set<Element>): boolean =>
-  Array.from(root.querySelectorAll(`image, use, ${shapeSelector}`)).some(
-    (elem) => isDrawn(elem, root) && doesElemContainFill(elem, visited),
-  );
+  const coordinates = d.match(/[+-]?(?:\d*\.?\d+)(?:e[+-]?\d+)?/gi);
+
+  return (coordinates?.length ?? 0) <= (/[hv]/i.test(d) ? 3 : 4);
+}
 
 const doesElemContainFill = (elem: Element, visited: Set<Element>): boolean => {
-  if (elem.tagName === 'image') return true;
+  const tag = elem.localName;
 
-  if (elem.tagName !== 'use') {
-    return elem.matches(shapeSelector) ? isFilled(elem) : doesContentContainFill(elem, visited);
+  if (tag === 'line' || tag === 'title' || tag === 'desc' || tag === 'metadata' || tag === 'style') return false;
+
+  const style = getComputedStyle(elem);
+
+  if (
+    (style.display || elem.getAttribute('display')) === 'none' ||
+    zero(style.opacity || elem.getAttribute('opacity'))
+  ) {
+    return false;
   }
 
-  // wireframe imports ("nolayer") turn every symbol child into a stroke-only outline
-  if (elem.getAttribute('data-wireframe') === 'true') return false;
+  if (tag === 'use') {
+    if (elem.getAttribute('data-wireframe') === 'true') return false;
 
-  const target = getRealSymbol(elem);
+    const target = getRealSymbol(elem);
 
-  if (!target || visited.has(target) || target.getAttribute('data-wireframe') === 'true') return false;
+    if (!target || visited.has(target) || target.getAttribute('data-wireframe') === 'true') return false;
 
-  visited.add(target);
+    visited.add(target);
 
-  // ponytail: the target's own fill is checked, a fill set only on the <use> (inherited into the
-  // shadow copy) is not; resolve it through the use if stroke-only designs styled that way show up
-  return doesElemContainFill(target, visited);
+    return doesElemContainFill(target, visited);
+  }
+
+  const visible = !['collapse', 'hidden'].includes(style.visibility || elem.getAttribute('visibility') || '');
+
+  if (tag === 'image') return visible;
+
+  if (tag === 'text' || tag === 'tspan' || tag === 'textPath') {
+    if (
+      visible &&
+      isFilled(elem, style) &&
+      Array.from(elem.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())
+    ) {
+      return true;
+    }
+  } else if (elem.matches(shapeSelector)) {
+    return visible && isFilled(elem, style) && (tag !== 'path' || !singleLine(elem));
+  }
+
+  for (const child of elem.children) {
+    if (!definitions.has(child.localName) && doesElemContainFill(child, visited)) return true;
+  }
+
+  return false;
 };
 
-export const doesLayerContainFill = (layer: Element): boolean => doesContentContainFill(layer, new Set());
+export const doesLayerContainFill = (layer: Element): boolean => {
+  const visited = new Set<Element>();
+
+  if (doesElemContainFill(layer, visited)) return true;
+
+  const name = layer.querySelector(':scope > title')?.textContent;
+  const selected = name && layer.parentElement?.querySelector(':scope > [data-tempgroup="true"]');
+
+  if (!selected) return false;
+
+  for (const child of selected.children) {
+    if (child.getAttribute('data-original-layer') === name && doesElemContainFill(child, visited)) return true;
+  }
+
+  return false;
+};
 
 export const hasCutLayerWithFill = (layers: Element[]): boolean =>
   layers.some((layer) => isCutPreset(getData(layer, 'configName')) && doesLayerContainFill(layer));

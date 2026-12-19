@@ -1,3 +1,5 @@
+import { replaceIdsInCss } from '@core/app/svgedit/symbolDef/utils/references';
+
 const paintOrStyle = /^(?:clip-path|mask|filter|fill|stroke|marker(?:-start|-mid|-end)?|style)$/;
 
 function isLocalReference(name: string, value: string): boolean {
@@ -14,6 +16,11 @@ function isLocalReference(name: string, value: string): boolean {
 export class CopiedReferences {
   private ids = new Map<string, string>();
   private references: Attr[] = [];
+  private styles?: Element[];
+
+  recordStyle(copy: Element): void {
+    (this.styles ??= []).push(copy);
+  }
 
   // The live and serialized clipboard copiers already walk each subtree once.
   // Remember just the changed IDs and local links during that walk.
@@ -31,6 +38,8 @@ export class CopiedReferences {
 
   record(sourceId: string, copy: Element): void {
     this.recordId(sourceId, copy.id);
+
+    if (copy.localName === 'style') this.recordStyle(copy);
 
     for (const attr of copy.attributes) {
       const name = attr.localName;
@@ -55,6 +64,17 @@ export class CopiedReferences {
   };
 
   resolve = (): void => {
+    // Both the live and serialized copiers assign IDs after a style may
+    // have been encountered. Rewrite its text only once the map is complete.
+    if (!this.ids.size) return;
+
+    for (const style of this.styles ?? []) {
+      const css = style.textContent ?? '';
+      const next = replaceIdsInCss(css, this.ids);
+
+      if (next !== css) style.textContent = next;
+    }
+
     for (const attr of this.references) {
       if (attr.localName === 'href') {
         const target = this.ids.get(attr.value.slice(1));

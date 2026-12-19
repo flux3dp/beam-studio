@@ -276,15 +276,15 @@ const svgEditor = (window['svgEditor'] = (function () {
             if (['g', 'path', 'polygon', 'polyline'].includes(tagName)) {
               const selection = elem.getAttribute('data-tempgroup') === 'true' && !elem.hasAttribute('transform');
               // Position follows the contour, just like the source shape before To Path.
-              const polygon = tagName === 'polygon';
-              const bb = getBBox(elem, { ignoreRotation: false, useShapeBounds: selection || polygon });
+              const shaped = tagName === 'polygon' || tagName === 'g';
+              const bb = getBBox(elem, { ignoreRotation: false, useShapeBounds: shaped });
 
               if (bb) {
                 x = bb.x;
                 y = bb.y;
 
                 // Match setSvgElemSize, including any scale or shear kept on the element.
-                const bbox = !angle || selection ? bb : getBBox(elem, { useShapeBounds: polygon });
+                const bbox = !angle || selection ? bb : getBBox(elem, { useShapeBounds: shaped });
 
                 ObjectPanelController.updateDimensionValues({
                   height: bbox.height,

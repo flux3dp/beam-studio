@@ -6,6 +6,28 @@ export const HREF_ATTRS = ['href', 'xlink:href'];
 const ID_ATTRS = ['data-origin-symbol', 'data-image-symbol', 'data-text-guide'];
 const URL_REF = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g;
 
+// Remap selectors separately from declaration values. Hex colours can
+// spell a valid ID. Classify each block once, even for long selector lists.
+const SELECTOR_ID = /#(-?(?:[A-Za-z_]|\\[^\r\n])(?:[\w-]|\\[^\r\n])*)/g;
+
+export const replaceIdsInCss = (css: string, idMap: Map<string, string>): string =>
+  css.replace(/[^{}]+/g, (block, offset: number) => {
+    if (css[offset + block.length] === '{' && !/^\s*@/.test(block)) {
+      return block.replace(SELECTOR_ID, (match, selector: string) => {
+        const id = selector.replace(/\\([^\da-fA-F\r\n])/g, '$1');
+        const next = idMap.get(id);
+
+        return next ? '#' + next : match;
+      });
+    }
+
+    return block.replace(URL_REF, (match, id: string) => {
+      const next = idMap.get(id);
+
+      return next ? match.replace('#' + id, '#' + next) : match;
+    });
+  });
+
 const forEachReference = (elem: Element, callback: (node: Element, name: string, id: string) => void): void => {
   [elem, ...Array.from(elem.querySelectorAll('*'))].forEach((node) => {
     Array.from(node.attributes).forEach(({ name, value }) => {

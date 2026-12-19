@@ -6,6 +6,7 @@ import { match } from 'ts-pattern';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
 import { redoShortcut } from '@core/app/constants/menuItems';
+import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
 import { usePaperCanvas } from '@core/helpers/hooks/paperjs/usePaperCanvas';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
@@ -182,7 +183,7 @@ function UnmemorizedTabPanel({ command, element, onClose }: Props): React.JSX.El
   );
 
   useEffect(() => {
-    const inputPathData = element.getAttribute('d');
+    const inputPathData = shapePath(element);
 
     if (!inputPathData?.trim()) return;
 

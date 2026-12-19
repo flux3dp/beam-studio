@@ -21,7 +21,7 @@ const { svgedit } = window;
 
 function restoreSelectedElement(elem: Element) {
   returnToLayer(elem);
-  updateElementColor(elem, { preserveStrokeWidth: true });
+  updateElementColor(elem, { preserveFillOpacity: true, preserveStrokeWidth: true });
 }
 
 export class SelectionManager {

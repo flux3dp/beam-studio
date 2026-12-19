@@ -119,6 +119,17 @@ export function solidOutline(elem: SVGPathElement): boolean {
 
       if (!value || value === 'none') continue;
 
+      // SVG paints an all-zero dash array as a continuous stroke.
+      if (
+        name === 'stroke-dasharray' &&
+        value
+          .trim()
+          .split(/[\s,]+/)
+          .every((part) => Number.parseFloat(part) === 0)
+      ) {
+        continue;
+      }
+
       // The editor clips the whole layer to the current canvas.
       if (name === 'clip-path' && node.matches('g.layer') && value.replaceAll('"', '') === 'url(#scene_mask)') continue;
 

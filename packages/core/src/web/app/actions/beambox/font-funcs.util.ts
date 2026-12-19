@@ -186,3 +186,26 @@ export const pickFontDisplayName = (
 
   return typeof name === 'string' && name ? name : font.family!;
 };
+
+// SVG positions index rendered characters. Keep authored whitespace whenever
+// it already matches the browser's character count (including xml:space).
+export function displayedCharacters(source: string, count: number, transform: string): string {
+  let text = source;
+
+  if (source.length > count) {
+    const collapsed = source.replace(/[\t\r\n ]+/g, ' ');
+
+    for (const value of [collapsed.trim(), collapsed, collapsed.trimStart(), collapsed.trimEnd()]) {
+      if (value.length !== count) continue;
+
+      text = value;
+      break;
+    }
+  }
+
+  if (transform === 'uppercase') return text.toUpperCase();
+
+  if (transform === 'lowercase') return text.toLowerCase();
+
+  return text;
+}

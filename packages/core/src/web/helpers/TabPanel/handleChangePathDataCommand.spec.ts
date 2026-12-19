@@ -50,6 +50,28 @@ test('keeps an off-center rotation when applying and undoing tab gaps', () => {
   }
 });
 
+test('turns a filled contour into visible cuts and records its paint for undo', () => {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const original = 'M0 0H100V100H0Z';
+  const d = 'M5 0H100V100H0V5';
+  const style = 'fill:red;fill-opacity:0.5;stroke:none;stroke-width:0';
+  const prior = window.svgedit.utilities;
+
+  window.svgedit.utilities = { ...prior, convertPath: () => d };
+  try {
+    element.setAttribute('d', original);
+    element.setAttribute('style', style);
+    handleChangePathDataCommand({ d, element });
+    expect(element.style.stroke).toBe('red');
+    expect(element.style.strokeOpacity).toBe('0.5');
+    expect(element.style.fill).toBe('none');
+    expect(element.style.strokeWidth).toBe('1');
+    expect(mockChange).toHaveBeenCalledWith(element, { d: original, style });
+  } finally {
+    window.svgedit.utilities = prior;
+  }
+});
+
 test('records the original path in undo history before normalizing the tabbed result', () => {
   const element = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   const original = 'M0 0H100V100H0Z';

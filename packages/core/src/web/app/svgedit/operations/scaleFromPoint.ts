@@ -26,10 +26,14 @@ export function scaleFromPoint(
     (element.style.getPropertyValue('r') ||
       (transforms.numberOfItems > 1 && utilities.getRotationAngle(element) && transforms.getItem(0).type !== 4))
   ) {
-    const scale = `matrix(${sx} 0 0 ${sy} ${x * (1 - sx)} ${y * (1 - sy)})`;
-
+    // Keep repeated resizes bounded. Compose the leading matrix only so
+    // an authored rotation remains separately editable.
+    const prefix = new DOMMatrix([sx, 0, 0, sy, x * (1 - sx), y * (1 - sy)]);
+    const original = element.getAttribute('transform') ?? '';
+    const head = transforms.numberOfItems ? /^\s*matrix\([^)]+\)[,\s]*/.exec(original) : null;
+    const { a, b, c, d, e, f } = head ? prefix.multiply(transforms.getItem(0).matrix) : prefix;
     const command = changeAttribute(element, {
-      transform: `${scale} ${element.getAttribute('transform') ?? ''}`.trim(),
+      transform: `matrix(${a} ${b} ${c} ${d} ${e} ${f}) ${original.slice(head?.[0].length ?? 0)}`.trim(),
     });
     const batch = new BatchCommand('Resize circle');
 

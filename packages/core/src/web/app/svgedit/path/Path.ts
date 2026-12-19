@@ -6,7 +6,7 @@ import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import type TextEdit from '@core/app/svgedit/text/textedit';
 import { hasRenderedTransform } from '@core/app/svgedit/utils/renderedLocalMatrix';
-import { cornerAttribute, readCorners, writeCorners } from '@core/app/svgedit/vertexCorners/model';
+import { cornerAttribute, readCorners, shapeModel, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 import { type CornerModel, editSource, nodeEditPath, splitArc } from '@core/app/svgedit/vertexCorners/utils/geometry';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { ICommand } from '@core/interfaces/IHistory';
@@ -73,6 +73,10 @@ export default class Path implements ISVGPath {
 
   private cornerModel: CornerModel | null = null;
 
+  private inlineSource = false;
+
+  private previousStyle?: string;
+
   private lastCorners: null | string = null;
 
   private lastNodeTypes: null | string = null;
@@ -122,7 +126,9 @@ export default class Path implements ISVGPath {
 
   reloadGeometry(): void {
     this.splitSegments = undefined;
-    this.cornerModel = readCorners(this.elem);
+    this.inlineSource = Boolean(this.elem.style.getPropertyValue('d'));
+    this.previousStyle = undefined;
+    this.cornerModel = this.inlineSource ? shapeModel(this.elem) : readCorners(this.elem);
     this.geometry = this.elem;
 
     // Restoring an exact sharp d can also restore shorthand or an implicit closing edge.
@@ -132,6 +138,7 @@ export default class Path implements ISVGPath {
 
     if (this.cornerModel) {
       this.geometry = this.elem.cloneNode(false) as ISVGPathElement;
+      this.geometry.style.removeProperty('d');
       this.geometry.setAttribute('d', nodeEditPath(this.cornerModel.source));
       this.geometry.removeAttribute(cornerAttribute);
     }
@@ -163,6 +170,12 @@ export default class Path implements ISVGPath {
   private renderEditedSource(): void {
     if (this.cornerModel) {
       const source = this.geometry.getAttribute('d')!;
+
+      if (this.inlineSource) {
+        this.previousStyle = this.elem.getAttribute('style') ?? '';
+        this.elem.style.removeProperty('d');
+        this.inlineSource = false;
+      }
 
       if (Object.keys(this.cornerModel.corners).length) {
         writeCorners(this.elem, editSource(this.cornerModel, source, this.topologyChanged));
@@ -973,6 +986,7 @@ export default class Path implements ISVGPath {
         d: lastD,
         'data-nodeTypes': this.lastNodeTypes,
         'data-segInfo': this.lastSegInfo,
+        ...(this.previousStyle !== undefined && { style: this.previousStyle }),
       },
       text,
     );
@@ -989,6 +1003,7 @@ export default class Path implements ISVGPath {
       svgCanvas.addCommandToHistory(cmd);
     }
 
+    this.previousStyle = undefined;
     this.storeD();
     svgCanvas.call('changed', [elem]);
 

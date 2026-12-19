@@ -48,7 +48,11 @@ function processPath(path: paper.Path, gap: number, width: number) {
   const dashes: paper.Path[] = [];
 
   for (let start = width; start < length; start += gap + width) {
-    const dash = createDash(source, start, Math.min(start + gap, length));
+    const end = start + gap;
+    const remainder = length - end;
+    // An incomplete bridge at the seam would merge with the first bridge.
+    const finish = path.closed && remainder > 0 && remainder < width ? length : Math.min(end, length);
+    const dash = createDash(source, start, finish);
 
     if (dash && dash.length > 1e-9) dashes.push(dash);
   }

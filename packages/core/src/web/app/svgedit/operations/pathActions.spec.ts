@@ -1622,6 +1622,15 @@ describe('straight node edits', () => {
     expect(mockAddHistory).not.toHaveBeenCalled();
   });
 
+  test('accepts a continuous all-zero dash array when cutting an interior edge', () => {
+    const path = select(arch, [1, 2]);
+
+    path.elem.setAttribute('stroke-dasharray', '0 0');
+    expect(selectedCut(path)).not.toBeNull();
+    actions.cutSegment(selectedCut(path)!);
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+  });
+
   test.each([
     ['fill', 'blue'],
     ['stroke-dasharray', '8 4'],
@@ -1973,6 +1982,72 @@ test('removing a compound interior edge leaves the other contour intact and resp
     [50, 0],
     [60, 0],
   ]);
+});
+
+test('an inline path supplies the grip geometry and is captured in node edit history', () => {
+  const elem = addPath('M0 0L100 0');
+  const style = 'stroke:red';
+  const read = elem.style.getPropertyValue.bind(elem.style);
+
+  elem.setAttribute('style', style);
+
+  // jsdom does not implement the CSS d property.
+  const css = jest
+    .spyOn(elem.style, 'getPropertyValue')
+    .mockImplementation((key) =>
+      key === 'd' && elem.getAttribute('d') === 'M0 0L100 0' ? 'path("M0 0L150 0")' : read(key),
+    );
+
+  try {
+    actions.toEditMode(elem);
+
+    const path = getPath();
+
+    path.addPtsToSelection([0]);
+    expect(path.nodePoints[1].x).toBe(150);
+    actions.setNodePosition(nodePosition(path)!, 'x', 2);
+    expect(path.nodePoints.map(({ x }) => x)).toEqual([20, 150]);
+    expect(elem.style.stroke).toBe('red');
+
+    const [command] = mockAddHistory.mock.calls[0];
+
+    command.unapply(handler);
+    expect(elem.getAttribute('d')).toBe('M0 0L100 0');
+  } finally {
+    css.mockRestore();
+  }
+});
+
+test('an endpoint edit freezes the original fill-box frame and undo restores its pivot', () => {
+  const elem = addPath('M0 0L100 0');
+  const matrix = { a: 2, b: 0, c: 0, d: 2, e: -50, f: 0, inverse: () => ({ a: 0.5, d: 0.5, e: 25 }) } as DOMMatrix;
+  const transform = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(matrix);
+
+  elem.style.transform = 'scale(2)';
+  elem.style.transformOrigin = 'center';
+  elem.style.transformBox = 'fill-box';
+  elem.getScreenCTM = () => matrix;
+  getLayer().getScreenCTM = () => ({ inverse: () => ({ multiply: () => matrix }) }) as DOMMatrix;
+
+  try {
+    actions.toEditMode(elem);
+
+    const path = getPath();
+
+    path.addPtsToSelection([0]);
+    actions.setNodePosition(nodePosition(path)!, 'x', 1);
+    expect(elem.getAttribute('transform')?.trim()).toBe('matrix(2 0 0 2 -50 0)');
+    expect(path.nodePoints.map(({ x }) => x)).toEqual([30, 100]);
+    expect(elem.style.transformBox).toBe('');
+
+    const [command] = mockAddHistory.mock.calls[0];
+
+    command.unapply(handler);
+    expect(elem.style.transformOrigin).toBe('center');
+    expect(elem.style.transformBox).toBe('fill-box');
+  } finally {
+    transform.mockRestore();
+  }
 });
 
 test('single coordinate edit moves the closed start and rejects stale input', () => {

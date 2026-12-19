@@ -8,19 +8,33 @@ import { sprintf } from 'sprintf-js';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import { formatReviewValue, getReviewRows } from '@core/app/components/beambox/RightPanel/MaterialPicker/review';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { presetNames } from '@core/app/constants/presetNames';
 import { dpiValueMap } from '@core/app/constants/resolutions';
+import { getStorage } from '@core/app/stores/storageStore';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
+import { getPresetName } from '@core/helpers/presets/preset-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import { applySample } from './apply';
 import type { SavedSample } from './library';
-import { readLibrary, saveSample, validName } from './library';
+import { readLibrary, saveSample, stillSaved, validName } from './library';
 import { setSampleDialogOpen } from './openState';
 import styles from './SampleDialog.module.scss';
 import SampleTable from './SampleTable';
 import type { SampleGrid } from './session';
 import { targetFor } from './session';
+
+const SampleUndo = ({ canUndo, label, undo }: { canUndo: () => boolean; label: string; undo: () => void }) => {
+  const available = useHistoryStore(canUndo);
+
+  return available ? (
+    <Button onClick={undo} type="link">
+      {label}
+    </Button>
+  ) : null;
+};
 
 interface SampleDialogProps {
   grid: SampleGrid;
@@ -36,6 +50,7 @@ const SampleDialog = ({ grid, onClose }: SampleDialogProps) => {
   const [library, setLibrary] = useState(readLibrary);
   const [selected, setSelected] = useState<null | number>(null);
   const [draft, setDraft] = useState('');
+  const savedCells = useRef(new Map<SampleGrid['cells'][number], SavedSample>());
   const [saved, setSaved] = useState<null | SavedSample>(null);
   const [error, setError] = useState<keyof typeof t | null>(() => (grid.isCurrent() ? null : 'stale'));
   const [collapsed, setCollapsed] = useState(false);
@@ -46,6 +61,11 @@ const SampleDialog = ({ grid, onClose }: SampleDialogProps) => {
   const name = prefix + ' · ' + draft.trim();
   const cell = selected === null ? null : cells[selected];
   const target = saved && targetFor(grid, saved.values);
+  const currentName = target?.preset?.trim();
+  const presetName =
+    currentName && Object.hasOwn(presetNames, currentName)
+      ? getPresetName(currentName, getStorage('isInch') ? 'inches' : 'mm')
+      : currentName || lang.beambox.right_panel.laser_panel.custom_preset;
   const context = { diode: 0, dpi, module: LayerModule.LASER_UNIVERSAL, name: '' };
   // Axes and values must match the physical labels, which are always in metric units.
   const rows = cell ? getReviewRows(cell.values, [context], { isInch: false, lang }) : [];
@@ -74,7 +94,9 @@ const SampleDialog = ({ grid, onClose }: SampleDialogProps) => {
 
     if (saved) setDraft('');
 
-    setSaved(null);
+    const previous = savedCells.current.get(cells[index]);
+
+    setSaved(previous && stillSaved(previous) ? previous : null);
     setSelected(index);
     setError(null);
   };
@@ -108,6 +130,7 @@ const SampleDialog = ({ grid, onClose }: SampleDialogProps) => {
     }
 
     setError(null);
+    savedCells.current.set(cell, result);
     setSaved(result);
   };
 
@@ -127,9 +150,7 @@ const SampleDialog = ({ grid, onClose }: SampleDialogProps) => {
       content: (
         <>
           {sprintf(t.updated, result.name)}
-          <Button onClick={result.undo} type="link">
-            {lang.global.editing.undo}
-          </Button>
+          <SampleUndo canUndo={result.canUndo} label={lang.global.editing.undo} undo={result.undo} />
         </>
       ),
       duration: 8,
@@ -248,7 +269,7 @@ const SampleDialog = ({ grid, onClose }: SampleDialogProps) => {
                       <div>
                         <dt>{lang.beambox.right_panel.laser_panel.presets}</dt>
                         <dd>
-                          {target.preset?.trim() || lang.beambox.right_panel.laser_panel.custom_preset} → {saved!.name}
+                          {presetName} → {saved!.name}
                         </dd>
                       </div>
                     )}

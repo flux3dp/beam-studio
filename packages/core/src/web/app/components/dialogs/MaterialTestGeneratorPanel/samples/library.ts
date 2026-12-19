@@ -16,7 +16,7 @@ export interface SavedSample {
 }
 
 export const validName = (name: string): boolean =>
-  !/[\p{Cc}\p{Cf}]/u.test(name) && name.trim().length > 0 && Array.from(name.trim()).length <= 40;
+  !/[\p{Cc}\p{Cf}]/u.test(name) && name.trim().length > 0 && Array.from(name.trim().normalize('NFC')).length <= 40;
 
 export const readLibrary = () => {
   try {
@@ -76,8 +76,10 @@ const append = (expected: Library, grid: SampleGrid, values: Values, name: strin
 
   if (!library?.list) return 'save_failed';
 
+  const matchesName = (candidate: unknown) => typeof candidate === 'string' && candidate.normalize('NFC') === name;
+
   if (library.key === 'presets') {
-    if (library.list.some((p) => p.name === name || p.key === name)) return 'conflict';
+    if (library.list.some((p) => matchesName(p.name) || matchesName(p.key))) return 'conflict';
 
     if (!same(library, expected)) return 'library_changed';
 
@@ -96,7 +98,9 @@ const append = (expected: Library, grid: SampleGrid, values: Values, name: strin
 
   const data = library.list;
 
-  if (data.userPresets.some((p) => p.name === name || p.id === name || p.legacyKey === name)) return 'conflict';
+  if (data.userPresets.some((p) => matchesName(p.name) || matchesName(p.id) || matchesName(p.legacyKey))) {
+    return 'conflict';
+  }
 
   if (!same(library, expected)) return 'library_changed';
 
@@ -143,7 +147,7 @@ export const saveSample = async (
   values: Values,
   name: string,
 ): Promise<Result> => {
-  const write = () => append(expected, grid, values, name);
+  const write = () => append(expected, grid, values, name.normalize('NFC'));
 
   try {
     return navigator.locks ? await navigator.locks.request('beam-material-sample', write) : write();

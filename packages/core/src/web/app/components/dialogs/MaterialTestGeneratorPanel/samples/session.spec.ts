@@ -38,6 +38,7 @@ jest.mock('@core/app/stores/materialStore', () => ({
 }));
 jest.mock('@core/app/svgedit/history/undoManager', () => ({
   addCommandToHistory: (batch: unknown) => mockHistory(batch),
+  getLastCommand: () => mockHistory.mock.calls.at(-1)?.[0],
 }));
 jest.mock('@core/app/svgedit/history/utils', () => ({ undo: jest.fn() }));
 
@@ -188,8 +189,10 @@ test('pauses on a different canvas, rejects changed layers, and releases on docu
   expect(grid.isCurrent()).toBe(false);
   mockCanvas.mockReturnValue('c0');
   frame.remove();
+  expect(captureOrigin()!.previous).toBe(false);
   expect(grid.isCurrent()).toBe(false);
   document.getElementById('svgcontent')!.append(frame);
+  expect(captureOrigin()!.previous).toBe(true);
   expect(grid.isCurrent()).toBe(true);
   blocks[0].layer.setAttribute('data-strength', '80');
   expect(grid.isCurrent()).toBe(false);
@@ -247,7 +250,7 @@ test.each(['', '   ', 'a'.repeat(41), 'a\u200Bb', 'a\nb'])('rejects invalid pres
   expect(validName(name)).toBe(false);
 });
 
-test.each([false, true])('keeps a saved preset through apply, undo and redo (browser %p)', async (browser) => {
+const setupLibrary = (browser: boolean) => {
   mockBrowser.mockReturnValue(browser);
   storage.set('materials', {
     disabledPresetIds: [],
@@ -260,6 +263,17 @@ test.each([false, true])('keeps a saved preset through apply, undo and redo (bro
     version: 1,
   });
   setup().publish();
+};
+
+test.each([false, true])('rejects equivalent Unicode sample names (browser %p)', async (browser) => {
+  setupLibrary(browser);
+  expect(await save('Café'.normalize('NFD'))).toMatchObject({ name: 'Café' });
+  expect(await save('Café')).toBe('conflict');
+  expect(await save('Café'.normalize('NFD'))).toBe('conflict');
+});
+
+test.each([false, true])('keeps a saved preset through apply, undo and redo (browser %p)', async (browser) => {
+  setupLibrary(browser);
 
   const grid = getGrid();
   const original = grid.target!.group;
@@ -283,7 +297,13 @@ test.each([false, true])('keeps a saved preset through apply, undo and redo (bro
   }
 
   expect(await save()).toBe('conflict');
-  expect(applySample(grid, result)).toMatchObject({ name: 'Badge' });
+
+  const applied = applySample(grid, result);
+
+  if (typeof applied === 'string') throw new Error(applied);
+
+  expect(applied.name).toBe('Badge');
+  expect(applied.canUndo()).toBe(true);
   expect(mockHistory).toHaveBeenCalledTimes(1);
   expect(mockRecent).toHaveBeenCalledTimes(browser ? 1 : 0);
   expect(original.getAttribute('data-strength')).toBe('21');
@@ -298,6 +318,8 @@ test.each([false, true])('keeps a saved preset through apply, undo and redo (bro
   expect(original.getAttribute('data-speed')).toBe('32');
   expect(stillSaved(result)).toBe(true);
   expect(grid.isCurrent()).toBe(true);
+  mockHistory({});
+  expect(applied.canUndo()).toBe(false);
 });
 
 test('rejects concurrent, hidden and refused writes and will not re-create a deleted preset', async () => {

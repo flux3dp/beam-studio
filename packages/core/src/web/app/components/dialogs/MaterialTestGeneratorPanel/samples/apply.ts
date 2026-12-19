@@ -55,10 +55,13 @@ export const applySample = (grid: SampleGrid, saved: SavedSample) => {
 
   if (material) useMaterialStore.getState().pushRecent(material.materialId, material.id);
 
+  const canUndo = () => undoManager.getLastCommand() === batchCmd;
+
   return {
+    canUndo,
     name: target.name,
     undo: () => {
-      if (undoManager.getLastCommand() === batchCmd) undo({ checkFocus: false });
+      if (canUndo()) undo({ checkFocus: false });
     },
   };
 };

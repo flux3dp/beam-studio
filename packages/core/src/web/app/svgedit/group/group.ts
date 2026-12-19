@@ -142,7 +142,7 @@ export const groupSelectedElements = (
 
   if (!batchCmd.isEmpty() && !isSubCmd) undoManager.addCommandToHistory(batchCmd);
 
-  updateElementColor(group);
+  updateElementColor(group, { preserveFillOpacity: true, preserveStrokeWidth: true });
 
   // update selection
   selectionManager.selectOnly([group], true);

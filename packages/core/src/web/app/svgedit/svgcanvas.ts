@@ -513,7 +513,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
             if (!sameLayer) {
               elems.forEach((elem) => {
                 if (!elem.classList.contains('layer')) {
-                  updateElementColor(elem);
+                  updateElementColor(elem, { preserveFillOpacity: true, preserveStrokeWidth: true });
                 }
               });
             }
@@ -3331,10 +3331,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.setSvgElemPosition = function (para: 'x' | 'y', val: number, elem?: SVGElement, addToHistory = true) {
     const selected = elem || selectionManager.getSelectedElements()[0];
     const bbox = getBBox(selected, {
-      useShapeBounds:
-        selected.tagName === 'circle' ||
-        selected.tagName === 'polygon' ||
-        selected.getAttribute('data-tempgroup') === 'true',
+      useShapeBounds: selected.tagName === 'circle' || selected.tagName === 'polygon' || selected.tagName === 'g',
     });
     let dx = 0;
     let dy = 0;
@@ -3375,10 +3372,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     if (!selected) return;
 
     const bbox = getBBox(selected, {
-      useShapeBounds:
-        selected.tagName === 'circle' ||
-        selected.tagName === 'polygon' ||
-        selected.getAttribute('data-tempgroup') === 'true',
+      useShapeBounds: selected.tagName === 'circle' || selected.tagName === 'polygon' || selected.tagName === 'g',
     });
     let sx = 1;
     let sy = 1;

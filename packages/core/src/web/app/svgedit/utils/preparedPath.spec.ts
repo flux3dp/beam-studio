@@ -59,6 +59,28 @@ test('clipboard copies retain mixed text and update only internal links', () => 
   }
 });
 
+test('remaps stylesheet selectors and mask URLs without changing colors or external definitions', () => {
+  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+  group.innerHTML =
+    '<style>#abc, #item {width:140px; fill:#abc; mask:url("#crop"); filter:url(#outside)}</style>' +
+    '<defs><mask id="crop"><rect width="80" height="70"/></mask></defs><rect id="abc"/><ellipse id="item"/>';
+
+  const before = group.innerHTML;
+  let id = 0;
+
+  for (const copy of [edit.utilities.copyElem, edit.utilities.copyElemData]) {
+    const clone = copy(group, () => 'copy-' + id++);
+    const css = clone.querySelector('style').textContent;
+
+    expect(css).toContain('#' + clone.querySelector(':scope > rect').id + ', #' + clone.querySelector('ellipse').id);
+    expect(css).toContain('mask:url("#' + clone.querySelector('mask').id + '")');
+    expect(css).toContain('fill:#abc');
+    expect(css).toContain('filter:url(#outside)');
+    expect(group.innerHTML).toBe(before);
+  }
+});
+
 test('matches both convertPath passes near half steps, including a move after Z', async () => {
   const d =
     'M0.000005 -0.000015C9.123455 17.234565 12.345675 -9.999995 0.000005 -0.000015ZM999999.5 12L0.000005 0.000025';

@@ -1,4 +1,5 @@
 import { isLayerOnCanvas } from '@core/app/svgedit/canvases/scope';
+import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import changeAttribute from '@core/app/svgedit/history/changeAttribute';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
@@ -41,7 +42,7 @@ export function capturePath(element: SVGPathElement) {
   }
 
   const matrix = readMatrix(element);
-  const source = element.getAttribute('d');
+  const source = shapePath(element);
 
   if (!source || !matrix) return null;
 
@@ -79,12 +80,22 @@ export function applyPreview(session: Session, preview: Preview): boolean {
   }
 
   // The old indices and editable-corner source refer to the previous anchor list.
-  const command = changeAttribute(element, {
+  const attrs: Record<string, null | string> = {
     [cornerAttribute]: null,
     d: preview.d,
     'data-nodeTypes': null,
     'data-segInfo': null,
-  });
+  };
+
+  if (element.style.getPropertyValue('d')) {
+    const style = document.createElement('span').style;
+
+    style.cssText = element.style.cssText;
+    style.removeProperty('d');
+    attrs.style = style.cssText || null;
+  }
+
+  const command = changeAttribute(element, attrs);
 
   if (!command) return false;
 

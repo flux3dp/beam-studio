@@ -872,6 +872,7 @@ const path = require('path');
       refs?.recordLink(attr.nodeName, attr.value, new_el);
     }
     new_el.id = nextId;
+    if (new_el.localName === 'style') refs?.recordStyle(new_el);
 
     for (var j = 0; j < elData.childNodes.length; j++) {
       var childData = elData.childNodes[j];

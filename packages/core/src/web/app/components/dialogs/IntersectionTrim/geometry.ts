@@ -2,7 +2,7 @@ import { SVGPathData as SVG } from 'svg-pathdata';
 
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import { svgLength } from '@core/app/svgedit/transform/svgLength';
-import { renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
+import { hasRenderedTransform, renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 
 interface Point {
   x: number;
@@ -62,10 +62,9 @@ function readSegment(element: SVGElement) {
 
     // The editable selection has no group transform. Honor the rendered
     // pivot for the individual line without reading layout for ordinary SVG.
-    const matrix =
-      element.hasAttribute('transform-origin') || element.style.transformOrigin
-        ? matrixToCanvas(element.parentElement).multiply(renderedLocalMatrix(element))
-        : matrixToCanvas(element);
+    const localMatrix =
+      hasRenderedTransform(element) || element.style.offsetPath ? renderedLocalMatrix(element) : undefined;
+    const matrix = localMatrix ? matrixToCanvas(element.parentElement).multiply(localMatrix) : matrixToCanvas(element);
     const start = matrix.transformPoint(local.start);
     const end = matrix.transformPoint(local.end);
     const length = distance(start, end);
@@ -73,7 +72,7 @@ function readSegment(element: SVGElement) {
 
     if (!Number.isFinite(length) || length <= tolerance || !Number.isFinite(determinant) || !determinant) return null;
 
-    return { end, local, start };
+    return { end, local, localMatrix, start };
   } catch {
     // A malformed import must not prevent other selection actions from rendering.
     return null;
@@ -132,6 +131,7 @@ export function planTrim(elements: SVGElement[]) {
     first: { end: at(line.local, first), start: line.local.start },
     last: { end: line.local.end, start: at(line.local, last) },
     length,
+    localMatrix: line.localMatrix,
     removed,
     retained: [
       ...segments.filter((_, i) => i !== target),

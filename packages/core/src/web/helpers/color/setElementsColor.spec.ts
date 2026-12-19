@@ -121,3 +121,18 @@ it('replaces editor tints and drops nonlocal filters during layer repaint', asyn
 
   for (const image of parent.children) expect(image.getAttribute('filter')).toBe('url(#filter#333333)');
 });
+
+it('preserves local patterns and gradient strokes while recoloring ordinary paint', async () => {
+  const parent = group(
+    '<g fill="url(#pattern)"><path stroke="url(#fade)" stroke-width="12"/><path fill="#333" fill-opacity=".3"/></g>',
+  );
+  const [pattern, solid] = parent.querySelectorAll('path');
+
+  await setElementsColor([parent], '#abcdef', false, { preserveFillOpacity: true, preserveStrokeWidth: true });
+
+  expect(pattern.hasAttribute('fill')).toBe(false);
+  expect(pattern.getAttribute('stroke')).toBe('url(#fade)');
+  expect(pattern.getAttribute('stroke-width')).toBe('12');
+  expect(solid.getAttribute('fill')).toBe('#abcdef');
+  expect(solid.getAttribute('fill-opacity')).toBe('.3');
+});

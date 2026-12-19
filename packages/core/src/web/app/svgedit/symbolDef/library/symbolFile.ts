@@ -9,6 +9,7 @@ import { getDefLayerNames, getSymbolDef, getSymbolName } from '../getters';
 import { getReferencedIds, HREF_ATTRS, replaceReferences } from '../utils/references';
 
 export { getReferencedIds, replaceReferences };
+export { replaceIdsInCss } from '../utils/references';
 
 /**
  * The symbol file (docs/prd/symbol.md §6.3): one SVG text file per symbol, holding the definition,
@@ -43,23 +44,6 @@ export interface ParsedSymbolFile {
   thumbnail: string;
   workarea: null | string;
 }
-
-/**
- * Rewrites the ids in CSS text, as selectors (#id) and in url(#id), to the ids in `idMap`: the CSS
- * of an imported SVG symbol is scoped by the symbol id and points at the defs inside the symbol
- */
-export const replaceIdsInCss = (css: string, idMap: Map<string, string>): string =>
-  // Plain hex colours are values, even if an imported selector has the same spelling.
-  css.replace(
-    /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)|#(-?(?:[A-Za-z_]|\\[^\r\n])(?:[\w-]|\\[^\r\n])*)(?=[^{}]*\{)/g,
-    (match, urlId: string | undefined, selectorId: string) => {
-      const raw = urlId ?? selectorId;
-      const id = urlId ?? selectorId.replace(/\\([^\da-fA-F\r\n])/g, '$1');
-      const next = idMap.get(id);
-
-      return next ? match.replace('#' + raw, '#' + next) : match;
-    },
-  );
 
 /** Every element of the defs `def` refers to, directly or through another one, in document order */
 export const collectReferencedDefs = (def: Element): Element[] => {

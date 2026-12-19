@@ -318,3 +318,19 @@ test('tiny but distinct gaps keep separate markers and never read as zero length
 
   expect(width).toBeCloseTo(0.2);
 });
+
+test('keeps descriptive metadata and respects transparent paint and restored visibility', () => {
+  const group = select();
+  const line = el('a');
+
+  line.setAttribute('visibility', 'hidden');
+  line.setAttribute('style', 'visibility:visible;fill:transparent');
+  line.innerHTML = '<title id="original">Score</title>';
+
+  const session = captureTrim(group);
+
+  expect(session).not.toBeNull();
+  expect(applyTrim(session!)).toBe(true);
+  expect(el('tail').textContent).toBe('Score');
+  expect(document.querySelectorAll('#original')).toHaveLength(1);
+});
