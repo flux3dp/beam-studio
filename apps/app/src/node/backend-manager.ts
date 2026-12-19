@@ -9,6 +9,8 @@ import { app, ipcMain } from 'electron';
 import type { ServiceFailure } from '@core/app/constants/ipcEvents';
 import { BackendEvents } from '@core/app/constants/ipcEvents';
 
+import type { DevBackendPaths } from './helpers/devBackendPaths';
+import { getGhostPython } from './helpers/devBackendPaths';
 import { getSwiftrayPaths, isExternalSwiftray, killStaleSwiftray, killSwiftrayPid } from './helpers/swiftrayProcess';
 
 /** Consecutive failed starts before we tell the renderer the backend is broken, not just slow. */
@@ -52,6 +54,8 @@ function uglyJsonParser(data: string): any {
 class BackendManager extends EventEmitter {
   private args: string[];
 
+  private readonly devPaths: DevBackendPaths;
+
   private ghostLocation: string;
 
   private isRunning: boolean;
@@ -87,6 +91,7 @@ class BackendManager extends EventEmitter {
 
   constructor(options: {
     debug?: boolean;
+    devPaths?: DevBackendPaths;
     location?: string;
     on_ready?: (sender: any) => void;
     on_stderr?: (sender: any, data: any) => void;
@@ -110,11 +115,15 @@ class BackendManager extends EventEmitter {
       this.args.push('--debug');
     }
 
-    if (!options.location) {
+    this.devPaths = options.devPaths ?? {};
+
+    const location = this.devPaths.fluxghost ?? options.location;
+
+    if (!location) {
       throw new Error('backend location not given');
     }
 
-    this.ghostLocation = path.resolve(options.location);
+    this.ghostLocation = path.resolve(location);
 
     if (options.trace_pid) {
       this.args = this.args.concat(['--trace-pid', options.trace_pid.toString()]);
@@ -132,6 +141,7 @@ class BackendManager extends EventEmitter {
       this.on('stopped', options.on_stopped);
     }
 
+    console.log(`### backend: ${this.ghostLocation}`);
     console.log('Backend parameters: ', this.args);
     this.isRunning = false;
     this.proc = undefined;
@@ -208,7 +218,13 @@ class BackendManager extends EventEmitter {
     // No shell: a locked-down account (school lab policy, AppLocker) can be denied cmd.exe while the
     // backend itself is allowed, and a direct child is also what proc.kill() actually kills.
     try {
-      this.proc = spawn(this.ghostLocation, this.args, { cwd: path.dirname(this.ghostLocation) });
+      if (this.devPaths.fluxghost?.endsWith('.py')) {
+        const { cwd, env, python } = getGhostPython(this.ghostLocation);
+
+        this.proc = spawn(python, [this.ghostLocation, ...this.args], { cwd, env });
+      } else {
+        this.proc = spawn(this.ghostLocation, this.args, { cwd: path.dirname(this.ghostLocation) });
+      }
     } catch (error) {
       // Node throws synchronously for errors libuv cannot map ("spawn UNKNOWN"), e.g. a policy block.
       this.failStart(error);
@@ -262,7 +278,7 @@ class BackendManager extends EventEmitter {
   checkSwiftrayExists = (): boolean => {
     if (isExternalSwiftray()) return true;
 
-    const paths = getSwiftrayPaths();
+    const paths = getSwiftrayPaths(this.devPaths.swiftray);
 
     if (!paths) {
       console.error('checkSwiftrayExists: BACKEND_ROOT not set or unsupported platform');
@@ -286,7 +302,7 @@ class BackendManager extends EventEmitter {
       return;
     }
 
-    const paths = getSwiftrayPaths();
+    const paths = getSwiftrayPaths(this.devPaths.swiftray);
 
     if (!paths) {
       console.error('spawnSwiftray: BACKEND_ROOT not set or unsupported platform');
@@ -298,8 +314,12 @@ class BackendManager extends EventEmitter {
     // instance we are about to spawn unreachable. Clear the way before every spawn.
     killStaleSwiftray();
 
+    const executable = path.resolve(paths.dir, paths.exec);
+
+    if (this.devPaths.swiftray) console.log(`### Swiftray: ${executable}`);
+
     try {
-      this.swiftrayProc = spawn(path.resolve(paths.dir, paths.exec), ['--daemon'], { cwd: paths.dir });
+      this.swiftrayProc = spawn(executable, ['--daemon'], { cwd: paths.dir });
     } catch (error) {
       // ponytail: no retry on a spawn-level failure; the 'exit' path below still recovers crashes.
       this.failSwiftrayStart(error);

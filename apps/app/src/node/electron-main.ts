@@ -32,6 +32,7 @@ import bootstrap from './bootstrap';
 import { getDeepLinkUrl, handleDeepLinkUrl } from './deep-link-helper';
 import fontHelper from './font-helper';
 import checkMacOsBuild from './helpers/checkMacOsBuild';
+import { readDevBackendPaths } from './helpers/devBackendPaths';
 import { getMainWindowSize, MAIN_WINDOW_MIN_SIZE } from './helpers/mainWindowSize';
 import { createPendingFileOpens } from './helpers/pendingFileOpens';
 import { setTabManager } from './helpers/tabHelper';
@@ -181,6 +182,7 @@ UpdateManager.init();
 
 const backendManager = new BackendManager({
   debug: DEBUG,
+  devPaths: readDevBackendPaths(app),
   location: process.env.BACKEND,
   on_ready: onGhostUp,
   on_stderr: (data) => logger.write(`${data}`),

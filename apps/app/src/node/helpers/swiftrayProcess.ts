@@ -12,7 +12,13 @@ import { SWIFTRAY_PORT } from '@core/app/constants/swiftray-constants';
 export const isExternalSwiftray = (env: NodeJS.ProcessEnv = process.env): boolean =>
   env.BEAM_STUDIO_EXTERNAL_SWIFTRAY === '1';
 
-export const getSwiftrayPaths = (): null | { dir: string; exec: string } => {
+export const getSwiftrayPaths = (launchPath?: string): null | { dir: string; exec: string } => {
+  if (launchPath) {
+    const executable = launchPath.endsWith('.app') ? path.join(launchPath, 'Contents/MacOS/Swiftray') : launchPath;
+
+    return { dir: path.dirname(executable), exec: path.basename(executable) };
+  }
+
   if (!process.env.BACKEND_ROOT) return null;
 
   if (os.platform() === 'win32') {

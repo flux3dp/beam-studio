@@ -1,4 +1,5 @@
 import { EventEmitter } from 'events';
+import path from 'path';
 
 import { BackendEvents } from '@core/app/constants/ipcEvents';
 
@@ -6,6 +7,9 @@ import BackendManager from './backend-manager';
 
 const mockSpawn = jest.fn();
 const mockHandlers = new Map<string, () => unknown>();
+const mockGetSwiftrayPaths = jest.fn();
+const mockIsExternalSwiftray = jest.fn();
+const mockKillStaleSwiftray = jest.fn();
 
 jest.mock('child_process', () => ({ spawn: (...args: unknown[]) => mockSpawn(...args) }));
 jest.mock('electron', () => ({
@@ -15,8 +19,9 @@ jest.mock('electron', () => ({
   },
 }));
 jest.mock('./helpers/swiftrayProcess', () => ({
-  getSwiftrayPaths: () => ({ dir: '/private', exec: 'Swiftray' }),
-  killStaleSwiftray: jest.fn(),
+  getSwiftrayPaths: (location?: string) => mockGetSwiftrayPaths(location),
+  isExternalSwiftray: () => mockIsExternalSwiftray(),
+  killStaleSwiftray: () => mockKillStaleSwiftray(),
 }));
 
 const processStub = () => Object.assign(new EventEmitter(), { kill: jest.fn(), stdout: new EventEmitter() });
@@ -25,11 +30,13 @@ const getFailure = () => mockHandlers.get(BackendEvents.GetSwiftrayFailure)!();
 let manager: BackendManager;
 
 beforeEach(() => {
+  jest.clearAllMocks();
   jest.useFakeTimers();
   jest.spyOn(console, 'log').mockImplementation(() => {});
   jest.spyOn(console, 'error').mockImplementation(() => {});
   mockSpawn.mockReset().mockImplementation(processStub);
-  onStopped.mockClear();
+  mockGetSwiftrayPaths.mockReturnValue({ dir: '/private', exec: 'Swiftray' });
+  mockIsExternalSwiftray.mockReturnValue(false);
   manager = new BackendManager({ location: '/private/ghost', on_stopped: onStopped });
 });
 
@@ -37,6 +44,66 @@ afterEach(() => {
   manager.stop();
   jest.useRealTimers();
   jest.restoreAllMocks();
+});
+
+it('reports a missing local executable without silently switching to the bundled backend', () => {
+  const fluxghost = path.resolve('local build', 'flux_api');
+
+  manager = new BackendManager({ devPaths: { fluxghost }, location: '/private/ghost', on_stopped: onStopped });
+  manager.start();
+  mockSpawn.mock.results[0].value.emit('error', { code: 'ENOENT' });
+  jest.advanceTimersByTime(2500);
+  expect(onStopped).toHaveBeenCalledWith({ failedToStart: true, reason: 'missing' });
+  expect(mockSpawn.mock.calls.map(([command]) => command)).toEqual([fluxghost, fluxghost]);
+});
+
+it('launches the local Python script with the original arguments on start and recovery', () => {
+  const cwd = path.resolve('local checkout');
+  const script = path.join(cwd, 'ghost.py');
+  const python = path.join(cwd, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+
+  manager = new BackendManager({
+    debug: true,
+    devPaths: { fluxghost: script },
+    location: '/private/ghost',
+    trace_pid: 1024,
+  });
+  manager.start();
+  mockSpawn.mock.results[0].value.emit('exit');
+  jest.advanceTimersByTime(2500);
+
+  const args = [script, '--port', '0', '--debug', '--trace-pid', '1024'];
+
+  expect(mockSpawn).toHaveBeenCalledTimes(2);
+  expect(mockSpawn).toHaveBeenNthCalledWith(1, python, args, { cwd, env: expect.any(Object) });
+  expect(mockSpawn.mock.calls[1]).toEqual(mockSpawn.mock.calls[0]);
+});
+
+it('uses the same Swiftray override for detection and daemon startup, leaving FLUXGhost alone', () => {
+  const swiftray = path.resolve('local build', 'Swiftray');
+  const dir = path.dirname(swiftray);
+
+  mockGetSwiftrayPaths.mockReturnValue({ dir, exec: 'Swiftray' });
+  manager = new BackendManager({ devPaths: { swiftray }, location: '/private/ghost' });
+  manager.start();
+  manager.checkSwiftrayExists();
+  manager.startSwiftray();
+  expect(mockGetSwiftrayPaths.mock.calls).toEqual([[swiftray], [swiftray]]);
+  expect(mockSpawn).toHaveBeenNthCalledWith(1, path.resolve('/private/ghost'), ['--port', '0'], {
+    cwd: path.resolve('/private'),
+  });
+  expect(mockSpawn).toHaveBeenNthCalledWith(2, swiftray, ['--daemon'], { cwd: dir });
+});
+
+it('never starts or sweeps an externally managed daemon even with a configured path', () => {
+  mockIsExternalSwiftray.mockReturnValue(true);
+  manager = new BackendManager({ devPaths: { swiftray: '/local/Swiftray' }, location: '/private/ghost' });
+  manager.start();
+  expect(manager.checkSwiftrayExists()).toBe(true);
+  manager.startSwiftray();
+  manager.stop();
+  expect(mockSpawn).toHaveBeenCalledTimes(1);
+  expect(mockKillStaleSwiftray).not.toHaveBeenCalled();
 });
 
 it.each([
