@@ -74,7 +74,7 @@ const fleur = (small: boolean) =>
       (small
         ? ''
         : 'M111 -12 C128 -8 131 9 153 10 C126 18 117 5 111 -12 Z M105 2 Q110 14 125 21 Q100 25 105 2 Z' +
-          dot(125, -13, 4)),
+          'M108 -21 Q131 -24 147 -3 Q128 -12 108 -21 Z'),
   );
 
 // The foot of a cartouche tapers to a pendant, with upright leaves at each
@@ -115,6 +115,8 @@ export function plateMotif(style: Flourish, small: boolean): string {
   if (style === 'spark') return star + reflect(diamond(44, 0, 6, 10) + dot(67, 0, 3.6));
 
   if (style === 'wave') {
+    if (small) return sea(true);
+
     return sea(small) + reflect(wave(103, 4, 21, 2) + wave(78, 30, 21, 2) + wave(128, 30, 21, 2));
   }
 
@@ -129,7 +131,10 @@ export function plateMotif(style: Flourish, small: boolean): string {
     'M-101 25 L-49 -14 L-34 -5 L-3 -30 L31 0 L47 -9 L94 25 H75 L47 -1 L30 10 L-4 -21 L-28 9 L-47 -5 L-83 25 Z',
     'M-36 25 L-4 -11 L-14 10 L-5 7 L-15 25 Z M-5 25 L0 13 L7 15 L3 4 L25 25 Z',
     dot(37, -21, 8),
-    reflect(pine(118, 25, 1.03) + pine(151, 25, 0.68)),
+    pine(-165, 25, 0.56),
+    pine(-133, 22, 0.92),
+    pine(116, 24, 0.55),
+    pine(150, 25, 1.04),
   ].join(' ');
 }
 
@@ -159,24 +164,31 @@ export function rimMotif(style: Flourish, small: boolean): string {
   );
 }
 
-export function plateStrip(style: Flourish, span: number | undefined, depth: number, foot = false) {
+export function plateStrip(style: Flourish, span: number | undefined, depth: number, foot = false, beaded = false) {
   const scale = depth / 60;
-  const end = (span ?? 0) / (2 * scale);
-  const centre = compound(foot ? cartoucheFoot(depth < 40) : plateMotif(style, depth < 40));
+  const compactStar = beaded && style === 'spark';
+  const centre = compound(foot ? cartoucheFoot(depth < 40) : compactStar ? star : plateMotif(style, depth < 40));
   const start = centre.bounds.right + 14;
   const parts = [centre.pathData];
 
-  if (end > start + 50) {
-    const tip = end - 16;
+  // Preserve the leader at short spans. Fit the entire drawing together so
+  // enabling the control always adds two visible lines, even for short names.
+  if (span !== undefined) {
+    const end = Math.max(start + 88, span / (2 * scale));
+    const tip = style === 'deco' ? end : end - 16;
     const line = style === 'wave' ? 21 : style === 'alpine' ? 23 : 0;
+    const rise = foot ? -1 : 1;
+    const terminal = style === 'alpine' ? 2.3 : 1.5;
     const tail =
-      style === 'deco'
-        ? `M${start} -3 H${tip} V3 H${start} Z M${start + 12} 10 H${tip - 12} V14 H${start + 12} Z`
-        : `M${start} ${line - 3} L${tip} ${line - 1.5} V${line + 1.5} L${start} ${line + 3} Z`;
+      style === 'fleur'
+        ? `M${start - 6} ${rise * 10} C${start + 24} ${rise * 8} ${start + 22} ${-3 * rise} ${tip} ${-1.5 * rise} V${1.5 * rise} C${start + 30} ${2 * rise} ${start + 23} ${rise * 18} ${start - 6} ${rise * 10} Z`
+        : style === 'deco'
+          ? `M${start} -2.5 H${tip} V2.5 H${start} Z M${start + 8} 10 H${start + (tip - start) * 0.66} V14 H${start + 8} Z`
+          : `M${start} ${line - 3} L${tip} ${line - terminal} V${line + terminal} L${start} ${line + 3} Z`;
 
-    parts.push(
-      reflect(tail + (style === 'laurel' || style === 'wave' ? dot(end - 5, line, 4.5) : diamond(end - 5, line, 5, 8))),
-    );
+    const finial = style === 'laurel' || style === 'wave' ? dot(end - 5, line, 4.5) : diamond(end - 5, line, 5, 8);
+
+    parts.push(reflect(style === 'deco' ? tail : tail + finial));
   }
 
   const item = compound(parts.join(' '));
@@ -189,8 +201,12 @@ export function plateStrip(style: Flourish, span: number | undefined, depth: num
 // The tree line stays upright on the lower rim, even below a shield point.
 export function scenicBase() {
   return [
-    pine(0, 8, 0.76),
-    reflect(pine(32, 6, 0.54) + pine(62, 7, 0.83) + pine(96, 6, 0.65) + pine(126, 7, 0.45)),
-    'M-152 12 Q0 7 152 12 Q0 18 -152 12 Z M-76 21 Q0 16 76 21 Q0 26 -76 21 Z M-34 30 Q0 25 34 30 Q0 35 -34 30 Z',
+    pine(-130, 6, 0.54),
+    pine(-98, 5, 0.91),
+    pine(-61, 6, 0.68),
+    pine(25, 5, 0.56),
+    pine(87, 6, 1.0),
+    pine(122, 6, 0.63),
+    'M-150 15 Q-72 6 148 14 Q15 23 -150 15 Z M-87 27 Q-41 18 40 26 Q-24 34 -87 27 Z',
   ].join(' ');
 }

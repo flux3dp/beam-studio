@@ -5,7 +5,7 @@ import type { CoasterShape, Flourish } from '../types';
 import { buildCoasterGeometry } from './buildCoaster';
 import { buildNameplateGeometry } from './buildNameplate';
 import { compound } from './geometry';
-import { clearDiameterMm } from './ornaments';
+import { clearDiameterMm, suggestCoasterSize } from './ornaments';
 
 const styles: Flourish[] = ['laurel', 'fleur', 'spark', 'deco', 'wave', 'alpine'];
 const shapes: CoasterShape[] = ['circle', 'rounded-square', 'scallop', 'hexagon', 'octagon', 'shield'];
@@ -37,6 +37,62 @@ describe('ornament clearance', () => {
       expect(clearDiameterMm(engrave, 900)).toBeGreaterThan(60);
       expect(compound(engrave[1]).bounds.bottom > 450).toBe(!sparse);
     }
+  });
+
+  test('every suggested size clears the cup after regenerating the rim and respects the size limit', () => {
+    for (const shape of shapes) {
+      const form = {
+        font: null,
+        frame: 'line',
+        motif: 'none',
+        shape,
+        size: '90',
+        text: '',
+        trim: { accent: 'alpine' },
+      } as const;
+      const initial = buildCoasterGeometry({ ...form, sizeMm: 90 }, null);
+
+      if (!initial.ok) throw new Error(JSON.stringify(initial.issues));
+
+      const limit = clearDiameterMm(initial.build.engrave, 900);
+      const sizeMm = suggestCoasterSize(form, 90, 73, limit);
+
+      if (!sizeMm) throw new Error('Expected a larger coaster');
+
+      const larger = buildCoasterGeometry({ ...form, sizeMm }, null);
+
+      if (!larger.ok) throw new Error(JSON.stringify(larger.issues));
+
+      expect(sizeMm).toBeGreaterThan(90);
+      expect(clearDiameterMm(larger.build.engrave, sizeMm * 10)).toBeGreaterThanOrEqual(73);
+      expect(suggestCoasterSize(form, 90, 150, limit)).toBeNull();
+    }
+  });
+
+  test.each(styles)('short %s strips retain both leaders when enabled', (accent) => {
+    const count = (hideLines: boolean) => {
+      const result = buildNameplateGeometry(
+        {
+          font: null,
+          heightMm: 40,
+          holes: 'none',
+          text: 'A',
+          trim: { accent, hideLines, position: 'top' },
+          widthMm: 120,
+        },
+        square,
+      );
+
+      if (!result.ok) throw new Error(JSON.stringify(result.issues));
+
+      const strip = compound(result.build.engrave[1]);
+
+      expect(strip.getIntersections().filter((hit) => hit.path !== hit.intersection.path)).toHaveLength(0);
+
+      return strip.children.length;
+    };
+
+    expect(count(false)).toBeGreaterThanOrEqual(count(true) + 2);
   });
 
   test('the pendant matches the requested width and height of the lily', () => {

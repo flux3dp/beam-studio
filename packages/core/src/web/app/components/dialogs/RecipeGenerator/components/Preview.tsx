@@ -11,15 +11,16 @@ import {
 } from '@ant-design/icons';
 import { InputNumber, Spin } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 
 import { PreviewHeading } from '@core/app/components/Generators/GeneratorDialog';
 import PreviewModes from '@core/app/components/Generators/PreviewModes';
 import useI18n from '@core/helpers/useI18n';
 
 import { withPaperProject } from '../builders/geometry';
-import { clearDiameterMm } from '../builders/ornaments';
+import { clearDiameterMm, suggestCoasterSize } from '../builders/ornaments';
 import { PREVIEW_COLORS, SCENE_PER_MM } from '../constants';
-import type { Dimensions, RecipeBuild } from '../types';
+import type { CoasterForm, Dimensions, RecipeBuild } from '../types';
 
 import styles from './Preview.module.scss';
 import WoodPreview from './WoodPreview';
@@ -28,11 +29,12 @@ type Mode = 'design' | 'wood';
 
 interface PreviewProps {
   build: null | RecipeBuild;
-  coaster: boolean;
+  coaster?: CoasterForm;
   decorated: boolean;
   dimensions: Dimensions | null;
   editingTrim: boolean;
   isStale: boolean;
+  onResize: (size: number) => void;
   status: null | string;
   subject: string;
 }
@@ -44,6 +46,7 @@ const Preview = ({
   dimensions,
   editingTrim,
   isStale,
+  onResize,
   status,
   subject,
 }: PreviewProps): React.JSX.Element => {
@@ -57,6 +60,8 @@ const Preview = ({
   } = useI18n();
   const [cup, setCup] = useState(false);
   const [cupMm, setCupMm] = useState(60);
+  const [marginMm, setMarginMm] = useState(2);
+  const reservedDiameter = Number((cupMm + 2 * marginMm).toFixed(1));
   const [zoom, setZoom] = useState(1);
   const [origin, setOrigin] = useState({ x: 0.5, y: 0.5 });
   const drag = useRef<null | { x: number; y: number }>(null);
@@ -76,6 +81,14 @@ const Preview = ({
 
     return withPaperProject(() => clearDiameterMm(build.engrave.slice(-(build.rimCount ?? 0)), width));
   }, [showCup, build, width, isStale, status]);
+  const over = cupLimit !== null && reservedDiameter > cupLimit;
+  // Round down so we never promise a placement tolerance the rim cannot clear.
+  const perSide = (diameter: number) => Math.floor(((cupLimit ?? 0) - diameter) * 5 + 1e-6) / 10;
+  const suggestion = useMemo(() => {
+    if (!coaster || !over || cupLimit === null) return null;
+
+    return withPaperProject(() => suggestCoasterSize(coaster, width / SCENE_PER_MM, reservedDiameter, cupLimit));
+  }, [coaster, over, cupLimit, reservedDiameter, width]);
   const centre = { x: 0.5, y: 0.5 };
   const reset = () => {
     setOrigin(centre);
@@ -113,10 +126,70 @@ const Preview = ({
               max={150}
               min={20}
               onChange={(v) => v !== null && setCupMm(v)}
+              precision={1}
               prefix="Ø"
+              status={over ? 'error' : undefined}
               suffix="mm"
               value={cupMm}
             />
+          )}
+          {cup && decorated && (
+            <div className={styles.allowance}>
+              <label htmlFor="recipe-cup-margin">{t.details.trim.margin}</label>
+              <InputNumber
+                id="recipe-cup-margin"
+                max={10}
+                min={0}
+                onChange={(v) => v !== null && setMarginMm(v)}
+                precision={1}
+                step={0.5}
+                suffix="mm"
+                value={marginMm}
+              />
+            </div>
+          )}
+          {cupLimit !== null && (
+            <div className={styles.limit} role="status">
+              {over ? (
+                <>
+                  <span className={styles.overlap}>
+                    <WarningOutlined aria-hidden />{' '}
+                    {marginMm > 0
+                      ? sprintf(t.details.trim.insufficient, Number((reservedDiameter - cupLimit).toFixed(1)))
+                      : sprintf(t.details.trim.overlap, Number((cupMm - cupLimit).toFixed(1)))}
+                  </span>
+                  <span>
+                    Ø {reservedDiameter} mm &gt; Ø {cupLimit} mm
+                  </span>
+                  {suggestion !== null && (
+                    <button
+                      id="recipe-fit-cup"
+                      onClick={() => {
+                        reset();
+                        onResize(suggestion);
+                      }}
+                      type="button"
+                    >
+                      {sprintf(t.details.trim.resize, suggestion)}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span>
+                    {t.details.trim.clear} Ø {cupLimit} mm
+                  </span>
+                  <span>
+                    {t.details.trim.slack} {perSide(cupMm)} mm
+                  </span>
+                  {marginMm > 0 && (
+                    <span>
+                      {t.details.trim.remaining} {perSide(reservedDiameter)} mm
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -177,6 +250,18 @@ const Preview = ({
             {mode === 'wood' ? (
               <>
                 <WoodPreview build={build} />
+                {showCup && decorated && marginMm > 0 && (
+                  <circle
+                    cx={width / 2}
+                    cy={height / 2}
+                    fill="none"
+                    pointerEvents="none"
+                    r={((cupMm + marginMm) * SCENE_PER_MM) / 2}
+                    stroke={over ? '#d64c3c' : '#28689e'}
+                    strokeOpacity=".28"
+                    strokeWidth={marginMm * SCENE_PER_MM}
+                  />
+                )}
                 {showCup && (
                   <circle
                     cx={width / 2}
@@ -222,11 +307,6 @@ const Preview = ({
       </div>
       <div className={styles.legend}>
         <span role="status">{status}</span>
-        {cupLimit !== null && (
-          <span className={cupMm > cupLimit ? styles.overlap : undefined} role="status">
-            {cupMm > cupLimit && <WarningOutlined aria-hidden />} {t.details.trim.clear} Ø {cupLimit} mm
-          </span>
-        )}
         {!status && zoom > 1 && <span>{simplify_preview.inspect}</span>}
         {!status && mode === 'design' && build && (
           <>

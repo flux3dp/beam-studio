@@ -331,6 +331,8 @@
   }
   .panel .jump {
     display: flex;
+    max-width: 42%;
+    font-weight: 500;
     color: variables.$primary-gray;
     gap: 4px;
   }
@@ -340,4 +342,9 @@
   .linkage :global(.ant-checkbox-wrapper) {
     min-height: 40px;
   }
+}
+
+.adjust :global(.ant-input-number-disabled input) {
+  color: variables.$secondary-gray;
+  -webkit-text-fill-color: variables.$secondary-gray;
 }

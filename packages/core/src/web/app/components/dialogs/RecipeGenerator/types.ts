@@ -27,6 +27,7 @@ export type Flourish = 'alpine' | 'deco' | 'fleur' | 'laurel' | 'spark' | 'wave'
 export interface TrimSettings {
   accent?: Flourish;
   /** All distances are millimetres. */
+  bodyWidth?: number;
   depth?: number;
   diameter?: number;
   gap?: number;

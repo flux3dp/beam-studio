@@ -134,7 +134,8 @@ describe('RecipeGenerator', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Match lettering width' }));
     expect(width).toBeEnabled();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Side lines' }));
-    expect(width).not.toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Ornament width' })).toBeEnabled();
+    expect(screen.getByRole('checkbox', { name: 'Match lettering width' })).toBeDisabled();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Side lines' }));
     expect(screen.getByRole('slider', { name: 'Ornament width' })).toBeEnabled();
     fireEvent.click(screen.getByRole('radio', { name: 'Bottom' }));
@@ -170,6 +171,8 @@ describe('RecipeGenerator', () => {
     fireEvent.click(screen.getByRole('button', { name: /Trim/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Cup base' }));
     expect(screen.getByText(/Max. cup base/)).toBeInTheDocument();
+    expect(screen.getByText('Clearance per side 2.2 mm')).toBeInTheDocument();
+    expect(screen.getByText('Left per side after allowance 0.2 mm')).toBeInTheDocument();
     designView();
     expect(screen.queryByText(/Max. cup base/)).toBeNull();
     expect(preview().querySelectorAll('[data-operation="engrave"]')).toHaveLength(3);

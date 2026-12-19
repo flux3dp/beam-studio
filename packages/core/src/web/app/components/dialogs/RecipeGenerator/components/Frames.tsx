@@ -52,17 +52,19 @@ export function OutlineIcon({ shape, trim }: { shape: CoasterShape; trim?: Frame
 const samples = new Map<string, string>();
 const collection: Flourish[] = ['laurel', 'fleur', 'deco', 'spark', 'wave', 'alpine'];
 
-function Sample({ accent, coaster }: { accent: Flourish; coaster?: CoasterShape }) {
-  const key = accent + (coaster ?? '');
+function Sample({ accent, beaded = false, coaster }: { accent: Flourish; beaded?: boolean; coaster?: CoasterShape }) {
+  const key = accent + (coaster ?? '') + (beaded ? 'bead' : '');
   let path = samples.get(key);
 
   if (!path) {
     path = withPaperProject(() => {
-      if (!coaster) return plateStrip(accent, 450, 60).pathData;
+      if (!coaster) return plateStrip(accent, 450, 60, false, beaded).pathData;
 
-      const layout = trimLayout({ trim: { accent, depth: 6 } }, 600, 600, coaster);
+      const layout = trimLayout({ frame: beaded ? 'bead' : undefined, trim: { accent, depth: 6 } }, 600, 600, coaster);
 
-      return makeFrame(layout, (inset) => coasterOutline(coaster, 600, inset), 600, 600, coaster).join(' ');
+      const edge = (inset: number) => coasterOutline(coaster, 600, inset);
+
+      return makeFrame(layout, edge, 600, 600, coaster).at(-1) ?? '';
     });
     samples.set(key, path);
   }
@@ -187,7 +189,7 @@ export default function Frames({
       <button className={styles.open} id="recipe-edit-trim" onClick={onToggle} type="button">
         <span>{details.frame}</span>
         {accent ? (
-          <Sample accent={accent} coaster={coaster} />
+          <Sample accent={accent} beaded={rule === 'bead' && accent === 'spark'} coaster={coaster} />
         ) : hasRule ? (
           <OutlineIcon shape={coaster ?? 'rounded-square'} trim={rule} />
         ) : (
@@ -212,15 +214,17 @@ export default function Frames({
         <strong>{details.frame}</strong>
         {(hasRule || accent) && (
           <button
+            aria-label={t.adjust}
             className={styles.jump}
             onClick={() => {
               controls.current?.scrollIntoView({ block: 'start' });
               controls.current?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus({ preventScroll: true });
             }}
+            title={t.adjust}
             type="button"
           >
             <SlidersOutlined aria-hidden />
-            {t.adjust}
+            <span>{[ruleLabel, accent && t[accent]].filter(Boolean).join(' · ') || t.adjust}</span>
           </button>
         )}
         <button
@@ -291,11 +295,11 @@ export default function Frames({
             <input
               checked={accent === style}
               name="recipe-accent"
-              onChange={() => change({ accent: style })}
+              onChange={() => change({ accent: style, bodyWidth: undefined })}
               type="radio"
               value={style}
             />
-            <Sample accent={style} coaster={coaster} />
+            <Sample accent={style} beaded={rule === 'bead' && style === 'spark'} coaster={coaster} />
             {coaster && (
               <span aria-hidden className={styles.detail}>
                 <RimDetail accent={style} />
@@ -365,17 +369,25 @@ export default function Frames({
                 >
                   {t.lines}
                 </Checkbox>
-                {!layout.hideLines && (
-                  <Checkbox
-                    checked={layout.span === undefined}
-                    id="trim-auto"
-                    onChange={(e) => change({ span: e.target.checked ? undefined : stripMm })}
-                  >
-                    {t.auto}
-                  </Checkbox>
-                )}
+                <Checkbox
+                  checked={!layout.hideLines && layout.span === undefined}
+                  disabled={layout.hideLines}
+                  id="trim-auto"
+                  onChange={(e) => change({ span: e.target.checked ? undefined : stripMm })}
+                >
+                  {t.auto}
+                </Checkbox>
               </div>
-              {!layout.hideLines && (
+              {layout.hideLines ? (
+                <Adjust
+                  id="trim-body-width"
+                  label={t.width}
+                  max={layout.bodyMax / 10}
+                  min={layout.bodyMin / 10}
+                  onChange={(bodyWidth) => change({ bodyWidth })}
+                  value={layout.bodyWidth / 10}
+                />
+              ) : (
                 <Adjust
                   disabled={layout.span === undefined}
                   id="trim-width"

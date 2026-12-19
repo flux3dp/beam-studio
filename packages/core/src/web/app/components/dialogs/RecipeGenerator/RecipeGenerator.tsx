@@ -193,11 +193,12 @@ const RecipeGenerator = <R extends RecipeId>({ onClose, recipe }: RecipeGenerato
         preview={
           <Preview
             build={result?.build ?? null}
-            coaster={recipe === 'coaster'}
+            coaster={'shape' in form ? form : undefined}
             decorated={Boolean(form.trim?.accent || form.frame)}
             dimensions={dimensions}
             editingTrim={editingTrim}
             isStale={result !== null && result.revision !== revision && stage === null}
+            onResize={(size) => update({ ...form, size: String(size) })}
             status={status}
             subject={title}
           />
