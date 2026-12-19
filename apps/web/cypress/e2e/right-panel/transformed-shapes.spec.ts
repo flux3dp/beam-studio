@@ -131,8 +131,9 @@ describe('object panel geometry', () => {
 
   it('normalizes negative rotation and immediately refreshes all four endpoints', () => {
     select(`<line ${line}/>`);
-    edit('rotate', '-270');
-    cy.inputValueCloseTo('#rotate', 90, 0.01);
+    cy.get('#rotate').type('{selectall}-270');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.get('#rotate').should('have.value', '90.00');
     cy.inputValueCloseTo('#x1_position', 100, 0.01);
     cy.inputValueCloseTo('#y1_position', 60, 0.01);
     cy.inputValueCloseTo('#x2_position', 60, 0.01);
