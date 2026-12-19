@@ -96,7 +96,8 @@ export const exportAsSVG = async (): Promise<void> => {
       for (const layer of layers) {
         const clipPath = layer.getAttribute('clip-path');
 
-        if (clipPath === null) continue;
+        // Strip the application's bed clip only. A user clip is part of the design.
+        if (clipPath?.replaceAll(/['"]/g, '').trim() !== 'url(#scene_mask)') continue;
 
         register(() => layer.setAttribute('clip-path', clipPath));
         layer.removeAttribute('clip-path');

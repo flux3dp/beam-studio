@@ -128,7 +128,15 @@ export const deleteLibrarySymbol = async (libraryId: string, name: string): Prom
 export const renameLibrarySymbol = async (libraryId: string, name: string): Promise<void> => {
   const trimmed = name.trim();
 
-  if (trimmed) await symbolLibrary.rename(libraryId, trimmed);
+  if (!trimmed) return;
+
+  const others = (await symbolLibrary.list()).filter(({ id }) => id !== libraryId);
+  const used = new Set(others.map(({ name: otherName }) => otherName));
+
+  await symbolLibrary.rename(
+    libraryId,
+    getUniqueName(trimmed, (candidate) => used.has(candidate)),
+  );
 };
 
 export type SymbolSource = { id: string; kind: 'file' } | { id: string; kind: 'library' };

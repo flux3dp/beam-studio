@@ -9,6 +9,9 @@ export interface ColorConfig {
   repeat: number;
   speed: number;
 }
+
+export const colorConfigMax = { power: 100, repeat: 999, speed: 900 } as const;
+
 export const DefaultColorConfigs: ColorConfig[] = [
   {
     color: '#FF0000',

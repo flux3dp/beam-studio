@@ -4,6 +4,7 @@ import { sprintf } from 'sprintf-js';
 import i18n from '@core/helpers/i18n';
 
 const mockList = jest.fn();
+const mockRename = jest.fn();
 const mockGet = jest.fn();
 const mockSave = jest.fn();
 const mockPut = jest.fn();
@@ -14,6 +15,7 @@ jest.mock('@core/implementations/symbolLibrary', () => ({
   get: (id: string) => mockGet(id),
   list: (...args: any[]) => mockList(...args),
   put: (...args: any[]) => mockPut(...args),
+  rename: (...args: any[]) => mockRename(...args),
 }));
 jest.mock('@core/app/actions/alert-caller', () => ({
   popUp: (...args: any[]) => mockPopUp(...args),
@@ -35,7 +37,7 @@ jest.mock('./addToDocument', () => ({}));
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({}));
 jest.mock('@core/app/svgedit/workarea', () => ({ model: 'fbm1' }));
 
-import { addFileSymbolToLibrary, exportSymbols, importSymbolSources } from './actions';
+import { addFileSymbolToLibrary, exportSymbols, importSymbolSources, renameLibrarySymbol } from './actions';
 import * as symbolFile from './symbolFile';
 
 const makeFile = (name: string) =>
@@ -53,6 +55,17 @@ describe('test importSymbolSources', () => {
     jest.clearAllMocks();
     mockList.mockResolvedValue([{ id: 'x', name: 'Badge', thumbnail: '', updatedAt: 0 }]);
     mockPut.mockResolvedValue(undefined);
+  });
+
+  test('renaming reuses the current entry and disambiguates conflicting library names', async () => {
+    mockList.mockResolvedValue([
+      { id: 'x', name: 'Badge' },
+      { id: 'y', name: 'Badge 2' },
+    ]);
+    await renameLibrarySymbol('y', '  Badge ');
+    expect(mockRename).toHaveBeenCalledWith('y', 'Badge 2');
+    await renameLibrarySymbol('x', 'Badge');
+    expect(mockRename).toHaveBeenCalledWith('x', 'Badge');
   });
 
   test('reports a storage quota failure when adding an existing symbol to the library', async () => {

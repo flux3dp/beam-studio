@@ -30,14 +30,13 @@ export default function TiltControl({
   const min = entry ? 0 : -MAX_CONE_TILT;
   const max = entry ? 89 : MAX_CONE_TILT;
   const side = entry === 'left' ? -1 : 1;
-  const drag = useRef<null | { id: number; value: number }>(null);
+  const drag = useRef<null | { id: number; value: number; x: number; y: number }>(null);
   const clamp = (n: number) => Math.max(min, Math.min(max, Math.round(n * 10) / 10));
   const move = (event: React.PointerEvent<HTMLDivElement>) => {
     if (drag.current?.id !== event.pointerId) return;
 
-    const box = event.currentTarget.getBoundingClientRect();
-    const x = side * (event.clientX - box.left - box.width / 2);
-    const y = box.top + box.height / 2 - event.clientY;
+    const x = side * (event.clientX - drag.current.x);
+    const y = drag.current.y - event.clientY;
 
     if (Math.hypot(x, y) < 5) return;
 
@@ -67,7 +66,9 @@ export default function TiltControl({
         className={styles.dial}
         id={id + '-dial'}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') {
+          if (event.key === 'Escape' && drag.current) {
+            event.preventDefault();
+            event.stopPropagation();
             cancel();
 
             return;
@@ -93,8 +94,15 @@ export default function TiltControl({
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0) return;
 
-          event.currentTarget.setPointerCapture(event.pointerId);
-          drag.current = { id: event.pointerId, value };
+          const dial = event.currentTarget;
+
+          dial.focus({ preventScroll: true });
+          dial.setPointerCapture(event.pointerId);
+
+          // The dial is fixed for this drag. Keep layout reads off pointermove.
+          const box = dial.getBoundingClientRect();
+
+          drag.current = { id: event.pointerId, value, x: box.left + box.width / 2, y: box.top + box.height / 2 };
 
           if (!(event.target instanceof SVGCircleElement && event.target.hasAttribute('data-handle'))) move(event);
         }}

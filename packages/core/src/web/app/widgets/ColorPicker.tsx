@@ -65,8 +65,26 @@ const ColorPicker = ({
 
     const checkedPreset = colorPresets === 'layer' ? getLayerPaletteColor(color) : color;
 
+    const activeIndex = Math.max(
+      0,
+      presets.findIndex((preset) => preset === checkedPreset),
+    );
+
     return (
       <div
+        onBlur={(event) => {
+          // Ant's hex editor only emits complete six-digit values. Expand
+          // shorthand on blur, after the user has finished typing.
+          const field = event.target;
+
+          if (
+            field instanceof HTMLInputElement &&
+            field.closest('.ant-color-picker-hex-input') &&
+            /^[a-f\d]{3}$/i.test(field.value)
+          ) {
+            setColor('#' + field.value.replace(/./g, '$&$&'));
+          }
+        }}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={
           triggerButton
@@ -97,8 +115,10 @@ const ColorPicker = ({
               />
             </div>
           )}
-          {presets.map((preset) => (
+          {presets.map((preset, index) => (
             <div
+              aria-label={triggerButton ? preset : undefined}
+              aria-pressed={triggerButton ? preset === checkedPreset : undefined}
               className={classNames(styles['preset-block'], styles.color, {
                 [styles.checked]: preset === checkedPreset,
                 [styles.printing]: isForPrinter,
@@ -110,7 +130,26 @@ const ColorPicker = ({
                 // A pointer pick would otherwise leave keyboard focus on the drawing.
                 if (triggerButton) event.currentTarget.focus({ preventScroll: true });
               }}
-              tabIndex={triggerButton ? -1 : undefined}
+              onKeyDown={(event) => {
+                if (!triggerButton) return;
+
+                const delta = { ArrowDown: 10, ArrowLeft: -1, ArrowRight: 1, ArrowUp: -10 }[event.key];
+
+                if (!delta && event.key !== 'Enter' && event.key !== ' ') return;
+
+                event.preventDefault();
+                event.stopPropagation();
+
+                if (delta) {
+                  const choices = event.currentTarget.parentElement!.querySelectorAll<HTMLElement>('[role="button"]');
+
+                  choices[(index + delta + choices.length) % choices.length]?.focus();
+                } else {
+                  setColor(preset);
+                }
+              }}
+              role={triggerButton ? 'button' : undefined}
+              tabIndex={triggerButton ? (index === activeIndex ? 0 : -1) : undefined}
             >
               <div className={styles.inner} style={{ backgroundColor: preset }} />
             </div>

@@ -144,7 +144,7 @@ export default function RotaryObjectFields({
                   shape: key,
                   ...(key === 'ring' ? { ring } : {}),
                   ...(key === 'cone' && object.rightDiameter === null
-                    ? { rightDiameter: Math.max(0.01, diameter * 0.75) }
+                    ? { rightDiameter: Math.max(0.01, (chuck ? value.diameter : object.rollerDiameter) * 0.75) }
                     : {}),
                 });
               }}
@@ -186,7 +186,9 @@ export default function RotaryObjectFields({
           {field('width', t.ring_width, ring.width, (width) => patchRing({ width }))}
           {field('thickness', t.ring_thickness, ring.thickness, (thickness) => patchRing({ thickness }))}
           {field('diameter', t.ring_outer, diameter, (outer) =>
-            patchRing({ thickness: (outer - ring.innerDiameter) / 2 }),
+            // UnitInput has already checked the lower bound. Subtracting
+            // the diameters can put an exact 0.01 mm wall just below it.
+            patchRing({ thickness: Math.max(0.01, (outer - ring.innerDiameter) / 2) }),
           )}
           <div className={styles.perimeter}>
             <RingHelp ring={ring} title={inner ? t.ring_inner_perimeter : t.ring_perimeter} topic="perimeter" />

@@ -73,6 +73,19 @@ describe('SelectionStatus', () => {
     expect(status.textContent).toBe('Rectangle selected in layer Layer 1.');
   });
 
+  it('reports a new layer after the same object is moved and reselected', () => {
+    const status = renderStatus();
+
+    select(rect1);
+    wait(SETTLE_MS);
+    select(null);
+    tempGroup.append(rect1);
+    mockGetObjectLayer.mockReturnValue({ title: 'Layer 2' });
+    select(rect1);
+    wait(SETTLE_MS);
+    expect(status).toHaveTextContent('Rectangle selected in layer Layer 2.');
+  });
+
   it('leaves the layer out when the object has none', () => {
     mockGetObjectLayer.mockReturnValue(null);
 

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 
 import { Edges, Stage } from '@react-three/drei';
 import { ExtrudeGeometry } from 'three';
+import { useShallow } from 'zustand/react/shallow';
 
 import { getFrontBackShape, getLeftRightShape, getTopBottomShape } from '@core/app/components/boxgen/Shape';
 import { useBoxgenStore } from '@core/app/stores/boxgenStore';
@@ -49,8 +50,9 @@ const BoxCanvas = (): React.JSX.Element => {
 
   const { cover, depth, height, sheetThickness, width } = boxData;
   const panels = useMemo(() => (boxData.sides !== undefined ? prismPanels(boxData) : null), [boxData]);
-  const top = useMemo(() => ({ ...boxData, height: depth }), [boxData, depth]);
-  const side = useMemo(() => ({ ...boxData, width: depth }), [boxData, depth]);
+  // A change in the perpendicular dimension only moves these faces.
+  const top = useBoxgenStore(useShallow(({ boxData: data }) => ({ ...data, height: data.depth })));
+  const side = useBoxgenStore(useShallow(({ boxData: data }) => ({ ...data, width: data.depth })));
   const size = panels ? (panels[0]?.width ?? 80) + 20 : Math.max(boxData.width, boxData.height, boxData.depth) + 20;
 
   return (

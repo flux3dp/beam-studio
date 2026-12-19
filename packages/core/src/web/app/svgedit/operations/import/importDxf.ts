@@ -166,12 +166,15 @@ const importDxf = async (
   const reduced = alternative && measure(alternative);
   const reducedGeometry = reduced?.geometry ?? reduced?.bbox;
   const centerlines =
-    alternative && usableSize(reducedGeometry)
-      ? { bbox: reducedGeometry, count: parsed.entities.length - alternative.entities.length }
+    alternative && (usableSize(reducedGeometry) || (reduced?.textCount && usableSize(reduced.bbox)))
+      ? {
+          bbox: usableSize(reducedGeometry) ? reducedGeometry : undefined,
+          count: parsed.entities.length - alternative.entities.length,
+        }
       : undefined;
   const text =
     drawing?.textCount && usableSize(drawing.bbox)
-      ? { bbox: drawing.bbox, count: drawing.textCount, reduced: reduced?.bbox }
+      ? { bbox: drawing.bbox, count: drawing.textCount, reduced: usableSize(reduced?.bbox) ? reduced.bbox : undefined }
       : undefined;
   const endpoints = inspectEndpoints(parsed);
   const selection =
@@ -199,10 +202,13 @@ const importDxf = async (
   let converted: DxfOutput;
 
   try {
-    const chosen = selection.omitCenterlines && alternative && centerlines ? alternative : parsed;
+    // A geometry-only first file has no text choice to reuse. For a later
+    // text-only sheet follow the standalone dialog's mandatory label setting.
+    const includeText = selection.includeText ?? (!!text && !usableSize(drawing?.geometry));
+    const canOmit = (includeText && text ? text.reduced : centerlines?.bbox) && centerlines;
+    const chosen = selection.omitCenterlines && alternative && canOmit ? alternative : parsed;
 
-    // If measurement failed the dialog could not offer labels. Keep the original geometry-only default.
-    converted = Dxf2Svg.toSVG(chosen, selection.factor * 10, selection.includeText ?? false);
+    converted = Dxf2Svg.toSVG(chosen, selection.factor * 10, includeText);
   } catch (error) {
     console.error('Failed to convert DXF:', error);
 

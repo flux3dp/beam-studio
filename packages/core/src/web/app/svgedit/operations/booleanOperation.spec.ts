@@ -102,3 +102,39 @@ it('uses JS for a small fallback but avoids a synchronous large hover and never 
   expect(booleanOperationByPaperjs).toHaveBeenCalledTimes(1);
   expect(mockSelect).not.toHaveBeenCalledWith(true);
 });
+
+it('captures CSS corner radii without changing the original attributes', () => {
+  const rect = group.firstElementChild!;
+
+  rect.setAttribute('rx', '3');
+  rect.setAttribute('ry', '2');
+  jest.spyOn((rect as SVGElement).style, 'getPropertyValue').mockImplementation((key) => {
+    if (key === 'rx') return '10px';
+
+    return key === 'ry' ? '7px' : '';
+  });
+
+  expect(captureBoolean(group, 'intersect')?.request.operands[0].d).toContain('a10 7');
+  expect(rect.getAttribute('rx')).toBe('3');
+  expect(rect.getAttribute('ry')).toBe('2');
+});
+
+it('preserves elliptical radii and the local matrix for a CSS-transformed Paper operand', async () => {
+  const rect = group.firstElementChild!;
+
+  rect.setAttribute('rx', '10');
+  rect.setAttribute('ry', '3');
+  rect.setAttribute('style', 'transform:translate(70px,40px)');
+  Object.assign(group, {
+    getScreenCTM: () => ({ inverse: () => ({ multiply: () => ({ a: 1, b: 0, c: 0, d: 1, e: 70, f: 40 }) }) }),
+  });
+  Object.assign(rect, { getScreenCTM: () => ({}) });
+  jest.mocked(booleanOperationByPaperjs).mockReturnValue(null);
+  await doBooleanOperationOnSelected('intersect');
+
+  const [html] = jest.mocked(booleanOperationByPaperjs).mock.calls[0];
+
+  expect(html).toContain('ry="3"');
+  expect(html).toContain('matrix(1 0 0 1 70 40)');
+  expect(rect.hasAttribute('transform')).toBe(false);
+});

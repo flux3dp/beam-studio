@@ -92,9 +92,12 @@ export const getFitTextAlign = (elem: Element): FitTextAlign => {
 };
 
 export const getTextContent = (elem: SVGTextElement): string => {
-  const tspans = Array.from(elem.childNodes).filter((child): child is Element => child.nodeName === 'tspan');
+  const children = Array.from(elem.childNodes);
+  const tspans = children.filter((child): child is Element => child.nodeName === 'tspan');
 
-  if (tspans.length === 0) return '';
+  if (tspans.length === 0) {
+    return children.map((child) => (child.nodeType === Node.TEXT_NODE ? child.nodeValue : '')).join('');
+  }
 
   const manualLines: string[] = [];
   let currentLine = '';

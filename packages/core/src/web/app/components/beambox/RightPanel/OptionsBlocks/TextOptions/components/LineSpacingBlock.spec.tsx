@@ -81,6 +81,7 @@ describe('LineSpacingBlock', () => {
     try {
       for (const [size, style] of [
         ['12pt', ''],
+        ['12', 'transform: scaleY(1.5)'],
         ['12', 'font-size: 20px'],
       ]) {
         text.setAttribute('font-size', size);
@@ -94,6 +95,18 @@ describe('LineSpacingBlock', () => {
     } finally {
       text.ownerSVGElement?.remove();
     }
+  });
+
+  test('excludes a CSS scale even when the SVG transform matrix is identity', () => {
+    const text = multiline();
+
+    // jsdom does not parse individual CSS transform properties yet.
+    Object.defineProperty(text.style, 'scale', { value: '1 1.5' });
+
+    const { container } = render(<LineSpacingBlock textElements={[text]} />);
+
+    expect(container.querySelector('#line-spacing-convert')).toBeNull();
+    text.ownerSVGElement?.remove();
   });
 
   test('opening the converter and accepting the initial distance does not alter small text', async () => {

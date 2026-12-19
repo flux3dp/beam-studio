@@ -90,7 +90,7 @@
       'systemLanguage',
       'transform',
     ],
-    clipPath: ['class', 'clipPathUnits', 'id', 'transform'],
+    clipPath: ['class', 'clip-path', 'clip-rule', 'clipPathUnits', 'id', 'style', 'transform'],
     defs: [],
     style: ['type'],
     desc: [],
@@ -129,7 +129,8 @@
       'systemLanguage',
       'transform',
     ],
-    feGaussianBlur: ['class', 'color-interpolation-filters', 'id', 'requiredFeatures', 'stdDeviation'],
+    feGaussianBlur: ['class', 'edgeMode', 'requiredFeatures', 'stdDeviation'],
+    feDropShadow: ['dx', 'dy', 'flood-color', 'flood-opacity', 'stdDeviation', 'style'],
     filter: [
       'class',
       'color-interpolation-filters',
@@ -145,7 +146,7 @@
       'y',
     ],
     feColorMatrix: ['id', 'color-interpolation-filters', 'values', 'type'],
-    feOffset: ['id', 'in', 'result', 'dx', 'dy', 'x', 'y', 'width', 'height', 'color-interpolation-filters'],
+    feOffset: ['dx', 'dy'],
     foreignObject: [
       'class',
       'font-size',
@@ -430,7 +431,24 @@
       'systemLanguage',
       'viewBox',
     ],
-    mask: ['class', 'height', 'id', 'mask-type', 'maskContentUnits', 'maskUnits', 'width', 'x', 'y'],
+    mask: [
+      'class',
+      'fill',
+      'fill-opacity',
+      'fill-rule',
+      'height',
+      'id',
+      'mask-type',
+      'maskContentUnits',
+      'maskUnits',
+      'stroke',
+      'stroke-opacity',
+      'stroke-width',
+      'style',
+      'width',
+      'x',
+      'y',
+    ],
     metadata: ['class', 'id'],
     path: [
       'data-text-guide',
@@ -481,6 +499,7 @@
       'patternContentUnits',
       'patternTransform',
       'patternUnits',
+      'preserveAspectRatio',
       'requiredFeatures',
       'style',
       'systemLanguage',
@@ -705,6 +724,8 @@
       'class',
       'clip-path',
       'clip-rule',
+      'dx',
+      'dy',
       'fill',
       'fill-opacity',
       'fill-rule',
@@ -800,6 +821,7 @@
       'style',
       'systemLanguage',
       'text-anchor',
+      'text-decoration',
       'textLength',
       'transform',
       'vector-effect',
@@ -917,6 +939,11 @@
     svgWhiteList_[tag].push('display', 'textLength', 'lengthAdjust', 'rotate');
   });
 
+  // Filters route intermediate results by name, without external hrefs.
+  $.each(['feOffset', 'feGaussianBlur', 'feDropShadow'], function (_, tag) {
+    svgWhiteList_[tag].push('id', 'in', 'result', 'x', 'y', 'width', 'height', 'color-interpolation-filters');
+  });
+
   // Produce a Namespace-aware version of svgWhitelist
   var svgWhiteListNS_ = {};
   $.each(svgWhiteList_, function (elt, atts) {
@@ -968,13 +995,73 @@
     }
   }
 
+  // Check every reference, including quoted or chained filter URLs. Escapes,
+  // comment tokens and unresolved variables could hide a non-local target.
+  function localPaint(value) {
+    if (/\\|\/\*|(?:var|image(?:-set)?|src|attr|paint|expression)\(/i.test(value)) return false;
+    if (!/url\(/i.test(value)) return true;
+    var remainder = value.replace(/url\(\s*(?:"#[^"]+"|'#[^']+'|#[^\s"'()]+)\s*\)/gi, '');
+    return !/url\(/i.test(remainder);
+  }
+
+  // Use the browser's winning declarations, including priority and duplicate
+  // declarations. Never copy the style text or arbitrary custom properties.
+  function rewriteStyle(node, allowed, inherited) {
+    var style = node.style;
+    var variables = inherited;
+    var canTransform = Object.hasOwn(allowed, 'transform') && style.transform;
+    var matrix = canTransform && inlineTransform(style);
+    var names = [];
+    for (var i = 0; i < style.length; i++) {
+      var name = style.item(i);
+      if (name.startsWith('--')) {
+        if (variables === inherited) variables = Object.create(inherited || null);
+        variables[name] = style.getPropertyValue(name).trim();
+      } else if (name !== 'transform' && Object.hasOwn(allowed, name) && allowed[name] === null) {
+        names.push(name);
+      }
+    }
+
+    names.forEach(function (name) {
+      var value = style.getPropertyValue(name);
+      // Resolve a direct numeric variable or fallback without evaluating
+      // arbitrary CSS tokens, nested substitutions, or URL-bearing values.
+      var ref = /^var\(\s*(--[\w-]+)\s*(?:,([^()]+))?\)$/.exec(value);
+      if (ref) {
+        value = ((variables && variables[ref[1]]) || ref[2] || '').trim();
+        if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:%|px)?$/i.test(value)) return;
+      }
+      node.setAttribute(name, value);
+    });
+
+    // A detached project has no layout box. Keep only parsed 2D transform
+    // declarations when their percentages need the eventual rendered box.
+    var transform = canTransform && !matrix && style.transform;
+    var box = style.transformBox;
+    var origin = style.transformOrigin;
+    node.removeAttribute('style');
+    if (matrix) {
+      node.setAttribute('transform', matrix);
+    } else if (
+      transform &&
+      /^(?:(?:matrix|rotate|scale[xy]?|skew[xy]?|translate[xy]?)\([-+.\de%, pxradgturn]*\)\s*)+$/i.test(transform) &&
+      (!box || /^(?:fill|stroke|view)-box$/.test(box)) &&
+      (!origin || /^[-+.\d% px]+$/.test(origin))
+    ) {
+      node.style.transform = transform;
+      if (box) node.style.transformBox = box;
+      if (origin) node.style.transformOrigin = origin;
+    }
+    return variables;
+  }
+
   // Function: svgedit.sanitize.sanitizeSvg
   // Sanitizes the input node and its children
   // It only keeps what is allowed from our whitelist defined above
   //
   // Parameters:
   // node - The DOM element to be checked (we'll also check its children)
-  svgedit.sanitize.sanitizeSvg = function (node) {
+  svgedit.sanitize.sanitizeSvg = function (node, variables) {
     // Cleanup text nodes
     if (node.nodeType == 3 && node.parentNode && node.parentNode.tagName !== 'tspan') {
       // 3 == TEXT_NODE
@@ -1045,25 +1132,9 @@
           }
         }
 
-        // For the style attribute, rewrite it in terms of XML presentational attributes
-        if (attrName == 'style') {
-          var cssTransform =
-            allowedAttrs.indexOf('transform') >= 0 && attr.value.indexOf('transform') >= 0
-              ? inlineTransform(node.style)
-              : null;
-          var props = attr.value.split(';'),
-            p = props.length;
-          while (p--) {
-            var nv = props[p].split(':');
-            var styleAttrName = $.trim(nv[0]);
-            var styleAttrVal = $.trim(nv[1]);
-            // Now check that this attribute is supported
-            if (allowedAttrs.indexOf(styleAttrName) >= 0) {
-              node.setAttribute(styleAttrName, styleAttrVal);
-            }
-          }
-          node.removeAttribute('style');
-          if (cssTransform) node.setAttribute('transform', cssTransform);
+        if (attrName === 'style' && node.hasAttribute('style')) {
+          if (attr.value === 'pointer-events:inherit' || !node.style) node.removeAttribute('style');
+          else variables = rewriteStyle(node, allowedAttrsNS, variables);
         }
       }
 
@@ -1097,14 +1168,7 @@
         ['clip-path', 'fill', 'filter', 'marker-end', 'marker-mid', 'marker-start', 'mask', 'stroke'],
         function (i, attr) {
           var val = node.getAttribute(attr);
-          if (val) {
-            val = svgedit.utilities.getUrlFromAttr(val);
-            // simply check for first character being a '#'
-            if (val && val[0] !== '#') {
-              node.setAttribute(attr, '');
-              node.removeAttribute(attr);
-            }
-          }
+          if (val && !localPaint(val)) node.removeAttribute(attr);
         },
       );
 
@@ -1116,7 +1180,7 @@
       // recurse to children
       i = node.childNodes.length;
       while (i--) {
-        svgedit.sanitize.sanitizeSvg(node.childNodes.item(i));
+        svgedit.sanitize.sanitizeSvg(node.childNodes.item(i), variables);
       }
     }
     // else (element not supported), remove it
@@ -1139,7 +1203,7 @@
       // call sanitizeSvg on each of those children
       i = children.length;
       while (i--) {
-        svgedit.sanitize.sanitizeSvg(children[i]);
+        svgedit.sanitize.sanitizeSvg(children[i], variables);
       }
     }
   };

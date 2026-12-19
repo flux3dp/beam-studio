@@ -121,3 +121,32 @@ it('aligns multiple text boxes in one operation and restores their distinct base
   command.apply();
   expect(boxes.map((el) => el.getAttribute('data-fit-text-align'))).toEqual(['start', 'start']);
 });
+
+it('applies font size to all lines and restores local overrides with one undo', () => {
+  const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+
+  window.svgedit.transformlist = { getTransformList: jest.fn(), removeElementFromListMap: jest.fn() };
+  window.svgedit.utilities = { getRotationAngleFromTransformList: jest.fn(() => 0) };
+  text.setAttribute('font-size', '200');
+  text.innerHTML = '<tspan>First</tspan><tspan font-size="275" style="font-size: 250px; fill: red">Next</tspan>';
+
+  const span = text.lastElementChild!;
+
+  setFontSize(120, [text]);
+  expect(text).toHaveAttribute('font-size', '120');
+  expect(span).not.toHaveAttribute('font-size');
+  expect(span).toHaveStyle({ fill: 'red' });
+  expect(span.getAttribute('style')).not.toContain('font-size');
+  expect(mockAddCommand).toHaveBeenCalledTimes(1);
+
+  const [command] = mockAddCommand.mock.calls[0];
+
+  command.unapply();
+  expect(text).toHaveAttribute('font-size', '200');
+  expect(span).toHaveAttribute('font-size', '275');
+  expect(span).toHaveStyle({ fontSize: '250px' });
+  command.apply();
+  expect(text).toHaveAttribute('font-size', '120');
+  expect(span).not.toHaveAttribute('font-size');
+  expect(span.getAttribute('style')).not.toContain('font-size');
+});

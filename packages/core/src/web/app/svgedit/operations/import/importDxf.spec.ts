@@ -144,6 +144,22 @@ describe('test importDxf', () => {
     expect(parentCmd.isEmpty()).toBe(false);
   });
 
+  it('keeps the only label of a later drawing when the first drawing offered no text choice', async () => {
+    mockParseString.mockReturnValue(parsedWithUnit(4));
+    mockToSVG.mockReturnValueOnce({
+      bbox: { height: 5, width: 10 },
+      geometry: { height: 0, width: 0 },
+      outputLayers: { Cut: convertedLayer },
+      textCount: 1,
+    });
+
+    const batch = { selection: { factor: 1, omitCenterlines: false } };
+
+    await expect(importDxf(makeDxfBlob(), { batch })).resolves.toBe('imported');
+    expect(mockToSVG).toHaveBeenLastCalledWith(expect.anything(), 10, true);
+    expect(mockShowDxfDpiSelector).not.toHaveBeenCalled();
+  });
+
   it('still offers the dialog without a preview when the drawing cannot be measured', async () => {
     mockParseString.mockReturnValue(parsedWithUnit(4));
     mockToSVG.mockImplementationOnce(() => {

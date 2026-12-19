@@ -88,6 +88,21 @@ const fixedSizeMapping: { [key in SizeKey]: SizeKey } = {
   width: 'height',
 };
 
+// Inline SVG geometry takes precedence over its presentation attribute.
+// Remove the edited declaration in the same command as the new coordinate.
+function rectangleEdit(elem: SVGElement, type: string, value: number): null | Record<string, null | string> {
+  const rotated = elem.getAttribute('transform') ? rotatedRectAttributes(elem, type, value) : null;
+
+  if (!elem.getAttribute('style') || !elem.style.getPropertyValue(type)) return rotated;
+
+  const style = document.createElement('span').style;
+
+  style.cssText = elem.style.cssText;
+  style.removeProperty(type);
+
+  return { ...(rotated || { [type]: String(value) }), style: style.cssText || null };
+}
+
 interface Props {
   elem: null | SVGElement;
 }
@@ -139,7 +154,7 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       const posVal = val * Constant.dpmm;
 
       const transformed = elem.getAttribute('transform');
-      let attributes: null | Record<string, string> = null;
+      let attributes: null | Record<string, null | string> = null;
       let values: DimensionValues = { [type]: posVal };
 
       if (elem.tagName === 'line') {
@@ -170,8 +185,8 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
         attributes = moveEllipseCenter(elem, type, posVal);
 
         if (!attributes) return;
-      } else if (elem.tagName === 'rect' && transformed) {
-        attributes = rotatedRectAttributes(elem, type, posVal);
+      } else if (elem.tagName === 'rect') {
+        attributes = rectangleEdit(elem, type, posVal);
       }
 
       if (attributes) {
@@ -244,7 +259,15 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
         getSVGEditor().updateContextPanel();
       }
 
+      // The panel uses the rotated group's position and the unrotated size.
+      // Refresh only on commit, because the path preview may be expensive.
+      const position =
+        addToHistory && !isTempGroup && ['g', 'path', 'polygon', 'polyline'].includes(elem.tagName)
+          ? getBBox(elem, { ignoreRotation: false, useShapeBounds: elem.tagName === 'polygon' })
+          : null;
+
       updateDimensionValues({
+        ...(position && { x: position.x, y: position.y }),
         rotation: finalRotation,
         ...(elem.tagName === 'line' && lineEndpoints(elem)),
         ...(elem.tagName === 'ellipse' && ellipseCenter(elem)),
@@ -262,22 +285,9 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const setSizeAttribute = () => {
         if (elem?.tagName === 'rect') {
-          const rotated = elem.getAttribute('transform') && rotatedRectAttributes(elem, type, elemSize);
-          const inline = elem.getAttribute('style') && elem.style.getPropertyValue(type);
+          const attributes = rectangleEdit(elem, type, elemSize);
 
-          if (rotated || inline) {
-            const attributes: Record<string, null | string> = rotated || { [type]: String(elemSize) };
-
-            // An inline geometry declaration overrides the SVG attribute.
-            // Remove only that declaration, in the same undo command.
-            if (inline) {
-              const style = document.createElement('span').style;
-
-              style.cssText = elem.style.cssText;
-              style.removeProperty(type);
-              attributes.style = style.cssText || null;
-            }
-
+          if (attributes) {
             cmd = changeAttribute(elem, attributes);
             resizeSelector(elem);
 

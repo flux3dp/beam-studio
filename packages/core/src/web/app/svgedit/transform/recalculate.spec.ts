@@ -315,3 +315,25 @@ test('moves a rotation with trailing translation in canvas coordinates without e
   expect(rect.getAttribute('x')).toBe('-9');
   expect(rect.getAttribute('y')).toBe('10');
 });
+
+test('moving a group keeps an imported translation ahead of the shifted rotation', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<g><rect x="0" y="0" width="10" height="10"/></g>';
+
+  const group = svg.querySelector('g')!;
+  const child = svg.querySelector('rect')!;
+  const translation = { matrix: matrix([1, 0, 0, 1, 150, 100]), type: 2 };
+
+  attachList(group, translation, { angle: 90, matrix: matrix([0, 1, -1, 0, 30, 10]), type: 4 });
+  attachList(child);
+  moveElements([10], [0], [group], false, true);
+
+  const transforms = getTransformList(group)!;
+
+  expect(transforms.numberOfItems).toBe(2);
+  expect(transforms.getItem(0)).toBe(translation);
+  expect(setRotate).toHaveBeenCalledWith(90, expect.closeTo(20, 8), expect.closeTo(20, 8));
+  expect(child).toHaveAttribute('x', '10');
+  expect(child).toHaveAttribute('y', '0');
+});

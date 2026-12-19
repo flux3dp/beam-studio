@@ -375,4 +375,78 @@ describe('object panel geometry', () => {
     redo();
     check();
   });
+
+  it('sizes a skewed polygon from its actual vertices', () => {
+    select('<polygon id="piece" transform="skewX(20)" points="500,700 1100,800 600,1100"/>');
+    edit('w_size', '80');
+    select();
+    cy.inputValueCloseTo('#w_size', 80, 0.01);
+    cy.get('#piece').should((items) => {
+      const polygon = items[0] as unknown as SVGPolygonElement;
+      const root = polygon.ownerDocument.querySelector('#svgcontent') as unknown as SVGSVGElement;
+      const matrix = root.getScreenCTM()!.inverse().multiply(polygon.getScreenCTM()!);
+      const xs = [0, 1, 2].map((index) => polygon.points.getItem(index).matrixTransform(matrix).x);
+
+      expect(Math.max(...xs) - Math.min(...xs)).to.be.closeTo(800, 0.01);
+    });
+    undo();
+    cy.get('#piece').should('have.attr', 'transform', 'skewX(20)');
+  });
+
+  it('updates inline X without losing the independent Y declaration', () => {
+    select('<rect id="piece" x="500" y="700" width="600" height="400" style="x:520px;y:710px"/>');
+    cy.inputValueCloseTo('#x_position', 52, 0.01);
+    edit('x_position', '100');
+    cy.get('#piece').should((items) => {
+      const rect = items[0] as unknown as SVGRectElement;
+
+      expect(rect.getBBox().x).to.equal(1000);
+      expect(rect.getBBox().y).to.equal(710);
+    });
+    undo();
+    cy.get('#piece').should((items) => {
+      expect(items[0].style.getPropertyValue('x')).to.equal('520px');
+      expect(items[0].style.getPropertyValue('y')).to.equal('710px');
+    });
+  });
+
+  it('reports a rotated anchor about the SVG transform origin', () => {
+    select(
+      '<path id="piece" transform="rotate(30)" transform-origin="800 900" d="M500 1100L500 700L1100 700L1100 1100"/>',
+    );
+    cy.get('#edit_path').click();
+    cy.get('#pathpointgrip_1').click();
+    cy.inputValueCloseTo('#path-node-x', 64.02, 0.01);
+    cy.inputValueCloseTo('#path-node-y', 57.68, 0.01);
+  });
+
+  it('allows for a pixel-valued stroke when aligning a rectangle', () => {
+    select('<rect id="piece" x="500" y="700" width="600" height="400" stroke-width="50px"/>');
+    cy.get('#left_align').click();
+    cy.get('#piece').should('have.attr', 'x', '25');
+    undo();
+    cy.get('#piece').should('have.attr', 'x', '500');
+  });
+
+  it('aligns the painted edge of a group without changing member spacing', () => {
+    select(
+      '<g><rect id="piece" x="500" y="700" width="600" height="400" stroke-width="50"/>' +
+        '<rect id="other" x="1250" y="1000" width="190" height="170"/></g>',
+    );
+    cy.get('#left_align').click();
+    cy.get('#piece').should('have.attr', 'x', '25');
+    cy.get('#other').should('have.attr', 'x', '775');
+  });
+
+  it('retains the same coordinate reference when converting a stroked rectangle', () => {
+    select('<rect id="piece" x="500" y="700" width="600" height="400" stroke-width="50"/>');
+    cy.get('#to_path').click();
+    select();
+    cy.inputValueCloseTo('#x_position', 50, 0.01);
+    cy.inputValueCloseTo('#y_position', 70, 0.01);
+    edit('x_position', '50');
+    cy.get('#svgcontent > g.layer > path').should((items) => {
+      expect((items[0] as unknown as SVGPathElement).getBBox().x).to.equal(500);
+    });
+  });
 });

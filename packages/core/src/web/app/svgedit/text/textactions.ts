@@ -32,7 +32,9 @@ import {
   selectDrag,
   wordBoundary,
 } from './moveCaret';
+import { selectionAnchor, verticalGapIndex } from './pointerCaret';
 import { getTextContent, isFitText } from './textedit';
+import { isRightToLeft, selectedRuns } from './visualSelection';
 
 enum TextType {
   MULTI_LINE = 1,
@@ -43,6 +45,7 @@ enum TextType {
 interface BBox {
   angle?: number;
   height: number;
+  runStart?: number;
   width: number;
   x: number;
   y: number;
@@ -66,10 +69,12 @@ class TextActions {
   private selblock: null | SVGPathElement = null;
   private blinker: NodeJS.Timeout | null = null;
   private chardata: Array<{ bboxes: BBox[]; isWrapped?: boolean }> = [];
+  private hasRtlGlyphs = false;
   private textbb: BBox = { height: 0, width: 0, x: 0, y: 0 };
   private matrix: DOMMatrix | null = null;
   private lastX: number = 0;
   private lastY: number = 0;
+  private hitLetterGap = false;
   private allowDbl: boolean = false;
   private isVertical = false;
   // A soft break shares one input offset between two visual caret positions.
@@ -140,6 +145,9 @@ class TextActions {
 
   private calculateChardata() {
     const { chardata, curtext, fontSize, isVertical, textbb } = this;
+
+    this.hasRtlGlyphs = false;
+
     const calculateMultilineTextChardata = () => {
       if (!curtext) return;
 
@@ -147,6 +155,9 @@ class TextActions {
         (child): child is SVGTextContentElement =>
           child.nodeType === Node.ELEMENT_NODE && (child as Element).tagName === 'tspan',
       ) as SVGTextContentElement[];
+
+      if (!tspans.length && curtext.getNumberOfChars()) tspans.push(curtext);
+
       const rowNumbers = tspans.length;
       const charHeight = fontSize;
       let lastRowX: null | number = null;
@@ -201,6 +212,7 @@ class TextActions {
 
         let start: DOMPoint | undefined;
         let end: DOMPoint | undefined;
+        let runStart = 0;
         const rowText = tspans[i].textContent || '';
 
         // temporarily set text content to get bbox
@@ -225,6 +237,12 @@ class TextActions {
 
           let width = end.x - start.x;
 
+          if (!isVertical) {
+            if (width < 0) this.hasRtlGlyphs = true;
+
+            if (j && rowData.bboxes[j - 1].width < 0 !== width < 0) runStart = j;
+          }
+
           if (isVertical) {
             width = i === 0 ? firstRowMaxWidth || charHeight : lastRowX! - start!.x;
           }
@@ -237,6 +255,7 @@ class TextActions {
 
           rowData.bboxes.push({
             height: charHeight,
+            runStart,
             width,
             x: start.x,
             y,
@@ -448,6 +467,31 @@ class TextActions {
     const currentTextType = this.getCurtextType();
 
     if (currentTextType === TextType.MULTI_LINE) {
+      if (this.hasRtlGlyphs) {
+        const paths: string[] = [];
+
+        for (let row = startRowIndex; row <= endRowIndex; row++) {
+          const { bboxes } = chardata[row];
+          const first = row === startRowIndex ? startIndex : 0;
+          const last = row === endRowIndex ? endIndex : bboxes.length - 1;
+
+          for (const { height, width, x, y } of selectedRuns(bboxes, first, last)) {
+            const points = [
+              [x, y],
+              [x + width, y],
+              [x + width, y + height],
+              [x, y + height],
+            ]
+              .map(([px, py]) => this.ptToScreen(px, py))
+              .map((p) => `${p.x},${p.y}`);
+
+            paths.push(`M ${points.join('L')} z`);
+          }
+        }
+
+        return paths.join(' ');
+      }
+
       const startbb = chardata[startRowIndex].bboxes[startIndex];
       const endbb = chardata[endRowIndex].bboxes[endIndex];
       let points: Array<[number, number]> | IPoint[] | string[] = [];
@@ -575,6 +619,7 @@ class TextActions {
   }
 
   private getIndexFromPoint(mouseX: number, mouseY: number) {
+    this.hitLetterGap = false;
     this.wrappedEnd = null;
 
     this.preferredColumn = null;
@@ -598,6 +643,16 @@ class TextActions {
     if (charpos < 0) {
       // A horizontal drag can extend well beyond the text without leaving its row.
       if (this.getCurtextType() === TextType.MULTI_LINE) {
+        if (this.isVertical) {
+          const gap = verticalGapIndex(this.chardata, mouseX, mouseY);
+
+          if (gap >= 0) {
+            this.hitLetterGap = true;
+
+            return caretAtGlyph(this.textinput.value, gap, false);
+          }
+        }
+
         const edge = rowMarginIndex(this.chardata, mouseX, mouseY, this.isVertical);
 
         if (edge >= 0) return edge;
@@ -737,7 +792,7 @@ class TextActions {
     );
 
     // For fit-text with wrapped tspans, group consecutive wrapped tspans into manual lines
-    if (isFitText(curtext)) {
+    if (isFitText(curtext) || children.length === 0) {
       this.textinput.value = getTextContent(curtext).replaceAll('\n', '\u0085');
     } else {
       this.textinput.value = children.map((child) => child.textContent).join('\u0085');
@@ -748,7 +803,16 @@ class TextActions {
     const pt = this.screenToPt(startX, startY);
 
     this.textinput.focus();
-    this.setCursorFromPoint(pt.x, pt.y);
+
+    if (evt.shiftKey) {
+      // Drag selection starts at the stationary end, including when the
+      // existing range was selected backwards.
+      this.setCursor(selectionAnchor(this.textinput));
+      this.setEndSelectionFromPoint(pt.x, pt.y);
+    } else {
+      this.setCursorFromPoint(pt.x, pt.y);
+    }
+
     this.lastX = startX;
     this.lastY = startY;
     // TODO: Find way to block native selection
@@ -774,6 +838,7 @@ class TextActions {
     const { lastX, lastY } = this;
 
     if (
+      !this.hitLetterGap &&
       evt.target !== curtext &&
       (evt.target as Node).parentNode !== curtext &&
       mouseX < lastX + 2 &&
@@ -864,10 +929,22 @@ class TextActions {
     document.getElementById('text_selectblock')?.remove();
   }
 
+  private atRightToLeftLine() {
+    if (!this.hasRtlGlyphs) return false;
+
+    const input = this.textinput;
+    const focus = input.selectionDirection === 'backward' ? input.selectionStart! : input.selectionEnd!;
+    const { rowIndex } = this.indexToRowAndIndex(focus);
+
+    return isRightToLeft(this.chardata[rowIndex].bboxes);
+  }
+
   onArrowKey = (key: string, extend: boolean, command = false, byWord = false) => {
     const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
     const acrossRows = horizontal === this.isVertical;
-    const forward = horizontal ? key === (this.isVertical ? 'ArrowLeft' : 'ArrowRight') : key === 'ArrowDown';
+    let forward = horizontal ? key === (this.isVertical ? 'ArrowLeft' : 'ArrowRight') : key === 'ArrowDown';
+
+    if (horizontal && this.atRightToLeftLine()) forward = !forward;
 
     if (!acrossRows || command) this.preferredColumn = null;
 
@@ -914,7 +991,7 @@ class TextActions {
     const input = this.textinput;
 
     if (input.selectionStart === input.selectionEnd) {
-      this.onArrowKey(this.isVertical ? 'ArrowUp' : 'ArrowLeft', true, true);
+      this.onArrowKey(this.isVertical ? 'ArrowUp' : this.atRightToLeftLine() ? 'ArrowRight' : 'ArrowLeft', true, true);
     }
 
     if (input.selectionStart !== input.selectionEnd) replaceTextSelection(input, '');

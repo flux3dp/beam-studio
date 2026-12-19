@@ -158,3 +158,44 @@ test('passes millimetres and the inch preference to the shared unit editor', () 
     useStorageStore.getState().set('default-units', 'mm');
   }
 });
+
+test('turning off dashes removes both inline and presentation declarations in one reversible command', async () => {
+  const elem = make('rect', {
+    'stroke-dasharray': '20 10',
+    style: 'stroke-dasharray:20px 10px;stroke-dashoffset:5px;stroke-width:4px',
+  });
+
+  mount([elem]);
+  await act(async () => fireEvent.click(toggle()));
+  expect(elem).not.toHaveAttribute('stroke-dasharray');
+  expect(elem.style.strokeDasharray).toBe('');
+  expect(elem.style.strokeDashoffset).toBe('');
+  expect(elem.style.strokeWidth).toBe('4px');
+
+  const command = mockHistory.mock.calls[0][0];
+
+  window.svgedit.transformlist = { getTransformList: () => null, removeElementFromListMap: jest.fn() };
+  window.svgedit.utilities = { getRotationAngleFromTransformList: () => 0 };
+  await act(async () => command.unapply());
+  expect(elem).toHaveAttribute('stroke-dasharray', '20 10');
+  expect(elem.style.strokeDasharray).toBe('20px 10px');
+  expect(elem.style.strokeDashoffset).toBe('5px');
+});
+
+test('a new physical dash pattern is independent of the imported pathLength calibration', async () => {
+  const elem = make('rect', { height: '400', pathLength: '100', width: '600' });
+
+  mount([elem]);
+  await act(async () => fireEvent.click(toggle()));
+  expect(elem).toHaveAttribute('stroke-dasharray', '20 10');
+  expect(elem).not.toHaveAttribute('pathLength');
+
+  const command = mockHistory.mock.calls[0][0];
+
+  window.svgedit.transformlist = { getTransformList: () => null, removeElementFromListMap: jest.fn() };
+  window.svgedit.utilities = { getRotationAngleFromTransformList: () => 0 };
+  await act(async () => command.unapply());
+  expect(elem).toHaveAttribute('pathLength', '100');
+  await act(async () => command.apply());
+  expect(elem).not.toHaveAttribute('pathLength');
+});

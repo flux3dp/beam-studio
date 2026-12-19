@@ -1719,21 +1719,8 @@ const booleanOperation = (pathHTML1: string, pathHTML2: string, clipType: number
   }
 };
 
-export const booleanOperationByPaperjs = (baseHTML: string, elem2: SVGElement, clipType: number) => {
-  let elem2HTML = '';
-  const rx = elem2.getAttribute('rx');
-
-  if (elem2.tagName === 'rect' && rx) {
-    const cloned = elem2.cloneNode(true) as Element;
-
-    cloned.setAttribute('ry', rx);
-    elem2HTML = cloned.outerHTML;
-  } else {
-    elem2HTML = elem2.outerHTML;
-  }
-
-  return booleanOperation(baseHTML, elem2HTML, clipType);
-};
+export const booleanOperationByPaperjs = (baseHTML: string, elem2: SVGElement, clipType: number) =>
+  booleanOperation(baseHTML, elem2.outerHTML, clipType);
 
 export const simplifyPath = (elem: any | SVGPathElement) => smoothByFitPath(elem);
 

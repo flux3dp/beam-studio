@@ -280,3 +280,28 @@ it('keeps combining marks on the same vertical baseline without inserting an ext
   expect(text.firstElementChild?.getAttribute('y')).toBe('20.00 30.00 40.00');
   text.remove();
 });
+
+test('preserves relative indents through ordinary reflow and movement', () => {
+  const text = createText();
+
+  text.innerHTML = '<tspan x="10">Base</tspan><tspan x="35">Lower</tspan>';
+  text.setAttribute('letter-spacing', '0.18em');
+  renderText(text);
+  expect(getPositions(text)[1].x).toBe('35');
+  text.removeAttribute('letter-spacing');
+  renderText(text);
+  expect(getPositions(text)[1].x).toBe('35');
+  text.setAttribute('x', '100');
+  renderText(text);
+  expect(getPositions(text)[1].x).toBe('125');
+});
+
+test('editing direct text replaces the old node without duplicating the label', () => {
+  const text = createText();
+
+  text.innerHTML = '<title>label</title>Before';
+  renderText(text, 'After');
+  expect(text.querySelector('title')).toHaveTextContent('label');
+  expect(text.querySelector('tspan')).toHaveTextContent('After');
+  expect(text.textContent).toBe('labelAfter');
+});

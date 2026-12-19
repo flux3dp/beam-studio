@@ -3,6 +3,7 @@ type Point = { x: number; y: number };
 interface Entity {
   end?: Point;
   hidden?: boolean;
+  layer?: string;
   lineTypeName?: string;
   start?: Point;
   type: string;
@@ -11,6 +12,7 @@ interface Entity {
 export interface DxfDrawing {
   entities: Entity[];
   header?: { extMax?: Point; extMin?: Point; insunits?: number };
+  tables?: { layers?: Record<string, { colorNumber: number; flags: number; name: string }> };
 }
 
 // Some CAD sheets contain construction lines many metres beyond both edges. Extents can
@@ -22,7 +24,10 @@ export function withoutOutlyingCenterlines(drawing: DxfDrawing): DxfDrawing | nu
     return null;
   }
 
-  const matches = ({ end, hidden, lineTypeName, start, type }: Entity) => {
+  // Ignore hidden and frozen layers just as the converter does. Build the
+  // index lazily since most drawings have no outlying CENTER lines.
+  let excluded: Set<string> | undefined;
+  const matches = ({ end, hidden, layer, lineTypeName, start, type }: Entity) => {
     if (
       hidden ||
       type !== 'LINE' ||
@@ -40,7 +45,15 @@ export function withoutOutlyingCenterlines(drawing: DxfDrawing): DxfDrawing | nu
       Math.min(start[other], end[other]) >= min[other] &&
       Math.max(start[other], end[other]) <= max[other];
 
-    return spans('x', 'y') || spans('y', 'x');
+    if (!spans('x', 'y') && !spans('y', 'x')) return false;
+
+    excluded ??= new Set(
+      Object.values(drawing.tables?.layers ?? {})
+        .filter((row) => (row.colorNumber ?? 0) < 0 || ((row.flags ?? 0) & 1) !== 0)
+        .map((row) => row.name.toUpperCase()),
+    );
+
+    return !excluded.has((layer || '0').toUpperCase());
   };
 
   if (!drawing.entities.some(matches)) return null;

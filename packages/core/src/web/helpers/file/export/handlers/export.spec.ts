@@ -129,6 +129,24 @@ describe('exportAsSVG', () => {
     document.body.replaceChildren();
   });
 
+  test('exports custom layer clips and strips only the temporary workarea clip', async () => {
+    document.body.innerHTML =
+      '<svg id="svgcontent"><g class="layer" clip-path="url(#scene_mask)"/><g class="layer" clip-path="url(#cut)"/></svg>';
+
+    const [bed, cut] = document.querySelectorAll('.layer');
+
+    mockGetSvgString.mockImplementationOnce(() => {
+      expect(bed).not.toHaveAttribute('clip-path');
+      expect(cut).toHaveAttribute('clip-path', 'url(#cut)');
+
+      return '<svg/>';
+    });
+    await exportAsSVG();
+    expect(bed).toHaveAttribute('clip-path', 'url(#scene_mask)');
+    expect(cut).toHaveAttribute('clip-path', 'url(#cut)');
+    document.body.replaceChildren();
+  });
+
   test('writes the canvas being edited of a multi-canvas document', async () => {
     useCanvasesStore.setState({
       activeCanvasId: 'c-back',

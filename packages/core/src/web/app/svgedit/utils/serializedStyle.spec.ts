@@ -122,3 +122,87 @@ it('retains alpha masks, local offsets and marker overflow, without authorizing 
   expect(offset.hasAttribute('href')).toBe(false);
   expect(offset.hasAttribute('onload')).toBe(false);
 });
+
+it('uses the winning inline declaration and scopes numeric custom properties to descendants', () => {
+  expect(Number(open('<rect style="opacity:.2;opacity:.7"/>').getAttribute('opacity'))).toBe(0.7);
+
+  // JSDOM drops var() on opacity during parsing. The same declarations
+  // on SVG fill-opacity reach the sanitizer, including inherited values.
+  const group = open(
+    '<g style="--fade:.15"><g style="--fade:.4"><circle style="fill-opacity:var(--fade)"/></g>' +
+      '<rect style="fill-opacity:var(--fade)"/><rect style="fill-opacity:var(--other,.25)"/></g>',
+  );
+
+  expect(Array.from(group.querySelectorAll('rect,circle'), (el) => Number(el.getAttribute('fill-opacity')))).toEqual([
+    0.4, 0.15, 0.25,
+  ]);
+  expect(group.querySelector('[style]')).toBeNull();
+  expect(group.hasAttribute('style')).toBe(false);
+});
+
+it('keeps a relative transform for its rendered reference box without copying arbitrary inline CSS', () => {
+  const rect = open(
+    '<rect width="300" style="transform-box:fill-box;transform:translateX(50%);background-image:url(https://invalid.test/x);opacity:.75"/>',
+  ) as SVGElement;
+
+  expect(rect.style.transform).toBe('translateX(50%)');
+  expect(rect.style.transformBox).toBe('fill-box');
+  expect(Number(rect.getAttribute('opacity'))).toBe(0.75);
+  expect(rect.style.backgroundImage).toBe('');
+});
+
+it('keeps intersecting local clips, inherited mask paint and stretched patterns', () => {
+  const defs = open(
+    '<defs><clipPath id="a"/><clipPath clip-path="url(#a)" clip-rule="evenodd"/>' +
+      '<mask fill="white" stroke="url(#ink)"/><pattern preserveAspectRatio="none"/></defs>',
+  );
+  const clip = defs.querySelectorAll('clipPath')[1];
+
+  expect(clip.getAttribute('clip-path')).toBe('url(#a)');
+  expect(clip.getAttribute('clip-rule')).toBe('evenodd');
+  expect(defs.querySelector('mask')!.getAttribute('fill')).toBe('white');
+  expect(defs.querySelector('mask')!.getAttribute('stroke')).toBe('url(#ink)');
+  expect(defs.querySelector('pattern')!.getAttribute('preserveAspectRatio')).toBe('none');
+});
+
+it('routes local filter results and retains drop shadow settings without scripts or links', () => {
+  const filter = open(
+    '<filter><feGaussianBlur stdDeviation="2" in="SourceGraphic" result="blur"/>' +
+      '<feDropShadow in="blur" dx="90" dy="10" stdDeviation="4" flood-color="red" onclick="bad()" href="outside"/></filter>',
+  );
+  const shadow = filter.querySelector('feDropShadow')!;
+
+  expect(filter.firstElementChild!.getAttribute('in')).toBe('SourceGraphic');
+  expect(filter.firstElementChild!.getAttribute('result')).toBe('blur');
+  expect(['in', 'dx', 'dy', 'stdDeviation', 'flood-color'].map((key) => shadow.getAttribute(key))).toEqual([
+    'blur',
+    '90',
+    '10',
+    '4',
+    'red',
+  ]);
+  expect(shadow.hasAttribute('href')).toBe(false);
+  expect(shadow.hasAttribute('onclick')).toBe(false);
+});
+
+it('preserves glyph offset lists and individual span decorations', () => {
+  const text = open('<text dx="30 60" dy="90 30"><tspan text-decoration="line-through">World</tspan></text>');
+
+  expect(text.getAttribute('dx')).toBe('30 60');
+  expect(text.getAttribute('dy')).toBe('90 30');
+  expect(text.firstElementChild!.getAttribute('text-decoration')).toBe('line-through');
+});
+
+it('disallows external, escaped and variable paint URLs without removing local references', () => {
+  const defs = open(
+    '<defs><mask fill=" URL(https://invalid.test/x)" stroke="url(#ok) url(https://invalid.test/y)"/>' +
+      '<clipPath clip-path="url(&quot;#local&quot;)"/>' +
+      '<mask style="--paint:url(https://invalid.test/z);fill:var(--paint)"/>' +
+      '<rect mask="image-set(&quot;https://invalid.test/x&quot; 1x)"/>' +
+      '<clipPath clip-path="u\\72l(https://invalid.test/x)"/></defs>',
+  );
+
+  expect(defs.querySelector('clipPath')!.getAttribute('clip-path')).toBe('url("#local")');
+  expect(defs.outerHTML).not.toContain('invalid.test');
+  expect(defs.outerHTML).not.toContain('var(');
+});

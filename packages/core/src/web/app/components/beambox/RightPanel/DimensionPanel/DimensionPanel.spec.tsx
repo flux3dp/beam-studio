@@ -63,6 +63,12 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
   finishUndoableChange: (...args) => mockFinishUndoableChange(...args),
 }));
 
+const mockGetBBox = jest.fn();
+
+jest.mock('@core/app/svgedit/utils/getBBox', () => ({
+  getBBox: (...args: unknown[]) => mockGetBBox(...args),
+}));
+
 const mockSetRotationAngle = jest.fn();
 
 jest.mock('@core/app/svgedit/transform/rotation', () => ({
@@ -109,7 +115,7 @@ jest.mock('./Rotation', () => ({ onChange, value }: any) => (
   <div>
     <div>Mock Rotation</div>
     <p>value: {value}</p>
-    <button onClick={() => onChange(1000)} type="button">
+    <button onBlur={() => onChange(1000, true)} onClick={() => onChange(1000)} type="button">
       rotation
     </button>
   </div>
@@ -160,6 +166,25 @@ const renderDimensionPanel = (elem: any) => {
 };
 
 describe('test DimensionPanel', () => {
+  test('refreshes rotated text-path coordinates on commit while keeping the original size', () => {
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    group.setAttribute('data-textpath-g', '1');
+    mockGetDimensionValues.mockImplementation((response) => {
+      response.dimensionValues = { height: 200, rotation: 0, width: 1200, x: 1100, y: 1000 };
+    });
+    mockGetBBox.mockReturnValue({ height: 650, width: 1500, x: 1053, y: 799 });
+
+    const { getByText } = renderDimensionPanel(group);
+
+    fireEvent.click(getByText('rotation'));
+    expect(mockGetBBox).not.toHaveBeenCalled();
+    fireEvent.blur(getByText('rotation'));
+    expect(mockGetBBox).toHaveBeenCalledTimes(1);
+    expect(mockGetBBox).toHaveBeenCalledWith(group, { ignoreRotation: false, useShapeBounds: false });
+    expect(mockUpdateDimensionValues).toHaveBeenLastCalledWith({ rotation: -80, x: 1053, y: 799 });
+  });
+
   beforeEach(() => {
     jest.resetAllMocks();
     mockElement.querySelectorAll.mockReturnValue([]);

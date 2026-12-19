@@ -5,6 +5,7 @@ import NS from '@core/app/constants/namespaces';
 import { imageForUse, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { elementMatrix, shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashArray, dashOffset, dashShapes, readPattern } from '@core/app/svgedit/dashes/pattern';
+import { renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { getPrintingColorFilterId } from '@core/helpers/color/printingColorFilter';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import getRealSymbol from '@core/helpers/symbol-helper/getRealSymbol';
@@ -16,6 +17,14 @@ import { outlineText } from './outlineText';
 import type { Box, Field, Point } from './utils/field';
 import { mapPath, preparePath } from './utils/path';
 import { MAX_PIXELS } from './utils/raster';
+
+function sceneMatrix(el: SVGElement, parent: paper.Matrix) {
+  if (!el.hasAttribute('transform-origin')) return elementMatrix(el, parent);
+
+  const { a, b, c, d, e, f } = renderedLocalMatrix(el);
+
+  return parent.clone().append(new paper.Matrix(a, b, c, d, e, f));
+}
 
 const protectedSelector =
   '[data-code],[data-props],[data-clipRect],[data-stl],[data-stl-photo],[data-stl-depth],[data-stl-point-cloud],[data-stl-kind],[data-np="1"],[data-lock="true"],.lock,[data-params-label],[data-textpath-g],[data-vt-type]:not([data-vt-type="0"]),[data-trapezoid],[clip-path],[mask],:not(image):not(use[data-bitmap="1"])[filter],[data-pnc-hidden],[data-pnc-cut],[data-pass-through],[data-textpath],[data-tabs],[data-stl-source]';
@@ -184,7 +193,7 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
       throw new Error('Unsupported appearance');
     }
 
-    const matrix = elementMatrix(el, parent);
+    const matrix = sceneMatrix(el, parent);
 
     if (el.localName === 'use') {
       const symbol = getRealSymbol(el);

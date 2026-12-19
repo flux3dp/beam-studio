@@ -37,16 +37,38 @@ const renderTextPath = (text: SVGTextElement, val?: string) => {
   }
 };
 
+// Replace direct SVG text nodes only when creating the first positioned spans.
+// Keep metadata and avoid a second traversal on ordinary edits.
+function removeDirectText(text: SVGTextElement) {
+  for (const node of Array.from(text.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) node.remove();
+  }
+}
+
 const renderTspan = (text: SVGTextElement, val?: string) => {
   const tspans = (Array.from(text.childNodes) as Element[]).filter(
     (child) => child.tagName === 'tspan',
   ) as SVGTextContentElement[];
+
+  if (!tspans.length && val !== undefined) removeDirectText(text);
+
   const lines = typeof val === 'string' ? val.split('\u0085') : tspans.map((tspan) => tspan.textContent ?? '');
   const isVertical = getIsVertical(text);
   const columnCount = isVertical ? null : getColumnCount(text);
   const lineSpacing = getLineSpacing(text);
   const charHeight = getFontSize(text);
   const letterSpacing = getLetterSpacing(text);
+  // Keep scalar line indents relative to the first line when text reflows
+  // or moves. Vertical positioning and table columns have their own layout.
+  const textX = text.getAttribute('x')!;
+  const firstX = tspans[0]?.getAttribute('x');
+  const preserveIndent =
+    !isVertical &&
+    columnCount === null &&
+    Number.isFinite(Number(textX)) &&
+    firstX != null &&
+    Number.isFinite(Number(firstX)) &&
+    tspans[0].getAttribute('letter-spacing') !== '0';
   const columnWidths = columnCount === null ? null : Array<number>(columnCount).fill(0);
   const renderedTspans: SVGTextContentElement[] = [];
   // A cell followed by empty cells for the rest of its row spans every column, e.g. the heading of
@@ -97,7 +119,10 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
       } else {
         if (tspan.getAttribute('letter-spacing') === '0') tspan.removeAttribute('letter-spacing');
 
-        tspan.setAttribute('x', text.getAttribute('x')!);
+        const priorX = preserveIndent && i > 0 ? tspan.getAttribute('x') : null;
+        const indent = priorX === null || priorX === firstX ? 0 : Number(priorX) - Number(firstX);
+
+        tspan.setAttribute('x', indent && Number.isFinite(indent) ? String(Number(textX) + indent) : textX);
         tspan.setAttribute(
           'y',
           (
@@ -158,6 +183,8 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
   let isNewElementCreated = false;
 
   textActions.setIsVertical(isVertical);
+
+  if (!existingTspans.length) removeDirectText(text);
 
   // Remove all existing tspans — we rebuild them
   for (const tspan of existingTspans) {

@@ -7,7 +7,7 @@ import { Button, InputNumber, Space, Table, theme } from 'antd';
 import Alert from '@core/app/actions/alert-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
 import type { ColorConfig } from '@core/app/constants/color-constants';
-import { DefaultColorConfigs } from '@core/app/constants/color-constants';
+import { colorConfigMax, DefaultColorConfigs } from '@core/app/constants/color-constants';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import Input from '@core/app/widgets/Input';
 import InputKeyWrapper from '@core/app/widgets/InputKeyWrapper';
@@ -77,9 +77,19 @@ const EditableCell = ({
     if (!editing) {
       childNode = (
         <div
+          aria-label={String(title)}
           className="editable-cell-value-wrap"
           onClick={() => setEditing(true)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+
+            event.preventDefault();
+            event.stopPropagation();
+            setEditing(true);
+          }}
+          role="button"
           style={{ cursor: 'text', whiteSpace: 'nowrap' }}
+          tabIndex={0}
         >
           {children}
           &nbsp;
@@ -222,7 +232,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
     {
       dataIndex: 'speed',
       editable: true,
-      max: 900,
+      max: colorConfigMax.speed,
       min: 0,
       title: t.speed,
       unit: 'mm/s',
@@ -231,7 +241,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
     {
       dataIndex: 'power',
       editable: true,
-      max: 100,
+      max: colorConfigMax.power,
       min: 0,
       title: t.power,
       unit: '%',
@@ -240,7 +250,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
     {
       dataIndex: 'repeat',
       editable: true,
-      max: 999,
+      max: colorConfigMax.repeat,
       min: 0,
       title: t.repeat,
       unit: '',

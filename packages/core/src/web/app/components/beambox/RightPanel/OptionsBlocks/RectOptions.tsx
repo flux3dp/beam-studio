@@ -6,6 +6,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { changeElementsAttribute } from '@core/app/svgedit/history/changeAttribute';
 import { rectangleScale } from '@core/app/svgedit/transform/shapeFrame';
+import { svgLength } from '@core/app/svgedit/transform/svgLength';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -42,12 +43,11 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
 
   // A single radius must fit both axes. SVG otherwise clips rx and ry independently.
   const getMaxRadius = (scale = rectangleScale(elem as SVGElement)) => {
-    const shortSide = Math.min(
-      Number(elem?.getAttribute('width')) * scale.x,
-      Number(elem?.getAttribute('height')) * scale.y,
-    );
+    if (roundedCorner || !elem) return undefined;
 
-    return !roundedCorner && shortSide > 0 ? shortSide / (2 * Constant.dpmm) : undefined;
+    const shortSide = Math.min(svgLength(elem, 'width') * scale.x, svgLength(elem, 'height') * scale.y);
+
+    return shortSide > 0 ? shortSide / (2 * Constant.dpmm) : undefined;
   };
 
   const handleRoundedCornerChange = (val: null | number) => {
@@ -65,7 +65,9 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
       return;
     }
 
-    if (elem?.hasAttribute('ry') || scale.x !== scale.y) {
+    // The generic attribute editor recenters rotations. A radius change must
+    // leave an explicitly positioned pivot alone.
+    if (elem?.hasAttribute('ry') || elem?.hasAttribute('transform') || scale.x !== scale.y) {
       changeElementsAttribute([elem], { rx: String(val / scale.x), ry: String(val / scale.y) }, { addToHistory: true });
     } else {
       svgCanvas.changeSelectedAttribute('rx', val / scale.x, [elem]);

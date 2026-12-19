@@ -152,20 +152,20 @@ export const getUseBBoxByDataXform = (elem: SVGUseElement): { height: number; wi
   return bbox as { height: number; width: number; x: number; y: number };
 };
 
-const getStrokeOffsetForBBox = (elem: Element): number => {
+const getStrokeOffsetForBBox = (elem: SVGElement, inherited = 0): number => {
   if (elem.nodeType !== 1) return 0;
 
-  if (elem.getAttribute('stroke') === 'none') return 0;
+  const style = elem.hasAttribute('style') ? elem.style : null;
 
-  const strokeWidth = elem.getAttribute('stroke-width');
+  if ((style?.stroke || elem.getAttribute('stroke')) === 'none') return 0;
 
-  if (!strokeWidth) return 0;
+  const width = style?.strokeWidth || elem.getAttribute('stroke-width');
 
-  const value = Number(strokeWidth);
+  if (!width || width === 'inherit') return inherited;
 
-  if (Number.isNaN(value)) return 0;
+  const value = Number(/px$/i.test(width) ? width.slice(0, -2) : width);
 
-  return value / 2;
+  return Number.isFinite(value) && value > 0 ? value / 2 : 0;
 };
 
 // Each axis is a sinusoid after applying the affine transform. Its
@@ -253,7 +253,8 @@ export const pathBounds = (d: string, { a, b, c, d: sy, e, f }: SVGMatrix, offse
 // A rotated group's empty corners (or those of a rotated line inside
 // a selection) are not part of the artwork. Project the immediate members
 // once, using their native local frames without parsing paths or editing text.
-export function groupBounds(group: SVGGElement, parent: SVGMatrix) {
+export function groupBounds(group: SVGGElement, parent: SVGMatrix, withStroke = false) {
+  const inherited = withStroke ? getStrokeOffsetForBBox(group) : 0;
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -276,9 +277,16 @@ export function groupBounds(group: SVGGElement, parent: SVGMatrix) {
     }
 
     let bounds;
+    let pad = withStroke ? getStrokeOffsetForBBox(child, inherited) : 0;
 
     if (child.tagName === 'line') {
-      bounds = lineBounds(child as SVGLineElement, matrix, 0);
+      bounds = lineBounds(
+        child as SVGLineElement,
+        matrix,
+        pad,
+        child.style.strokeLinecap || child.getAttribute('stroke-linecap') || 'butt',
+      );
+      pad = 0;
     } else {
       const box = child.getBBox();
 
@@ -297,10 +305,10 @@ export function groupBounds(group: SVGGElement, parent: SVGMatrix) {
       }
     }
 
-    minX = Math.min(minX, bounds.x);
-    minY = Math.min(minY, bounds.y);
-    maxX = Math.max(maxX, bounds.x + bounds.width);
-    maxY = Math.max(maxY, bounds.y + bounds.height);
+    minX = Math.min(minX, bounds.x - pad);
+    minY = Math.min(minY, bounds.y - pad);
+    maxX = Math.max(maxX, bounds.x + bounds.width + pad);
+    maxY = Math.max(maxY, bounds.y + bounds.height + pad);
   }
 
   return minX === Infinity ? null : { height: maxY - minY, width: maxX - minX, x: minX, y: minY };
@@ -390,9 +398,10 @@ export const getBBox = (
         useShapeBounds &&
         tagName === 'g' &&
         ((!ignoreRotation && (matrix.b || matrix.c)) ||
+          (withStroke && elem.querySelector(':scope > [stroke-width], :scope > [style*="stroke-width"]')) ||
           (elem.getAttribute('data-tempgroup') === 'true' && elem.querySelector(':scope > line[transform]')))
       ) {
-        const bounds = groupBounds(elem as SVGGElement, matrix);
+        const bounds = groupBounds(elem as SVGGElement, matrix, withStroke);
 
         if (bounds) return bounds;
       }
@@ -418,7 +427,7 @@ export const getBBox = (
 
       // Alignment uses the actual vertices rather than empty corners of a
       // rotated polygon's local bounding rectangle.
-      if (useShapeBounds && tagName === 'polygon' && !ignoreRotation && tlist.numberOfItems) {
+      if (useShapeBounds && tagName === 'polygon' && (matrix.b || matrix.c)) {
         const { points } = elem as SVGPolygonElement;
 
         if (points.numberOfItems) {

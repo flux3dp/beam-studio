@@ -20,9 +20,14 @@ export const supportsCurve = (text: Element) =>
 export function measureText(text: SVGTextElement) {
   const advance = text.getComputedTextLength();
   const { x, y } = text.getStartPositionOfChar(0);
+  // Text length is unsigned. For a right-to-left run the first character
+  // starts at the right end of the baseline.
+  const count = text.getNumberOfChars?.();
+  const end = count ? text.getEndPositionOfChar(count - 1).x : x + advance;
+  const cx = x + (end < x ? -advance : advance) / 2;
   const min = Math.max(1, Math.ceil(advance / Math.PI) / 10);
 
-  return { advance, cx: x + advance / 2, cy: y, diameter: Math.max(Math.ceil(advance / 10), min), min };
+  return { advance, cx, cy: y, diameter: Math.max(Math.ceil(advance / 10), min), min };
 }
 
 export function arcCurve(

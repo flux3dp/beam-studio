@@ -1,5 +1,6 @@
 import constant from '@core/app/actions/beambox/constant';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
+import { renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 import { cornerAttribute } from '@core/app/svgedit/vertexCorners/model';
 import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 import type { IPathNodePoint, ISegment, ISVGPath } from '@core/interfaces/ISVGPath';
@@ -55,7 +56,20 @@ function editFrame(path: Path): Frame | null {
     return null;
   }
 
-  const matrix = matrixToCanvas(elem);
+  // The SVG transform list omits transform-origin. Resolve the local
+  // matrix only for these nodes and keep their parent in drawing units.
+  let matrix: DOMMatrix;
+
+  if (elem.hasAttribute('transform-origin') || elem.style.transformOrigin || elem.style.transform) {
+    try {
+      matrix = matrixToCanvas(elem.parentElement).multiply(renderedLocalMatrix(elem));
+    } catch {
+      return null;
+    }
+  } else {
+    matrix = matrixToCanvas(elem);
+  }
+
   const det = matrix.a * matrix.d - matrix.b * matrix.c;
 
   if (!det || !Number.isFinite(det)) return null;

@@ -2048,10 +2048,13 @@
 
   function plainText({ type, string }) {
     // Consume escapes once so a literal backslash cannot start another formatting command.
-    const decoded = string.replace(/\\U\+([\da-fA-F]{4})|%%([dDcCpPuUoO])|\\([\\{}~P])|\\[LlOoKk]|\\[ACcFfHQTWpa][^;\\]*;|[{}]/g,
+    const decoded = string.replace(/\\U\+([\da-fA-F]{4})|%%([dDcCpPuUoO%]|\d{3})|\\([\\{}~P])|\\[LlOoKk]|\\[ACcFfHQTWpa][^;\\]*;|[{}]/g,
       (token, unicode, symbol, escaped) => {
         if (unicode) return String.fromCharCode(parseInt(unicode, 16));
-        if (symbol) return { d: '°', c: 'Ø', p: '±' }[symbol.toLowerCase()] ?? '';
+        if (symbol) {
+          if (symbol.length === 3) return String.fromCharCode(Number(symbol));
+          return { d: '°', c: 'Ø', p: '±', '%': '%' }[symbol.toLowerCase()] ?? '';
+        }
         if (type !== 'MTEXT') return token;
         if (escaped === 'P') return '\n';
         if (escaped === '~') return '\u00a0';
@@ -2079,10 +2082,11 @@
     const aligned = horizontal || vertical;
     const x = aligned ? entity.alignX : entity.x;
     const y = aligned ? entity.alignY : entity.y;
+    const field = entity.string.indexOf('%<');
     // Report unsupported writing modes so users can check the drawing.
     if (![x, y, height, spacing, widthFactor, attachment, horizontal, vertical].every(Number.isFinite) ||
         height <= 0 || spacing <= 0 || widthFactor <= 0 || entity.extrusionX || entity.extrusionY ||
-        entity.columns || entity.direction === 3 || entity.string.includes('%<') ||
+        entity.columns || entity.direction === 3 || (field >= 0 && entity.string.includes('>%', field + 2)) ||
         horizontal < 0 || horizontal > 2 || vertical < 0 || vertical > 3 ||
         attachment < 1 || attachment > 9) return null;
     const text = plainText(entity);
@@ -2237,6 +2241,14 @@
     // Resolution in degrees
     if (!resolution) {
       resolution = 5;
+    }
+
+    // A shallow arc may fall between two consecutive sampling angles.
+    // Its signed sagitta gives the midpoint without constructing a huge radius.
+    if (Math.abs(4 * Math.atan(bulge)) <= resolution * Math.PI / 180) {
+      const dx = to[0] - from[0];
+      const dy = to[1] - from[1];
+      return [[from[0] + (dx + bulge * dy) / 2, from[1] + (dy - bulge * dx) / 2]];
     }
 
     // If the bulge is < 0, the arc goes clockwise. So we simply

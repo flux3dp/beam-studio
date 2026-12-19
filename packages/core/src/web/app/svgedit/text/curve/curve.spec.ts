@@ -74,6 +74,11 @@ beforeEach(() => {
   Object.assign(text, { getComputedTextLength: () => 100, getStartPositionOfChar: () => ({ x: 20, y: 90 }) });
 });
 
+test('the arc stays centered on a right-to-left baseline', () => {
+  Object.assign(text, { getEndPositionOfChar: () => ({ x: -80, y: 90 }), getNumberOfChars: () => 4 });
+  expect(measureText(text)).toMatchObject({ advance: 100, cx: -30, cy: 90 });
+});
+
 test('arc midpoint follows the baseline, with opposite sweeps and a minimum longer than the text', () => {
   const metrics = measureText(text);
 

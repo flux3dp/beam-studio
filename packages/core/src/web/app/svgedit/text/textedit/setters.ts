@@ -77,6 +77,24 @@ const changeTextMetrics = (
     if (!attrs) continue;
 
     const capture = recordReflow(elem);
+
+    // A whole-object size edit should also reach lines with imported overrides.
+    // Record just the overrides so undo restores their individual values.
+    if ('font-size' in attrs) {
+      for (const span of elem.querySelectorAll<SVGTSpanElement>('tspan[font-size], tspan[style]')) {
+        const size = changeAttribute(span, { 'font-size': null });
+
+        if (size) batch.addSubCommand(size);
+
+        if (span.style.fontSize) {
+          const style = span.getAttribute('style');
+
+          span.style.removeProperty('font-size');
+          batch.addSubCommand(new history.ChangeElementCommand(span, { style }));
+        }
+      }
+    }
+
     const command = changeAttribute(elem, attrs);
 
     if (!command) continue;

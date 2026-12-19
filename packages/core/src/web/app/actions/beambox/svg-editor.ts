@@ -258,7 +258,10 @@ const svgEditor = (window['svgEditor'] = (function () {
       if (elem != null) {
         const { tagName } = elem;
         const angle = addSelectedGroupAngle(elem, getRotationAngle(elem));
-        const styledRect = tagName === 'rect' && elem.hasAttribute('style') && (elem.style.width || elem.style.height);
+        const styledRect =
+          tagName === 'rect' &&
+          elem.hasAttribute('style') &&
+          (elem.style.width || elem.style.height || elem.style.getPropertyValue('x') || elem.style.getPropertyValue('y'));
 
         ObjectPanelController.updateDimensionValues({ rotation: angle });
 
@@ -272,14 +275,16 @@ const svgEditor = (window['svgEditor'] = (function () {
             // Get BBox vals for g, polyline and path
             if (['g', 'path', 'polygon', 'polyline'].includes(tagName)) {
               const selection = elem.getAttribute('data-tempgroup') === 'true' && !elem.hasAttribute('transform');
-              const bb = getBBox(elem, { withStroke: true, ignoreRotation: false, useShapeBounds: selection });
+              // Position follows the contour, just like the source shape before To Path.
+              const polygon = tagName === 'polygon';
+              const bb = getBBox(elem, { ignoreRotation: false, useShapeBounds: selection || polygon });
 
               if (bb) {
                 x = bb.x;
                 y = bb.y;
 
                 // Match setSvgElemSize, including any scale or shear kept on the element.
-                const bbox = selection ? bb : getBBox(elem);
+                const bbox = !angle || selection ? bb : getBBox(elem, { useShapeBounds: polygon });
 
                 ObjectPanelController.updateDimensionValues({
                   height: bbox.height,

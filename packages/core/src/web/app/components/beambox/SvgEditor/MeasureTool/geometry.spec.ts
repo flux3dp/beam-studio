@@ -119,3 +119,9 @@ test('a circular ruler uses the exact circumference only when the transform keep
   expect(stretched.data.perimeter).toBeUndefined();
   expect(stretched.length).toBeGreaterThan(2 * Math.PI * 25);
 });
+
+test('a child can opt back into visibility inside a hidden group', () => {
+  const hit = fixture('<g visibility="hidden"><path visibility="visible" d="M10 10H90"/></g>');
+
+  expect(hit(50, 10).contour?.length).toBeCloseTo(80);
+});

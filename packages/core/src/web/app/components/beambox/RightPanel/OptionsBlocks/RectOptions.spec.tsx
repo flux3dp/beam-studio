@@ -150,3 +150,23 @@ test('stores inverse scaled radii for a circular corner on a stretched rectangle
   fireEvent.change(container.querySelector('input')!, { target: { value: '10' } });
   expect(mockChangeElementsAttribute).toHaveBeenCalledWith([elem], { rx: '50', ry: '100' }, { addToHistory: true });
 });
+
+test('clamps an absolute length radius without recentering the existing pivot', () => {
+  useScreenStore.setState({ isMobile: false });
+
+  const elem = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  elem.setAttribute('transform', 'rotate(30 600 700)');
+  elem.setAttribute('width', '360pt');
+  elem.setAttribute('height', '300pt');
+  Object.assign(elem, { height: { baseVal: { value: 400 } }, width: { baseVal: { value: 480 } } });
+
+  const { container } = render(
+    <ObjectPanelContext value={{ dimensionValuesRef: { current: { rx: 0 } }, updateDimensionValues: jest.fn() } as any}>
+      <RectOptions elem={elem} />
+    </ObjectPanelContext>,
+  );
+
+  fireEvent.change(container.querySelector('input')!, { target: { value: '40' } });
+  expect(mockChangeElementsAttribute).toHaveBeenCalledWith([elem], { rx: '200', ry: '200' }, { addToHistory: true });
+});

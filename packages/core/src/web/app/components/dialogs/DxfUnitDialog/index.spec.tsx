@@ -132,6 +132,29 @@ describe('test DxfUnitDialog', () => {
     expect(onOk).toHaveBeenCalledWith({ factor: 10, includeText: true, omitCenterlines: true });
   });
 
+  it('offers exclusion only while the labels would leave measurable artwork', () => {
+    const onOk = jest.fn();
+    const { getByRole, queryByRole } = render(
+      <DxfUnitDialog
+        bbox={bbox}
+        centerlines={{ count: 1 }}
+        onCancel={jest.fn()}
+        onOk={onOk}
+        text={{ bbox, count: 1, reduced: { height: 1, width: 1 } }}
+      />,
+    );
+    const exclude = () => queryByRole('checkbox', { name: /Exclude centerlines/ });
+    const labels = getByRole('checkbox', { name: /Import visible/ });
+
+    expect(exclude()).toBeNull();
+    fireEvent.click(labels);
+    fireEvent.click(exclude()!);
+    fireEvent.click(labels);
+    expect(exclude()).toBeNull();
+    fireEvent.click(getByRole('button', { name: i18n.lang.alert.ok }));
+    expect(onOk).toHaveBeenCalledWith({ factor: 1, includeText: false, omitCenterlines: false });
+  });
+
   it('keeps labels selected in a text-only drawing', () => {
     const onOk = jest.fn();
     const { getByRole, getByText } = render(

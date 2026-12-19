@@ -455,3 +455,15 @@ test.each([false, true])('validates display filters after expanding shared photo
   placement.setAttribute('filter', 'url(#custom)');
   await expect(prepareScene(root)).rejects.toThrow('Unsupported appearance');
 });
+
+it('uses the rendered pivot when preparing a shape with an explicit transform origin', async () => {
+  const root = load('<rect id="object" width="20" height="10" transform="rotate(90)" transform-origin="10 5"/>');
+  const matrix = { a: 0, b: 1, c: -1, d: 0, e: 15, f: -5 };
+
+  Object.assign(root.parentElement!, { getScreenCTM: () => ({ inverse: () => ({ multiply: () => matrix }) }) });
+  Object.assign(root, { getScreenCTM: () => ({}) });
+
+  const scene = await prepareScene(root);
+
+  expect(scene.box).toEqual({ height: 20, width: 10, x: 5, y: -5 });
+});

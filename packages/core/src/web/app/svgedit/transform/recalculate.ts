@@ -454,6 +454,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
 
     // Temporarily strip off the rotate and save the old center
     const gAngle = getRotationAngle(selected as SVGElement);
+    let rotationIndex = 0;
 
     if (gAngle) {
       const a = (gAngle * Math.PI) / 180;
@@ -467,6 +468,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
 
           oldCenter.y = (s * rm.e + rm.f) / 2;
           oldCenter.x = (rm.e - s * rm.f) / 2;
+          rotationIndex = i;
           tlist.removeItem(i);
           break;
         }
@@ -803,7 +805,11 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
         const newRot = svgroot.createSVGTransform();
 
         newRot.setRotate(gAngle, newCenter.x, newCenter.y);
-        insertRotation(tlist, newRot);
+
+        // The leading move was absorbed by the children. Preserve the
+        // rotation's order relative to any earlier imported translations.
+        if (rotationIndex > 1) tlist.insertItemBefore(newRot, rotationIndex - 1);
+        else insertRotation(tlist, newRot);
       }
     } else if (operation === 3) {
       m = svgedit.math.transformListToTransform(tlist).matrix;

@@ -34,7 +34,7 @@ export interface DxfUnitDialogProps {
   /** Extent of the drawing in drawing units, or null when it could not be measured */
   bbox: DxfDrawingSize | null;
   /** Extent if the outlying construction lines are excluded */
-  centerlines?: { bbox: DxfDrawingSize; count: number };
+  centerlines?: { bbox?: DxfDrawingSize; count: number };
   endpoints?: EndpointRow[];
   excluded?: string;
   /** The file's $INSUNITS header value, if any */
@@ -112,7 +112,7 @@ const DxfUnitDialog = ({
     if (isSettledRef.current || !isValid || factor === null) return;
 
     isSettledRef.current = true;
-    onOk({ factor, ...(text && { includeText }), omitCenterlines });
+    onOk({ factor, ...(text && { includeText }), omitCenterlines: omitCenterlines && !!reducedSize });
   };
 
   const handleCancel = () => {
@@ -185,7 +185,7 @@ const DxfUnitDialog = ({
             {t.excluded} {excluded}
           </div>
         )}
-        {centerlines && (
+        {centerlines && reducedSize && (
           <Checkbox checked={omitCenterlines} onChange={(event) => setOmitCenterlines(event.target.checked)}>
             {sprintf(t.omit_centerlines, centerlines.count)}
           </Checkbox>

@@ -127,6 +127,7 @@ import textEdit from './text/textedit';
 import { getStartTransform, recalculateDimensions, setStartTransform } from './transform/recalculate';
 import { getRotationAngle, setRotationAngle } from './transform/rotation';
 import { hasSizeTransform } from './transform/transformlist';
+import { definitionReferences } from './utils/definitionReferences';
 import findDefs from './utils/findDef';
 import { getBBox, getBBoxFromElements } from './utils/getBBox';
 import getMouseTargetSearchRegion from './utils/getMouseTargetSearchRegion';
@@ -1333,42 +1334,13 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       return 0;
     }
 
-    //	if (!defs.firstChild) {return;}
-
-    var defelem_uses: string[] = [];
+    const references = definitionReferences(svgcontent);
     var numRemoved = 0;
-    var attrs = ['fill', 'stroke', 'filter', 'marker-start', 'marker-mid', 'marker-end'];
-    var alen = attrs.length;
-
-    var all_els = svgcontent.getElementsByTagNameNS(NS.SVG, '*');
-    var all_len = all_els.length;
-
-    var i;
-    var j;
-
-    for (i = 0; i < all_len; i++) {
-      var el = all_els[i];
-
-      for (j = 0; j < alen; j++) {
-        var ref = svgedit.utilities.getUrlFromAttr(el.getAttribute(attrs[j]));
-
-        if (ref) {
-          defelem_uses.push(ref.substr(1));
-        }
-      }
-
-      // gradients can refer to other gradients
-      var href = getHref(el);
-
-      if (href && href.indexOf('#') === 0) {
-        defelem_uses.push(href.substr(1));
-      }
-    }
 
     const isDefUsed = (node) => {
       const id = node.id;
 
-      if (id && defelem_uses.includes(id)) {
+      if (id && references.has(id)) {
         return true;
       }
 
@@ -1383,13 +1355,13 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       const originSymbol = node.getAttribute('data-origin-symbol');
 
-      if (originSymbol && defelem_uses.includes(originSymbol)) {
+      if (originSymbol && references.has(originSymbol)) {
         return true;
       }
 
       const imageSymbol = node.getAttribute('data-image-symbol');
 
-      if (imageSymbol && defelem_uses.includes(imageSymbol)) {
+      if (imageSymbol && references.has(imageSymbol)) {
         return true;
       }
 
@@ -2455,7 +2427,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       // Set x,y vals on elements that don't have them
       if ((attr === 'x' || attr === 'y') && no_xy_elems.includes(elem.tagName)) {
-        const bbox = getBBox(elem, { ignoreRotation: false, withStroke: true });
+        const bbox = getBBox(elem, {
+          ignoreRotation: false,
+          useShapeBounds: elem.tagName === 'polygon' || elem.getAttribute('data-tempgroup') === 'true',
+        });
         const diffX = attr === 'x' ? newValue - bbox.x : 0;
         const diffY = attr === 'y' ? newValue - bbox.y : 0;
         const zoom = workareaManager.zoomRatio;
@@ -3292,7 +3267,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.setSvgElemPosition = function (para: 'x' | 'y', val: number, elem?: SVGElement, addToHistory = true) {
     const selected = elem || selectionManager.getSelectedElements()[0];
     const bbox = getBBox(selected, {
-      useShapeBounds: selected.tagName === 'circle' || selected.getAttribute('data-tempgroup') === 'true',
+      useShapeBounds:
+        selected.tagName === 'circle' ||
+        selected.tagName === 'polygon' ||
+        selected.getAttribute('data-tempgroup') === 'true',
     });
     let dx = 0;
     let dy = 0;
@@ -3333,7 +3311,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     if (!selected) return;
 
     const bbox = getBBox(selected, {
-      useShapeBounds: selected.tagName === 'circle' || selected.getAttribute('data-tempgroup') === 'true',
+      useShapeBounds:
+        selected.tagName === 'circle' ||
+        selected.tagName === 'polygon' ||
+        selected.getAttribute('data-tempgroup') === 'true',
     });
     let sx = 1;
     let sy = 1;

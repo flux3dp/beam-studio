@@ -33,8 +33,7 @@ export const measure = (start: Point, end: Point, inch: boolean) => {
   };
 };
 
-const ignored =
-  'defs,clipPath,mask,symbol,pattern,[data-imageborder],[data-text-guide],[data-stl],[display="none"],[visibility="hidden"]';
+const ignored = 'defs,clipPath,mask,symbol,pattern,[data-imageborder],[data-text-guide],[data-stl],[display="none"]';
 
 // The frame of #svgcontent is axis-aligned. Individual vectors can have any affine
 // transform, including those inherited from imported groups and nested viewports.
@@ -71,7 +70,9 @@ export function indexArtwork(content: SVGSVGElement, inverse: DOMMatrix) {
     const style = getComputedStyle(elem);
 
     if (
+      // A visible descendant can override visibility on an ancestor.
       style.visibility === 'hidden' ||
+      style.visibility === 'collapse' ||
       Number.parseFloat(style.opacity || elem.getAttribute('opacity') || '1') === 0
     ) {
       continue;

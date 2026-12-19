@@ -133,3 +133,38 @@ describe('DXF coordinate frames and curves', () => {
     expect(outputLayers.Segments.paths[0]).toContain('M0,0 L1,0 L2,0 L3,0 L4,0 ');
   });
 });
+
+describe('DXF shallow arcs and text', () => {
+  it.each([0.01, -0.01])('keeps the midpoint between angular samples for bulge %s', (bulge) => {
+    const { outputLayers } = convert([
+      0,
+      'LWPOLYLINE',
+      8,
+      'Arc',
+      90,
+      2,
+      70,
+      0,
+      10,
+      0,
+      20,
+      0,
+      42,
+      bulge,
+      10,
+      180,
+      20,
+      8,
+    ]);
+
+    expect(outputLayers.Arc.paths[0]).toContain(`L${90 + 4 * bulge},${4 + 90 * bulge} L180,0`);
+  });
+
+  it('decodes percent escapes once and skips only closed fields', () => {
+    const text = (value: string) => [0, 'TEXT', 8, 'Label', 10, 10, 20, 12, 30, 0, 40, 4, 1, value];
+    const result = convert([...text('50%%% %%065 %%p 50%<60%'), ...text('%<field>%')]);
+
+    expect(result.outputLayers.Label.paths[0]).toContain('50% A ± 50%&lt;60%');
+    expect(result.skippedCounts).toEqual({ TEXT: 1 });
+  });
+});

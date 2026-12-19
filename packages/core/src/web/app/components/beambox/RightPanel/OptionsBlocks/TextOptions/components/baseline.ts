@@ -34,6 +34,14 @@ export const pitchFontMm = (element: SVGTextElement): null | number => {
     return null;
   }
 
+  // The SVG transform list excludes individual CSS transform properties.
+  // Inspect inline styles up to the canvas without requesting computed layout.
+  for (let node: Element | null = element; node && node.id !== 'svgcontent'; node = node.parentElement) {
+    const { style } = node as SVGElement;
+
+    if (style.scale || style.transform || style.rotate || style.zoom) return null;
+  }
+
   const { a, b, c, d } = matrixToCanvas(element);
 
   if (![Math.hypot(a, b) - 1, Math.hypot(c, d) - 1, a * c + b * d].every((v) => Math.abs(v) < 1e-6)) return null;

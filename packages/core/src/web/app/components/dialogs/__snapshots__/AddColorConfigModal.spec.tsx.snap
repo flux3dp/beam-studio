@@ -149,7 +149,7 @@ exports[`test AddColorConfigModal should render correctly 1`] = `
                           mm/s
                         </p>
                         <input
-                          max="300"
+                          max="900"
                           min="3"
                         />
                       </div>
@@ -169,7 +169,7 @@ exports[`test AddColorConfigModal should render correctly 1`] = `
                           0
                         </p>
                         <input
-                          max="10"
+                          max="999"
                           min="1"
                         />
                       </div>

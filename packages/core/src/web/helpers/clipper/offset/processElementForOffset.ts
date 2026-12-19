@@ -15,6 +15,18 @@ getSVGAsync(({ Edit }) => {
   svgedit = Edit;
 });
 
+// The point sampler accepts absolute pairs and explicit control points.
+// Leave simple paths alone. Its arc branch already expands all shorthand.
+export function prepareOffsetPath(source: string, matrix: null | SVGMatrix): string {
+  if (!matrix && (!/[chlmqstvHVST]/.test(source) || /[aA]/.test(source))) return source;
+
+  const path = new SVGPathData(source).toAbs().normalizeHVZ(false).normalizeST();
+
+  if (matrix) path.matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
+
+  return path.encode();
+}
+
 export async function processElementForOffset(
   elem: SVGElement,
   clipperInstance: ClipperBase,
@@ -41,13 +53,8 @@ export async function processElementForOffset(
     // Offset distances are in canvas units. Apply the entire transform before
     // flattening, including off-center rotations and any nonuniform scaling.
     const transforms = getTransformList(elem as SVGGraphicsElement);
-    let path = dPath;
-
-    if (transforms?.numberOfItems) {
-      const { a, b, c, d, e, f } = svgedit.math.transformListToTransform(transforms).matrix;
-
-      path = new SVGPathData(dPath).normalizeHVZ(false).matrix(a, b, c, d, e, f).encode();
-    }
+    const matrix = transforms?.numberOfItems ? svgedit.math.transformListToTransform(transforms).matrix : null;
+    const path = prepareOffsetPath(dPath, matrix);
 
     const paths = ClipperLib.dPathToPointPathsAndScale(path, { angle: 0 }, SCALE_FACTOR) as Path[];
 
