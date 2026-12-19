@@ -50,13 +50,17 @@ export function canMaskImage(image: SVGElement) {
   );
 }
 
-export function isMaskShape(element: SVGElement): element is SVGGeometryElement {
-  if (!element.matches('path,rect,circle,ellipse,polygon') || !editable(element)) return false;
+function closedMaskPath(element: SVGElement) {
+  if (!element.matches('path,rect,circle,ellipse,polygon') || !editable(element)) return '';
 
   const data = shapePath(element).trim();
 
   // Do not silently close an open contour in a compound path.
-  return !!data && data.split(/(?=[mM])/).every((contour) => /[zZ]\s*$/.test(contour));
+  return data && data.split(/(?=[mM])/).every((contour) => /[zZ]\s*$/.test(contour)) ? data : '';
+}
+
+export function isMaskShape(element: SVGElement): element is SVGGeometryElement {
+  return Boolean(closedMaskPath(element));
 }
 
 export function maskPair(group: SVGElement) {
@@ -84,9 +88,20 @@ export interface ShapeMask {
 }
 
 export function captureMask(image: SVGElement, shape: SVGGeometryElement): null | ShapeMask {
-  if (!canMaskImage(image) || !isMaskShape(shape)) return null;
+  if (!canMaskImage(image)) return null;
 
-  const matrix = matrixToCanvas(image).inverse().multiply(matrixToCanvas(shape));
+  const data = closedMaskPath(shape);
+
+  if (!data) return null;
+
+  // Capture the browser's CSS and SVG mapping only for the chosen pair.
+  // The shared viewport cancels, leaving shape coordinates in image space.
+  const imageMap = (image as SVGGraphicsElement).getCTM?.();
+  const shapeMap = shape.getCTM?.();
+  const matrix =
+    imageMap && shapeMap
+      ? DOMMatrix.fromMatrix(imageMap).inverse().multiply(shapeMap)
+      : matrixToCanvas(image).inverse().multiply(matrixToCanvas(shape));
   const { a, b, c, d, e, f } = matrix;
 
   if (![a, b, c, d, e, f].every(Number.isFinite) || a * d === b * c) return null;
@@ -105,7 +120,7 @@ export function captureMask(image: SVGElement, shape: SVGGeometryElement): null 
     .map((attribute) => image.getAttribute(attribute))
     .join(' ');
 
-  return { data: shapePath(shape), image, matrix, placement, rule: rule === 'nonzero' ? 'nonzero' : 'evenodd', shape };
+  return { data, image, matrix, placement, rule: rule === 'nonzero' ? 'nonzero' : 'evenodd', shape };
 }
 
 // SVG image pixels can be letterboxed in their placement. Undo that mapping

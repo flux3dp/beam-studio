@@ -46,6 +46,7 @@ describe('arrayNestAvailability', () => {
 
   test('the Actions section types', () => {
     expect(getActionsPanelType(make('rect'))).toBe('shape');
+    expect(getActionsPanelType(make('circle'))).toBe('shape');
     expect(getActionsPanelType(make('image'))).toBe('image');
     expect(getActionsPanelType(make('g', { 'data-tempgroup': 'true' }))).toBe('multi');
     expect(getActionsPanelType(make('g', { 'data-textpath-g': '1' }))).toBe('textpath');

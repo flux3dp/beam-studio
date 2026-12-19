@@ -14,9 +14,10 @@ jest.mock('../layer/layerManager', () => ({
 it('ungroups at the original position and returns foreign children to their own layer', () => {
   window.svgedit.transformlist = { removeElementFromListMap: jest.fn() };
   document.body.innerHTML =
-    '<svg><g id="a"><g id="group"><rect data-original-layer="a"/><circle data-original-layer="a"/><line data-original-layer="b"/></g><ellipse/></g><g id="b"/></svg>';
+    '<svg><g id="a"><g id="group"> \n<rect data-original-layer="a"/><!-- spacer --> <circle data-original-layer="a"/><line data-original-layer="b"/></g><ellipse/></g><g id="b"/></svg>';
 
   const group = document.getElementById('group')!;
+  const original = group.innerHTML;
   const tags = () => Array.from(document.getElementById('a')!.children, (e) => e.tagName);
   const { batchCmd } = ungroupElement(group)!;
 
@@ -24,6 +25,7 @@ it('ungroups at the original position and returns foreign children to their own 
   expect(document.querySelector('#b > line')).toBeTruthy();
   batchCmd.unapply(null);
   expect(tags()).toEqual(['g', 'ellipse']);
+  expect(group.innerHTML).toBe(original);
   batchCmd.apply(null);
   expect(tags()).toEqual(['rect', 'circle', 'ellipse']);
 });

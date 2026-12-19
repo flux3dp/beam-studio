@@ -16,6 +16,7 @@ import CategorySelector from './components/CategorySelector';
 import OptionsPanel from './components/OptionsPanel';
 import Preview from './components/Preview';
 import { PX_TO_MM_RATIO } from './constants';
+import { exportSize } from './exportSize';
 import { exportToCanvas } from './exportToCanvas';
 import useKeychainShapeStore from './useKeychainShapeStore';
 
@@ -34,10 +35,9 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
   const {
     workarea: { canvasHeight, canvasWidth },
   } = useBoxgenWorkarea();
+  const layout = shape && exportSize(shape, sizeRatio);
   const outside =
-    shape &&
-    (shape.bounds.width * sizeRatio > canvasWidth * PX_TO_MM_RATIO ||
-      shape.bounds.height * sizeRatio > canvasHeight * PX_TO_MM_RATIO);
+    layout && (layout.width > canvasWidth * PX_TO_MM_RATIO || layout.height > canvasHeight * PX_TO_MM_RATIO);
   const invalidPunch = shape?.invalidPunch;
   const textPending = useKeychainShapeStore(
     (s) => s.category?.isCustomShape && s.state.customShapeText !== s.builtText,

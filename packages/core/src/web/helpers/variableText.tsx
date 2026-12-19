@@ -123,10 +123,11 @@ const updateContent = async (
 ): Promise<void> => {
   if (elem.nodeName.toLowerCase() === 'text') {
     // Normal text
-    const subcmd = new history.ChangeTextCommand(elem, oldValue, value);
+    const text = value.replace(/\r\n?|\n/g, '\u0085');
+    const subcmd = new history.ChangeTextCommand(elem, oldValue, text);
 
     batchCmd.addSubCommand(subcmd);
-    textedit.renderText(elem as SVGTextElement, value);
+    textedit.renderText(elem as SVGTextElement, text);
   } else {
     // QRcode or Barcode
     batchCmd.addSubCommand(new history.RemoveElementCommand(elem, elem.nextSibling, elem.parentNode!));
@@ -183,6 +184,11 @@ const updateContent = async (
         newElem.setAttribute('y', elem.getAttribute('y') || '0');
         newElem.setAttribute('transform', elem.getAttribute('transform') || '');
         newElem.setAttribute('data-ratiofixed', elem.getAttribute('data-ratiofixed') || '');
+
+        const name = elem.getAttribute('data-object-name');
+
+        if (name !== null) newElem.setAttribute('data-object-name', name);
+
         newElem.style.visibility = '';
         elem.replaceWith(newElem);
         batchCmd.addSubCommand(new history.MoveElementCommand(newElem, null, newElem.parentNode!));

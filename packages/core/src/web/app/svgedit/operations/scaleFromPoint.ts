@@ -19,6 +19,16 @@ export function scaleFromPoint(
 
   setStartTransform(element.getAttribute('transform'));
 
+  // Normalize an explicit skew to the equivalent matrix so resizing acts
+  // on the displayed frame. Leave the original spelling in the undo state.
+  if (!localCoordinates && transforms.numberOfItems === 1) {
+    const first = transforms.getItem(0);
+
+    if (first.type === 5 || first.type === 6) {
+      transforms.replaceItem(root.createSVGTransformFromMatrix(first.matrix), 0);
+    }
+  }
+
   const insertBeforeMatrix = !localCoordinates && math.hasMatrixTransform(transforms);
 
   if (!localCoordinates && !insertBeforeMatrix && transforms.numberOfItems) {

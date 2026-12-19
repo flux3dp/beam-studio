@@ -10,6 +10,7 @@ export interface KeyChainShape {
   decorations: { emboss: SVGElement[]; engraving: SVGElement[]; refPaths: SVGPathElement[] };
   /** Design view: result + decorations + inner path overlaid. Consumers must `.cloneNode(true)`. */
   designSvg: SVGSVGElement;
+  embossBounds?: Pick<DOMRect, 'height' | 'width' | 'x' | 'y'>;
   /** Exploded view: design content + inner path translated below the base. */
   explodedSvg: SVGSVGElement;
   /** Clone of the cached inner path (text glyphs). null when there is no inner geometry. */

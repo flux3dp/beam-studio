@@ -38,6 +38,7 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
   const panel = useRef<HTMLElement>(null);
   const metrics = useMemo(() => measureText(text), [text]);
   const [diameter, setDiameter] = useState<null | number>(metrics.diameter);
+  const [sliderMax, setSliderMax] = useState(metrics.diameter * 4);
   const [down, setDown] = useState(false);
   const [mode, setMode] = useState<'arc' | 'paths'>('arc');
   const [start, setStart] = useState<number>();
@@ -157,7 +158,11 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
               <label htmlFor="curve-diameter">{t.diameter}</label>
               <InputNumber<number>
                 id="curve-diameter"
-                onChange={setDiameter}
+                onChange={(value) => {
+                  setDiameter(value);
+
+                  if (value && value > sliderMax) setSliderMax(value);
+                }}
                 precision={1}
                 status={invalid ? 'error' : undefined}
                 value={diameter}
@@ -175,7 +180,7 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
               <ConfigProvider theme={sliderTheme}>
                 <Slider
                   aria-label={t.diameter}
-                  max={metrics.diameter * 4}
+                  max={sliderMax}
                   min={metrics.min}
                   onChange={setDiameter}
                   step={0.1}

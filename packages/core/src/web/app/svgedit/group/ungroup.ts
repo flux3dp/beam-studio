@@ -28,8 +28,8 @@ export const ungroupElement = (elem: Element): null | { batchCmd: IBatchCommand;
     const children = [];
 
     console.log(`Ungrouped ${elem.childNodes.length} nodes`);
-    while (elem.firstChild) {
-      let child = elem.firstChild as Element;
+    while (elem.firstElementChild) {
+      let child = elem.firstElementChild;
       const oldNextSibling = child.nextSibling;
       const oldParent = child.parentNode!;
 

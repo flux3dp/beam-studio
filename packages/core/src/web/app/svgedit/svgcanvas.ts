@@ -55,7 +55,6 @@ import { bitmapScene, referencedBitmapImages } from '@core/app/svgedit/bitmapIns
 import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import { isEditableRootChild, isOutsideCanvasScene } from '@core/app/svgedit/canvases/scope';
 import { isCommonLineJobPath } from '@core/app/svgedit/commonLine/jobScene';
-import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
 import { isSegmentedJobPath } from '@core/app/svgedit/dashes/jobScene';
 import { dashArray, readPattern } from '@core/app/svgedit/dashes/pattern';
 import { detachFileNotes, emptyNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
@@ -106,6 +105,7 @@ import { placeSubpath, subpathAttributes } from './operations/decomposePath';
 import { copyPathMetadata, groupLeaves, simplifyForHistory } from './operations/elementUtils';
 import setSvgContent from './operations/import/setSvgContent';
 import { prepareDividedPaths } from './operations/import/vectorImport/preparePaths';
+import { changeInfill, getPaint } from './operations/infill';
 import { makeSameSize } from './operations/makeSameSize';
 import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
@@ -126,6 +126,7 @@ import findDefs from './utils/findDef';
 import { getBBox, getBBoxFromElements } from './utils/getBBox';
 import getMouseTargetSearchRegion from './utils/getMouseTargetSearchRegion';
 import { copyPreparedPath } from './utils/preparedPath';
+import { serializedStyle } from './utils/serializedStyle';
 import { attributesFor, cornerAttribute, readCorners } from './vertexCorners/model';
 import { fitCornerBounds } from './vertexCorners/resize';
 import workareaManager from './workarea';
@@ -1637,7 +1638,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         for (let i = attrs.length - 1; i >= 0; i--) {
           attr = attrs.item(i);
 
-          let attrVal = toXml(attr.value);
+          let attrVal = toXml(attr.localName === 'style' ? serializedStyle(attr.value) : attr.value);
 
           // remove bogus attributes added by Gecko
           if (mozAttrs.includes(attr.localName)) {
@@ -1645,10 +1646,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
           }
 
           if (attrVal) {
-            if (attr.localName === 'style' && attrVal.indexOf('pointer-events') === 0) {
-              continue;
-            }
-
             if (attr.localName === 'class' && attrVal.indexOf('se_') === 0) {
               continue;
             }
@@ -2300,9 +2297,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       };
     }
 
-    const fill = elem.getAttribute('fill') || '#000000';
+    const fill = getPaint(elem, 'fill') || '#000000';
     const isFilled =
-      Number.parseFloat(elem.getAttribute('fill-opacity') ?? '1') !== 0 &&
+      Number.parseFloat(getPaint(elem, 'fill-opacity') ?? '1') !== 0 &&
       !['#fff', '#ffffff', 'none'].includes(fill.toLowerCase());
 
     return {
@@ -2320,7 +2317,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
           continue;
         }
 
-        const color = $(elem).attr('stroke') || DEFAULT_VECTOR_COLOR;
+        const color = getPaint(elem, 'stroke') || DEFAULT_VECTOR_COLOR;
         const cmd = this.setElementFill(elem, color);
 
         if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
@@ -2338,21 +2335,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   this.setElementFill = function (elem: SVGElement, color: string) {
     const batchCmd = new history.BatchCommand('set elem fill');
-    let cmd;
+    const cmd = changeInfill(elem, color, true);
 
-    if (readPattern(elem).length) batchCmd.addSubCommand(editDashes([elem], clearDashes));
-
-    canvas.undoMgr.beginUndoableChange('fill', [elem]);
-    elem.setAttribute('fill', color);
-    cmd = canvas.undoMgr.finishUndoableChange();
-
-    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
-
-    canvas.undoMgr.beginUndoableChange('fill-opacity', [elem]);
-    elem.setAttribute('fill-opacity', '1');
-    cmd = canvas.undoMgr.finishUndoableChange();
-
-    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
+    if (cmd) batchCmd.addSubCommand(cmd);
 
     return batchCmd;
   };
@@ -2366,7 +2351,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
           continue;
         }
 
-        const color = $(elem).attr('fill') || DEFAULT_VECTOR_COLOR;
+        const color = getPaint(elem, 'fill') || DEFAULT_VECTOR_COLOR;
         const cmd = this.setElementUnfill(elem, color);
 
         if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
@@ -2380,25 +2365,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   this.setElementUnfill = function (elem: SVGElement, color: string) {
     const batchCmd = new history.BatchCommand('set elem unfill');
-    let cmd;
+    const cmd = changeInfill(elem, color, false);
 
-    canvas.undoMgr.beginUndoableChange('stroke', [elem]);
-    elem.setAttribute('stroke', color);
-    cmd = canvas.undoMgr.finishUndoableChange();
-
-    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
-
-    canvas.undoMgr.beginUndoableChange('fill-opacity', [elem]);
-    elem.setAttribute('fill-opacity', '0');
-    cmd = canvas.undoMgr.finishUndoableChange();
-
-    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
-
-    canvas.undoMgr.beginUndoableChange('fill', [elem]);
-    elem.setAttribute('fill', 'none');
-    cmd = canvas.undoMgr.finishUndoableChange();
-
-    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
+    if (cmd) batchCmd.addSubCommand(cmd);
 
     return batchCmd;
   };

@@ -90,6 +90,34 @@ let startMouseY = 0;
 let selectedBBox: IRect | null = null;
 let justSelected: null | SVGElement = null;
 let angleOffset = 90;
+let finishDraft: (() => void) | undefined;
+let lastShift = false;
+let lastAlt = false;
+
+// The element exists for live feedback before the insert command is published.
+// Only observe tool changes during that short interval.
+const trackDraft = (element: SVGElement) => {
+  finishDraft?.();
+  lastShift = false;
+  lastAlt = false;
+  finishDraft = useCanvasStore.subscribe(
+    (state) => state.mouseMode,
+    () => {
+      finishDraft?.();
+      finishDraft = undefined;
+      svgCanvas.unsafeAccess.setStarted(false);
+      autoAlign.clearAlignLines();
+
+      if (element.tagName === 'polygon') polygonMouseUp(true);
+
+      if (selectionManager.getSelectedElements().includes(element)) selectionManager.clearSelection();
+
+      svgCanvas.getCurrentDrawing().releaseId(element.id);
+      svgedit.transformlist.removeElementFromListMap(element);
+      element.remove();
+    },
+  );
+};
 
 const checkShouldIgnore = () => ObjectPanelController.getActiveKey() && navigator.maxTouchPoints > 1;
 const findAndDrawAlignPoints = (x: number, y: number) => {
@@ -423,6 +451,7 @@ const mouseDown = async (evt: MouseEvent) => {
 
       updateElementColor(newRect);
       selectionManager.selectOnly([newRect], true);
+      trackDraft(newRect);
       break;
     case 'line':
       svgCanvas.unsafeAccess.setStarted(true);
@@ -449,6 +478,7 @@ const mouseDown = async (evt: MouseEvent) => {
 
       updateElementColor(newLine);
       selectionManager.selectOnly([newLine], true);
+      trackDraft(newLine);
       canvasEvents.addLine(newLine);
       break;
     case 'ellipse':
@@ -472,6 +502,7 @@ const mouseDown = async (evt: MouseEvent) => {
 
       updateElementColor(newEllipse);
       selectionManager.selectOnly([newEllipse], true);
+      trackDraft(newEllipse);
       break;
     case 'text':
       svgCanvas.unsafeAccess.setStarted(true);
@@ -487,6 +518,7 @@ const mouseDown = async (evt: MouseEvent) => {
 
       updateElementColor(poly);
       selectionManager.selectOnly([poly], true);
+      trackDraft(poly);
       break;
     }
     case 'path':
@@ -707,6 +739,12 @@ const mouseMove = (evt: MouseEvent) => {
 
   const started = svgCanvas.getStarted();
   const currentMode = getMouseMode();
+
+  if (finishDraft) {
+    lastShift = evt.shiftKey;
+    lastAlt = evt.altKey;
+  }
+
   const zoom = workareaManager.zoomRatio;
   const selectedElements = selectionManager.getSelectedElements();
   const rubberBox = svgCanvas.getRubberBox();
@@ -1018,6 +1056,16 @@ const mouseUp = async (evt: MouseEvent, blocked = false) => {
   const zoom = workareaManager.zoomRatio;
   let selectedElements = selectionManager.getSelectedElements();
   const rubberBox = svgCanvas.getRubberBox();
+
+  if (finishDraft) {
+    if (!blocked && started && (lastShift !== evt.shiftKey || lastAlt !== evt.altKey)) {
+      mouseMove(evt);
+      autoAlign.clearAlignLines();
+    }
+
+    finishDraft();
+    finishDraft = undefined;
+  }
 
   if (blocked) svgCanvas.unsafeAccess.setStarted(false);
 
@@ -1425,38 +1473,27 @@ const mouseUp = async (evt: MouseEvent, blocked = false) => {
     svgCanvas.selectorManager.releaseSelector(element);
     element.parentNode.removeChild(element);
     element = null;
-    t = evt.target;
+
+    const target = evt.target;
+
     selectionManager.clearSelection();
 
-    // if this element is in a group, go up until we reach the top-level group
-    // just below the layer groups
-    // TODO: once we implement links, we also would have to check for <a> elements
-    try {
-      while (t.parentNode.parentNode.tagName === 'g') {
-        // @ts-expect-error type mismatch
-        t = t?.parentNode;
-      }
-    } catch (err) {
-      console.log(t, t?.id, 'has no g parent');
-      console.log(err);
+    // A click on an empty canvas can target the draft or its selector.
+    if (!(target instanceof SVGElement) || !target.isConnected) return;
 
-      return;
+    const layer = target.closest('g.layer');
+
+    if (!layer || target === layer || (currentMode === 'path' && svgCanvas.pathActions.hasDrawingPath())) return;
+
+    // Select the top-level artwork, even when a nested group was clicked.
+    let artwork = target;
+
+    while (artwork.parentNode instanceof SVGElement && artwork.parentNode !== layer) {
+      artwork = artwork.parentNode;
     }
 
-    const isNeedToSelect =
-      (currentMode !== 'path' || !svgCanvas.pathActions.hasDrawingPath()) &&
-      t.parentNode.id !== 'selectorParentGroup' &&
-      t.id !== 'svgcanvas' &&
-      t.id !== 'svgRoot';
-
-    // if we are not in the middle of creating a path, and we've clicked on some shape,
-    // then go to Select mode.
-    // WebKit returns <div> when the canvas is clicked, Firefox/Opera return <svg>
-    if (isNeedToSelect) {
-      // switch into "select" mode if we've clicked on an element
-      setMouseMode('select');
-      selectionManager.selectOnly([t], true);
-    }
+    setMouseMode('select');
+    selectionManager.selectOnly([artwork], true);
   } else if (element) {
     if (element.getAttribute('opacity') !== currentShape.opacity) element.setAttribute('opacity', currentShape.opacity);
 

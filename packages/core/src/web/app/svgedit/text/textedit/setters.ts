@@ -62,10 +62,20 @@ export const setFontPostscriptName = (val: string, isSubCmd: boolean, elems: SVG
 
 // Reflow of rotated text updates the baseline and pivot in addition to the
 // requested attribute. Record those changes in the same history entry.
-const changeTextMetrics = (elems: SVGTextElement[], attrs: Record<string, string>): void => {
+type TextAttributes = Record<string, string>;
+
+const changeTextMetrics = (
+  elems: SVGTextElement[],
+  changes: ((elem: SVGTextElement) => null | TextAttributes) | TextAttributes,
+): void => {
   const batch = new history.BatchCommand('Change text metrics');
+  const aligned: SVGTextElement[] = [];
 
   for (const elem of elems) {
+    const attrs = typeof changes === 'function' ? changes(elem) : changes;
+
+    if (!attrs) continue;
+
     const capture = recordReflow(elem);
     const command = changeAttribute(elem, attrs);
 
@@ -74,10 +84,12 @@ const changeTextMetrics = (elems: SVGTextElement[], attrs: Record<string, string
     renderText(elem);
     capture(command);
     batch.addSubCommand(command);
+
+    if ('data-fit-text-align' in attrs) aligned.push(elem);
   }
 
   if (!batch.isEmpty()) {
-    if ('data-fit-text-align' in attrs) batch.onAfter = () => elems.forEach((elem) => renderText(elem));
+    if (aligned.length) batch.onAfter = () => aligned.forEach((elem) => renderText(elem));
 
     undoManager.addCommandToHistory(batch);
   }
@@ -179,22 +191,24 @@ export const setTextContent = (val: string): void => {
   textContentEvents.emit('changed');
 };
 
-export const setFitTextAlign = (text: SVGTextElement, align: FitTextAlign): void => {
-  const currentAlign = getFitTextAlign(text);
+export const setFitTextAlign = (texts: SVGTextElement | SVGTextElement[], align: FitTextAlign): void => {
+  changeTextMetrics(Array.isArray(texts) ? texts : [texts], (text): null | TextAttributes => {
+    const currentAlign = getFitTextAlign(text);
 
-  if (currentAlign === align) return;
+    if (currentAlign === align) return null;
 
-  const isVertical = getIsVertical(text);
-  const attrs: Record<string, string> = { 'data-fit-text-align': align };
+    const isVertical = getIsVertical(text);
+    const attrs: Record<string, string> = { 'data-fit-text-align': align };
 
-  if (!isVertical) {
-    const oldRatio = anchorRatio[currentAlign];
-    const newRatio = anchorRatio[align];
-    const width = getFitTextSize(text);
-    const currentX = Number.parseFloat(text.getAttribute('x') || '0');
+    if (!isVertical) {
+      const oldRatio = anchorRatio[currentAlign];
+      const newRatio = anchorRatio[align];
+      const width = getFitTextSize(text);
+      const currentX = Number.parseFloat(text.getAttribute('x') || '0');
 
-    attrs.x = (currentX + (newRatio - oldRatio) * width).toString();
-  }
+      attrs.x = (currentX + (newRatio - oldRatio) * width).toString();
+    }
 
-  changeTextMetrics([text], attrs);
+    return attrs;
+  });
 };

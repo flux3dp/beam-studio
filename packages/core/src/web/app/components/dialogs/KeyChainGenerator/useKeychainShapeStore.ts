@@ -21,6 +21,7 @@ import {
 } from './categories';
 import type { KeychainViewMode } from './constants';
 import { PX_TO_MM_RATIO } from './constants';
+import { measureEmboss } from './exportSize';
 import type { KeyChainCategory, KeyChainShape, KeyChainState } from './types';
 
 interface StoreState {
@@ -166,6 +167,7 @@ const useKeychainShapeStore = create(
         bounds,
         decorations,
         designSvg,
+        embossBounds: decorations.emboss.length ? measureEmboss(explodedSvg) : innerPathClone?.bounds,
         explodedSvg,
         innerPath: innerPathClone,
         invalidPunch,

@@ -2,12 +2,16 @@ import { lineEndpoints } from '@core/app/svgedit/transform/line';
 
 // Move one endpoint along the original line. On a horizontal/vertical line
 // there is no possible change along the constant axis with the other end fixed.
-export const lockedLinePosition = (line: Element, key: string, value: number): Record<string, number> => {
+export const lockedLinePosition = (
+  line: Element,
+  key: string,
+  value: number,
+  points: Record<string, number> = lineEndpoints(line),
+): Record<string, number> => {
   const axis = key[0];
   const other = axis === 'x' ? 'y' : 'x';
   const fixed = key[1] === '1' ? '2' : '1';
   const paired = other + key[1];
-  const points: Record<string, number> = lineEndpoints(line);
   const current = points[key];
   const anchor = points[axis + fixed];
   const base = points[other + fixed];

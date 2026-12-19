@@ -50,9 +50,7 @@ const FitTextAlignBlock = ({ textElements, vertical }: Props): React.ReactNode =
   const isMobile = useIsMobile();
   const [currentAlign, setCurrentAlign] = useState(getValue(textElements));
   const handleClick = (align: FitTextAlign) => {
-    textElements.forEach((textElement) => {
-      setFitTextAlign(textElement, align);
-    });
+    setFitTextAlign(textElements, align);
     setCurrentAlign(align);
   };
 

@@ -2139,3 +2139,56 @@ it('simplifies in path coordinates without applying the SVG rotation twice', () 
   expect(mockSimplifyPathD).toHaveBeenCalledWith('M0 0L20 10', { angle: 0, cx: 0, cy: 0 });
   expect(path.getAttribute('transform')).toBe('rotate(45 10 5)');
 });
+
+test.each([0, 1])('deleting grip %i cannot leave a closed two-arc path with zero length', (index) => {
+  const d = 'M0 0A30 20 30 0 1 60 0A30 20 30 0 1 0 0Z';
+  const elem = addPath(d);
+
+  actions.toEditMode(elem);
+  getPath().selectPt(index);
+  getPath().onDelete({ renderText: jest.fn() }, { detachText: jest.fn() });
+  expect(elem.getAttribute('d')).toBe(d);
+  expect(getPath().nodePoints).toHaveLength(2);
+  expect(mockAddHistory).not.toHaveBeenCalled();
+});
+
+test('the node deletion command owns its reindexed handle settings through replay', () => {
+  const elem = addPath('M0 0C10 10 15 0 20 0C25 0 30 10 40 10');
+
+  elem.setAttribute('data-nodeTypes', '{"0":0,"1":2,"2":0}');
+  actions.toEditMode(elem);
+  getPath().selectPt(1);
+  getPath().onDelete({ renderText: jest.fn() }, { detachText: jest.fn() });
+  expect(elem.getAttribute('data-nodeTypes')).toBe('{"0":0,"1":0}');
+
+  const [command] = mockAddHistory.mock.calls[0];
+
+  command.unapply(handler);
+  expect(getPath().nodePoints.map(({ linkType }) => linkType)).toEqual([0, 2, 0]);
+  command.apply(handler);
+  expect(getPath().nodePoints.map(({ linkType }) => linkType)).toEqual([0, 0]);
+});
+
+test('splitting earlier edges keeps later anchor types and quadratic handle ownership', () => {
+  const elem = addPath('M0 0L10 0L20 0L0 0Z M30 0C35 0 38 0 40 0C42 0 45 5 50 10Q55 20 60 0');
+
+  assignAttributes(elem, { 'data-nodeTypes': '{"4":2}', 'data-segInfo': '{"8":1}' });
+  actions.toEditMode(elem);
+
+  const path = getPath();
+
+  path.addSeg(6, 0.25);
+  path.addSeg(3, 0.5);
+  path.init();
+  path.endChanges('Insert grips');
+  expect(path.nodePoints[6]).toMatchObject({ linkType: 2, x: 40 });
+  expect(path.segs[10].controlPoints[0].nodePoint?.index).toBe(8);
+
+  const [command] = mockAddHistory.mock.calls[0];
+
+  command.unapply(handler);
+  expect(path.nodePoints[4]).toMatchObject({ linkType: 2, x: 40 });
+  command.apply(handler);
+  expect(path.nodePoints[6]).toMatchObject({ linkType: 2, x: 40 });
+  expect(path.segs[10].controlPoints[0].nodePoint?.index).toBe(8);
+});

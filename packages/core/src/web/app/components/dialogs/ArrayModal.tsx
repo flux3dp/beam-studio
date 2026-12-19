@@ -134,7 +134,7 @@ const measureSelection = (): SelectionInfo => {
 
     if (!elems.length) return { count: 0, shapes: [], ...unmeasured };
 
-    const bbox = getBBoxFromElements(elems, { ignoreRotation: false });
+    const bbox = getBBoxFromElements(elems, { ignoreRotation: false, useShapeBounds: true });
     let shapes: Point[][];
 
     try {

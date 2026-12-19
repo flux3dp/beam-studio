@@ -130,6 +130,7 @@ describe('test textPathEdit', () => {
     const text = group.querySelector('text')!;
 
     group.setAttribute('data-object-name', 'Product');
+    group.setAttribute('data-ratiofixed', 'true');
     text.setAttribute('text-anchor', 'middle');
 
     if (anchor) text.setAttribute('data-orig-anchor', anchor);
@@ -139,12 +140,14 @@ describe('test textPathEdit', () => {
     expect(text.getAttribute('text-anchor')).toBe(anchor);
     expect(text).not.toHaveAttribute('data-orig-anchor');
     expect(text).toHaveAttribute('data-object-name', 'Product');
+    expect(text).toHaveAttribute('data-ratiofixed', 'true');
     expect(text.querySelector('tspan')!.textContent).toBe('ABC DEF');
     expect(mockChangeElementCommand).toHaveBeenCalledWith(
       text,
       expect.objectContaining({
         'data-object-name': null,
         'data-orig-anchor': anchor,
+        'data-ratiofixed': null,
         'text-anchor': 'middle',
       }),
     );

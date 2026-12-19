@@ -120,4 +120,91 @@ describe('object panel geometry', () => {
     undo();
     cy.get('#piece').should('have.attr', 'transform', placement);
   });
+
+  it('rejects an unlocked line endpoint edit that would erase the line', () => {
+    select('<line id="piece" x1="500" y1="700" x2="1100" y2="700"/>');
+    edit('x2_position', '50');
+    select();
+    cy.get('#piece').should('have.attr', 'x2', '1100');
+    cy.inputValueCloseTo('#x2_position', 110, 0.01);
+  });
+
+  it('normalizes negative rotation and immediately refreshes all four endpoints', () => {
+    select(`<line ${line}/>`);
+    edit('rotate', '-270');
+    cy.inputValueCloseTo('#rotate', 90, 0.01);
+    cy.inputValueCloseTo('#x1_position', 100, 0.01);
+    cy.inputValueCloseTo('#y1_position', 60, 0.01);
+    cy.inputValueCloseTo('#x2_position', 60, 0.01);
+    cy.inputValueCloseTo('#y2_position', 120, 0.01);
+  });
+
+  it('resizes an explicit SVG skew and restores it on undo', () => {
+    select('<rect id="piece" transform="skewX(20)" x="500" y="700" width="600" height="400"/>');
+    edit('w_size', '95');
+    select();
+    cy.inputValueCloseTo('#w_size', 95, 0.01);
+    undo();
+    cy.get('#piece').should('have.attr', 'transform', 'skewX(20)');
+    redo();
+    select();
+    cy.inputValueCloseTo('#w_size', 95, 0.01);
+  });
+
+  it('keeps an external pivot through undo and edits X independently of Y', () => {
+    select('<rect id="piece" transform="rotate(30 600 700)" x="500" y="700" width="600" height="400"/>');
+    edit('w_size', '95');
+    undo();
+    cy.get('#piece').should('have.attr', 'transform', 'rotate(30 600 700)');
+    select();
+    edit('x_position', '100');
+    select();
+    cy.inputValueCloseTo('#x_position', 100, 0.01);
+    cy.inputValueCloseTo('#y_position', 70, 0.01);
+  });
+
+  it('measures a resized group without counting empty corners of its rotated path', () => {
+    select(
+      `<g id="piece"><path id="part" transform="rotate(30 800 900)" d="${rectangle}"/>` +
+        '<rect id="other" x="100" y="1600" width="950" height="350"/></g>',
+    );
+    edit('w_size', '95');
+    select();
+    cy.inputValueCloseTo('#w_size', 95, 0.01);
+    undo();
+    cy.get('#part').should('have.attr', 'transform', 'rotate(30 800 900)');
+  });
+
+  it('resizes a translated member about the shared top left', () => {
+    select(
+      '<rect id="piece" transform="translate(150 100)" x="500" y="700" width="600" height="400"/>' +
+        '<rect id="other" x="100" y="1600" width="950" height="350"/>',
+    );
+    edit('w_size', '140');
+    select();
+    cy.inputValueCloseTo('#w_size', 140, 0.01);
+    cy.inputValueCloseTo('#x_position', 10, 0.01);
+    cy.inputValueCloseTo('#y_position', 80, 0.01);
+    undo();
+    cy.get('#piece').should('have.attr', 'x', '500');
+    cy.get('#piece').should('have.attr', 'y', '700');
+  });
+
+  it('reflects a sheared group about the canvas axis', () => {
+    select(
+      '<g id="piece" transform="matrix(1 0 0.25 1 200 80)">' +
+        '<rect id="large" x="500" y="700" width="600" height="400"/>' +
+        '<rect id="small" x="1100" y="1100" width="300" height="100"/></g>',
+    );
+    cy.get('#large').then((elements) => {
+      const left = elements[0].getBoundingClientRect().left;
+
+      cy.get('#horizontal_flip').click();
+      cy.get('#small').should((items) => {
+        expect(items[0].getBoundingClientRect().left).to.be.closeTo(left, 0.05);
+      });
+    });
+    undo();
+    cy.get('#piece').should('have.attr', 'transform', 'matrix(1 0 0.25 1 200 80)');
+  });
 });

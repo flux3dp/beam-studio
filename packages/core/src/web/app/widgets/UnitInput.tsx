@@ -118,9 +118,9 @@ const UnitInput = ({
 
       if (isInch) newVal /= 25.4;
 
-      if (displayFractionDigits !== undefined) {
-        return Number.isFinite(newVal) ? newVal.toFixed(displayFractionDigits) : '';
-      }
+      if (!Number.isFinite(newVal)) return '';
+
+      if (displayFractionDigits !== undefined) return newVal.toFixed(displayFractionDigits);
 
       return String(Math.round(newVal * 10 ** precision) / 10 ** precision);
     },

@@ -418,3 +418,9 @@ describe('test UnitInput', () => {
     });
   });
 });
+
+test('a blank generator dimension stays empty when remounted without a default', () => {
+  const { getByRole } = render(<UnitInput changeOnBlur={false} clipValue={false} defaultValue={undefined} />);
+
+  expect(getByRole('spinbutton')).toHaveDisplayValue('');
+});

@@ -114,8 +114,10 @@ function UnmemorizedZoomableTopBar({
           title={lang.zoom_out}
         />
         {showZoomPercentage && (
-          <Dropdown menu={{ items: zoomMenuItems, onClick: handleMenuClick }} trigger={['click']}>
-            <div className={styles['zoom-display']}>{Math.round(zoomScale * 100)}%</div>
+          <Dropdown autoFocus menu={{ items: zoomMenuItems, onClick: handleMenuClick }} trigger={['click']}>
+            <button aria-haspopup="menu" className={styles['zoom-display']} type="button">
+              {Math.round(zoomScale * 100)}%
+            </button>
           </Dropdown>
         )}
         <Button

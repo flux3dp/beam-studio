@@ -35,6 +35,21 @@ import InFillBlock from './InFillBlock';
 const tOption = i18n.lang.beambox.right_panel.object_panel.option_panel;
 
 describe('should render correctly', () => {
+  test('omits a private hidden text guide even if its outline is closed', () => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    group.setAttribute('data-textpath-g', '1');
+    group.appendChild(path);
+    path.setAttribute('display', 'none');
+    isElemFillable.mockReturnValue(true);
+
+    const { container } = render(<InFillBlock elems={[path]} label="Path Infill" variant="text" />);
+
+    expect(container).toBeEmptyDOMElement();
+    expect(calcElemFilledInfo).not.toHaveBeenCalled();
+  });
   afterEach(() => {
     jest.resetAllMocks();
   });

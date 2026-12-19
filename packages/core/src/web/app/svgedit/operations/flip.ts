@@ -43,17 +43,6 @@ const addSubCommand = (batchCmd: IBatchCommand, cmd?: ICommand | null) => {
   batchCmd.addSubCommand(cmd);
 };
 
-/** Map a point from a group's parent coordinate system into the group's own. */
-const toLocalPoint = ({ x, y }: Point, group: SVGGraphicsElement): Point => {
-  const tlist = getTransformList(group);
-
-  if (!tlist || tlist.numberOfItems === 0) return { x, y };
-
-  const inverse = svgedit.math.transformListToTransform(tlist).matrix.inverse();
-
-  return svgedit.math.transformPoint(x, y, inverse);
-};
-
 /** Mirror the raster data of an image in place (both the display href and the original source). */
 const flipImage = async (image: SVGImageElement, { horizon, vertical }: FlipParams): Promise<IBatchCommand> => {
   const batchCmd = new history.BatchCommand('Flip image');
@@ -169,8 +158,32 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
 
       if (angle !== 0) setRotationAngle(current, 0, { parentCmd: batchCmd });
 
+      // A shear maps the parent's mirror axis to an oblique local line.
+      // Reflect the entire mapping instead of flipping children on local axes.
+      const list = getTransformList(current);
+      const matrix = list?.numberOfItems ? svgedit.math.transformListToTransform(list).matrix : null;
+      const center = centers[centers.length - 1];
+
+      if (matrix && (matrix.b || matrix.c)) {
+        const { a, b, c, d, e, f } = matrix;
+        const values = [
+          horizon * a,
+          vertical * b,
+          horizon * c,
+          vertical * d,
+          horizon * e + (1 - horizon) * center.x,
+          vertical * f + (1 - vertical) * center.y,
+        ];
+
+        addSubCommand(batchCmd, changeAttribute(current, { transform: `matrix(${values.join(' ')})` }));
+
+        if (angle) setRotationAngle(current, -angle, { parentCmd: batchCmd });
+
+        continue;
+      }
+
       stack.push({ elem: current, exitAngle: angle });
-      centers.push(toLocalPoint(centers[centers.length - 1], current));
+      centers.push(matrix ? svgedit.math.transformPoint(center.x, center.y, matrix.inverse()) : center);
       Array.from(current.children).forEach((child) => stack.push({ elem: child as SVGGraphicsElement }));
     }
 

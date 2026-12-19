@@ -363,6 +363,7 @@
       'data-stl-transform',
     ],
     line: [
+      'data-ratiofixed',
       'data-original-layer',
       'data-object-name',
       'data-group-angles',
@@ -487,6 +488,13 @@
       'y',
     ],
     polygon: [
+      'shape',
+      'sides',
+      'cx',
+      'cy',
+      'edge',
+      'orient',
+      'angle_offset',
       'data-ratiofixed',
       'data-original-layer',
       'data-object-name',
@@ -894,6 +902,14 @@
     semantics: [],
   };
 
+  // Preserve SVG geometry and text calibration on editable project objects.
+  $.each(['circle', 'ellipse', 'line', 'path', 'polygon', 'polyline', 'rect'], function (_, tag) {
+    svgWhiteList_[tag].push('display', 'pathLength');
+  });
+  $.each(['text', 'tspan'], function (_, tag) {
+    svgWhiteList_[tag].push('display', 'textLength', 'lengthAdjust', 'rotate');
+  });
+
   // Produce a Namespace-aware version of svgWhitelist
   var svgWhiteListNS_ = {};
   $.each(svgWhiteList_, function (elt, atts) {
@@ -908,6 +924,38 @@
     });
     svgWhiteListNS_[elt] = attNS;
   });
+
+  // CSS angles and lengths cannot be copied verbatim to SVG transform
+  // lists. Resolve absolute transforms without mounting an untrusted node.
+  function inlineTransform(style) {
+    if (!style || !style.transform || (style.transformBox && style.transformBox !== 'view-box')) return null;
+    var origin = (style.transformOrigin || '0px 0px').split(/\s+/);
+    if (
+      origin.length !== 2 ||
+      !origin.every(function (v) {
+        return /^[-+]?(?:\d+\.?\d*|\.\d+)px$/.test(v);
+      })
+    )
+      return null;
+
+    try {
+      var matrix = new DOMMatrix(style.transform);
+      if (!matrix.is2D) return null;
+      var x = parseFloat(origin[0]);
+      var y = parseFloat(origin[1]);
+      var values = [
+        matrix.a,
+        matrix.b,
+        matrix.c,
+        matrix.d,
+        matrix.e + x - matrix.a * x - matrix.c * y,
+        matrix.f + y - matrix.b * x - matrix.d * y,
+      ];
+      return values.every(Number.isFinite) ? 'matrix(' + values.join(' ') + ')' : null;
+    } catch (error) {
+      return null;
+    }
+  }
 
   // Function: svgedit.sanitize.sanitizeSvg
   // Sanitizes the input node and its children
@@ -988,6 +1036,10 @@
 
         // For the style attribute, rewrite it in terms of XML presentational attributes
         if (attrName == 'style') {
+          var cssTransform =
+            allowedAttrs.indexOf('transform') >= 0 && attr.value.indexOf('transform') >= 0
+              ? inlineTransform(node.style)
+              : null;
           var props = attr.value.split(';'),
             p = props.length;
           while (p--) {
@@ -1000,6 +1052,7 @@
             }
           }
           node.removeAttribute('style');
+          if (cssTransform) node.setAttribute('transform', cssTransform);
         }
       }
 

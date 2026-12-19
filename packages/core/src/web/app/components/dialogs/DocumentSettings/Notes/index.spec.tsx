@@ -159,6 +159,58 @@ describe('note editor interactions', () => {
     expect(editor.querySelector('a')?.href).toBe('https://example.com/');
   });
 
+  test('cancelling a link edit restores the original insertion point', () => {
+    const { getByRole } = render(
+      <NotesEditor
+        initial={{ images: {}, markdown: '[Label](https://example.org)' }}
+        onChange={jest.fn()}
+        onPending={jest.fn()}
+      />,
+    );
+    const editor = getByRole('textbox', { name: 'Notes' });
+    const text = editor.querySelector('a')!.firstChild!;
+    const sel = window.getSelection()!;
+
+    sel.collapse(text, 2);
+    fireEvent.keyDown(editor, { key: 'k', metaKey: true });
+    fireEvent.keyDown(getByRole('textbox', { name: 'Insert link' }), { key: 'Escape' });
+    expect(sel.isCollapsed).toBe(true);
+    expect(sel.anchorNode).toBe(text);
+    expect(sel.anchorOffset).toBe(2);
+  });
+
+  test('blocks regular-weight headings and unsupported underlining from toolbar and keyboard', () => {
+    const { getByRole } = render(
+      <NotesEditor initial={{ images: {}, markdown: '## Setup' }} onChange={jest.fn()} onPending={jest.fn()} />,
+    );
+    const editor = getByRole('textbox', { name: 'Notes' });
+
+    window.getSelection()!.selectAllChildren(editor.querySelector('h2')!);
+    fireEvent(document, new Event('selectionchange'));
+    expect(getByRole('button', { name: 'Bold' })).toBeDisabled();
+    expect(fireEvent.keyDown(editor, { key: 'b', metaKey: true })).toBe(false);
+    expect(fireEvent.keyDown(editor, { ctrlKey: true, key: 'u' })).toBe(false);
+    expect(exec).not.toHaveBeenCalled();
+  });
+
+  test('restores the caret when a native list command replaces a text run', () => {
+    const { getByRole } = render(<NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />);
+    const editor = getByRole('textbox', { name: 'Notes' });
+    const sel = window.getSelection()!;
+
+    editor.textContent = 'Finish';
+    sel.collapse(editor.firstChild, 6);
+    fireEvent(document, new Event('selectionchange'));
+    exec.mockImplementationOnce(() => {
+      editor.innerHTML = '<ol><li>Finish</li></ol>';
+      sel.collapse(editor.querySelector('li')!.firstChild, 0);
+
+      return true;
+    });
+    fireEvent.click(getByRole('button', { name: 'Numbered list' }));
+    expect(sel.anchorOffset).toBe(6);
+  });
+
   test('pastes clipboard text as literal characters', () => {
     const { getByRole } = render(<NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />);
     const getData = jest.fn().mockReturnValue('<b>sample</b>');

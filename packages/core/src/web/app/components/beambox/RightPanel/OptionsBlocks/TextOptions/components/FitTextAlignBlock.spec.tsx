@@ -23,9 +23,9 @@ test('uses the vertical axis for start and end and restores the horizontal label
   const { getByTitle, queryByTitle, rerender } = render(<FitTextAlignBlock textElements={textElements} vertical />);
 
   fireEvent.click(getByTitle(lang.manual_config.region.top));
-  expect(mockSetFitTextAlign).toHaveBeenLastCalledWith(text, 'start');
+  expect(mockSetFitTextAlign).toHaveBeenLastCalledWith(textElements, 'start');
   fireEvent.click(getByTitle(lang.manual_config.region.bottom));
-  expect(mockSetFitTextAlign).toHaveBeenLastCalledWith(text, 'end');
+  expect(mockSetFitTextAlign).toHaveBeenLastCalledWith(textElements, 'end');
   expect(queryByTitle(horizontal.text_align_left)).toBeNull();
   rerender(<FitTextAlignBlock textElements={textElements} vertical={false} />);
   expect(getByTitle(horizontal.text_align_left)).toBeVisible();

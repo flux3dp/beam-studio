@@ -118,20 +118,43 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
   const command = (name: string, value?: string) => {
     restoreSelection();
 
+    if (name === 'bold' && formats.includes('h2')) return;
+
+    const isList = name === 'insertOrderedList' || name === 'insertUnorderedList';
+    const sel = window.getSelection()!;
+    const caret = isList && sel.isCollapsed && sel.anchorNode instanceof Text ? sel.anchorNode.data : null;
+    const offset = sel.anchorOffset;
+
     // Notes store flat Markdown blocks. Chrome otherwise wraps the whole list in a heading.
     if (name === 'formatBlock') {
       for (const list of ['insertOrderedList', 'insertUnorderedList']) {
         if (document.queryCommandState(list)) document.execCommand(list);
       }
-    } else if ((name === 'insertOrderedList' || name === 'insertUnorderedList') && formats.includes('h2')) {
+    } else if (isList && formats.includes('h2')) {
       document.execCommand('formatBlock', false, 'p');
     }
 
     document.execCommand(name, false, value);
+
+    // Chromium may replace a bare text node with a list item and reset the
+    // caret to its first character. Only restore it on the same text run.
+    if (
+      caret &&
+      offset &&
+      sel.isCollapsed &&
+      !sel.anchorOffset &&
+      sel.anchorNode instanceof Text &&
+      sel.anchorNode.data === caret
+    ) {
+      sel.collapse(sel.anchorNode, offset);
+    }
+
     changed();
   };
 
   const linkInput = useRef<InputRef>(null);
+  const linkAt = ({ startContainer }: Range) =>
+    (startContainer instanceof Element ? startContainer : startContainer.parentElement)?.closest('a');
   const beginLink = () => {
     if (url !== null) {
       linkInput.current?.focus();
@@ -145,13 +168,10 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
 
     linkRange.current = range.cloneRange();
 
-    const element = range.startContainer;
-    const link = (element instanceof Element ? element : element.parentElement)?.closest('a');
+    const link = linkAt(range);
 
     setInvalidLink(false);
     setUrl(link?.getAttribute('href') || '');
-
-    if (link && range.collapsed) linkRange.current.selectNodeContents(link);
   };
   // The link edits a live Range. Keep its text in place until the user finishes the form.
   const closeLink = () => flushSync(() => setUrl(null));
@@ -171,6 +191,13 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
 
     closeLink();
     selection.current = linkRange.current;
+
+    // Expand a collapsed caret only when committing an edit to an existing link.
+    if (selection.current?.collapsed) {
+      const existing = linkAt(selection.current);
+
+      if (existing) selection.current.selectNodeContents(existing);
+    }
 
     if (selection.current?.collapsed) {
       const link = document.createElement('a');
@@ -283,9 +310,14 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
 
             event.preventDefault();
 
-            const next = (activeTool + delta + tools.length) % tools.length;
+            const buttons = event.currentTarget.querySelectorAll('button');
+            let next = activeTool;
 
-            event.currentTarget.querySelectorAll('button')[next]?.focus();
+            do {
+              next = (next + delta + tools.length) % tools.length;
+            } while (buttons[next]?.disabled && next !== activeTool);
+
+            buttons[next]?.focus();
           }}
           role="toolbar"
         >
@@ -294,7 +326,7 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
               aria-keyshortcuts={shortcut}
               aria-label={label}
               aria-pressed={mark ? formats.includes(mark) : undefined}
-              disabled={url !== null && run !== beginLink}
+              disabled={(url !== null && run !== beginLink) || (mark === 'b,strong' && formats.includes('h2'))}
               icon={icon}
               key={label}
               loading={i === tools.length - 1 && busy}
@@ -426,6 +458,13 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
             if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
 
             const key = event.key.toLowerCase();
+
+            // The notes Markdown format has no underline representation.
+            if (key === 'u') {
+              event.preventDefault();
+
+              return;
+            }
 
             if (!['b', 'i', 'k'].includes(key)) return;
 

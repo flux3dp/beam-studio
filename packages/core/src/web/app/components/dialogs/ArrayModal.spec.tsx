@@ -468,7 +468,10 @@ describe('ArrayModal', () => {
       const { container } = render(<ArrayModal onClose={jest.fn()} />);
 
       expect(mockGetSelectedElements).toHaveBeenCalledWith(true);
-      expect(mockGetBBoxFromElements).toHaveBeenCalledWith(expect.any(Array), { ignoreRotation: false });
+      expect(mockGetBBoxFromElements).toHaveBeenCalledWith(expect.any(Array), {
+        ignoreRotation: false,
+        useShapeBounds: true,
+      });
       expect(getValue(container, 'column')).toBe('3');
       expect(getValue(container, 'row')).toBe('3');
       expect(getValue(container, 'dx')).toBe('104.000');

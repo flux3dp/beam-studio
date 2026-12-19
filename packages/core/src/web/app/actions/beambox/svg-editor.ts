@@ -78,6 +78,7 @@ import {
 } from '@core/app/stores/canvas/utils/mouseMode';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { lineEndpoints } from '@core/app/svgedit/transform/line';
+import { ellipseCenter, rectangleScale } from '@core/app/svgedit/transform/shapeFrame';
 import { hasSizeTransform } from '@core/app/svgedit/transform/transformlist';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { showPanel } from '@core/app/widgets/dockable/utils';
@@ -328,6 +329,14 @@ const svgEditor = (window['svgEditor'] = (function () {
 
             newDimensionValue[item] = Number(elem.getAttribute(item) ?? fallback ?? 0);
           });
+          if (tagName === 'rect' && elem.hasAttribute('transform')) {
+            newDimensionValue.rx = Number(newDimensionValue.rx) * rectangleScale(elem).x;
+          }
+
+          if (tagName === 'ellipse' && elem.hasAttribute('transform')) {
+            Object.assign(newDimensionValue, ellipseCenter(elem));
+          }
+
           if (tagName === 'ellipse' && hasSizeTransform(elem)) {
             const box = getBBox(elem);
 

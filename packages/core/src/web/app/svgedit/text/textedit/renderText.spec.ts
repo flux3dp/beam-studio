@@ -173,6 +173,29 @@ describe('renderText', () => {
       expect(mockUpdateDimensionValues).not.toHaveBeenCalled();
     });
 
+    test('keeps combined dimensions when reflowing a text box inside a temporary selection', () => {
+      const text = createText();
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+      group.setAttribute('data-tempgroup', 'true');
+      document.body.appendChild(group);
+      group.appendChild(text);
+      text.setAttribute('data-fit-text', '1');
+      text.setAttribute('data-fit-text-size', '1000');
+
+      const proto = SVGElement.prototype as unknown as { getComputedTextLength?: () => number };
+
+      proto.getComputedTextLength = () => 30;
+
+      try {
+        renderText(text, 'combined');
+      } finally {
+        delete proto.getComputedTextLength;
+      }
+
+      expect(mockUpdateDimensionValues).not.toHaveBeenCalled();
+    });
+
     test('should keep updating dimension values for fit text with or without grips', () => {
       const text = createText();
 

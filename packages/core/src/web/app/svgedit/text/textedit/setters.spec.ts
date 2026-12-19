@@ -93,3 +93,31 @@ it.each(['start', 'end'] as const)('preserves the box center after vertical %s a
   setFitTextAlign(text, 'middle');
   expect(text).toHaveAttribute('x', '240');
 });
+
+it('aligns multiple text boxes in one operation and restores their distinct baselines on undo', () => {
+  window.svgedit.transformlist = { getTransformList: jest.fn(), removeElementFromListMap: jest.fn() };
+  window.svgedit.utilities = { getRotationAngleFromTransformList: jest.fn(() => 0) };
+
+  const boxes = [100, 200].map((size) => {
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+
+    text.setAttribute('data-fit-text', '1');
+    text.setAttribute('data-fit-text-size', String(size));
+    text.setAttribute('data-fit-text-align', 'middle');
+    text.setAttribute('x', '120');
+
+    return text;
+  });
+
+  setFitTextAlign(boxes, 'start');
+  expect(mockAddCommand).toHaveBeenCalledTimes(1);
+  expect(boxes.map((el) => el.getAttribute('x'))).toEqual(['70', '20']);
+
+  const [command] = mockAddCommand.mock.calls[0];
+
+  command.unapply();
+  expect(boxes.map((el) => el.getAttribute('data-fit-text-align'))).toEqual(['middle', 'middle']);
+  expect(boxes.map((el) => el.getAttribute('x'))).toEqual(['120', '120']);
+  command.apply();
+  expect(boxes.map((el) => el.getAttribute('data-fit-text-align'))).toEqual(['start', 'start']);
+});

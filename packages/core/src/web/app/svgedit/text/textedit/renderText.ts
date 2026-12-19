@@ -395,7 +395,11 @@ export const renderText = (elem: SVGGElement | SVGTextElement, val?: string, sho
       selectorManager.resizeSelectors([textElem]);
     }
 
-    ObjectPanelController.updateDimensionValues(getBBox(textElem as SVGTextElement));
+    // A temporary selection owns its combined dimensions. Publishing each
+    // child's bounds here would leave the last box in the panel.
+    if (!textElem.closest('g[data-tempgroup="true"]')) {
+      ObjectPanelController.updateDimensionValues(getBBox(textElem as SVGTextElement));
+    }
   } else if (isPlainText && showGrips && textElem.closest('#svgcontent')) {
     // Interactive edits (canvas typing, panel textarea) change the size live, keep W/H in sync.
     // Skip texts outside the canvas, e.g. the offscreen editable source of a 3D text.

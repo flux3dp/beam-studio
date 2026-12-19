@@ -4,7 +4,13 @@ import { cuttingPattern } from './pattern';
 
 /** SVG geometry's defined starting vertex matters for the phase of a closed outline. */
 export function shapePath(elem: Element): string {
-  const n = (key: string) => Number(elem.getAttribute(key));
+  const n = (key: string) => {
+    const raw = elem.getAttribute(key)?.trim();
+
+    // In the SVG's local user space one px is one unit. Avoid parseFloat
+    // here, since stripping arbitrary units misinterprets percentages.
+    return raw?.endsWith('px') ? Number(raw.slice(0, -2)) : Number(raw ?? 0);
+  };
   const { tagName } = elem;
 
   if (tagName === 'path') return elem.getAttribute('d') || '';
@@ -25,7 +31,7 @@ export function shapePath(elem: Element): string {
     const rx = Math.min(n(elem.hasAttribute('rx') ? 'rx' : 'ry'), w / 2);
     const ry = Math.min(n(elem.hasAttribute('ry') ? 'ry' : 'rx'), h / 2);
 
-    if (w <= 0 || h <= 0) return '';
+    if (w <= 0 || h <= 0 || !Number.isFinite(x + y + w + h + rx + ry)) return '';
 
     if (!rx || !ry) return `M${x} ${y}h${w}v${h}h${-w}Z`;
 

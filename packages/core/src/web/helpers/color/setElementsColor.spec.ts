@@ -60,3 +60,13 @@ it('keeps the latest layer tint when an earlier bitmap repaint finishes last', a
   await old;
   expect(image.getAttribute('filter')).toEqual('url(#filter#456789)');
 });
+
+it('preserves transparent cuts instead of applying the opaque layer color', async () => {
+  const parent = group('<g fill="transparent"><rect stroke="red"/><path fill="TRANSPARENT"/><circle fill="blue"/></g>');
+
+  await setElementsColor([parent], 'green');
+  expect(parent.querySelector('rect')?.getAttribute('fill')).toBe('none');
+  expect(parent.querySelector('rect')?.getAttribute('stroke')).toBe('green');
+  expect(parent.querySelector('path')?.getAttribute('fill-opacity')).toBe('0');
+  expect(parent.querySelector('circle')?.getAttribute('fill')).toBe('green');
+});

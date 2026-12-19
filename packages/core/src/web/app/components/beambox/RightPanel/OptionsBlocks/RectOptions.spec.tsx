@@ -130,3 +130,23 @@ describe('should render correctly in mobile', () => {
     expect(updateDimensionValues).toHaveBeenNthCalledWith(1, { rx: 20 });
   });
 });
+
+test('stores inverse scaled radii for a circular corner on a stretched rectangle', () => {
+  useScreenStore.setState({ isMobile: false });
+
+  const elem = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  const matrix = { a: 2, b: 0, c: 0, d: 1 };
+
+  Object.assign(elem, { transform: { baseVal: { getItem: () => ({ matrix }), numberOfItems: 1 } } });
+  elem.setAttribute('width', '600');
+  elem.setAttribute('height', '400');
+
+  const { container } = render(
+    <ObjectPanelContext value={{ dimensionValuesRef: { current: { rx: 0 } }, updateDimensionValues: jest.fn() } as any}>
+      <RectOptions elem={elem} />
+    </ObjectPanelContext>,
+  );
+
+  fireEvent.change(container.querySelector('input')!, { target: { value: '10' } });
+  expect(mockChangeElementsAttribute).toHaveBeenCalledWith([elem], { rx: '50', ry: '100' }, { addToHistory: true });
+});

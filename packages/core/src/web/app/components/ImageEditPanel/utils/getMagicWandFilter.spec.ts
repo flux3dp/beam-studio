@@ -142,3 +142,17 @@ describe('Magic Wand selection', () => {
     expect(getPreviewFilter(sampleWand(flat, { x: 5, y: 1 }, 40, all)!)).toBeInstanceOf(Function);
   });
 });
+
+it('blocks a direct click that would remove every visible pixel and still permits separated matches', () => {
+  const warning = jest.fn();
+  const solid = image('..xx', '..xx');
+  const separated = image('x.xx');
+  const point = { tolerance: 40, x: 2, y: 0 };
+
+  expect(getMagicWandFilter(solid, point, warning)).toBeNull();
+  expect(warning).toHaveBeenCalledTimes(1);
+  expect(alphas(solid)).toEqual([0, 0, 255, 255, 0, 0, 255, 255]);
+  getMagicWandFilter(separated, point, warning)!(separated);
+  expect(alphas(separated)).toEqual([255, 0, 0, 0]);
+  expect(warning).toHaveBeenCalledTimes(1);
+});

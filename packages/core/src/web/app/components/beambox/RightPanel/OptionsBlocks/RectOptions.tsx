@@ -5,6 +5,7 @@ import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { changeElementsAttribute } from '@core/app/svgedit/history/changeAttribute';
+import { rectangleScale } from '@core/app/svgedit/transform/shapeFrame';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -40,8 +41,11 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
   }, [dimensionValuesRx, roundedCorner]);
 
   // A single radius must fit both axes. SVG otherwise clips rx and ry independently.
-  const getMaxRadius = () => {
-    const shortSide = Math.min(Number(elem?.getAttribute('width')), Number(elem?.getAttribute('height')));
+  const getMaxRadius = (scale = rectangleScale(elem as SVGElement)) => {
+    const shortSide = Math.min(
+      Number(elem?.getAttribute('width')) * scale.x,
+      Number(elem?.getAttribute('height')) * scale.y,
+    );
 
     return !roundedCorner && shortSide > 0 ? shortSide / (2 * Constant.dpmm) : undefined;
   };
@@ -50,7 +54,9 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
     if (val === null) return;
 
     // A sibling size field can edit the SVG without rerendering this option.
-    val = Math.min(val, getMaxRadius() ?? val) * Constant.dpmm;
+    const scale = rectangleScale(elem as SVGElement);
+
+    val = Math.min(val, getMaxRadius(scale) ?? val) * Constant.dpmm;
     setRx(val);
 
     if (roundedCorner) {
@@ -59,10 +65,10 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
       return;
     }
 
-    if (elem?.hasAttribute('ry')) {
-      changeElementsAttribute([elem], { rx: String(val), ry: String(val) }, { addToHistory: true });
+    if (elem?.hasAttribute('ry') || scale.x !== scale.y) {
+      changeElementsAttribute([elem], { rx: String(val / scale.x), ry: String(val / scale.y) }, { addToHistory: true });
     } else {
-      svgCanvas.changeSelectedAttribute('rx', val, [elem]);
+      svgCanvas.changeSelectedAttribute('rx', val / scale.x, [elem]);
     }
 
     updateDimensionValues({ rx: val });

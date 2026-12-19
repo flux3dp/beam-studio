@@ -70,6 +70,13 @@ describe('PCB preview interactions', () => {
     rerender(preview(holes));
     click('Protect');
     point(376, 246);
+    svg.focus();
+    expect(svg).toHaveFocus();
+    fireEvent.keyDown(svg, { key: 'Escape' });
+    expect(screen.queryByText('Click the opposite corner')).not.toBeInTheDocument();
+    expect(add).not.toHaveBeenCalled();
+    click('Protect');
+    point(376, 246);
     point(326, 226);
     expect(add).toHaveBeenCalledWith(rectangle({ x: 4, y: 6 }, { x: 9, y: 8 }));
 

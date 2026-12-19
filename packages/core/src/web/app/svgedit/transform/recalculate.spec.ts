@@ -294,3 +294,24 @@ test('a translation keeps the displacement of an off-center rotation when moving
   expect(rect.getAttribute('x')).toBe('-5');
   expect(rect.getAttribute('y')).toBe('-5');
 });
+
+test('moves a rotation with trailing translation in canvas coordinates without extra layout', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<rect x="5" y="15" width="10" height="10" transform="rotate(90 10 20) translate(5 10)"/>';
+
+  const rect = svg.querySelector('rect')!;
+
+  attachList(
+    rect,
+    { angle: 90, matrix: matrix([0, 1, -1, 0, 30, 10]), type: 4 },
+    { matrix: matrix([1, 0, 0, 1, 5, 10]), type: 2 },
+  );
+  moveElements([1], [0], [rect], false, true);
+
+  // The original visible center is (0,25). Only X should change.
+  expect(measure).toHaveBeenCalledTimes(1);
+  expect(setRotate).toHaveBeenCalledWith(90, 1, 25);
+  expect(rect.getAttribute('x')).toBe('-9');
+  expect(rect.getAttribute('y')).toBe('10');
+});

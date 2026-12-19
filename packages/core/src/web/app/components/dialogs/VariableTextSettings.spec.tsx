@@ -66,6 +66,23 @@ describe('test VariableTextSettings', () => {
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 
+  test('requires a file before finalizing CSV placeholders', () => {
+    const item = document.createElement('div');
+
+    item.setAttribute('data-vt-type', '3');
+    document.body.appendChild(item);
+
+    try {
+      const { getByText } = render(<VariableTextSettings onClose={mockOnClose} />);
+
+      expect(getByText('Finalize').closest('button')).toBeEnabled();
+      fireEvent.click(getByText('Clear'));
+      expect(getByText('Finalize').closest('button')).toBeDisabled();
+    } finally {
+      item.remove();
+    }
+  });
+
   test('edit buttons', async () => {
     const { baseElement, getByText } = render(<VariableTextSettings onClose={mockOnClose} />);
     const currentInput = baseElement.querySelector('#current') as HTMLInputElement;
@@ -95,7 +112,7 @@ describe('test VariableTextSettings', () => {
       },
     });
     expect(mockRevertVariableText).not.toHaveBeenCalled();
-    fireEvent.mouseUp(getByText('Test'));
+    fireEvent.mouseUp(document.body);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(mockRevertVariableText).toHaveBeenCalled();
 

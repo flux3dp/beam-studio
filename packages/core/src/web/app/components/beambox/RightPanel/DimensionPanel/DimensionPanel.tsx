@@ -11,12 +11,14 @@ import { getSelectedGroupAngle } from '@core/app/svgedit/group/crossLayerGroup';
 import changeAttribute from '@core/app/svgedit/history/changeAttribute';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
+import { normalizeAngle } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
 import { resizeSelector } from '@core/app/svgedit/selector';
 import { setFitTextBBox } from '@core/app/svgedit/text/fitText';
 import { isFitText } from '@core/app/svgedit/text/textedit';
 import { getIsVertical } from '@core/app/svgedit/text/textedit/getters';
 import { lineAttributes, lineEndpoints } from '@core/app/svgedit/transform/line';
 import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
+import { ellipseCenter, moveEllipseCenter, rotatedRectAttributes } from '@core/app/svgedit/transform/shapeFrame';
 import { hasSizeTransform } from '@core/app/svgedit/transform/transformlist';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { getSVGAsync, getSVGEditor } from '@core/helpers/svg-editor-helper';
@@ -131,44 +133,59 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const posVal = val * Constant.dpmm;
 
-      if (
-        elem.tagName === 'line' &&
-        (elem.getAttribute('transform') || elem.getAttribute('data-ratiofixed') === 'true')
-      ) {
-        const changes =
-          elem.getAttribute('data-ratiofixed') === 'true' ? lockedLinePosition(elem, type, posVal) : { [type]: posVal };
+      const transformed = elem.getAttribute('transform');
+      let attributes: null | Record<string, string> = null;
+      let values: DimensionValues = { [type]: posVal };
+
+      if (elem.tagName === 'line') {
+        const locked = elem.getAttribute('data-ratiofixed') === 'true';
         const points = lineEndpoints(elem);
-
-        if (points[type as keyof typeof points] === changes[type]) return;
-
+        const changes = locked ? lockedLinePosition(elem, type, posVal, points) : { [type]: posVal };
         const positions = { ...points, ...changes };
-        const attributes = lineAttributes(elem as SVGLineElement, positions);
+
+        if (
+          Math.hypot(positions.x2 - positions.x1, positions.y2 - positions.y1) < 1e-8 &&
+          (points.x1 !== points.x2 || points.y1 !== points.y2)
+        ) {
+          forceUpdate();
+
+          return;
+        }
+
+        if (transformed || locked) {
+          if (points[type as keyof typeof points] === changes[type]) return;
+
+          attributes = lineAttributes(elem as SVGLineElement, positions);
+
+          if (!attributes) return;
+
+          values = positions;
+        }
+      } else if (elem.tagName === 'ellipse' && transformed) {
+        attributes = moveEllipseCenter(elem, type, posVal);
 
         if (!attributes) return;
+      } else if (elem.tagName === 'rect' && transformed) {
+        attributes = rotatedRectAttributes(elem, type, posVal);
+      }
 
+      if (attributes) {
         const command = changeAttribute(elem, attributes);
 
         if (command) undoManager.addCommandToHistory(command);
 
         resizeSelector(elem);
-        updateDimensionValues(positions);
-        forceUpdate();
-
-        return;
-      }
-
-      const positionByBounds =
+      } else if (
         elem.tagName === 'circle' ||
-        (elem.tagName === 'rect' && elem.getAttribute('transform')) ||
-        (['text', 'use'].includes(elem.tagName) && !isBitmapUse(elem));
-
-      if (!positionByBounds) {
-        svgCanvas.changeSelectedAttribute(type, posVal, [elem]);
-      } else {
+        (elem.tagName === 'rect' && transformed) ||
+        (['text', 'use'].includes(elem.tagName) && !isBitmapUse(elem))
+      ) {
         svgCanvas.setSvgElemPosition(type as 'x' | 'y', posVal, elem);
+      } else {
+        svgCanvas.changeSelectedAttribute(type, posVal, [elem]);
       }
 
-      updateDimensionValues({ [type]: posVal });
+      updateDimensionValues(values);
       forceUpdate();
     },
     [elem, updateDimensionValues, forceUpdate],
@@ -189,7 +206,11 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       if (transform) elem.setAttribute('transform', transform);
       else elem.removeAttribute('transform');
 
-      updateDimensionValues({ rotation });
+      updateDimensionValues({
+        rotation,
+        ...(elem.tagName === 'line' && lineEndpoints(elem)),
+        ...(elem.tagName === 'ellipse' && ellipseCenter(elem)),
+      });
       resizeSelector(elem);
       forceUpdate();
     };
@@ -200,11 +221,7 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       if (!elem) return;
 
       const isTempGroup = elem.getAttribute('data-tempgroup') === 'true';
-      let rotationDeg = val % 360;
-
-      if (rotationDeg > 180) {
-        rotationDeg -= 360;
-      }
+      const rotationDeg = normalizeAngle(val);
 
       // A temporary group is turned by the given angle and goes back to 0. A cross-layer group
       // remembers its angle, so it is turned by the difference and shows the remembered angle.
@@ -219,7 +236,11 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
         getSVGEditor().updateContextPanel();
       }
 
-      updateDimensionValues({ rotation: finalRotation });
+      updateDimensionValues({
+        rotation: finalRotation,
+        ...(elem.tagName === 'line' && lineEndpoints(elem)),
+        ...(elem.tagName === 'ellipse' && ellipseCenter(elem)),
+      });
       resizeSelector(elem);
 
       forceUpdate();
@@ -232,6 +253,17 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       let cmd: ICommand | null = null;
 
       const setSizeAttribute = () => {
+        if (elem?.tagName === 'rect' && elem.getAttribute('transform')) {
+          const attributes = rotatedRectAttributes(elem, type, elemSize);
+
+          if (attributes) {
+            cmd = changeAttribute(elem, attributes);
+            resizeSelector(elem);
+
+            return;
+          }
+        }
+
         undoManager.beginUndoableChange(type, [elem!]);
         svgCanvas.changeSelectedAttributeNoUndo(type, elemSize, [elem!]);
 

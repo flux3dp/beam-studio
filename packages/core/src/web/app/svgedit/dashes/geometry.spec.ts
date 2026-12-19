@@ -190,3 +190,13 @@ test.each(['', 'transform="matrix(2,0,0,3,0,0)"'])('omits outlines entirely insi
   expect(root.querySelector('[fill="blue"][stroke="none"]')).not.toBeNull();
   expect(root.querySelector('[stroke="green"]')).not.toBeNull();
 });
+
+test('pixel lengths and user units produce the same mask and dash geometry', () => {
+  const px = svg('<rect width="150px" height="200px" x="1px" y="2px"/>').firstElementChild!;
+  const units = svg('<rect width="150" height="200" x="1" y="2"/>').firstElementChild!;
+
+  expect(shapePath(px)).toBe('M1 2h150v200h-150Z');
+  expect(shapePath(px)).toBe(shapePath(units));
+  px.setAttribute('width', '50%');
+  expect(shapePath(px)).toBe('');
+});

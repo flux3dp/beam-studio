@@ -52,7 +52,7 @@ const setElementsColor = (elements: Element[], color: string, isFullColor = fals
       if (CanvasElements.colorfulElems.includes(elem.tagName)) {
         if (!isFullColor) {
           const attrStroke = elem.getAttribute('stroke');
-          const attrFill = groupPaint(elem, 'fill');
+          const attrFill = groupPaint(elem, 'fill')?.trim().toLowerCase() ?? '';
           const attrFillOpacity = groupPaint(elem, 'fill-opacity');
 
           // remove stroke for self drawn elements, set stroke color for imported elements
@@ -72,13 +72,13 @@ const setElementsColor = (elements: Element[], color: string, isFullColor = fals
           }
 
           if (
-            !['#fff', '#ffffff', 'none'].includes(attrFill?.toLowerCase() ?? '') &&
+            !['#fff', '#ffffff', 'none', 'transparent'].includes(attrFill) &&
             Number.parseFloat(attrFillOpacity ?? '1') !== 0 &&
             !isWireFrame
           ) {
             elem.setAttribute('fill', color);
             elem.setAttribute('fill-opacity', '1');
-          } else if (['#fff', '#ffffff'].includes(attrFill?.toLowerCase() ?? '')) {
+          } else if (['#fff', '#ffffff', 'transparent'].includes(attrFill)) {
             elem.setAttribute('fill', 'none');
             elem.setAttribute('fill-opacity', '0');
           }

@@ -178,7 +178,13 @@ export default function Viewport({
 
     if (e.shiftKey || tool === 'protect') return { ...p, feature: 'free' as const };
 
-    return pick(p, visibleHoles, tool === 'measure' ? [...geometry[mode], ...geometry.board] : [], 8 / scale);
+    return pick(
+      p,
+      visibleHoles,
+      tool === 'measure' ? [...geometry[mode], ...geometry.board] : [],
+      8 / scale,
+      tool === 'pan',
+    );
   };
 
   const down = (e: PointerEvent<SVGSVGElement>) => {
@@ -334,6 +340,7 @@ export default function Viewport({
           onPointerUp={up}
           ref={stage}
           role="img"
+          tabIndex={-1}
         >
           {canDraw ? (
             <>

@@ -154,10 +154,14 @@ function detachText(
 
   const originalAnchor = text.getAttribute('data-orig-anchor');
   const curveAnchor = text.getAttribute('text-anchor');
+  const oldLock = text.getAttribute('data-ratiofixed');
+  const lock = element.getAttribute('data-ratiofixed');
   const oldName = text.getAttribute('data-object-name');
   const name = element.getAttribute('data-object-name');
   const originalX = text.getAttribute('data-origx')!;
   const originalY = text.getAttribute('data-origy')!;
+
+  if (lock !== null) text.setAttribute('data-ratiofixed', lock);
 
   if (name) text.setAttribute('data-object-name', name);
 
@@ -176,6 +180,7 @@ function detachText(
       'data-orig-anchor': originalAnchor,
       'data-origx': originalX,
       'data-origy': originalY,
+      'data-ratiofixed': oldLock,
       'data-textpath': '1',
       'text-anchor': curveAnchor,
       x: null,

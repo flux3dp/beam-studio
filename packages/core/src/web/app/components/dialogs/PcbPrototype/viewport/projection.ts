@@ -65,7 +65,13 @@ const nearestOnSegment = (p: Point, a: Point, b: Point) => {
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export const pick = (p: Point, holes: Hole[], polygons: Polygon[], tolerance: number): Pick => {
+export const pick = (
+  p: Point,
+  holes: Hole[],
+  polygons: Polygon[],
+  tolerance: number,
+  includeHoleArea = false,
+): Pick => {
   let nearest: Pick = { feature: 'free', x: p.x, y: p.y };
   let limit = tolerance;
 
@@ -73,7 +79,8 @@ export const pick = (p: Point, holes: Hole[], polygons: Polygon[], tolerance: nu
     const q = hole.end ? nearestOnSegment(p, hole, hole.end) : hole;
     const d = distance(p, q);
 
-    if (d <= limit) {
+    // Pan-tool clicks can hit the whole visible drill or slot. Measurements still snap to centers.
+    if (d <= limit || (includeHoleArea && nearest.feature === 'free' && d <= hole.diameter / 2)) {
       nearest = { feature: 'hole', hole: index, x: q.x, y: q.y };
       limit = d;
     }

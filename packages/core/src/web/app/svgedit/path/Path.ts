@@ -80,6 +80,8 @@ export default class Path implements ISVGPath {
 
   private topologyChanged = false;
 
+  private splitSegments?: Set<number>;
+
   segs: Segment[];
 
   selected_pts: number[];
@@ -118,6 +120,7 @@ export default class Path implements ISVGPath {
   }
 
   reloadGeometry(): void {
+    this.splitSegments = undefined;
     this.cornerModel = readCorners(this.elem);
     this.geometry = this.elem;
 
@@ -180,6 +183,34 @@ export default class Path implements ISVGPath {
     const segList = this.geometry.pathSegList;
     const segInfo = readNodeInfo(this.elem, 'data-segInfo');
     const nodeTypes = readNodeInfo(this.elem, 'data-nodeTypes');
+    const splits = this.splitSegments;
+
+    if (splits) {
+      // A split inserts a grip after the segment's start, even on a closing
+      // edge. Walk the old indices backwards once for a multi-node split.
+      let offset = splits.size;
+      const shift = (info: Record<number, unknown>, index: number) => {
+        if (info[index] !== undefined) info[index + offset] = info[index];
+        else delete info[index + offset];
+      };
+
+      for (let i = this.segs.length - 1; i >= 0 && offset; i--) {
+        const seg = this.segs[i];
+
+        shift(segInfo, i);
+
+        if (seg.endPoint && !seg.mate) shift(nodeTypes, seg.endPoint.index);
+
+        if (splits.has(i)) {
+          offset--;
+
+          if (seg.startPoint) delete nodeTypes[seg.startPoint.index + 1 + offset];
+
+          shift(segInfo, i);
+        }
+      }
+      this.splitSegments = undefined;
+    }
 
     const len = segList.numberOfItems;
 
@@ -356,6 +387,12 @@ export default class Path implements ISVGPath {
       }
     }
 
+    if (splits) {
+      if (this.elem.hasAttribute('data-nodeTypes')) this.saveNodeTypeInfo();
+
+      if (this.elem.hasAttribute('data-segInfo')) this.saveSegmentControlPointInfo();
+    }
+
     return this;
   }
 
@@ -463,6 +500,11 @@ export default class Path implements ISVGPath {
     }
 
     svgedit.path.insertItemBefore(this.geometry, newseg, index);
+
+    if (this.elem.hasAttribute('data-nodeTypes') || this.elem.hasAttribute('data-segInfo')) {
+      this.splitSegments ??= new Set();
+      this.splitSegments.add(index);
+    }
   }
 
   stripCurvesAtNode(nodeIndex: number): void {
@@ -668,11 +710,17 @@ export default class Path implements ISVGPath {
       this.saveSegmentControlPointInfo();
       this.endChanges('Delete Path Control Point');
     } else if (this.selected_pts.length > 0) {
+      const count = this.nodePoints.length;
+
       this.deleteNodePoints(this.selected_pts);
+
+      if (this.nodePoints.length === count) return;
+
       this.clearSelection();
 
       if (this.segs.length > 0) {
-        // Deleting an earlier subpath reindexes the remaining quadratic segments.
+        // Record the reindexed metadata before history captures the deletion.
+        this.saveNodeTypeInfo();
         this.saveSegmentControlPointInfo();
         this.endChanges('Delete Path Node Point(s)');
       } else {
@@ -734,6 +782,18 @@ export default class Path implements ISVGPath {
     this.hideAllNodes();
     for (let i = 0; i < sortedIndices.length; i += 1) {
       const nodePoint = this.nodePoints[sortedIndices[i]];
+
+      // A two-anchor loop with no surviving handles would become a
+      // line from the remaining anchor to itself.
+      if (
+        nodePoint.next &&
+        nodePoint.prev === nodePoint.next &&
+        !nodePoint.next.isSelected &&
+        !nodePoint.next.controlPoints.length
+      ) {
+        continue;
+      }
+
       const { segChanges, segIndexToRemove } = nodePoint.delete();
 
       this.applySegChanges(segChanges);
