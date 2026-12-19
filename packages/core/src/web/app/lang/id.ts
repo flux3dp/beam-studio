@@ -6191,6 +6191,11 @@ const lang: ILang = {
     recent_files_empty: 'Berkas Beam Studio yang Anda buka atau simpan akan muncul di sini.',
     recent_preview_unavailable: 'Pratinjau tidak tersedia',
     remove_from_recent: 'Hapus dari daftar',
+    sections: {
+      community: 'Komunitas',
+      documents: 'Dokumen',
+      resources: 'Sumber daya',
+    },
     shop: 'Toko',
     shop_products: 'Beli produk FLUX',
     start: {

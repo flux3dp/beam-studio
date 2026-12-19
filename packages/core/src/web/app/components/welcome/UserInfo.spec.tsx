@@ -56,6 +56,16 @@ describe('test UserInfo', () => {
     expect(container).toMatchSnapshot();
   });
 
+  it('keeps the full name and email available when desktop profile text is shortened', () => {
+    const email = 'alexandria.longaccountname+designteam@example.org';
+    const nickname = 'Alexandria Montgomery-Lindström';
+    const { getByRole, getByText } = render(<UserInfo user={{ email, info: { nickname } }} />);
+
+    expect(getByRole('button', { name: `My Account, ${nickname}, ${email}` })).toBeInTheDocument();
+    expect(getByText(nickname)).toHaveAttribute('title', nickname);
+    expect(getByText(email)).toHaveAttribute('title', email);
+  });
+
   it('should render correctly when not login', () => {
     const { container, getByText } = render(<UserInfo user={null} />);
 

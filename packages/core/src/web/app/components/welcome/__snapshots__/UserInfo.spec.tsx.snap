@@ -13,11 +13,11 @@ exports[`test UserInfo should render correctly 1`] = `
     >
       <div
         class="ant-flex css-dev-only-do-not-override-hash ant-flex-align-center"
-        style="gap: 16px;"
+        style="gap: 12px;"
       >
         <span
           class="ant-avatar ant-avatar-circle ant-avatar-image ant-avatar-icon avatar css-dev-only-do-not-override-hash"
-          style="width: 52px; height: 52px; font-size: 26px;"
+          style="width: 44px; height: 44px; font-size: 22px;"
         >
           <img
             alt=""
@@ -29,11 +29,13 @@ exports[`test UserInfo should render correctly 1`] = `
         >
           <div
             class="nickname"
+            title="mock-nickname"
           >
             mock-nickname
           </div>
           <div
             class="email"
+            title="mock-email"
           >
             mock-email
           </div>

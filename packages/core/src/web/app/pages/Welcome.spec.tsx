@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, within } from '@testing-library/react';
 
 import { queryRequired } from '@mocks/queryRequired';
 
@@ -8,6 +8,7 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import localeHelper from '@core/helpers/locale-helper';
 import storage from '@core/implementations/storage';
 
 jest.mock('@core/app/stores/globalPreferenceStore');
@@ -85,22 +86,9 @@ jest.mock('@core/app/actions/tabController', () => ({
   onFocused: jest.fn(),
 }));
 
-jest.mock('@core/helpers/api/flux-id', () => ({
-  axiosFluxId: {
-    get: jest.fn(),
-  },
-  fluxIDEvents: {
-    off: jest.fn(),
-    on: jest.fn(),
-  },
-  getCurrentUser: jest.fn(),
-}));
-
 const mockIsWeb = jest.fn();
 
 jest.mock('@core/helpers/is-web', () => mockIsWeb);
-
-jest.mock('@core/helpers/locale-helper', () => ({ isNorthAmerica: true, isTw: false }));
 
 jest.mock('@core/helpers/system-helper', () => ({
   isMac: () => true,
@@ -123,6 +111,9 @@ describe('test Welcome', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     sessionStorage.clear();
+    localeHelper.isNorthAmerica = true;
+    localeHelper.isTw = false;
+    useGlobalPreferenceStore.setState({ show_banners: false });
     useScreenStore.setState({ isMobile: false });
     mockGetIsWelcomeTab.mockReturnValue(true);
     mockUseWelcomeAudience.mockReturnValue({ hasMachine: false, isNewcomer: true });
@@ -136,6 +127,74 @@ describe('test Welcome', () => {
 
     expect(queryByRole('toolbar', { name: 'Standard Toolbar' })).toBeNull();
     useGlobalPreferenceStore.setState({ standard_toolbar: false });
+  });
+
+  it('groups the desktop navigation under three visible headings in reading order', () => {
+    const { getByRole } = render(<Welcome />);
+    const nav = within(getByRole('navigation'));
+
+    expect(nav.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+      'Documents',
+      'Resources',
+      'Community',
+    ]);
+
+    const destinations = (name: string) =>
+      within(nav.getByRole('group', { name }))
+        .getAllByRole('button')
+        .map((button) => button.id);
+
+    expect(destinations('Documents')).toEqual([
+      'welcome-tab-recent-files',
+      'welcome-tab-my-cloud',
+      'welcome-tab-templates',
+    ]);
+    expect(destinations('Resources')).toEqual(['welcome-tab-flux-101', 'welcome-tab-help-center', 'welcome-tab-beamy']);
+    expect(destinations('Community')).toEqual(['welcome-tab-follow', 'welcome-tab-dmkt']);
+  });
+
+  it('keeps a single current destination across groups and leaves it selected when opening external links', () => {
+    localeHelper.isTw = true;
+    localeHelper.isNorthAmerica = false;
+
+    const { getByRole } = render(<Welcome />);
+    const nav = within(getByRole('navigation'));
+
+    expect(nav.getByRole('button', { current: 'page' })).toHaveAccessibleName('Recent Files');
+    fireEvent.click(nav.getByRole('button', { name: 'Help Center' }));
+    expect(nav.getByRole('button', { current: 'page' })).toHaveAccessibleName('Help Center');
+    fireEvent.click(nav.getByRole('button', { name: 'Follow Us' }));
+    fireEvent.click(nav.getByRole('button', { name: 'Design Market' }));
+    fireEvent.click(getByRole('button', { name: 'Shop FLUX Products' }));
+
+    expect(mockOpen).toHaveBeenNthCalledWith(1, 'https://dmkt.io');
+    expect(mockOpen).toHaveBeenNthCalledWith(2, 'https://tw-shop.flux3dp.com/');
+    expect(nav.getByRole('button', { current: 'page' })).toHaveAccessibleName('Follow Us');
+    expect(sessionStorage.getItem('welcome-last-tab')).toBe('follow');
+  });
+
+  it('keeps Design Market available without a regional shop', () => {
+    localeHelper.isNorthAmerica = false;
+
+    const { getByRole, queryByText } = render(<Welcome />);
+
+    expect(queryByText('Shop FLUX Products')).toBeNull();
+    expect(getByRole('button', { name: 'Design Market' })).toBeInTheDocument();
+  });
+
+  it('preserves the current destination when switching between the sidebar and mobile tabs', () => {
+    const { getByRole, getByText, queryByRole } = render(<Welcome />);
+
+    fireEvent.click(getByText('Follow Us'));
+    act(() => useScreenStore.setState({ isMobile: true }));
+    expect(queryByRole('navigation')).toBeNull();
+    expect(getByText('Follow Us').closest('button')).toHaveAttribute('aria-current', 'page');
+
+    act(() => useScreenStore.setState({ isMobile: false }));
+
+    const community = within(getByRole('group', { name: 'Community' }));
+
+    expect(community.getByRole('button', { current: 'page' })).toHaveAccessibleName('Follow Us');
   });
 
   it('should render correctly', async () => {

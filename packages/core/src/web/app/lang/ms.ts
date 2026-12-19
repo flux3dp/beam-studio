@@ -6191,6 +6191,11 @@ const lang: ILang = {
     recent_files_empty: 'Fail Beam Studio yang anda buka atau simpan akan dipaparkan di sini.',
     recent_preview_unavailable: 'Pratonton tidak tersedia',
     remove_from_recent: 'Alih keluar daripada senarai',
+    sections: {
+      community: 'Komuniti',
+      documents: 'Dokumen',
+      resources: 'Sumber',
+    },
     shop: 'Kedai',
     shop_products: 'Beli produk FLUX',
     start: {

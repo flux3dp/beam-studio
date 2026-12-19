@@ -6346,6 +6346,11 @@ Machines > ‘Promark Name’ > Promark Settings`,
     recent_files_empty: 'Beam Studio files you open or save will show up here.',
     recent_preview_unavailable: 'Preview unavailable',
     remove_from_recent: 'Remove from list',
+    sections: {
+      community: 'Community',
+      documents: 'Documents',
+      resources: 'Resources',
+    },
     shop: 'Shop',
     shop_products: 'Shop FLUX Products',
     start: {

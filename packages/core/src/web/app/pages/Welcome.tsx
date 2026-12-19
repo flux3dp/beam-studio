@@ -105,8 +105,41 @@ interface MenuItem {
   isExternal?: boolean;
   key: MenuKey;
   label: string;
-  onClick?: () => void;
 }
+
+// Session restoration can precede the account loading, which changes the space left for navigation.
+const keepCurrentItemVisible = (button: HTMLButtonElement | null) => {
+  const menu = button?.closest('nav');
+
+  if (!button || !menu?.parentElement) return;
+
+  const sidebar = menu.parentElement;
+  const reveal = () => {
+    if (sidebar.contains(document.activeElement) && document.activeElement !== button) return;
+
+    // Compare with the unscrolled position so a growing profile cannot leave half a button at either edge.
+    const bottom = button.getBoundingClientRect().bottom + sidebar.scrollTop;
+
+    if (bottom > sidebar.getBoundingClientRect().bottom && menu.scrollHeight <= sidebar.clientHeight) {
+      menu.scrollIntoView?.({ block: 'start' });
+    } else {
+      button.scrollIntoView?.({ block: 'nearest' });
+    }
+  };
+
+  reveal();
+
+  if (typeof ResizeObserver === 'undefined') return;
+
+  const observer = new ResizeObserver(reveal);
+
+  observer.observe(sidebar);
+  observer.observe(menu);
+
+  if (menu.previousElementSibling) observer.observe(menu.previousElementSibling);
+
+  return () => observer.disconnect();
+};
 
 const twBanner: IBanner = {
   image_desktop: 'core-img/welcome-page/banner_tw_desktop.png',
@@ -235,52 +268,41 @@ const Welcome = (): ReactNode => {
     };
   }, [setUser]);
 
-  const menuItems = [
-    // desktop: files on disk; web: drafts and copies kept in this browser
+  const sections: Array<{ items: MenuItem[]; key: keyof typeof t.sections }> = [
     {
-      icon: <FolderOpenOutlined />,
-      key: 'recent-files',
-      label: t.recent_files,
+      items: [
+        { icon: <FolderOpenOutlined />, key: 'recent-files', label: t.recent_files },
+        { icon: <CloudOutlined />, key: 'my-cloud', label: tMyCloud.title },
+        { icon: <AppstoreOutlined />, key: 'templates', label: tTemplates.templates },
+      ],
+      key: 'documents',
     },
     {
-      icon: <CloudOutlined />,
-      key: 'my-cloud',
-      label: tMyCloud.title,
-    },
-    // whole projects to start from, beside the user's own files
-    {
-      icon: <AppstoreOutlined />,
-      key: 'templates',
-      label: tTemplates.templates,
-    },
-    // What helps with the work comes before the links that lead out of the app
-    {
-      icon: <LeftPanelIcons.Book className={styles['book-icon']} />,
-      key: 'flux-101',
-      label: tFlux101.title,
+      items: [
+        { icon: <LeftPanelIcons.Book className={styles['book-icon']} />, key: 'flux-101', label: tFlux101.title },
+        {
+          icon: <QuestionCircleOutlined className={isMobile ? undefined : styles['help-icon']} />,
+          key: 'help-center',
+          label: tMenu.help_center,
+        },
+        { icon: <LeftPanelIcons.Beamy className={styles['beamy-icon']} />, key: 'beamy', label: tBeamy.ask },
+      ],
+      key: 'resources',
     },
     {
-      icon: <QuestionCircleOutlined />,
-      key: 'help-center',
-      label: tMenu.help_center,
+      items: [
+        { icon: <LikeOutlined />, key: 'follow', label: tMenu.follow_us },
+        {
+          icon: <DmktIcon className={styles['dmkt-icon']} />,
+          isExternal: true,
+          key: 'dmkt',
+          label: 'Design Market',
+        },
+      ],
+      key: 'community',
     },
-    {
-      icon: <LeftPanelIcons.Beamy className={styles['beamy-icon']} />,
-      key: 'beamy',
-      label: tBeamy.ask,
-    },
-    {
-      icon: <LikeOutlined />,
-      key: 'follow',
-      label: tMenu.follow_us,
-    },
-    {
-      icon: <DmktIcon className={styles['dmkt-icon']} />,
-      isExternal: true,
-      key: 'dmkt',
-      label: 'Design Market',
-    },
-  ].filter(Boolean) as MenuItem[];
+  ];
+  const menuItems = sections.flatMap(({ items }) => items);
 
   // Once opened, Beamy stays mounted (hidden) so switching tabs does not reload the chat and lose the conversation
   const [hasOpenedBeamy, setHasOpenedBeamy] = useState(false);
@@ -443,25 +465,38 @@ const Welcome = (): ReactNode => {
             </CapsuleTabs>
           ) : (
             <nav className={styles.menu}>
-              {menuItems.map((item) => (
-                <button
-                  aria-current={activeKey === item.key ? 'page' : undefined}
-                  className={classNames(styles['menu-item'], { [styles.active]: activeKey === item.key })}
-                  id={`welcome-tab-${item.key}`}
-                  key={item.key}
-                  onClick={() => onChangeActiveKey(item.key)}
-                  type="button"
-                >
-                  {item.icon} {item.label}
-                  {item.isExternal && <ExportOutlined aria-hidden className={styles.external} />}
-                </button>
+              {sections.map(({ items, key }) => (
+                <div aria-labelledby={`welcome-section-${key}`} key={key} role="group">
+                  <h2 className={styles['section-title']} id={`welcome-section-${key}`}>
+                    {t.sections[key]}
+                  </h2>
+                  {items.map((item) => (
+                    <button
+                      aria-current={activeKey === item.key ? 'page' : undefined}
+                      className={classNames(styles['menu-item'], { [styles.active]: activeKey === item.key })}
+                      id={`welcome-tab-${item.key}`}
+                      key={item.key}
+                      onClick={() => onChangeActiveKey(item.key)}
+                      ref={activeKey === item.key ? keepCurrentItemVisible : undefined}
+                      type="button"
+                    >
+                      <span aria-hidden className={styles.icon}>
+                        {item.icon}
+                      </span>
+                      {item.label}
+                      {item.isExternal && <ExportOutlined aria-hidden className={styles.external} />}
+                    </button>
+                  ))}
+                </div>
               ))}
             </nav>
           )}
           {!isMobile && defaultShopBanner && (
             <div className={styles.shop}>
               <button className={styles['shop-link']} onClick={() => browser.open(defaultShopBanner.url)} type="button">
-                <ShoppingOutlined />
+                <span aria-hidden className={styles.icon}>
+                  <ShoppingOutlined />
+                </span>
                 {t.shop_products}
                 <ExportOutlined aria-hidden className={styles.external} />
               </button>

@@ -1,25 +1,74 @@
 @use '@core/styles/variables' as variables;
+@use '@core/styles/tokens' as tokens;
 
 .info {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: #f0f0f0;
 
   @media screen and (min-width: 601px) {
-    min-height: 164px;
-    gap: 16px;
-    &:has(.login-hint) {
-      min-height: 128px;
-      gap: 12px;
-      flex-shrink: 0;
+    --profile-text: #{tokens.role(text)};
+    --profile-secondary: #{tokens.role(text-secondary)};
+    flex: none;
+    gap: 12px;
+    margin-inline: var(--sidebar-inset);
+    padding-block: 16px;
+    border-bottom: 1px solid tokens.role(divider);
+
+    @container welcome-sidebar (max-height: 720px) {
+      gap: 8px;
+      padding-block: 12px;
     }
-    padding: 0 24px;
+
+    .user-profile-btn {
+      background: transparent;
+
+      &:hover {
+        background: tokens.role(surface-hover);
+      }
+    }
+
+    .nickname,
+    .email {
+      max-width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .action-section button {
+      height: auto;
+      min-height: 40px;
+      padding: 8px;
+      border-radius: 10px;
+      box-shadow: none;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 20px;
+      white-space: normal;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+
+      &:not(:hover, :active) {
+        color: tokens.role(text);
+        background: tokens.role(surface-raised);
+        border-color: tokens.role(divider);
+      }
+    }
   }
 
   @media screen and (max-width: 600px) {
+    background: variables.$backgroundColor;
     padding: 12px;
     gap: 8px;
+
+    .user-profile-btn {
+      transition: all 0.2s ease-in-out;
+
+      &:hover {
+        border-color: #d9d9d9;
+      }
+    }
   }
 
   .user-profile-btn {
@@ -27,15 +76,9 @@
     border-radius: 12px;
     padding: 0;
     cursor: pointer;
-    transition: all 0.2s ease-in-out;
-
-    // the same hover and focus as the menu items in the sidebar below
-    &:hover {
-      border-color: #d9d9d9;
-    }
 
     &:focus-visible {
-      outline: 2px solid variables.$focus-edge-color;
+      outline: 2px solid var(--focus-edge-color, variables.$focus-edge-color);
       outline-offset: 2px;
     }
   }
@@ -50,7 +93,7 @@
   .credits {
     margin: 4px 0 0;
     background: rgba(variables.$reward-yellow, 0.25);
-    color: variables.$primary-gray;
+    color: var(--profile-text, variables.$primary-gray);
     white-space: normal;
   }
 
@@ -58,7 +101,11 @@
     flex-shrink: 0;
 
     .default-avatar {
-      font-size: 52px;
+      font-size: 44px;
+
+      @media screen and (max-width: 600px) {
+        font-size: 52px;
+      }
     }
   }
 
@@ -66,7 +113,7 @@
     font-size: 14px;
     line-height: 20px;
     font-weight: 400;
-    color: #595959;
+    color: var(--profile-secondary, #595959);
     text-align: center;
     // two even lines instead of one long line and a stray word
     text-wrap: balance;
@@ -75,11 +122,11 @@
   .nickname {
     font-size: 16px;
     font-weight: bold;
-    color: #000;
+    color: var(--profile-text, #000);
   }
 
   .email {
     font-size: 14px;
-    color: #525252;
+    color: var(--profile-secondary, #525252);
   }
 }

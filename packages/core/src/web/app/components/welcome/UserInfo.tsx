@@ -43,17 +43,21 @@ const UserInfo = ({ user }: Props): ReactNode => {
           onClick={() => dialogCaller.showFluxCreditDialog()}
           type="button"
         >
-          <Flex align="center" gap={16}>
+          <Flex align="center" gap={isMobile ? 16 : 12}>
             <Avatar
               alt=""
               className={styles.avatar}
               icon={<TopBarIcons.Account className={styles['default-avatar']} />}
-              size={isMobile ? 40 : 52}
+              size={isMobile ? 40 : 44}
               src={user?.info?.avatar || undefined}
             />
             <Flex align="start" className={styles.text} justify="center" vertical>
-              <div className={styles.nickname}>{nickname}</div>
-              <div className={styles.email}>{user.email}</div>
+              <div className={styles.nickname} title={isMobile ? undefined : nickname}>
+                {nickname}
+              </div>
+              <div className={styles.email} title={isMobile ? undefined : user.email}>
+                {user.email}
+              </div>
               {creditText && (
                 <Tag bordered={false} className={styles.credits}>
                   {creditText}

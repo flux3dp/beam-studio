@@ -6191,6 +6191,11 @@ const lang: ILang = {
     recent_files_empty: 'Các tệp Beam Studio bạn mở hoặc lưu sẽ xuất hiện ở đây.',
     recent_preview_unavailable: 'Không có bản xem trước',
     remove_from_recent: 'Xóa khỏi danh sách',
+    sections: {
+      community: 'Cộng đồng',
+      documents: 'Tài liệu',
+      resources: 'Tài nguyên',
+    },
     shop: 'Cửa hàng',
     shop_products: 'Mua sản phẩm FLUX',
     start: {

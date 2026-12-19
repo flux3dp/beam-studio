@@ -6191,6 +6191,11 @@ const lang: ILang = {
     recent_files_empty: 'Beam Studio-bestanden die u opent of opslaat, verschijnen hier.',
     recent_preview_unavailable: 'Voorbeeld niet beschikbaar',
     remove_from_recent: 'Uit lijst verwijderen',
+    sections: {
+      community: 'Community',
+      documents: 'Documenten',
+      resources: 'Hulpmiddelen',
+    },
     shop: 'Winkel',
     shop_products: 'FLUX-producten kopen',
     start: {

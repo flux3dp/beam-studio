@@ -6191,6 +6191,11 @@ const lang: ILang = {
     recent_files_empty: '열거나 저장한 Beam Studio 파일이 여기에 표시됩니다.',
     recent_preview_unavailable: '미리보기를 사용할 수 없음',
     remove_from_recent: '목록에서 제거',
+    sections: {
+      community: '커뮤니티',
+      documents: '문서',
+      resources: '자료',
+    },
     shop: '상점',
     shop_products: 'FLUX 제품 구매',
     start: {

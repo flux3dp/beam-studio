@@ -6191,6 +6191,11 @@ const lang: ILang = {
     recent_files_empty: 'Beam Studio-filer som du öppnar eller sparar visas här.',
     recent_preview_unavailable: 'Förhandsvisning saknas',
     remove_from_recent: 'Ta bort från listan',
+    sections: {
+      community: 'Community',
+      documents: 'Dokument',
+      resources: 'Resurser',
+    },
     shop: 'Butik',
     shop_products: 'Köp FLUX-produkter',
     start: {

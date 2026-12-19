@@ -6191,6 +6191,11 @@ const lang: ILang = {
     recent_files_empty: 'Τα αρχεία Beam Studio που ανοίγετε ή αποθηκεύετε θα εμφανίζονται εδώ.',
     recent_preview_unavailable: 'Η προεπισκόπηση δεν είναι διαθέσιμη',
     remove_from_recent: 'Αφαίρεση από τη λίστα',
+    sections: {
+      community: 'Κοινότητα',
+      documents: 'Έγγραφα',
+      resources: 'Πόροι',
+    },
     shop: 'Κατάστημα',
     shop_products: 'Αγορά προϊόντων FLUX',
     start: {

@@ -6191,6 +6191,11 @@ const lang: ILang = {
     recent_files_empty: 'Avaamasi tai tallentamasi Beam Studio -tiedostot näkyvät täällä.',
     recent_preview_unavailable: 'Esikatselu ei saatavilla',
     remove_from_recent: 'Poista luettelosta',
+    sections: {
+      community: 'Yhteisö',
+      documents: 'Asiakirjat',
+      resources: 'Resurssit',
+    },
     shop: 'Kauppa',
     shop_products: 'Osta FLUX-tuotteita',
     start: {

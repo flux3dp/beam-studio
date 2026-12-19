@@ -1,7 +1,7 @@
 @use '@core/styles/variables' as variables;
 @use '@core/styles/mixins' as mixins;
+@use '@core/styles/tokens' as tokens;
 
-$border-color: #e0e0e0;
 $header-height: 60px;
 
 .container {
@@ -74,15 +74,20 @@ $header-height: 60px;
       display: flex;
       flex-direction: column;
       @media screen and (min-width: 601px) {
-        border-right: 1px solid $border-color;
+        --sidebar-inset: 20px;
+        --focus-edge-color: #{tokens.role(focus)};
+        container: welcome-sidebar / size;
+        background: tokens.role(surface-raised);
+        border-right: 1px solid tokens.role(divider);
         flex: 0 0 variables.$welcomePageSidePanelWidth;
+        min-width: 0;
         min-height: 0;
-        @media (max-width: 1023px) {
-          flex-basis: 240px;
-        }
+        overflow-y: auto;
+        scroll-padding-block: 8px;
 
-        > * {
-          padding: 20px 24px;
+        @media (max-width: 1023px) {
+          --sidebar-inset: 12px;
+          flex-basis: 240px;
         }
       }
       @media screen and (max-width: 600px) {
@@ -91,64 +96,140 @@ $header-height: 60px;
       }
 
       .menu {
-        flex: 1;
         display: flex;
+        flex: 1;
         flex-direction: column;
-        gap: 4px;
         min-height: 0;
-        @media (min-width: 601px) and (max-width: 1023px) {
-          padding: 16px 20px;
-        }
-        font-size: 16px;
+        padding: 20px var(--sidebar-inset);
+        gap: 20px;
         overflow-y: auto;
-        border-top: 1px solid $border-color;
+        scroll-padding-block: 8px;
 
-        .menu-item {
-          min-height: 44px;
-          flex-shrink: 0;
-          line-height: 24px;
+        .section-title {
+          margin: 0 12px 4px;
+          font-size: 13px;
+          font-weight: 600;
+          line-height: 20px;
+          color: tokens.role(text-secondary);
           overflow-wrap: anywhere;
+        }
 
-          > svg,
-          > span:first-child {
-            flex: none;
-          }
-          display: flex;
-          align-items: center;
+        @container welcome-sidebar (max-height: 720px) {
+          padding-block: 12px;
+          gap: 12px;
+        }
+
+        // Below this height scroll the entire rail, so the account and shop do not crowd out the menu.
+        @container welcome-sidebar (max-height: 600px) {
+          flex: 1 0 auto;
+          overflow: visible;
+          padding-block: 8px;
+        }
+
+        @container welcome-sidebar (max-height: 500px) {
+          padding-block: 4px;
           gap: 8px;
-          padding: 0 20px;
-          border-radius: 12px;
-          border: 1px solid transparent;
-          background: none;
-          font-size: inherit;
-          color: inherit;
-          text-align: start;
-          cursor: pointer;
-          transition: all 0.2s ease-in-out;
 
-          &:hover {
-            border-color: #d9d9d9;
-            background: rgba(0, 0, 0, 0.02);
-          }
-
-          &:focus-visible {
-            outline: 2px solid variables.$focus-edge-color;
-            outline-offset: 2px;
-          }
-
-          &.active {
-            border-color: #1677ff;
-            color: #1677ff;
-            background: variables.$light-blue;
+          .section-title {
+            margin-bottom: 2px;
           }
         }
       }
 
-      // Marks an entry that opens a website, at the far end of its row
-      .external {
-        margin-left: auto;
-        font-size: 14px;
-        color: #8c8c8c;
+      .menu .menu-item,
+      .shop-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        padding: 4px 12px;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        color: tokens.role(text);
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 20px;
+        text-align: start;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+        transition: background-color 120ms ease;
+
+        .icon {
+          display: flex;
+          align-items: center;
+          flex: 0 0 20px;
+          // The Design Market icon's built-in end margin must not widen its column.
+          min-width: 0;
+          height: 20px;
+          font-size: 20px;
+          line-height: 1;
+          color: tokens.role(text-secondary);
+        }
+
+        .book-icon {
+          transform: scale(1.4);
+        }
+
+        .help-icon {
+          transform: scale(0.9);
+        }
+
+        .beamy-icon {
+          transform: translateY(1px) scale(1.25);
+        }
+
+        .dmkt-icon {
+          transform: scale(1.5);
+        }
+
+        .external {
+          margin-inline-start: auto;
+          flex: none;
+          font-size: 14px;
+          color: tokens.role(text-secondary);
+        }
+
+        @media (hover: hover) {
+          &:hover {
+            background: tokens.role(surface-hover);
+          }
+        }
+
+        &:focus-visible {
+          @include mixins.keyboard-focus-ring;
+        }
+
+        &.active {
+          background: tokens.role(surface-selected);
+          color: tokens.role(action);
+          font-weight: 600;
+          .icon {
+            color: inherit;
+          }
+        }
+
+        &:active {
+          background: tokens.role(divider);
+        }
+
+        &.active:active {
+          background: rgba(variables.$primary-blue, 0.16);
+        }
+
+        @media (pointer: fine) {
+          @container welcome-sidebar (max-height: 672px) {
+            min-height: 40px;
+          }
+          @container welcome-sidebar (max-height: 600px) {
+            min-height: 36px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
       }
 
       .tabs {
@@ -158,7 +239,7 @@ $header-height: 60px;
         :global(.adm-capsule-tabs-tab-list) {
           padding-block: 4px;
         }
-        border-top: 1px solid $border-color;
+        border-top: 1px solid variables.$panelBorderColor;
 
         .menu-item {
           display: flex;
@@ -182,41 +263,37 @@ $header-height: 60px;
         .external {
           margin-left: 0;
           font-size: 12px;
+          color: variables.$disabled-gray;
         }
       }
 
-      // A quiet link under the navigation: the shop is a way out of the app, not what the page is for
       .shop {
-        border-top: 1px solid $border-color;
-        @media screen and (min-width: 601px) {
-          padding: 12px 24px;
+        flex: none;
+        margin-inline: var(--sidebar-inset);
+        padding-block: 12px;
+        border-top: 1px solid tokens.role(divider);
+
+        @container welcome-sidebar (max-height: 720px) {
+          padding-block: 8px;
+        }
+
+        @container welcome-sidebar (max-height: 500px) {
+          padding-block: 4px;
         }
 
         .shop-link {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          width: 100%;
-          height: 40px;
-          padding: 0 20px;
-          border: 1px solid transparent;
-          border-radius: 12px;
-          background: none;
+          gap: 4px;
+          min-height: 40px;
           font-size: 14px;
-          color: #595959;
-          text-align: start;
-          cursor: pointer;
-          transition: all 0.2s ease-in-out;
+          color: tokens.role(text-secondary);
+          text-wrap: balance;
 
-          &:hover {
-            border-color: #d9d9d9;
-            background: rgba(0, 0, 0, 0.02);
-            color: #333333;
+          .icon {
+            margin-inline-end: 8px;
           }
 
-          &:focus-visible {
-            outline: 2px solid variables.$focus-edge-color;
-            outline-offset: 2px;
+          @media (pointer: coarse) {
+            min-height: 44px;
           }
         }
       }

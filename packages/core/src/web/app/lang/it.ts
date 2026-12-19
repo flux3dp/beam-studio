@@ -6191,6 +6191,11 @@ const lang: ILang = {
     recent_files_empty: 'I file Beam Studio che apri o salvi compariranno qui.',
     recent_preview_unavailable: 'Anteprima non disponibile',
     remove_from_recent: 'Rimuovi dall’elenco',
+    sections: {
+      community: 'Community',
+      documents: 'Documenti',
+      resources: 'Risorse',
+    },
     shop: 'Negozio',
     shop_products: 'Acquista prodotti FLUX',
     start: {

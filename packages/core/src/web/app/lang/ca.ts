@@ -6191,6 +6191,11 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     recent_files_empty: 'Els fitxers de Beam Studio que obris o desis apareixeran aquí.',
     recent_preview_unavailable: 'Vista prèvia no disponible',
     remove_from_recent: 'Treu de la llista',
+    sections: {
+      community: 'Comunitat',
+      documents: 'Documents',
+      resources: 'Recursos',
+    },
     shop: 'Botiga',
     shop_products: 'Comprar productes FLUX',
     start: {

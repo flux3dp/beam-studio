@@ -6343,6 +6343,11 @@ const lang: ILang = {
     recent_files_empty: '您開啟或儲存過的 Beam Studio 檔案會出現在這裡。',
     recent_preview_unavailable: '無法顯示預覽',
     remove_from_recent: '從清單移除',
+    sections: {
+      community: '社群',
+      documents: '文件',
+      resources: '資源',
+    },
     shop: '商城',
     shop_products: '選購 FLUX 商品',
     start: {

@@ -6191,6 +6191,11 @@ const lang: ILang = {
     recent_files_empty: 'Zde se zobrazí soubory Beam Studio, které otevřete nebo uložíte.',
     recent_preview_unavailable: 'Náhled není dostupný',
     remove_from_recent: 'Odebrat ze seznamu',
+    sections: {
+      community: 'Komunita',
+      documents: 'Dokumenty',
+      resources: 'Zdroje',
+    },
     shop: 'Obchod',
     shop_products: 'Koupit produkty FLUX',
     start: {

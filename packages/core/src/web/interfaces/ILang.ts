@@ -5919,6 +5919,11 @@ export interface ILang {
     recent_files_empty: string;
     recent_preview_unavailable: string;
     remove_from_recent: string;
+    sections: {
+      community: string;
+      documents: string;
+      resources: string;
+    };
     shop: string;
     shop_products: string;
     start: {
