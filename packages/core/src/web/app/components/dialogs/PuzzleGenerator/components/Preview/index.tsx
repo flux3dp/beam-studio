@@ -1,19 +1,18 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
-import { Tooltip } from 'antd';
-import classNames from 'classnames';
+import { PictureOutlined } from '@ant-design/icons';
 import type Konva from 'konva';
 import { Group, Image, Layer, Stage } from 'react-konva';
 import useImage from 'use-image';
 
 import { PreviewHeading } from '@core/app/components/Generators/GeneratorDialog';
-import { useIsMobile } from '@core/app/stores/screenStore';
+import { DesignModes } from '@core/app/components/Generators/PreviewModes';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import useI18n from '@core/helpers/useI18n';
 
-import { COLORS, MM_PER_INCH, STAGE_PADDING, STROKE_PX, THUMB_PAD } from '../../constants';
+import { COLORS, MM_PER_INCH, STAGE_PADDING, STROKE_PX } from '../../constants';
 import type { ViewMode } from '../../constants';
-import { computeImagePlacement, computePuzzleGeometry, drawShapeClipPath } from '../../geometry';
+import { computeExportLayout, computeImagePlacement, computePuzzleGeometry, drawShapeClipPath } from '../../geometry';
 import useContainerSize from '../../hooks/useContainerSize';
 import type { ClipContext, PuzzleGeometry, PuzzleState, PuzzleTypeConfig } from '../../types';
 
@@ -23,7 +22,6 @@ import ExplodedScene from './ExplodedScene';
 import styles from './Preview.module.scss';
 
 interface PreviewProps {
-  dimensions: { height: number; width: number };
   onGeometryComputed?: (geometry: PuzzleGeometry) => void;
   onViewModeChange: (mode: ViewMode) => void;
   state: PuzzleState;
@@ -32,21 +30,23 @@ interface PreviewProps {
 }
 
 const Preview = ({
-  dimensions,
   onGeometryComputed,
   onViewModeChange,
   state,
   typeConfig,
   viewMode,
 }: PreviewProps): React.JSX.Element => {
-  const { generators: tGenerators, puzzle_generator: t } = useI18n();
-  const isMobile = useIsMobile();
-  const thumbSize = isMobile ? 40 : 44; // inner artwork, inside a 2px border
+  const { puzzle_generator: t, recipe_generator } = useI18n();
   const isInch = useStorageStore((s) => s.isInch);
   const { containerRef, size: stageSize } = useContainerSize();
 
   const shapeType = typeConfig.id;
-  const colors = COLORS[viewMode];
+  const [wood, setWood] = useState(true);
+  const showWood = wood && viewMode === 'design';
+  const [grain] = useImage(showWood ? 'core-img/material-catalog/wood_plywood.jpg' : '');
+  const colors = showWood
+    ? { ...COLORS.design, boardBase: '#77441c', pieces: '#60330f', raisedEdges: '#74401d' }
+    : COLORS[viewMode];
 
   // Destructure geometry-affecting fields for stable memoization
   const { border, columns, image, orientation, pieceSize, rows, tabSize, typeId } = state;
@@ -96,6 +96,9 @@ const Preview = ({
   }, [meta.fillsBoundingBox, geometry.clipContext]);
 
   const imageClip = useMemo(() => {
+    // Bleed is exported, but the assembled product stops at the cut perimeter.
+    if (showWood) return createClipFunc(geometry.clipContext);
+
     const expandedContext: ClipContext = {
       ...geometry.clipContext,
       height: geometry.clipContext.height + state.image.bleed * 2,
@@ -103,7 +106,7 @@ const Preview = ({
     };
 
     return createClipFunc(expandedContext);
-  }, [state.image.bleed, geometry.clipContext]);
+  }, [state.image.bleed, geometry.clipContext, showWood]);
 
   // View layout
   const viewLayout = useMemo(
@@ -142,8 +145,10 @@ const Preview = ({
     konvaImage && imageLayout ? (
       <Group clipFunc={imageClip}>
         <Image
+          globalCompositeOperation={showWood && image.exportAs === 'engrave' ? 'multiply' : 'source-over'}
           height={imageLayout.height}
           image={konvaImage}
+          opacity={showWood ? 0.89 : 1}
           width={imageLayout.width}
           x={imageLayout.x}
           y={imageLayout.y}
@@ -166,6 +171,7 @@ const Preview = ({
         geometry={geometry}
         imageOverlay={showImage ? imageOverlayNode : undefined}
         strokeWidth={strokeWidth}
+        wood={showWood ? grain : undefined}
       />
     ) : (
       <ExplodedScene
@@ -181,16 +187,6 @@ const Preview = ({
     );
   };
 
-  // Thumbnails
-  const thumbConfigs = useMemo(
-    () =>
-      (['design', 'exploded'] as const).map((mode) => ({
-        layout: computeViewLayout(mode, thumbSize, thumbSize, THUMB_PAD, THUMB_PAD, geometry, state.border.enabled),
-        mode,
-      })),
-    [geometry, state.border.enabled, thumbSize],
-  );
-
   // Legend (exploded mode only)
   const legendEntries = useMemo(() => {
     if (viewMode !== 'exploded') return [];
@@ -203,15 +199,28 @@ const Preview = ({
     ].filter(Boolean) as Array<{ color: string; label: string }>;
   }, [viewMode, state.border.enabled, state.border.guideLines, t]);
 
-  // Dimension display
-  const dimensionText = isInch
-    ? `${(dimensions.width / MM_PER_INCH).toFixed(2)} × ${(dimensions.height / MM_PER_INCH).toFixed(2)}\u00A0in`
-    : `${dimensions.width} × ${dimensions.height}\u00A0mm`;
+  // Curved boundaries can remove or merge cells, so only an uncut grid has a known piece count.
+  const parts = meta.fillsBoundingBox
+    ? `${t.piece_count} · ${columns * rows}`
+    : `${t.columns} ${columns} · ${t.rows} ${rows}`;
+  const exploded = viewMode === 'exploded';
+  const inset = border.enabled ? border.width * 2 : 0;
+  const { totalHeight, totalWidth } = showWood
+    ? { totalHeight: geometry.layout.height + inset, totalWidth: geometry.layout.width + inset }
+    : computeExportLayout(geometry, exploded && border.enabled);
+  const format = (mm: number) => (isInch ? (mm / MM_PER_INCH).toFixed(2) : Number(mm.toFixed(2)));
+
+  const heading =
+    !exploded && border.enabled
+      ? `${parts} · ${t.layers.pieces} ${format(geometry.layout.width)} × ${format(geometry.layout.height)} ${isInch ? 'in' : 'mm'}`
+      : parts;
 
   return (
-    <div className={classNames(styles['preview-area'], { [styles.mobile]: isMobile })}>
-      <PreviewHeading>{dimensionText}</PreviewHeading>
-
+    <div className={styles['preview-area']}>
+      <PreviewHeading heading={heading}>
+        {!exploded && border.enabled && `${t.board_base} `}
+        {`${format(totalWidth)} × ${format(totalHeight)}\u00A0${isInch ? 'in' : 'mm'}`}
+      </PreviewHeading>
       <div className={styles['preview-canvas']} ref={containerRef}>
         <Stage height={stageSize.height} width={stageSize.width}>
           <Layer
@@ -224,25 +233,6 @@ const Preview = ({
           </Layer>
         </Stage>
       </div>
-      <div className={styles['view-mode-overlay']}>
-        {thumbConfigs.map(({ layout: thumbLayout, mode }) => (
-          <Tooltip
-            key={mode}
-            title={mode === 'design' ? tGenerators.general.design_preview : tGenerators.general.exploded_view}
-          >
-            <div
-              className={classNames(styles['view-mode-btn'], { [styles.active]: viewMode === mode })}
-              onClick={() => onViewModeChange(mode)}
-            >
-              <Stage height={thumbSize} listening={false} width={thumbSize}>
-                <Layer scaleX={thumbLayout.scale} scaleY={thumbLayout.scale} x={thumbSize / 2} y={thumbSize / 2}>
-                  {renderScene(mode, COLORS[mode], thumbLayout)}
-                </Layer>
-              </Stage>
-            </div>
-          </Tooltip>
-        ))}
-      </div>
       {legendEntries.length > 0 && (
         <div className={styles['color-legend']}>
           {legendEntries.map((entry) => (
@@ -253,6 +243,22 @@ const Preview = ({
           ))}
         </div>
       )}
+      <DesignModes
+        extra={{
+          active: showWood,
+          icon: <PictureOutlined />,
+          label: recipe_generator.wood_preview,
+          onClick: () => {
+            setWood(true);
+            onViewModeChange('design');
+          },
+        }}
+        onChange={(mode) => {
+          setWood(false);
+          onViewModeChange(mode);
+        }}
+        value={viewMode}
+      />
     </div>
   );
 };

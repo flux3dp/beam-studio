@@ -3,6 +3,16 @@
 }
 
 .options-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-height: 40px;
+  button {
+    padding-inline: 0;
+    font-size: 13px;
+  }
   font-size: 16px;
   font-weight: 600;
   margin-bottom: 16px;
@@ -14,4 +24,27 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.dimensions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+  align-items: end;
+  gap: 6px;
+  label {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+    font-size: 13px;
+  }
+  :global(.anticon-link) {
+    align-self: end;
+    margin-bottom: 9px;
+  }
+  :global(.ant-input-number-group-addon) {
+    padding-inline: 6px;
+  }
+  :global(.ant-input-number-group-wrapper) {
+    min-width: 0;
+    width: 100%;
+  }
 }

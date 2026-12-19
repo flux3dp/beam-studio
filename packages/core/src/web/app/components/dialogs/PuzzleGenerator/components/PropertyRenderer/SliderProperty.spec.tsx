@@ -27,6 +27,7 @@ test.each([
     />,
   );
 
+  expect(screen.getByRole('slider', { name: 'Columns' })).toBeInTheDocument();
   fireEvent.change(screen.getByRole('textbox'), { target: { value: String(input) } });
   expect(setValue).toHaveBeenCalledWith(key, expected);
 });

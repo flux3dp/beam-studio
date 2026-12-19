@@ -31,7 +31,7 @@ export const COLORS = {
 } as const;
 
 export type ViewMode = keyof typeof COLORS;
-export type ColorSet = (typeof COLORS)[ViewMode];
+export type ColorSet = Record<keyof typeof COLORS.design, string>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GEOMETRY - Shape and layout constants
@@ -105,9 +105,6 @@ export const STROKE_PX = 1.5;
 
 /** Guide lines are thinner than main strokes (ratio relative to STROKE_PX) */
 export const GUIDE_STROKE_RATIO = 0.6;
-
-/** Padding inside thumbnail buttons */
-export const THUMB_PAD = 8;
 
 /** Millimeters per inch for unit conversion */
 export const MM_PER_INCH = 25.4;

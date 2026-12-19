@@ -23,28 +23,22 @@ const TypeSelector = ({ currentTypeId, onTypeChange, puzzleTypes }: TypeSelector
   return (
     <div className={classNames(styles['type-selector'], { [styles.mobile]: isMobile })}>
       {puzzleTypes.map((puzzleType) => (
-        <div
+        <button
+          aria-pressed={puzzleType.id === currentTypeId}
           className={classNames(styles['type-item'], {
             [styles.selected]: puzzleType.id === currentTypeId,
           })}
           key={puzzleType.id}
           onClick={() => onTypeChange(puzzleType.id)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onTypeChange(puzzleType.id);
-            }
-          }}
-          role="button"
-          tabIndex={0}
           title={resolveTypeName(t, puzzleType.nameKey)}
+          type="button"
         >
           {puzzleType.thumbnail ? (
             <img alt={resolveTypeName(t, puzzleType.nameKey)} src={puzzleType.thumbnail} />
           ) : (
             <div className={styles.placeholder}>{resolveTypeName(t, puzzleType.nameKey)}</div>
           )}
-        </div>
+        </button>
       ))}
     </div>
   );

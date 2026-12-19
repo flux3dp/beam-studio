@@ -8,6 +8,7 @@ import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/
 import useBoxgenWorkarea from '@core/app/components/boxgen/useBoxgenWorkarea';
 import GeneratorDialog, { GeneratorWorkspace } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
+import GeneratorTitle from '@core/app/components/Generators/GeneratorTitle';
 import {
   getRememberedSettings,
   isSameSettings,
@@ -34,7 +35,7 @@ interface PuzzleGeneratorProps {
 }
 
 const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element => {
-  const { generators: tGenerators, global: tGlobal, puzzle_generator: t, topbar } = useI18n();
+  const { generators: tGenerators, global: tGlobal, puzzle_generator: t, recipe_generator, topbar } = useI18n();
 
   const defaultType = getDefaultPuzzleType();
   // the settings of the last import in this tab, if its puzzle type still exists, in the initial view
@@ -192,20 +193,20 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
       maskClosable={false}
       onCancel={onClose}
       open
-      title={tGenerators.puzzle_generator}
+      recenterOnResize
+      title={<GeneratorTitle id="puzzle" />}
     >
       <GeneratorWorkspace
         preview={
           <ErrorBoundary
             fallbackRender={({ error }) => (
               <div className={styles['preview-error']}>
-                <p>Preview failed to render. Try adjusting parameters.</p>
+                <p>{recipe_generator.errors.build_failed}</p>
                 <pre>{error.message}</pre>
               </div>
             )}
           >
             <Preview
-              dimensions={puzzleDimensions}
               onGeometryComputed={setGeometry}
               onViewModeChange={handleViewModeChange}
               state={state}

@@ -1,11 +1,11 @@
 @use '@core/app/components/Generators/generator' as generator;
-@use '@core/styles/variables' as variables;
 
 .preview-area {
   @include generator.preview;
 }
 .color-legend {
   @include generator.legend;
+  justify-content: center;
 }
 .legend-entry {
   display: inline-flex;
@@ -21,38 +21,4 @@
 .preview-canvas {
   overflow: hidden;
   @include generator.artwork(0); // The measured Stage fits the artwork with its own 12px padding.
-}
-.view-mode-overlay {
-  @include generator.modes;
-}
-
-.view-mode-btn {
-  width: 48px;
-  height: 48px;
-  border: 2px solid #d9d9d9;
-  border-radius: 8px;
-  cursor: pointer;
-  overflow: hidden;
-  background: #fafafa;
-  padding: 0;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  @media (max-width: 600px) {
-    width: 44px;
-    height: 44px;
-  }
-
-  &:hover {
-    border-color: #40a9ff;
-  }
-
-  &.active {
-    border-color: variables.$primary-blue;
-    box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
-  }
 }

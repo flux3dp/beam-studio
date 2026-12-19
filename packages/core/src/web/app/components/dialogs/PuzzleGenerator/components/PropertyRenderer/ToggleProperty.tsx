@@ -17,7 +17,11 @@ const ToggleProperty = ({ getValue, property, setValue }: BasePropertyProps<Togg
   return (
     <div className={styles['toggle-row']}>
       <div className={styles['property-label']}>{t[property.labelKey]}</div>
-      <Switch checked={value} onChange={(checked) => setValue(property.key, checked)} />
+      <Switch
+        aria-label={t[property.labelKey]}
+        checked={value}
+        onChange={(checked) => setValue(property.key, checked)}
+      />
     </div>
   );
 };

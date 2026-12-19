@@ -328,6 +328,23 @@ export const generateJitterMap = (
   return { horizontal: gen(rows - 1, cols), vertical: gen(cols - 1, rows) };
 };
 
+/** Small 2 × 2 example of each seeded pattern, without constructing a Paper project. */
+export const getOrientationSample = (orientation: PuzzleState['orientation']): string => {
+  const { horizontal, vertical } = generateJitterMap(2, 2, orientation);
+  const depth = getTabSizeFraction(25);
+  const [left, right] = horizontal[0];
+  const [top, bottom] = vertical[0];
+
+  return [
+    'M0 20',
+    generateTabCurve(0, 20, 20, 20, depth, left.flip, left),
+    generateTabCurve(20, 20, 40, 20, depth, right.flip, right),
+    'M20 0',
+    generateTabCurve(20, 0, 20, 20, depth, top.flip, top),
+    generateTabCurve(20, 20, 20, 40, depth, bottom.flip, bottom),
+  ].join(' ');
+};
+
 /** Calculate puzzle dimensions and centering offset */
 export const calculatePuzzleLayout = (state: PuzzleState) => {
   const width = state.columns * state.pieceSize;

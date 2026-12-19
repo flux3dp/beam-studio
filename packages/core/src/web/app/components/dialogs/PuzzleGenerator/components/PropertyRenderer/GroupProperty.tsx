@@ -44,6 +44,7 @@ const GroupProperty = ({
           <span className={styles['group-title']}>{t[property.labelKey]}</span>
           {toggleChild && (
             <Switch
+              aria-label={t[property.labelKey]}
               checked={getValue(toggleChild.key) as boolean}
               onChange={(checked) => setValue(toggleChild.key, checked)}
             />

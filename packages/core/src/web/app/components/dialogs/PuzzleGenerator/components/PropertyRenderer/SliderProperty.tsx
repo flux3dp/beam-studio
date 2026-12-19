@@ -2,6 +2,7 @@ import React from 'react';
 
 import { UndoOutlined } from '@ant-design/icons';
 import { Slider } from 'antd';
+import type { SliderProps } from 'antd/es/slider';
 
 import { useStorageStore } from '@core/app/stores/storageStore';
 import UnitInput from '@core/app/widgets/UnitInput';
@@ -53,7 +54,8 @@ const SliderProperty = ({ getValue, property, setValue }: BasePropertyProps<Numb
             </button>
           )}
           <UnitInput
-            addonAfter={displayUnit}
+            addonAfter={property.key === 'tabSize' ? `/ ${property.max}` : displayUnit}
+            aria-label={t[property.labelKey]}
             className={styles['number-input']}
             isInch={isMmProperty ? isInch : undefined}
             max={property.max}
@@ -72,6 +74,7 @@ const SliderProperty = ({ getValue, property, setValue }: BasePropertyProps<Numb
         </div>
       </div>
       <Slider
+        {...({ ariaLabelForHandle: t[property.labelKey] } satisfies Pick<SliderProps, 'ariaLabelForHandle'>)}
         className={styles.slider}
         max={sliderMax}
         min={sliderMin}
