@@ -105,6 +105,35 @@ describe('CopiesList', () => {
     await waitFor(() => expect(getByTestId('copy-row-d2').querySelector('button')).toHaveFocus());
   });
 
+  it('hides only the selected history entry and leaves its stored copy intact', async () => {
+    const onHide = jest.fn();
+    const visible = useBrowserCopiesStore.getState().recents;
+    const { findByRole, getByTestId } = render(<CopiesList history={{ onHide, visible }} onOpen={onOpen} />);
+
+    fireEvent.contextMenu(getByTestId('copy-row-r2'));
+    fireEvent.click(await findByRole('menuitem', { name: /Remove from Recent Files/ }));
+    expect(onHide).toHaveBeenCalledWith(visible[1]);
+    expect(mockRemoveRecent).not.toHaveBeenCalled();
+    expect(mockDiscardDraft).not.toHaveBeenCalled();
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('shows only browser metadata for web copies', async () => {
+    const visible = useBrowserCopiesStore.getState().recents;
+    const { findByRole, getByTestId } = render(<CopiesList history={{ onHide: jest.fn(), visible }} onOpen={onOpen} />);
+
+    fireEvent.contextMenu(getByTestId('copy-row-r1'));
+    fireEvent.click(await findByRole('menuitem', { name: /File info/ }));
+
+    const dialog = await findByRole('dialog');
+
+    expect(dialog).toHaveTextContent('Tags.beam');
+    expect(dialog).toHaveTextContent('Beambox II');
+    expect(dialog).toHaveTextContent('4 B');
+    expect(dialog).toHaveTextContent('Last used');
+    expect(dialog).not.toHaveTextContent('File path');
+  });
+
   it('asks before removing a recent copy', async () => {
     const { getAllByRole } = render(<CopiesList onOpen={onOpen} />);
 

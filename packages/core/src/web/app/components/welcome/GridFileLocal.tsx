@@ -8,8 +8,7 @@ import { Button } from 'antd';
 import classNames from 'classnames';
 import { match } from 'ts-pattern';
 
-import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
-import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { getWorkareaLabel } from '@core/app/components/browserCopies/utils/copyLabels';
 import { isInnerEngravingFile } from '@core/helpers/addOn/innerEngraving';
 import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import formatFileDate from '@core/helpers/formatFileDate';
@@ -18,6 +17,7 @@ import fileSystem from '@core/implementations/fileSystem';
 import type { IFile } from '@core/interfaces/IMyCloud';
 
 import styles from './GridFile.module.scss';
+import RecentFileActions from './RecentFileActions';
 
 /**
  * - missing: the path no longer exists (moved, deleted, drive unplugged)
@@ -61,7 +61,7 @@ const GridFileLocal = ({ file, onMissing, onRemove, selectedId, setSelectedId }:
   const id = useId();
   const nameId = `${id}-name`;
   const pathId = `${id}-path`;
-  const workarea = getWorkarea(file.workarea as WorkAreaModel);
+  const workarea = getWorkareaLabel(file.workarea);
   const isSelected = useMemo(() => selectedId === file.uuid, [selectedId, file]);
   const is3d = isInnerEngravingFile(file);
   // The last two folders of the path tell files of the same name apart; the full path is in the tooltip
@@ -100,13 +100,19 @@ const GridFileLocal = ({ file, onMissing, onRemove, selectedId, setSelectedId }:
     </div>
   );
 
+  const withActions = (card: React.JSX.Element) => (
+    <RecentFileActions file={file} onRemove={() => onRemove(file.uuid)}>
+      {card}
+    </RecentFileActions>
+  );
+
   if (file.status === 'missing' || file.status === 'unavailable') {
     const statusText = match(file.status)
       .with('missing', () => t.recent_file_not_found)
       .with('unavailable', () => t.recent_file_unavailable)
       .exhaustive();
 
-    return (
+    return withActions(
       <div className={classNames(styles.grid, styles['unopenable'])}>
         <div className={styles['status-container']}>
           <div className={styles['status-content']}>
@@ -127,11 +133,11 @@ const GridFileLocal = ({ file, onMissing, onRemove, selectedId, setSelectedId }:
         </div>
         <div className={styles.info}>{folderLine}</div>
         {fullPath}
-      </div>
+      </div>,
     );
   }
 
-  return (
+  return withActions(
     <div className={classNames(styles.grid, { [styles.selected]: isSelected })}>
       <button
         aria-describedby={pathId}
@@ -163,13 +169,11 @@ const GridFileLocal = ({ file, onMissing, onRemove, selectedId, setSelectedId }:
       </button>
       <div className={styles.info}>
         {folderLine}
-        <div>
-          {workarea?.label} &bull; {getFileSize(file.size)}
-        </div>
+        <div>{[workarea, getFileSize(file.size)].filter(Boolean).join(' • ')}</div>
         {formatFileDate(file.last_modified_at)}
       </div>
       {fullPath}
-    </div>
+    </div>,
   );
 };
 

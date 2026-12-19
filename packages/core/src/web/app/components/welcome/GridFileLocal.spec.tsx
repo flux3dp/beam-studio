@@ -42,6 +42,38 @@ describe('test GridFileLocal', () => {
     mockExists.mockReturnValue(true);
   });
 
+  it('inspects a recent file from its context menu without opening the editor', async () => {
+    const { findByRole, getByRole } = render(
+      <GridFileLocal {...handlers} file={mockFile} selectedId={null} setSelectedId={mockSetSelectedId} />,
+    );
+
+    fireEvent.contextMenu(getByRole('button'));
+    fireEvent.click(await findByRole('menuitem', { name: /File info/ }));
+
+    const dialog = await findByRole('dialog');
+
+    expect(dialog).toHaveTextContent('mock-path');
+    expect(dialog).toHaveTextContent('5.79 KB');
+    expect(dialog).toHaveTextContent('2024');
+    expect(mockSetFileInAnotherTab).not.toHaveBeenCalled();
+  });
+
+  it('removes a missing record by keyboard without opening the editor', async () => {
+    const { findByRole, getByRole } = render(
+      <GridFileLocal
+        {...handlers}
+        file={{ ...mockFile, status: 'missing' }}
+        selectedId={null}
+        setSelectedId={mockSetSelectedId}
+      />,
+    );
+
+    fireEvent.keyDown(getByRole('button'), { key: 'F10', shiftKey: true });
+    fireEvent.click(await findByRole('menuitem', { name: /Remove from Recent Files/ }));
+    expect(mockOnRemove).toHaveBeenCalledWith(mockFile.uuid);
+    expect(mockSetFileInAnotherTab).not.toHaveBeenCalled();
+  });
+
   it('should render correctly', () => {
     const { container } = render(
       <GridFileLocal {...handlers} file={mockFile} selectedId={null} setSelectedId={mockSetSelectedId} />,

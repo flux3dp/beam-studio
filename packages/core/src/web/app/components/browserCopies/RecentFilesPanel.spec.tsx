@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 const mockEnsureLoaded = jest.fn();
 const mockLoadBrowserCopies = jest.fn();
@@ -24,15 +24,32 @@ jest.mock('./showManageCopies', () => ({ showManageCopies: (...args: unknown[]) 
 jest.mock('./RetentionChoice', () => ({ showSkip = true }: { showSkip?: boolean }) => (
   <div data-show-skip={String(showSkip)} data-testid="retention-choice" />
 ));
-jest.mock('./CopiesList', () => ({ onOpen }: { onOpen: (request: unknown) => void }) => (
-  <button onClick={() => onOpen({ id: 'r1', kind: 'recent', revision: 2 })} type="button">
-    mock-copies-list
-  </button>
-));
+jest.mock(
+  './CopiesList',
+  () =>
+    ({
+      history,
+      onOpen,
+    }: {
+      history: { onHide: (file: RecentMeta) => void; visible: RecentMeta[] };
+      onOpen: (request: unknown) => void;
+    }) => (
+      <>
+        {history.visible.map((file) => (
+          <button key={file.id} onClick={() => history.onHide(file)} type="button">
+            Hide {file.id}
+          </button>
+        ))}
+        <button onClick={() => onOpen({ id: 'r1', kind: 'recent', revision: 2 })} type="button">
+          mock-copies-list
+        </button>
+      </>
+    ),
+);
 jest.mock('@core/helpers/browserCopies/liveDrafts', () => ({ readSessionHint: () => null }));
 
 import { useBrowserCopiesStore } from '@core/helpers/browserCopies/store';
-import type { DraftMeta } from '@core/helpers/browserCopies/types';
+import type { DraftMeta, RecentMeta } from '@core/helpers/browserCopies/types';
 
 import RecentFilesPanel from './RecentFilesPanel';
 import WelcomeNotice from './WelcomeNotice';
@@ -79,6 +96,26 @@ describe('RecentFilesPanel (web Welcome)', () => {
     rerender(<RecentFilesPanel />);
     expect(container).toHaveTextContent('Browser copies are off.');
     expect(getByTestId('retention-choice')).toHaveAttribute('data-show-skip', 'false');
+  });
+
+  it('keeps hidden copies available through Manage and restores reused entries', () => {
+    const copy = { id: 'r1', lastUsedAt: 12 } as RecentMeta;
+
+    useBrowserCopiesStore.setState({ drafts: [], recents: [copy], retention: 'keep', status: 'ready' });
+
+    const first = render(<RecentFilesPanel />);
+
+    fireEvent.click(first.getByText('Hide r1'));
+    first.unmount();
+
+    const { getByText, queryByText } = render(<RecentFilesPanel />);
+
+    expect(queryByText('Hide r1')).toBeNull();
+    fireEvent.click(getByText('Manage copies'));
+    expect(mockShowManageCopies).toHaveBeenCalledWith(expect.objectContaining({ onWelcomeOpen: expect.any(Function) }));
+    act(() => useBrowserCopiesStore.setState({ recents: [{ ...copy, lastUsedAt: 13 }] }));
+    expect(getByText('Hide r1')).toBeInTheDocument();
+    localStorage.removeItem('beam-studio-hidden-recent-copies');
   });
 
   it('opens a copy in the editor by handing over only its record, and manages copies in place', () => {

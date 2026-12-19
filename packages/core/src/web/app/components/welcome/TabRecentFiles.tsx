@@ -76,10 +76,11 @@ const readRecentFile = async (filePath: string): Promise<RecentFile> => {
       }
     }
 
-    const { mtime, size } = fileSystem.statSync(filePath);
+    const { birthtime, mtime, size } = fileSystem.statSync(filePath);
 
     return {
       ...base,
+      created_at: birthtime ?? '',
       innerEngraving,
       last_modified_at: mtime,
       size,

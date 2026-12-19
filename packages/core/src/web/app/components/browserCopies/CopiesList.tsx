@@ -6,10 +6,11 @@ import { sprintf } from 'sprintf-js';
 import { useShallow } from 'zustand/react/shallow';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import RecentFileActions from '@core/app/components/welcome/RecentFileActions';
 import type { BrowserCopyRequest } from '@core/helpers/browserCopies/openCopy';
 import { discardDraft, readThumbnail, removeRecent } from '@core/helpers/browserCopies/service';
 import { useBrowserCopiesStore } from '@core/helpers/browserCopies/store';
-import type { CopyKind } from '@core/helpers/browserCopies/types';
+import type { CopyKind, RecentMeta } from '@core/helpers/browserCopies/types';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './BrowserCopies.module.scss';
@@ -51,6 +52,7 @@ interface Row {
 }
 
 interface CopiesListProps {
+  history?: { onHide: (file: RecentMeta) => void; visible: RecentMeta[] };
   onOpen: (request: BrowserCopyRequest) => void;
 }
 
@@ -59,9 +61,12 @@ interface CopiesListProps {
  * Discard / Remove ask first (Cancel is the default) and move focus to the next row, or to the
  * group's heading when the group empties.
  */
-const CopiesList = ({ onOpen }: CopiesListProps): React.JSX.Element => {
+const CopiesList = ({ history, onOpen }: CopiesListProps): React.JSX.Element => {
   const { alert: tAlert, browser_copies: t, topbar } = useI18n();
-  const { drafts, recents } = useBrowserCopiesStore(useShallow(({ drafts, recents }) => ({ drafts, recents })));
+  const { drafts, recents: allRecents } = useBrowserCopiesStore(
+    useShallow(({ drafts, recents }) => ({ drafts, recents })),
+  );
+  const recents = history?.visible ?? allRecents;
   const listRef = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<null | { index: number; kind: CopyKind }>(null);
   const draftsTitleId = useId();
@@ -146,27 +151,46 @@ const CopiesList = ({ onOpen }: CopiesListProps): React.JSX.Element => {
           {title}
         </h3>
         <ul className={styles.rows}>
-          {rows.map((row, index) => (
-            <li className={styles.row} data-testid={`copy-row-${row.id}`} key={row.id}>
-              {kind === 'recent' && <CopyPreview id={row.id} />}
-              <span className={styles.info}>
-                <span className={styles.name}>{row.name}</span>
-                <span className={styles.meta}>
-                  {[getWorkareaLabel(row.workarea), labels.get(row.id)].filter(Boolean).join(' · ')}
+          {rows.map((row, index) => {
+            const item = (
+              <li className={styles.row} data-testid={`copy-row-${row.id}`} key={row.id}>
+                {kind === 'recent' && <CopyPreview id={row.id} />}
+                <span className={styles.info}>
+                  <span className={styles.name}>{row.name}</span>
+                  <span className={styles.meta}>
+                    {[getWorkareaLabel(row.workarea), labels.get(row.id)].filter(Boolean).join(' · ')}
+                  </span>
                 </span>
-              </span>
-              <span className={styles.actions}>
-                <Button
-                  {...{ [FOCUS_ATTR]: true }}
-                  onClick={() => onOpen({ id: row.id, kind, revision: row.revision })}
-                  type="primary"
-                >
-                  {kind === 'draft' ? t.restore : t.open_copy}
-                </Button>
-                <Button onClick={() => confirmRemoval(row, index)}>{kind === 'draft' ? t.discard : t.remove}</Button>
-              </span>
-            </li>
-          ))}
+                <span className={styles.actions}>
+                  <Button
+                    {...{ [FOCUS_ATTR]: true }}
+                    onClick={() => onOpen({ id: row.id, kind, revision: row.revision })}
+                    type="primary"
+                  >
+                    {kind === 'draft' ? t.restore : t.open_copy}
+                  </Button>
+                  <Button onClick={() => confirmRemoval(row, index)}>{kind === 'draft' ? t.discard : t.remove}</Button>
+                </span>
+              </li>
+            );
+
+            if (!history || kind !== 'recent') return item;
+
+            const file = recents[index];
+
+            return (
+              <RecentFileActions
+                file={file}
+                key={row.id}
+                onRemove={() => {
+                  pendingFocus.current = { index, kind };
+                  history.onHide(file);
+                }}
+              >
+                {item}
+              </RecentFileActions>
+            );
+          })}
         </ul>
       </section>
     );

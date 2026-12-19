@@ -5892,6 +5892,17 @@ export interface ILang {
     member_center_url: string;
     new_project: string;
     not_login_placeholder: string;
+    recent_file_info: {
+      created: string;
+      last_used: string;
+      model: string;
+      modified: string;
+      path: string;
+      remove: string;
+      saved: string;
+      size: string;
+      title: string;
+    };
     recent_file_not_found: string;
     recent_file_unavailable: string;
     recent_files: string;

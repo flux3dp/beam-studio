@@ -3,10 +3,10 @@
 exports[`test GridFileLocal should render correctly 1`] = `
 <div>
   <div
-    class="grid"
+    class="ant-dropdown-trigger grid"
   >
     <button
-      aria-describedby="_r_0_-path"
+      aria-describedby="_r_9_-path"
       aria-label="File name"
       class="open-button"
       data-recent-focus="true"
@@ -39,15 +39,13 @@ exports[`test GridFileLocal should render correctly 1`] = `
       class="info"
     >
       <div>
-        HEXA
-         • 
-        5.8KB
+        HEXA • 5.8KB
       </div>
       mock-date
     </div>
     <span
       hidden=""
-      id="_r_0_-path"
+      id="_r_9_-path"
     >
       mock-path
     </span>
@@ -58,10 +56,10 @@ exports[`test GridFileLocal should render correctly 1`] = `
 exports[`test GridFileLocal should render correctly if selected 1`] = `
 <div>
   <div
-    class="grid selected"
+    class="ant-dropdown-trigger grid selected"
   >
     <button
-      aria-describedby="_r_3_-path"
+      aria-describedby="_r_f_-path"
       aria-label="File name"
       class="open-button"
       data-recent-focus="true"
@@ -94,15 +92,13 @@ exports[`test GridFileLocal should render correctly if selected 1`] = `
       class="info"
     >
       <div>
-        HEXA
-         • 
-        5.8KB
+        HEXA • 5.8KB
       </div>
       mock-date
     </div>
     <span
       hidden=""
-      id="_r_3_-path"
+      id="_r_f_-path"
     >
       mock-path
     </span>

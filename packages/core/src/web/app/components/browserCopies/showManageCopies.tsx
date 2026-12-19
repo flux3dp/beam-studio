@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
-import { openBrowserCopy } from '@core/helpers/browserCopies/openCopy';
+import { type BrowserCopyRequest, openBrowserCopy } from '@core/helpers/browserCopies/openCopy';
 
 import ManageCopies from './ManageCopies';
 
@@ -14,7 +14,8 @@ const DIALOG_ID = 'browser-copies-manager';
 export const showManageCopies = ({
   inEditor = false,
   onClosed,
-}: { inEditor?: boolean; onClosed?: () => void } = {}) => {
+  onWelcomeOpen,
+}: { inEditor?: boolean; onClosed?: () => void; onWelcomeOpen?: (request: BrowserCopyRequest) => void } = {}) => {
   if (isIdExist(DIALOG_ID)) return;
 
   const close = () => {
@@ -27,10 +28,12 @@ export const showManageCopies = ({
     <ManageCopies
       onClose={close}
       onOpen={
-        inEditor
+        inEditor || onWelcomeOpen
           ? (request) => {
               close();
-              void openBrowserCopy(request);
+
+              if (inEditor) void openBrowserCopy(request);
+              else onWelcomeOpen?.(request);
             }
           : undefined
       }

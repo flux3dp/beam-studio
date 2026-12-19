@@ -102,6 +102,7 @@ const fileSystem = {
     const res = fs.statSync(filePath);
 
     return {
+      birthtime: res.birthtimeMs > 0 ? res.birthtime.toISOString() : undefined,
       mtime: res.mtime.toISOString(),
       size: res.size,
     };
