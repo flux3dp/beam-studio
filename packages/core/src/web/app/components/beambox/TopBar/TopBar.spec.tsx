@@ -85,6 +85,10 @@ describe('TopBar on phones', () => {
     expect(usePreviewMachine.getState()).toBe(true);
     act(() => onDevices([]));
     expect(usePreviewMachine.getState()).toBe(false);
+    act(() => onDevices([{ ipaddr: '127.0.0.1', serial: 'XXXXXXXXXX' }]));
+    expect(usePreviewMachine.getState()).toBe(true);
+    act(() => onDevices([{ ipaddr: '192.0.2.10', serial: 'XXXXXXXXXX' }]));
+    expect(usePreviewMachine.getState()).toBe(false);
     unmount();
     act(() => onDevices([{ serial: '1234567890' }]));
     expect(usePreviewMachine.getState()).toBe(false);

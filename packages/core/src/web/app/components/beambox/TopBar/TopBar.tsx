@@ -16,6 +16,7 @@ import { useIsSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { discoverManager } from '@core/helpers/api/discover';
 import checkSoftwareForAdor from '@core/helpers/check-software';
 import { getOS } from '@core/helpers/getOS';
+import { isListedDevice } from '@core/helpers/hooks/useDeviceList';
 import getIsWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 import communicator from '@core/implementations/communicator';
@@ -80,7 +81,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
     const unregister = discoverManager.register('top-bar', (deviceList) => {
       if (!mounted) return;
 
-      usePreviewMachine.setState(deviceList.some(({ serial }) => serial !== 'XXXXXXXXXX'));
+      usePreviewMachine.setState(deviceList.some(isListedDevice));
       setSelectedDevice((previous) => {
         if (previous || !defaultDeviceUUID.current) return previous;
 
