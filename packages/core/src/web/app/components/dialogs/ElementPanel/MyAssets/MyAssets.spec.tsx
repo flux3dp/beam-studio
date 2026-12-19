@@ -233,6 +233,7 @@ describe('My Assets: favorites', () => {
 
     await waitFor(() => expect(getByText('No favorites yet. Choose favorites in Icons.')).toBeInTheDocument());
     expect(readFavorites()).toEqual([]);
+    expect(getByRole('status')).toHaveTextContent('Clear library — Done');
     // Recently Used is not part of the library
     expect(localStorage.getItem('elements-history')).toBe('[]');
   });
@@ -508,6 +509,20 @@ describe('My Assets: saved artwork', () => {
 
       expect(getByRole('alert')).toHaveTextContent('Choose a visible, editable laser layer to insert here.');
       expect(mockInsertArtwork).not.toHaveBeenCalled();
+    });
+
+    test('shows the extra fraction that prevents insertion at the bed width', () => {
+      mockIsLargerThanWorkarea.mockReturnValue(true);
+      localStorage.setItem(
+        'beam-studio-library/artwork',
+        JSON.stringify([{ ...saved, bounds: { ...saved.bounds, width: 4000.4 } }]),
+      );
+
+      const { getByRole } = renderMyAssets();
+
+      expect(getByRole('button', { name: 'Insert Shop seal' })).toHaveAccessibleDescription(
+        '400.04 × 18 mm This artwork is larger than the work area.',
+      );
     });
 
     test('artwork larger than the work area keeps its size and waits for a larger one', () => {

@@ -523,6 +523,21 @@ describe('NativeClipboard', () => {
     expect((await clipboard.getData())[0].tagName).toBe('rect');
   });
 
+  test('serializes an unshared cropped image just once across nested groups', async () => {
+    const clipboard = new NativeClipboard();
+    const root = document.createElementNS(NS.SVG, 'g');
+
+    root.innerHTML =
+      '<g><g><image width="40" height="20" clip-path="url(#crop)" href="data:image/png;base64,PREVIEW"/></g></g>';
+    await clipboard.copyElements([root]);
+    expect(clipboardText.match(/PREVIEW/g)).toHaveLength(1);
+
+    const [copy] = await clipboard.getData();
+
+    expect(copy.querySelector('image')?.getAttribute('clip-path')).toBe('url(#crop)');
+    expect(href(copy.querySelector('image')!)).toBe('data:image/png;base64,PREVIEW');
+  });
+
   test('carries a nested bitmap across tabs once and keeps an independent original after the source disappears', async () => {
     const source = new NativeClipboard();
     const destination = new NativeClipboard();

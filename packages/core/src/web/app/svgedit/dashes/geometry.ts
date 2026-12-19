@@ -3,13 +3,23 @@ import paper from 'paper';
 import { cuttingPattern } from './pattern';
 
 /** SVG geometry's defined starting vertex matters for the phase of a closed outline. */
-export function shapePath(elem: Element): string {
-  const inline = elem.hasAttribute('style') ? (elem as SVGElement).style : undefined;
+export function shapePath(elem: Element, rendered?: CSSStyleDeclaration): string {
+  const inline = rendered ?? (elem.hasAttribute('style') ? (elem as SVGElement).style : undefined);
   const n = (key: string) => {
     const override = inline?.getPropertyValue(key);
     const raw = override || elem.getAttribute(key)?.trim();
 
-    if (!raw) return 0;
+    if (!raw || raw === 'auto') return 0;
+
+    if (raw.endsWith('%') && elem.isConnected) {
+      if (rendered && elem.tagName === 'rect' && (key === 'x' || key === 'y' || key === 'width' || key === 'height')) {
+        return (elem as SVGRectElement).getBBox()[key];
+      }
+
+      const length = (elem as unknown as Record<string, SVGAnimatedLength>)[key];
+
+      if (length && !override) return length.baseVal.value;
+    }
 
     const value = Number(raw);
 
@@ -48,13 +58,19 @@ export function shapePath(elem: Element): string {
     return points ? `M${points}${tagName === 'polygon' ? 'Z' : ''}` : '';
   }
 
+  const radius = (key: 'rx' | 'ry') => {
+    const raw = inline?.getPropertyValue(key) || elem.getAttribute(key);
+
+    return raw && raw !== 'auto' ? n(key) : n(key === 'rx' ? 'ry' : 'rx');
+  };
+
   if (tagName === 'rect') {
     const x = n('x');
     const y = n('y');
     const w = n('width');
     const h = n('height');
-    const rx = Math.min(n(inline?.rx || elem.hasAttribute('rx') ? 'rx' : 'ry'), w / 2);
-    const ry = Math.min(n(inline?.ry || elem.hasAttribute('ry') ? 'ry' : 'rx'), h / 2);
+    const rx = Math.min(radius('rx'), w / 2);
+    const ry = Math.min(radius('ry'), h / 2);
 
     if (w <= 0 || h <= 0 || !Number.isFinite(x + y + w + h + rx + ry)) return '';
 
@@ -67,8 +83,8 @@ export function shapePath(elem: Element): string {
 
   const cx = n('cx');
   const cy = n('cy');
-  const rx = n(tagName === 'circle' ? 'r' : 'rx');
-  const ry = n(tagName === 'circle' ? 'r' : 'ry');
+  const rx = tagName === 'circle' ? n('r') : radius('rx');
+  const ry = tagName === 'circle' ? n('r') : radius('ry');
 
   return rx > 0 && ry > 0 ? `M${cx + rx} ${cy}a${rx} ${ry} 0 1 1 ${-2 * rx} 0a${rx} ${ry} 0 1 1 ${2 * rx} 0Z` : '';
 }

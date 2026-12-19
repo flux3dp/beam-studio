@@ -312,14 +312,16 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       match(isBitmapUse(elem) ? 'image' : elem?.tagName)
         .with(
           'ellipse',
-          () => !!elem!.getAttribute('transform'),
+          () =>
+            !!elem!.getAttribute('transform') ||
+            (!!elem!.getAttribute('style') && !!elem!.style.getPropertyValue(type)),
           () => {
             const box = getBBox(elem!, { useShapeBounds: true });
             const diameter = type === 'rx' ? box.width : box.height;
 
             if (!diameter) return;
 
-            cmd = changeAttribute(elem!, ellipseSizeAttributes(elem!, type, (2 * elemSize) / diameter));
+            cmd = changeAttribute(elem!, ellipseSizeAttributes(elem!, type, (2 * elemSize) / diameter, elemSize));
             resizeSelector(elem!);
           },
         )

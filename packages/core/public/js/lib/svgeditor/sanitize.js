@@ -153,6 +153,7 @@
     feMergeNode: ['in'],
     feBlend: ['in2', 'mode'],
     feComponentTransfer: [],
+    feDisplacementMap: ['in2', 'scale', 'xChannelSelector', 'yChannelSelector'],
     feFlood: ['flood-color', 'flood-opacity', 'style'],
     foreignObject: [
       'class',
@@ -956,6 +957,9 @@
   });
   svgWhiteList_.textPath.push('textLength', 'lengthAdjust');
   svgWhiteList_.marker.push('style');
+  $.each(['g','svg','symbol'], function (_,tag) {
+    svgWhiteList_[tag].push('word-spacing','marker-start','marker-mid','marker-end');
+  });
   svgWhiteList_.switch.push('style');
   $.each(['text', 'textPath', 'tspan'], function (_, tag) {
     svgWhiteList_[tag].push(
@@ -969,7 +973,7 @@
     svgWhiteList_[tag] = ['id', 'type', 'tableValues', 'slope', 'intercept', 'amplitude', 'exponent', 'offset'];
   });
   var filterPrimitives = [
-    'feComponentTransfer',
+    'feComponentTransfer', 'feDisplacementMap',
     'feOffset', 'feGaussianBlur', 'feDropShadow', 'feColorMatrix', 'feMorphology',
     'feComposite', 'feMerge', 'feBlend', 'feFlood'
   ];
@@ -1094,10 +1098,17 @@
     // path must be literal geometry, never a URL or an unresolved expression.
     var distance = style.getPropertyValue('offset-distance');
     var direction = style.getPropertyValue('offset-rotate');
-    var textCase = style.getPropertyValue('text-transform');
-    var features = style.getPropertyValue('font-feature-settings');
+    var canText = Object.hasOwn(allowed, 'font-family');
+    var textCase = canText && style.getPropertyValue('text-transform');
+    var features = canText && style.getPropertyValue('font-feature-settings');
+    var adjust = canText && style.getPropertyValue('font-size-adjust');
+    var shadow = canText && style.getPropertyValue('text-shadow');
+    var spaces = canText && style.getPropertyValue('white-space');
     node.removeAttribute('style');
-    if (Object.hasOwn(allowed, 'font-family')) {
+    if (canText) {
+      if (/^(?:none|[+]?(?:\d+\.?\d*|\.\d+))$/.test(adjust)) node.style.setProperty('font-size-adjust', adjust);
+      if (shadow && localPaint(shadow) && !/url\(/i.test(shadow)) node.style.setProperty('text-shadow', shadow);
+      if (/^(?:pre|pre-wrap|break-spaces|pre-line|normal|nowrap)$/.test(spaces)) node.style.whiteSpace = spaces;
       if (/^(?:uppercase|lowercase|capitalize|none)$/.test(textCase)) node.style.setProperty('text-transform', textCase);
       if (/^(?:normal|["'][\w ]{4}["'](?:\s+(?:on|off|\d+))?(?:,\s*["'][\w ]{4}["'](?:\s+(?:on|off|\d+))?)*)$/.test(features)) {
         node.style.setProperty('font-feature-settings', features);

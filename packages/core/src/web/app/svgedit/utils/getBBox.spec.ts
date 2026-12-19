@@ -116,3 +116,11 @@ it('projects flat caps along the normal and square caps along both axes', () => 
   line.y2.baseVal.value = 5;
   expect(lineBounds(line, matrix, 5, 'butt')).toEqual({ height: 10, width: 3, x: 10, y: 0 });
 });
+
+it('includes a painted miter tip only while the join fits its limit', () => {
+  const matrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 } as SVGMatrix;
+  const d = 'M900 500L500 900L900 1300';
+
+  expect(pathBounds(d, matrix, 50, 4)?.x).toBeCloseTo(500 - 50 * Math.SQRT2);
+  expect(pathBounds(d, matrix, 50, 1)?.x).toBeCloseTo(450);
+});

@@ -93,7 +93,16 @@ function copyInlineStyle(source: SVGElement, target: SVGElement) {
 
   // Effects cannot be represented by a stored fragment, even when CSS
   // uses a self-contained shape such as inset() rather than a URL.
-  if ((style.clipPath && style.clipPath !== 'none') || (style.filter && style.filter !== 'none')) return false;
+  if (
+    (style.clipPath && style.clipPath !== 'none') ||
+    (style.filter && style.filter !== 'none') ||
+    (style.maskImage && style.maskImage !== 'none') ||
+    style.display === 'none' ||
+    style.visibility === 'hidden' ||
+    style.visibility === 'collapse'
+  ) {
+    return false;
+  }
 
   const transform =
     source.hasAttribute('transform-origin') ||
@@ -201,6 +210,9 @@ export const toFragmentElement = (source: Element): { element: Element } | { iss
   let styled = false;
 
   for (const { name, value } of Array.from(source.attributes)) {
+    // Object labels are plain metadata. They never enter the stored fragment.
+    if (name === 'data-object-name') continue;
+
     if (isDependency(name, value)) return { issue: 'unsupported' };
 
     if (
@@ -211,8 +223,8 @@ export const toFragmentElement = (source: Element): { element: Element } | { iss
       styled = true;
     }
 
-    if (name === 'style' || name === 'visibility') {
-      if (/hidden|collapse|display\s*:\s*none/i.test(value)) return { issue: 'unsupported' };
+    if (name === 'visibility') {
+      if (/^(hidden|collapse)$/i.test(value.trim())) return { issue: 'unsupported' };
     } else if (SHAPE_ATTRIBUTES[tag].includes(name) || name in PRESENTATION_VALIDATORS) {
       if (!isValidAttribute(tag, name, value)) return { issue: 'unsupported' };
 

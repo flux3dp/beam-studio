@@ -263,3 +263,27 @@ it('keeps text casing but rejects externally referenced motion paths', () => {
   expect((text as SVGElement).style.textTransform).toBe('uppercase');
   expect(text.outerHTML).not.toContain('invalid.test');
 });
+
+it('keeps layer text spacing, local markers and displacement inputs', () => {
+  const group = open(
+    '<g word-spacing="90" marker-end="url(#endpoint)"><filter>' +
+      '<feDisplacementMap in="SourceGraphic" in2="mask" scale="80" xChannelSelector="A" yChannelSelector="A" href="outside"/>' +
+      '</filter></g>',
+  );
+
+  expect(group.getAttribute('word-spacing')).toBe('90');
+  expect(group.getAttribute('marker-end')).toBe('url(#endpoint)');
+
+  const effect = group.querySelector('feDisplacementMap')!;
+
+  expect(effect.getAttribute('in2')).toBe('mask');
+  expect(effect.getAttribute('xChannelSelector')).toBe('A');
+  expect(effect.hasAttribute('href')).toBe(false);
+});
+
+it('keeps the CSS white-space mode on simple labels', () => {
+  const text = open('<text style="white-space:pre">A    B</text>') as SVGElement;
+
+  expect(text.style.whiteSpace).toBe('pre');
+  expect(text.textContent).toBe('A    B');
+});

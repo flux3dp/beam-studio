@@ -430,3 +430,17 @@ test('dragging after wheel zoom uses the latest centre without measuring on poin
   expect(box()[1]).toBeCloseTo(top);
   expect(rect).toHaveBeenCalledTimes(2);
 });
+
+test('does not invent material from transparent or line-shaped fills', () => {
+  scene().querySelector('g.layer')!.innerHTML =
+    '<rect color="transparent" fill="currentColor" width="50" height="20"/>' +
+    '<g fill="none"><rect fill="inherit" width="20" height="40"/></g>' +
+    '<path d="M10 10Q50 50 100 100"/><circle cx="100" cy="100" r="20" opacity="-1"/>';
+  expect(captureComparison('c0')).toMatchObject({ issue: 'empty' });
+});
+
+test('keeps a zero-length round stroke as a visible dot', () => {
+  scene().querySelector('g.layer')!.innerHTML =
+    '<path d="M100 100L100 100" fill="none" stroke="black" stroke-width="20" stroke-linecap="round"/>';
+  expect(captureComparison('c0')).toHaveProperty('reference');
+});

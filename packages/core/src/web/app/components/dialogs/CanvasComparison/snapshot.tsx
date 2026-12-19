@@ -31,11 +31,13 @@ type Problem = { issue: 'alignment' | 'dashed' | 'empty' | 'failed' | 'text' | '
 const geometry = new Set('cx cy d height points r rx ry width x x1 x2 y y1 y2'.split(' '));
 
 const initialPaint = {
+  color: 'black',
   dashed: false,
   fill: 'black',
   fillOpacity: '1',
   fillRule: 'nonzero',
   stroke: 'none',
+  strokeLinecap: 'butt',
   strokeOpacity: '1',
   strokeWidth: '1',
   visibility: 'visible',
@@ -61,16 +63,32 @@ function canHaveArea(path: SVGPathData): boolean {
   let origin: undefined | { x: number; y: number };
   let next: undefined | { x: number; y: number };
 
+  const offLine = (x: number, y: number) => {
+    if (!origin) return false;
+
+    if (!next) {
+      if (x !== origin.x || y !== origin.y) next = { x, y };
+
+      return false;
+    }
+
+    return (x - origin.x) * (next.y - origin.y) !== (y - origin.y) * (next.x - origin.x);
+  };
+
   for (const command of path.commands) {
     if (command.type === SVGPathData.MOVE_TO) {
       origin = command;
       next = undefined;
-    } else if (command.type === SVGPathData.LINE_TO && origin) {
-      if (!next) {
-        if (command.x !== origin.x || command.y !== origin.y) next = command;
-      } else if ((command.x - origin.x) * (next.y - origin.y) !== (command.y - origin.y) * (next.x - origin.x)) {
-        return true;
-      }
+    } else if (
+      command.type === SVGPathData.LINE_TO ||
+      command.type === SVGPathData.QUAD_TO ||
+      command.type === SVGPathData.CURVE_TO
+    ) {
+      if (command.type !== SVGPathData.LINE_TO && offLine(command.x1, command.y1)) return true;
+
+      if (command.type === SVGPathData.CURVE_TO && offLine(command.x2, command.y2)) return true;
+
+      if (offLine(command.x, command.y)) return true;
     } else if (command.type !== SVGPathData.CLOSE_PATH) {
       return true;
     }
@@ -144,6 +162,7 @@ const onBed = (
   shape: Element,
   matrix: paper.Matrix,
   hasStroke: boolean,
+  linecap: string,
   fillRule: string | undefined,
   props: Record<string, string>,
 ) => {
@@ -162,7 +181,18 @@ const onBed = (
 
     if (!hasStroke && compound && cancels(path, fillRule === 'evenodd')) return false;
 
-    if (changed) {
+    if (compound && !hasStroke && fillRule === 'nonzero') {
+      // A same-winding nested loop isn't a boundary of the filled region.
+      // Bound the extra containment work to modest compound outlines.
+      if (path.commands.length > 2048) return 'unsupported';
+
+      const shape = readPaths(path.encode());
+
+      if (shape.children.length > 128) return 'unsupported';
+
+      props.d = shape.reorient(true).pathData;
+      delete props.points;
+    } else if (changed) {
       props.d = path.encode();
       delete props.points;
     }
@@ -172,7 +202,21 @@ const onBed = (
 
   const { maxX, maxY, minX, minY } = path.getBounds();
 
-  if (maxX < 0 || minX > width || maxY < top || minY > bottom || (maxX === minX && maxY === minY)) return false;
+  if (maxX < 0 || minX > width || maxY < top || minY > bottom) return false;
+
+  if (maxX === minX && maxY === minY) {
+    if (
+      !hasStroke ||
+      !['round', 'square'].includes(linecap) ||
+      !path.commands.some((cmd) => cmd.type !== SVGPathData.MOVE_TO)
+    ) {
+      return false;
+    }
+
+    props.strokeLinecap = linecap;
+
+    return true;
+  }
 
   if (minX >= 0 && maxX <= width && minY >= top && maxY <= bottom) return true;
 
@@ -202,9 +246,13 @@ function outlines(
     if (node.matches('title, desc, metadata, defs, filter, [data-imageborder="true"]')) continue;
 
     const { style } = node as SVGElement;
-    const attr = (key: string) => style.getPropertyValue(key) || node.getAttribute(key);
+    const attr = (key: string) => {
+      const value = style.getPropertyValue(key) || node.getAttribute(key);
 
-    if (attr('display') === 'none' || Number.parseFloat(attr('opacity') ?? '1') === 0) continue;
+      return value === 'inherit' ? null : value;
+    };
+
+    if (attr('display') === 'none' || Number.parseFloat(attr('opacity') ?? '1') <= 0) continue;
 
     // Visibility is inherited and can be overridden by a descendant, unlike display.
     const visibility = attr('visibility') || inherited.visibility;
@@ -220,6 +268,7 @@ function outlines(
       node.matches('[data-stl], [data-pass-through], [data-clipRect], [mask], [filter]') ||
       (clip && clip !== 'none' && !(node.matches('g.layer') && clip === 'url(#scene_mask)')) ||
       (transform && !isTransform(transform)) ||
+      (style.offsetPath && style.offsetPath !== 'none') ||
       style.transform ||
       style.translate ||
       style.rotate ||
@@ -256,12 +305,16 @@ function outlines(
     if (!matrix.isInvertible()) continue;
 
     const dash = attr('stroke-dasharray');
+    const color = attr('color') || inherited.color;
+    const resolve = (value: string) => (value.toLowerCase() === 'currentcolor' ? color : value);
     const paint = {
+      color,
       dashed: dash ? dash.split(/[\s,]+/).some((value) => Number.parseFloat(value) > 0) : inherited.dashed,
       fill: attr('fill') || inherited.fill,
       fillOpacity: attr('fill-opacity') || inherited.fillOpacity,
       fillRule: attr('fill-rule') || inherited.fillRule,
       stroke: attr('stroke') || inherited.stroke,
+      strokeLinecap: attr('stroke-linecap') || inherited.strokeLinecap,
       strokeOpacity: attr('stroke-opacity') || inherited.strokeOpacity,
       strokeWidth: attr('stroke-width') || inherited.strokeWidth,
       visibility,
@@ -291,8 +344,8 @@ function outlines(
 
     if (Array.from(style).some((name) => geometry.has(name))) return { issue: 'unsupported' };
 
-    const hasFill = node.localName !== 'line' && visible(paint.fill, paint.fillOpacity);
-    const hasStroke = visible(paint.stroke, paint.strokeOpacity) && Number.parseFloat(paint.strokeWidth) > 0;
+    const hasFill = node.localName !== 'line' && visible(resolve(paint.fill), paint.fillOpacity);
+    const hasStroke = visible(resolve(paint.stroke), paint.strokeOpacity) && Number.parseFloat(paint.strokeWidth) > 0;
 
     if (!hasFill && !hasStroke) continue;
 
@@ -306,10 +359,32 @@ function outlines(
       if (/px$/i.test(value)) fragment.element.setAttribute(name, value.slice(0, -2));
     }
 
-    if (!onBed(fragment.element, matrix, hasStroke, hasFill ? paint.fillRule : undefined, props)) continue;
+    const onCanvas = onBed(
+      fragment.element,
+      matrix,
+      hasStroke,
+      paint.strokeLinecap,
+      hasFill ? paint.fillRule : undefined,
+      props,
+    );
+
+    if (onCanvas === 'unsupported') return { issue: 'unsupported' };
+
+    if (!onCanvas) continue;
 
     // A style can conceal a dash attribute still used to segment the output.
-    if (hasStroke && (paint.dashed || readPattern(node).length)) return { issue: 'dashed' };
+    if (
+      hasStroke &&
+      (paint.dashed ||
+        readPattern(node).length ||
+        (style.strokeDasharray &&
+          node
+            .getAttribute('stroke-dasharray')
+            ?.split(/[\s,]+/)
+            .some((v) => Number.parseFloat(v) > 0)))
+    ) {
+      return { issue: 'dashed' };
+    }
 
     result.push(
       React.createElement(props.d ? 'path' : fragment.element.localName, {

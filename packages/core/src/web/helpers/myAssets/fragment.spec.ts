@@ -53,6 +53,14 @@ describe('saved artwork fragment', () => {
     expect(saved.querySelector('path')!.getAttribute('fill-rule')).toBe('evenodd');
   });
 
+  test('keeps a visible rectangle while dropping overflow and a label resembling a URL', () => {
+    const result = build('<rect width="8" height="9" data-object-name="URL(badge)" style="overflow:hidden"/>');
+
+    if ('issue' in result) throw new Error(result.issue);
+
+    expect(result.element.getAttributeNames()).toEqual(['width', 'height']);
+  });
+
   test('captures the rendered local transform including its CSS origin', () => {
     const source = svg(
       '<rect width="30" height="20" transform="translate(5)" style="transform: rotate(90deg);transform-origin: 15px 10px"/>',
@@ -86,6 +94,8 @@ describe('saved artwork fragment', () => {
     ['inset clip', '<rect width="20" height="10" style="clip-path:inset(20% 10%) fill-box"/>', 'unsupported'],
     ['filter on nested object', '<g><circle r="2" style="filter:blur(2px)"/></g>', 'unsupported'],
     ['a clip path', '<path d="M0 0L1 1" clip-path="url(#clip)"/>', 'unsupported'],
+    ['a gradient mask', '<rect width="10" style="mask-image:linear-gradient(black,transparent)"/>', 'unsupported'],
+    ['hidden by inline display', '<rect width="10" style="display:none"/>', 'unsupported'],
     ['a mask', '<path d="M0 0L1 1" mask="url(#m)"/>', 'unsupported'],
     ['an event handler', '<path d="M0 0L1 1" onclick="alert(1)"/>', 'unsupported'],
     ['a style reference', '<path d="M0 0L1 1" style="fill:url(#g)"/>', 'unsupported'],

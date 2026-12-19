@@ -1,6 +1,11 @@
+import { hasRenderedTransform, renderedLocalMatrix } from '../utils/renderedLocalMatrix';
+
+import { svgLength } from './svgLength';
 import { getTransformList } from './transformlist';
 
 function placement(elem: SVGElement): null | SVGMatrix {
+  if (elem.tagName === 'ellipse' && hasRenderedTransform(elem) && elem.isConnected) return renderedLocalMatrix(elem);
+
   const list = getTransformList(elem as SVGGraphicsElement);
 
   if (!list?.numberOfItems) return null;
@@ -9,8 +14,8 @@ function placement(elem: SVGElement): null | SVGMatrix {
 }
 
 export function ellipseCenter(elem: SVGElement, matrix = placement(elem)) {
-  const cx = Number(elem.getAttribute('cx'));
-  const cy = Number(elem.getAttribute('cy'));
+  const cx = svgLength(elem, 'cx');
+  const cy = svgLength(elem, 'cy');
 
   if (!matrix) return { cx, cy };
 
@@ -43,7 +48,7 @@ export function rotationPivot(rotation: SVGTransform) {
 }
 
 export function rotatedRectAttributes(elem: SVGElement, key: string, value: number) {
-  const delta = value - Number(elem.getAttribute(key));
+  const delta = value - svgLength(elem, key);
   const offset = key === 'width' || key === 'height' ? delta / 2 : delta;
   const horizontal = key === 'x' || key === 'width';
   const transform = shiftPivot(elem, horizontal ? offset : 0, horizontal ? 0 : offset);
@@ -61,41 +66,69 @@ export function moveEllipseCenter(elem: SVGElement, key: string, value: number):
   const dy = key === 'cy' ? value - cy : 0;
   const transform = shiftPivot(elem, dx, dy);
 
-  if (transform) return { [key]: String(Number(elem.getAttribute(key)) + dx + dy), transform };
+  if (transform) return { [key]: String(svgLength(elem, key) + dx + dy), transform };
 
   const { a, b, c, d } = matrix.inverse();
 
   return {
-    cx: String(Number(elem.getAttribute('cx')) + a * dx + c * dy),
-    cy: String(Number(elem.getAttribute('cy')) + b * dx + d * dy),
+    cx: String(svgLength(elem, 'cx') + a * dx + c * dy),
+    cy: String(svgLength(elem, 'cy') + b * dx + d * dy),
   };
 }
 
 // A shear couples both SVG radii to each displayed dimension. Scale one
 // row of the unrotated frame about its center so the opposite size stays put.
-export function ellipseSizeAttributes(elem: SVGElement, key: string, factor: number) {
+export function ellipseSizeAttributes(elem: SVGElement, key: string, factor: number, targetRadius?: number) {
   const list = getTransformList(elem as SVGGraphicsElement);
-  const rotation = elem.getAttribute('transform')?.match(/^\s*rotate\([^)]*\)/)?.[0];
-  const skip = rotation ? 1 : 0;
+  // Match the inspector's unrotated frame. Scaling or translating before
+  // rotate() must not turn a simple radius edit into a shear correction.
+  let matrix: SVGMatrix | undefined;
+  let rotationIndex = -1;
 
-  if (list && list.numberOfItems > skip) {
-    const matrix =
-      list.numberOfItems === skip + 1
-        ? list.getItem(skip).matrix
-        : window.svgedit.math.transformListToTransform(list, skip).matrix;
+  for (let i = 0; list && i < list.numberOfItems; i++) {
+    const item = list.getItem(i);
 
-    if (matrix.b || matrix.c) {
-      const { a, b, c, d, e, f } = matrix;
-      const { cx, cy } = ellipseCenter(elem, matrix);
-      const sx = key === 'rx' ? factor : 1;
-      const sy = key === 'ry' ? factor : 1;
-      const values = [a * sx, b * sy, c * sx, d * sy, cx + sx * (e - cx), cy + sy * (f - cy)];
-
-      return { transform: (rotation ? rotation + ' ' : '') + 'matrix(' + values.join(' ') + ')' };
+    if (item.type === 4 && rotationIndex === -1) {
+      rotationIndex = i;
+      continue;
     }
+
+    matrix = matrix ? matrix.multiply(item.matrix) : item.matrix;
   }
 
-  return { [key]: String(Number(elem.getAttribute(key)) * factor) };
+  if (matrix && (matrix.b || matrix.c)) {
+    const { a, b, c, d, e, f } = matrix;
+    const { cx, cy } = ellipseCenter(elem, matrix);
+    const sx = key === 'rx' ? factor : 1;
+    const sy = key === 'ry' ? factor : 1;
+    const values = [a * sx, b * sy, c * sx, d * sy, cx + sx * (e - cx), cy + sy * (f - cy)];
+
+    const source = elem.getAttribute('transform') ?? '';
+
+    if (rotationIndex > 0) {
+      const center = ellipseCenter(elem);
+
+      return { transform: `matrix(${sx} 0 0 ${sy} ${center.cx * (1 - sx)} ${center.cy * (1 - sy)}) ${source}` };
+    }
+
+    const rotation = source.match(/^\s*rotate\([^)]*\)/)?.[0];
+
+    return { transform: (rotation ? rotation + ' ' : '') + 'matrix(' + values.join(' ') + ')' };
+  }
+
+  if (targetRadius !== undefined && elem.style.getPropertyValue(key)) {
+    // The panel already measured the visible diameter. Invert the remaining
+    // axis scale without another bounding-box read.
+    const scale = matrix ? Math.abs(key === 'rx' ? matrix.a : matrix.d) : 1;
+    const style = document.createElement('span').style;
+
+    style.cssText = elem.style.cssText;
+    style.removeProperty(key);
+
+    return { [key]: String(targetRadius / scale), style: style.cssText || null };
+  }
+
+  return { [key]: String(svgLength(elem, key) * factor) };
 }
 
 export function rectangleScale(elem: SVGElement) {

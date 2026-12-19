@@ -21,7 +21,8 @@ export const getArtworkPreviewUrl = (markup: string, { height, width, x, y }: Ar
 const toMm = (sceneUnits: number): string => {
   const mm = sceneUnits / constant.dpmm;
 
-  return String(Math.round(mm * 10) / 10);
+  // Keep sub-tenth differences visible at the work area limit.
+  return String(Math.round(mm * 1000) / 1000);
 };
 
 /** "35 × 18 mm": the physical size the artwork keeps on every insert */

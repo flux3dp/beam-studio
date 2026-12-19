@@ -45,7 +45,12 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
   const getMaxRadius = (scale = rectangleScale(elem as SVGElement)) => {
     if (roundedCorner || !elem) return undefined;
 
-    const shortSide = Math.min(svgLength(elem, 'width') * scale.x, svgLength(elem, 'height') * scale.y);
+    const { style } = elem as SVGElement;
+    const bounds = style?.width || style?.height ? (elem as SVGRectElement).getBBox() : undefined;
+    const shortSide = Math.min(
+      (bounds?.width ?? svgLength(elem, 'width')) * scale.x,
+      (bounds?.height ?? svgLength(elem, 'height')) * scale.y,
+    );
 
     return shortSide > 0 ? shortSide / (2 * Constant.dpmm) : undefined;
   };
@@ -67,7 +72,20 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
 
     // The generic attribute editor recenters rotations. A radius change must
     // leave an explicitly positioned pivot alone.
-    if (elem?.hasAttribute('ry') || elem?.hasAttribute('transform') || scale.x !== scale.y) {
+    const inline = (elem as SVGElement)?.style;
+
+    if (inline?.getPropertyValue('rx') || inline?.getPropertyValue('ry')) {
+      const style = document.createElement('span').style;
+
+      style.cssText = inline.cssText;
+      style.removeProperty('rx');
+      style.removeProperty('ry');
+      changeElementsAttribute(
+        [elem],
+        { rx: String(val / scale.x), ry: String(val / scale.y), style: style.cssText || null },
+        { addToHistory: true },
+      );
+    } else if (elem?.hasAttribute('ry') || elem?.hasAttribute('transform') || scale.x !== scale.y) {
       changeElementsAttribute([elem], { rx: String(val / scale.x), ry: String(val / scale.y) }, { addToHistory: true });
     } else {
       svgCanvas.changeSelectedAttribute('rx', val / scale.x, [elem]);

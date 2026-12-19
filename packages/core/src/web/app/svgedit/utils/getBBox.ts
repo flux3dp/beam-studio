@@ -269,15 +269,81 @@ export const polygonBounds = (points: SVGPointList, matrix: SVGMatrix, offset: n
   return { height: maxY - minY + 2 * offset, width: maxX - minX + 2 * offset, x: minX - offset, y: minY - offset };
 };
 
+// The two offset edges meet beyond the vertex. Extend the centerline
+// bounds only for real straight joins that survive the SVG miter limit.
+function includeMiters(
+  path: SVGPathData,
+  offset: number,
+  limit: number,
+  box: { height: number; width: number; x: number; y: number },
+) {
+  let prev: undefined | { x: number; y: number };
+  let ux = 0,
+    uy = 0;
+  let right = box.x + box.width;
+  let bottom = box.y + box.height;
+
+  for (const cmd of path.commands) {
+    if (cmd.type === SVGPathData.LINE_TO && prev) {
+      const x = cmd.x - prev.x;
+      const y = cmd.y - prev.y;
+      const length = Math.hypot(x, y);
+
+      if (!length) continue;
+
+      const vx = x / length,
+        vy = y / length;
+      const cross = ux * vy - uy * vx;
+      const denom = 1 + ux * vx + uy * vy;
+
+      if (cross && denom > 0 && denom * limit * limit >= 2) {
+        const factor = (Math.sign(cross) * offset) / denom;
+        const tipX = prev.x + (uy + vy) * factor;
+        const tipY = prev.y - (ux + vx) * factor;
+
+        box.x = Math.min(box.x, tipX);
+        box.y = Math.min(box.y, tipY);
+        right = Math.max(right, tipX);
+        bottom = Math.max(bottom, tipY);
+      }
+
+      ux = vx;
+      uy = vy;
+    } else {
+      ux = 0;
+      uy = 0;
+    }
+
+    prev = 'x' in cmd && 'y' in cmd ? cmd : undefined;
+  }
+  box.width = right - box.x;
+  box.height = bottom - box.y;
+}
+
+function miterLimit(element: SVGElement, offset: number) {
+  if (!offset || (element.style.strokeLinejoin || element.getAttribute('stroke-linejoin')) !== 'miter') return 0;
+
+  return Number(element.style.strokeMiterlimit || element.getAttribute('stroke-miterlimit')) || 4;
+}
+
 // Empty corners of a local frame can extend well beyond the transformed outline.
-export const pathBounds = (d: string, { a, b, c, d: sy, e, f }: SVGMatrix, offset: number) => {
+export const pathBounds = (d: string, { a, b, c, d: sy, e, f }: SVGMatrix, offset: number, limit = 0) => {
   try {
     const path = new SVGPathData(d).toAbs().normalizeHVZ(false).matrix(a, b, c, sy, e, f);
     const { maxX, maxY, minX, minY } = path.getBounds();
 
     if (![minX, minY, maxX, maxY].every(Number.isFinite)) return null;
 
-    return { height: maxY - minY + 2 * offset, width: maxX - minX + 2 * offset, x: minX - offset, y: minY - offset };
+    const box = {
+      height: maxY - minY + 2 * offset,
+      width: maxX - minX + 2 * offset,
+      x: minX - offset,
+      y: minY - offset,
+    };
+
+    if (limit && offset) includeMiters(path, offset, limit, box);
+
+    return box;
   } catch {
     // Fall back to the browser's frame for incomplete or unsupported path data.
     return null;
@@ -328,8 +394,18 @@ export function groupBounds(
         child as SVGLineElement,
         matrix,
         pad,
-        child.style.strokeLinecap || child.getAttribute('stroke-linecap') || 'butt',
+        child.style.strokeLinecap ||
+          child.getAttribute('stroke-linecap') ||
+          group.style.strokeLinecap ||
+          group.getAttribute('stroke-linecap') ||
+          'butt',
       );
+      pad = 0;
+    } else if (child.tagName === 'path' && (matrix.b || matrix.c || miterLimit(child, pad))) {
+      bounds = pathBounds(child.getAttribute('d') ?? '', matrix, pad, miterLimit(child, pad));
+
+      if (!bounds) continue;
+
       pad = 0;
     } else {
       const box = child.getBBox();
@@ -361,6 +437,8 @@ export function groupBounds(
 interface GetBBoxOptions {
   ignoreRotation?: boolean;
   ignoreTransform?: boolean;
+  /** Optional containing layer frame when capturing artwork in scene units. */
+  parentMatrix?: DOMMatrix;
   useShapeBounds?: boolean;
   withStroke?: boolean;
 }
@@ -375,7 +453,13 @@ interface GetBBoxOptions {
  */
 export const getBBox = (
   elem: SVGElement,
-  { ignoreRotation = true, ignoreTransform = false, useShapeBounds = false, withStroke = false }: GetBBoxOptions = {},
+  {
+    ignoreRotation = true,
+    ignoreTransform = false,
+    parentMatrix,
+    useShapeBounds = false,
+    withStroke = false,
+  }: GetBBoxOptions = {},
 ): { height: number; width: number; x: number; y: number } => {
   const { tagName } = elem;
   let bbox: { height: number; width: number; x: number; y: number };
@@ -450,6 +534,8 @@ export const getBBox = (
         matrix = tlist.getItem(i).matrix.multiply(matrix);
       }
 
+      if (parentMatrix) matrix = parentMatrix.multiply(matrix);
+
       if (
         useShapeBounds &&
         tagName === 'g' &&
@@ -466,7 +552,7 @@ export const getBBox = (
         if (bounds) return bounds;
       }
 
-      if (useShapeBounds && (tagName === 'ellipse' || tagName === 'circle') && tlist.numberOfItems) {
+      if (useShapeBounds && (tagName === 'ellipse' || tagName === 'circle') && (parentMatrix || tlist.numberOfItems)) {
         return ellipseBounds(bbox, matrix, offset);
       }
 
@@ -490,8 +576,8 @@ export const getBBox = (
         );
       }
 
-      if (useShapeBounds && tagName === 'path' && (matrix.b || matrix.c)) {
-        const bounds = pathBounds(elem.getAttribute('d') ?? '', matrix, offset);
+      if (useShapeBounds && tagName === 'path' && (matrix.b || matrix.c || miterLimit(elem, offset))) {
+        const bounds = pathBounds(elem.getAttribute('d') ?? '', matrix, offset, miterLimit(elem, offset));
 
         if (bounds) return bounds;
       }

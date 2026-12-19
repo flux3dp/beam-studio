@@ -40,3 +40,19 @@ it('replaces the source in place between neighbouring artwork', () => {
   source.remove();
   expect(Array.from(layer.children).every((node, index) => node === [behind, a, b, above][index])).toBe(true);
 });
+
+it('keeps an inline fill without inventing an outline or zero opacity', () => {
+  const source = path();
+
+  source.setAttribute('style', 'fill:#333;stroke:none');
+  expect(subpathAttributes(source)).toMatchObject({ fill: source.style.fill, 'fill-opacity': '1', stroke: 'none' });
+});
+
+it('converts calibrated spaces to drawing units before splitting', () => {
+  const source = path();
+
+  source.setAttribute('pathLength', '100');
+  source.setAttribute('stroke-dasharray', '2 1');
+  Object.defineProperty(source, 'getTotalLength', { value: () => 3000 });
+  expect(subpathAttributes(source)).toMatchObject({ 'stroke-dasharray': '60 30' });
+});

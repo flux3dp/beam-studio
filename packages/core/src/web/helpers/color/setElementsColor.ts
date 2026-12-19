@@ -1,6 +1,6 @@
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import { updateBitmapDisplay } from '@core/app/svgedit/bitmapInstances/display';
-import { isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
+import { hasBitmapArtworkFilter, isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { resolveLocalHref } from '@core/app/svgedit/utils/href';
 import updatePrintingColorFilter from '@core/helpers/color/printingColorFilter';
 import updateImageDisplay from '@core/helpers/image/updateImageDisplay';
@@ -30,6 +30,8 @@ function groupPaint(element: Element, key: 'fill' | 'fill-opacity') {
 }
 
 export const applyBitmapFilter = (elem: Element, color: string, isFullColor: boolean) => {
+  if (hasBitmapArtworkFilter(elem)) return;
+
   if (isFullColor) updatePrintingColorFilter(elem);
   else if (color === '#000') elem.removeAttribute('filter');
   else elem.setAttribute('filter', `url(#filter${color})`);

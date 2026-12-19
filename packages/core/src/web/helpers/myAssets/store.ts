@@ -157,7 +157,8 @@ const createId = (): string => {
 export const isArtworkNameTaken = (name: string, artwork = useMyAssetsStore.getState().artwork): boolean => {
   const key = getNameKey(name);
 
-  return artwork.some((item) => item.nameKey === key);
+  // Older records may have been stored with an unfolded final sigma.
+  return artwork.some((item) => item.nameKey === key || (item.nameKey.includes('ς') && getNameKey(item.name) === key));
 };
 
 /**

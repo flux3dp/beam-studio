@@ -340,3 +340,26 @@ test('uses the chosen pair’s rendered mapping for a translated mask', () => {
     DOMMatrix.fromMatrix = fromMatrix;
   }
 });
+
+test('does not offer collapsed artwork or a shape hidden by a stylesheet', () => {
+  path.setAttribute('visibility', 'collapse');
+  expect(isMaskShape(path)).toBe(false);
+  path.removeAttribute('visibility');
+
+  const style = document.createElement('style');
+
+  style.textContent = '.invisible-mask { display: none; }';
+  document.head.append(style);
+  try {
+    path.classList.add('invisible-mask');
+    expect(isMaskShape(path)).toBe(false);
+  } finally {
+    style.remove();
+  }
+});
+
+test('the mask placement reflects the image dimensions used by CSS', () => {
+  photo.setAttribute('style', 'width:40px');
+  Object.defineProperty(photo, 'getBBox', { value: () => ({ height: 60, width: 40, x: 5, y: 10 }) });
+  expect(captureMask(photo, path)?.placement.trim()).toBe('5 10 40 60');
+});

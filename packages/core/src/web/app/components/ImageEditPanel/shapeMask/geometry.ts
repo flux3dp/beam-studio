@@ -6,7 +6,7 @@ import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
 import { isBitmapProcessing } from '@core/helpers/image/bitmapProcessing';
 
 const blocked =
-  'defs, symbol, mask, clipPath, .lock, [data-lock="true"], [display="none"], [visibility="hidden"], [data-textpath-g], [data-stl], [data-stl-photo], [data-group-ids], [data-imageborder]';
+  'defs, symbol, mask, clipPath, .lock, [data-lock="true"], [display="none"], [visibility="hidden"], [visibility="collapse"], [data-textpath-g], [data-stl], [data-stl-photo], [data-group-ids], [data-imageborder]';
 
 function editable(element: SVGElement) {
   const parent = element.parentElement;
@@ -24,12 +24,13 @@ function editable(element: SVGElement) {
     node instanceof SVGElement && node.id !== 'svgcontent';
     node = node.parentElement
   ) {
-    const { clipPath, display, mask, visibility } = node.style;
+    const styles = node.classList.length && !node.matches('g.layer') ? getComputedStyle(node) : node.style;
+    const { clipPath, display, visibility } = styles;
 
     if (display === 'none' || visibility === 'hidden' || visibility === 'collapse') return false;
 
     const clip = (clipPath || node.getAttribute('clip-path'))?.replaceAll('"', '');
-    const appliedMask = mask || node.style.maskImage || node.getAttribute('mask');
+    const appliedMask = styles.maskImage || node.style.mask || node.getAttribute('mask');
 
     if (clip && clip !== 'none' && !(node.matches('g.layer') && clip === 'url(#scene_mask)')) return false;
 
@@ -53,7 +54,8 @@ export function canMaskImage(image: SVGElement) {
 function closedMaskPath(element: SVGElement) {
   if (!element.matches('path,rect,circle,ellipse,polygon') || !editable(element)) return '';
 
-  const data = shapePath(element).trim();
+  const style = element.classList.length ? getComputedStyle(element) : undefined;
+  const data = shapePath(element, style).trim();
 
   // Do not silently close an open contour in a compound path.
   return data && data.split(/(?=[mM])/).every((contour) => /[zZ]\s*$/.test(contour)) ? data : '';
@@ -87,6 +89,42 @@ export interface ShapeMask {
   shape: SVGGeometryElement;
 }
 
+// Check local artwork rules only when a specific mask is selected. The
+// computed value alone can't distinguish an explicit nonzero from the SVG default.
+function hasWindingRule(node: SVGElement) {
+  const styles = node.closest('#svgcontent')?.querySelectorAll('style');
+
+  if (!styles) return false;
+
+  for (const style of styles) {
+    if (!style.textContent?.includes('fill-rule')) continue;
+
+    for (const rule of Array.from(style.sheet?.cssRules || [])) {
+      if (rule instanceof CSSStyleRule && rule.style.fillRule && node.matches(rule.selectorText)) return true;
+    }
+  }
+
+  return false;
+}
+
+function imagePlacement(image: SVGElement) {
+  if (
+    image.localName === 'image' &&
+    (image.classList.length || /(?:^|;)\s*(?:width|height|x|y)\s*:/i.test(image.getAttribute('style') || ''))
+  ) {
+    const bounds = (image as SVGImageElement).getBBox?.();
+
+    if (bounds) return bounds;
+  }
+
+  return {
+    height: Number(image.getAttribute('height')),
+    width: Number(image.getAttribute('width')),
+    x: Number(image.getAttribute('x')),
+    y: Number(image.getAttribute('y')),
+  };
+}
+
 export function captureMask(image: SVGElement, shape: SVGGeometryElement): null | ShapeMask {
   if (!canMaskImage(image)) return null;
 
@@ -113,12 +151,15 @@ export function captureMask(image: SVGElement, shape: SVGGeometryElement): null 
   for (let node: Element | null = shape; node instanceof SVGElement; node = node.parentElement) {
     rule = node.style.fillRule || node.getAttribute('fill-rule');
 
+    if (node.classList.length && !node.matches('g.layer') && hasWindingRule(node)) {
+      rule = getComputedStyle(node).fillRule;
+    }
+
     if (rule === 'evenodd' || rule === 'nonzero') break;
   }
 
-  const placement = ['x', 'y', 'width', 'height', 'preserveAspectRatio']
-    .map((attribute) => image.getAttribute(attribute))
-    .join(' ');
+  const { height, width, x, y } = imagePlacement(image);
+  const placement = [x, y, width, height, image.getAttribute('preserveAspectRatio')].join(' ');
 
   return { data, image, matrix, placement, rule: rule === 'nonzero' ? 'nonzero' : 'evenodd', shape };
 }
@@ -126,9 +167,7 @@ export function captureMask(image: SVGElement, shape: SVGGeometryElement): null 
 // SVG image pixels can be letterboxed in their placement. Undo that mapping
 // after taking the outline from its coordinate system into the image's.
 function pixelPlacement(image: SVGElement, width: number, height: number) {
-  const number = (attr: string) => Number(image.getAttribute(attr));
-  const w = number('width');
-  const h = number('height');
+  const { height: h, width: w, x, y } = imagePlacement(image);
   let dx = 0;
   let dy = 0;
   let sx = w / width;
@@ -144,7 +183,7 @@ function pixelPlacement(image: SVGElement, width: number, height: number) {
     sy = ratio;
   }
 
-  return { dx, dy, h, sx, sy, w, x: number('x') + dx, y: number('y') + dy };
+  return { dx, dy, h, sx, sy, w, x: x + dx, y: y + dy };
 }
 
 export function pixelMask(mask: ShapeMask, width: number, height: number): Path2D {

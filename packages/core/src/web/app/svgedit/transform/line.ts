@@ -1,3 +1,5 @@
+import { hasRenderedTransform, renderedLocalMatrix } from '../utils/renderedLocalMatrix';
+
 import { svgLength } from './svgLength';
 import { getTransformList } from './transformlist';
 
@@ -19,6 +21,11 @@ export function lineEndpoints(line: Element): Line {
     y1: svgLength(line, 'y1'),
     y2: svgLength(line, 'y2'),
   };
+
+  if (line.isConnected && hasRenderedTransform(line as SVGLineElement)) {
+    return mapEndpoints(local, renderedLocalMatrix(line as SVGLineElement));
+  }
+
   const list = getTransformList(line as SVGLineElement);
 
   return list?.numberOfItems ? mapEndpoints(local, window.svgedit.math.transformListToTransform(list).matrix) : local;
@@ -26,9 +33,9 @@ export function lineEndpoints(line: Element): Line {
 
 // Write both endpoints in one history command. For a pure rotation the editor
 // expects the pivot at the midpoint, which changes when one endpoint moves.
-export function lineAttributes(line: SVGLineElement, positions: Line): null | Record<string, string> {
+export function lineAttributes(line: SVGLineElement, positions: Line): null | Record<string, null | string> {
   const list = getTransformList(line);
-  const attributes: Record<string, string> = {};
+  const attributes: Record<string, null | string> = {};
 
   if (list?.numberOfItems) {
     let matrix = window.svgedit.math.transformListToTransform(list).matrix;
@@ -42,6 +49,18 @@ export function lineAttributes(line: SVGLineElement, positions: Line): null | Re
       rotation.setRotate(angle, cx, cy);
       matrix = rotation.matrix;
       attributes.transform = `rotate(${angle} ${cx} ${cy})`;
+
+      // The new midpoint is already in canvas coordinates. Do not apply
+      // the original transform-origin to it a second time.
+      if (line.hasAttribute('transform-origin')) attributes['transform-origin'] = null;
+
+      if (line.style.transformOrigin) {
+        const style = document.createElement('span').style;
+
+        style.cssText = line.style.cssText;
+        style.removeProperty('transform-origin');
+        attributes.style = style.cssText || null;
+      }
     }
 
     if (!(matrix.a * matrix.d - matrix.b * matrix.c)) return null;

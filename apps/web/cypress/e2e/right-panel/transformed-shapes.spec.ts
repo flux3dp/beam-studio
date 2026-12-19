@@ -655,4 +655,80 @@ describe('object panel geometry', () => {
       });
     });
   });
+
+  it('edits the visible ellipse radius without disturbing the other inline radius', () => {
+    select('<ellipse id="piece" cx="800" cy="900" rx="300" ry="200" style="rx:350px;ry:220px"/>');
+    cy.inputValueCloseTo('#rx_size', 70, 0.01);
+    edit('rx_size', '80');
+    select();
+    cy.inputValueCloseTo('#rx_size', 80, 0.01);
+    cy.inputValueCloseTo('#ry_size', 44, 0.01);
+    undo();
+    cy.get('#piece').should((items) => {
+      expect((items[0] as unknown as SVGEllipseElement).getBBox().width).to.equal(700);
+    });
+  });
+
+  it('places an ellipse center relative to its rendered pivot', () => {
+    select(
+      '<ellipse id="piece" cx="800" cy="900" rx="300" ry="200" transform-origin="800 900" transform="rotate(30)"/>',
+    );
+    cy.inputValueCloseTo('#cx_position', 80, 0.01);
+    edit('cx_position', '120');
+    select();
+    cy.inputValueCloseTo('#cx_position', 120, 0.01);
+    cy.inputValueCloseTo('#cy_position', 90, 0.01);
+    undo();
+    cy.get('#piece').should('have.attr', 'transform', 'rotate(30)');
+  });
+
+  it('sets the second endpoint in canvas space and keeps the first fixed for a custom origin', () => {
+    select(`<line ${line} transform-origin="800 900" transform="rotate(30)"/>`);
+    edit('x2_position', '120');
+    select();
+    cy.inputValueCloseTo('#x2_position', 120, 0.01);
+    cy.inputValueCloseTo('#x1_position', 64.02, 0.01);
+    cy.inputValueCloseTo('#y1_position', 57.68, 0.01);
+    undo();
+    cy.get('#piece').should('have.attr', 'transform-origin', '800 900');
+  });
+
+  it('resizes an inline path and restores the original geometry on undo', () => {
+    select(`<path id="piece" d="${rectangle}" style="d:path('M500 700H1400V1100H500Z');stroke:red"/>`);
+    const check = (width: number) =>
+      cy.get('#piece').should((items) => {
+        const path = items[0] as unknown as SVGPathElement;
+
+        expect(path.getBBox().width).to.be.closeTo(width, 0.01);
+        expect(path.style.stroke).to.equal('red');
+      });
+
+    check(900);
+    edit('w_size', '100');
+    check(1000);
+    undo();
+    check(900);
+    cy.get('#piece').should('have.attr', 'd', rectangle);
+    redo();
+    check(1000);
+  });
+
+  it('preserves the vertical span of a pivoted member on a group flip', () => {
+    select(
+      '<g transform="rotate(38 800 900)"><rect id="piece" x="500" y="700" width="600" height="400" transform-origin="800 900" transform="rotate(30)"/>' +
+        '<rect x="1220" y="870" width="80" height="100"/></g>',
+    );
+    cy.get('#piece').then((items) => {
+      const before = items[0].getBoundingClientRect();
+      cy.get('#horizontal_flip').click();
+      cy.get('#piece').should((members) => {
+        const after = members[0].getBoundingClientRect();
+
+        expect(after.top).to.be.closeTo(before.top, 0.05);
+        expect(after.bottom).to.be.closeTo(before.bottom, 0.05);
+      });
+    });
+    undo();
+    cy.get('#piece').should('have.attr', 'transform-origin', '800 900');
+  });
 });

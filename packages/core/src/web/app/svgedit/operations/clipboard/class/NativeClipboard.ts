@@ -20,21 +20,13 @@ getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
 });
 
-const serializeElement = ({
-  attributes,
-  childNodes,
-  innerHTML,
-  namespaceURI,
-  nodeName,
-  nodeType,
-  nodeValue,
-}: Element) => {
+const serializeElement = ({ attributes, childNodes, namespaceURI, nodeName, nodeType, nodeValue }: Element) => {
   const result: ClipboardElement = {
     attributes: [],
     childNodes: [],
-    // copyElemData restores children recursively. Repeating a bitmap's pixels inside
-    // its parent's markup would double the largest field on the system clipboard.
-    innerHTML: nodeName === 'symbol' ? '' : innerHTML,
+    // copyElemData restores children recursively. Keep the legacy field
+    // empty so an unshared image isn't serialized again for each ancestor.
+    innerHTML: '',
     namespaceURI,
     nodeName,
     nodeType,

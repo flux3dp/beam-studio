@@ -345,7 +345,7 @@ const svgEditor = (window['svgEditor'] = (function () {
             Object.assign(newDimensionValue, ellipseCenter(elem));
           }
 
-          if (tagName === 'ellipse' && hasSizeTransform(elem)) {
+          if (tagName === 'ellipse' && (hasSizeTransform(elem) || elem.style.getPropertyValue('rx') || elem.style.getPropertyValue('ry'))) {
             const box = getBBox(elem, { useShapeBounds: true });
 
             newDimensionValue.rx = box.width / 2;

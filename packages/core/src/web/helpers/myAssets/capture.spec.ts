@@ -125,8 +125,34 @@ describe('Save selection capture', () => {
           markup: `<g xmlns="${SVG}"><path d="M0 0H350V180H0Z M100 50V130H250V50Z" fill-rule="evenodd" fill="#333" transform="rotate(15 175 90)"/></g>`,
         },
       });
-      expect(mockGetBBox).toHaveBeenCalledWith(byId('seal'), { ignoreRotation: false });
+      expect(mockGetBBox).toHaveBeenCalledWith(byId('seal'), { ignoreRotation: false, useShapeBounds: true });
       expect(document.body.innerHTML).toBe(before);
+    });
+
+    test('uses the transformed ellipse outline when checking fit and carries the layer frame into the fragment', () => {
+      setCanvas(
+        '<g class="layer" transform="scale(1.5)"><ellipse id="ring" rx="20" ry="2" transform="rotate(30)"/></g>',
+      );
+
+      const ring = byId('ring');
+      const frame = { a: 1.5, b: 0, c: 0, d: 1.5, e: 0, f: 0 };
+      const multiply = jest.fn(() => frame);
+
+      Object.assign(byId('svgcontent'), { getScreenCTM: () => ({ inverse: () => ({ multiply }) }) });
+      Object.assign(ring.parentElement!, { getScreenCTM: () => frame });
+
+      const result = captureSelection(ring, [ring]);
+
+      if ('issue' in result) throw new Error(result.issue);
+
+      expect(mockGetBBox).toHaveBeenCalledWith(ring, {
+        ignoreRotation: false,
+        parentMatrix: frame,
+        useShapeBounds: true,
+      });
+      expect(result.snapshot.markup).toContain('transform="matrix(1.5 0 0 1.5 0 0) rotate(30)"');
+      expect(ring).toHaveAttribute('transform', 'rotate(30)');
+      expect(multiply).toHaveBeenCalledTimes(1);
     });
 
     test('groups a multi-selection in the copy only, with the temporary group transform', () => {

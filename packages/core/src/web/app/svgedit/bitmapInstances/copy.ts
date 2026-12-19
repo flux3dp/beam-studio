@@ -7,7 +7,16 @@ import findDefs from '@core/app/svgedit/utils/findDef';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 import { replaceBitmap } from './changes';
-import { BITMAP_USE, getSymbolImage, href, imageForUse, isBitmapUse, makeUse, setHref } from './model';
+import {
+  BITMAP_USE,
+  getSymbolImage,
+  hasBitmapArtworkFilter,
+  href,
+  imageForUse,
+  isBitmapUse,
+  makeUse,
+  setHref,
+} from './model';
 
 type References = Record<string, Element>;
 
@@ -49,8 +58,23 @@ const createSymbol = (source: SVGImageElement): SVGSymbolElement => {
   return symbol;
 };
 
+// A use establishes its own viewport at x,y. CSS image geometry and
+// user-space effects on the image would no longer describe the same pixels.
+const canSharePlacement = (image: SVGImageElement): boolean => {
+  if (image.hasAttribute('clip-path') || image.hasAttribute('mask') || hasBitmapArtworkFilter(image)) return false;
+
+  if (!image.hasAttribute('style')) return true;
+
+  const { style } = image;
+
+  return !['x', 'y', 'width', 'height', 'clip-path', 'mask', 'mask-image', 'filter'].some((name) =>
+    style.getPropertyValue(name),
+  );
+};
+
 const eligible = (image: SVGImageElement): boolean =>
   !is3dProjection(image) &&
+  canSharePlacement(image) &&
   !image.closest('symbol,defs,clipPath,mask,pattern') &&
   Number(image.getAttribute('width')) > 0 &&
   Number(image.getAttribute('height')) > 0 &&
@@ -164,7 +188,12 @@ export const installBitmaps = (
 
     const original = originals.get(source);
 
-    if (original?.isConnected && original.closest('#svgcontent') && samePixels(original, pixels)) {
+    if (
+      original?.isConnected &&
+      original.closest('#svgcontent') &&
+      eligible(original) &&
+      samePixels(original, pixels)
+    ) {
       replaceBitmap(original, makeUse(original, symbol.id), batch);
     }
   }

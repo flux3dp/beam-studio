@@ -317,6 +317,7 @@ const MyAssets = (): ReactNode => {
       pendingFocusRef.current = { index: -1, list: 'favorites' };
       clearLibrary();
       setRowErrors({});
+      announce(`${lang.clear_library} — ${lang.done}`);
     } catch (error) {
       pendingFocusRef.current = null;
       console.error('My Assets: cannot clear the library', error);

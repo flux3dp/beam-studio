@@ -100,3 +100,24 @@ it('preserves cut outlines within a nested SVG and respects a nearer fill', asyn
   expect(parent.querySelector('rect')?.hasAttribute('fill')).toBe(false);
   expect(parent.querySelector('path')?.getAttribute('fill')).toBe('blue');
 });
+
+it.each([false, true])('keeps a local image filter during layer repaint (printing %s)', async (printing) => {
+  const parent = group(`<g><image filter="url(#offset)"/><image filter="url('#quoted')"/></g>`);
+
+  await setElementsColor([parent], '#333333', printing);
+
+  expect(Array.from(parent.children, (image) => image.getAttribute('filter'))).toEqual([
+    'url(#offset)',
+    "url('#quoted')",
+  ]);
+});
+
+it('replaces editor tints and drops nonlocal filters during layer repaint', async () => {
+  const parent = group(
+    '<g><image filter="url(#printing-color-filter-m)"/><image filter="url(https://example.invalid/f.svg#offset)"/></g>',
+  );
+
+  await setElementsColor([parent], '#333333');
+
+  for (const image of parent.children) expect(image.getAttribute('filter')).toBe('url(#filter#333333)');
+});

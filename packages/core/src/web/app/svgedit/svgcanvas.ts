@@ -55,6 +55,7 @@ import { bitmapScene, referencedBitmapImages } from '@core/app/svgedit/bitmapIns
 import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import { isEditableRootChild, isOutsideCanvasScene } from '@core/app/svgedit/canvases/scope';
 import { isCommonLineJobPath } from '@core/app/svgedit/commonLine/jobScene';
+import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { isSegmentedJobPath } from '@core/app/svgedit/dashes/jobScene';
 import { detachFileNotes, emptyNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import { isKerfJobPath } from '@core/app/svgedit/kerf/jobScene';
@@ -2653,7 +2654,19 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         return;
       }
 
-      const dAbs: string = svgedit.utilities.convertPath(elem);
+      let geometry = elem;
+
+      if (elem.style.getPropertyValue('d')) {
+        const d = shapePath(elem);
+
+        if (!d) return;
+
+        geometry = elem.cloneNode(false) as SVGElement;
+        geometry.style.removeProperty('d');
+        geometry.setAttribute('d', d);
+      }
+
+      const dAbs: string = svgedit.utilities.convertPath(geometry);
       const subPaths = drawingSubpaths(dAbs);
 
       if (subPaths.length < 2 || !elem.parentNode) return;
@@ -3385,6 +3398,32 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     if (selected.tagName === 'circle') {
       if (para === 'width') sy = sx;
       else sx = sy;
+    }
+
+    // Resize the displayed CSS path. Transfer it to editable SVG data first
+    // so subsequent node edits and the size command share the same contour.
+    if (selected.tagName === 'path' && selected.style.getPropertyValue('d')) {
+      const d = shapePath(selected);
+
+      if (!d) return;
+
+      const style = document.createElement('span').style;
+
+      style.cssText = selected.style.cssText;
+      style.removeProperty('d');
+
+      const materialize = changeAttribute(selected, { d, style: style.cssText || null });
+
+      if (materialize) {
+        const transform = selected.getAttribute('transform');
+
+        if (transform) {
+          materialize.oldValues.transform = transform;
+          materialize.newValues.transform = transform;
+        }
+
+        batchCmd.addSubCommand(materialize);
+      }
     }
 
     const corners = selected.tagName === 'path' && readCorners(selected);

@@ -5,8 +5,9 @@ import { MAX_NAME_LENGTH } from './constants';
 /** Trimmed and NFC-normalized: the stored form of a personal name */
 export const normalizeName = (name: string): string => name.trim().normalize('NFC');
 
-/** Case-insensitive comparison key of a name */
-export const getNameKey = (name: string): string => normalizeName(name).toLowerCase();
+// Greek lowercasing depends on word position. Fold final and medial sigma
+// alike for both name uniqueness and substring matching.
+export const getNameKey = (name: string): string => normalizeName(name).toLowerCase().replaceAll('ς', 'σ');
 
 /** User-perceived characters: an emoji or a letter with its marks counts once */
 export const countGraphemes = (text: string): number => {
@@ -18,7 +19,12 @@ export const countGraphemes = (text: string): number => {
 };
 
 export const isNameLengthValid = (name: string): boolean => {
-  const length = countGraphemes(normalizeName(name));
+  const normalized = normalizeName(name);
+
+  // Keep joiners and variation selectors in visible names such as emoji.
+  if (!/[^\s\p{Default_Ignorable_Code_Point}\p{Cc}]/u.test(normalized)) return false;
+
+  const length = countGraphemes(normalized);
 
   return length >= 1 && length <= MAX_NAME_LENGTH;
 };
@@ -28,12 +34,9 @@ export const isNameLengthValid = (name: string): boolean => {
  * substring matching, in any script. An empty filter matches everything.
  */
 export const matchesFilter = (name: string, filter: string): boolean => {
-  // Lowercasing a prefix can yield final sigma where the full word
-  // has medial sigma. Fold both forms for search only, keeping saved keys.
-  const fold = (value: string) => getNameKey(value).replaceAll('ς', 'σ');
-  const query = fold(filter);
+  const query = getNameKey(filter);
 
-  return !query || fold(name).includes(query);
+  return !query || getNameKey(name).includes(query);
 };
 
 /** The first free localized default name ("Artwork 3") among the given names */

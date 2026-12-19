@@ -12,7 +12,7 @@ import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import { MAX_FRAGMENT_BYTES } from './constants';
 import type { FragmentIssue } from './fragment';
 import { isTransform, serializeFragment, toFragmentElement, utf8Length } from './fragment';
-import { isUsableLaserLayer } from './layers';
+import { isUsableLaserLayer, layerFrame, prependFrame } from './layers';
 import type { ArtworkBounds } from './types';
 
 /** Why a selection cannot be saved; each has its own instruction */
@@ -107,12 +107,25 @@ export const captureSelection = (
     root = result.element;
   }
 
+  const live = (isMulti ? selectedElement : members[0]) as SVGGraphicsElement;
+  const layer = live.parentElement;
+  let parentMatrix: DOMMatrix | undefined;
+
+  if (layer instanceof SVGElement && layer.classList.contains('layer')) {
+    try {
+      parentMatrix = layerFrame(layer);
+    } catch {
+      return { issue: 'unsupported' };
+    }
+
+    if (parentMatrix) root.setAttribute('transform', prependFrame(root, parentMatrix));
+  }
+
   const markup = serializeFragment(root);
 
   if (utf8Length(markup) > MAX_FRAGMENT_BYTES) return { issue: 'too_large' };
 
-  const live = (isMulti ? selectedElement : members[0]) as SVGGraphicsElement;
-  const { height, width, x, y } = getBBox(live, { ignoreRotation: false });
+  const { height, width, x, y } = getBBox(live, { ignoreRotation: false, parentMatrix, useShapeBounds: true });
 
   if (![height, width, x, y].every(Number.isFinite)) return { issue: 'unsupported' };
 

@@ -15,6 +15,7 @@ import { getRotationAngle, setRotationAngle } from '../transform/rotation';
 import { rotationPivot } from '../transform/shapeFrame';
 import { getTransformList } from '../transform/transformlist';
 import { getBBox } from '../utils/getBBox';
+import { hasRenderedTransform, placementAttributes, renderedLocalMatrix } from '../utils/renderedLocalMatrix';
 
 import { moveElements } from './move';
 import { scaleFromPoint } from './scaleFromPoint';
@@ -175,6 +176,19 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
     // actual outline both before and after baking so the pivot stays fixed.
     const bbox = getBBox(elem, { useShapeBounds: true });
     const centers: Point[] = [{ x: bbox.x + bbox.width / 2, y: bbox.y + bbox.height / 2 }];
+    // Read exceptional child frames before the first write. A group may
+    // contain many styled children, and each pending edit invalidates layout.
+    let frames: Map<SVGGraphicsElement, DOMMatrix> | undefined;
+
+    if (elem.tagName === 'g') {
+      for (const child of elem.querySelectorAll<SVGGraphicsElement>('[transform-origin],[style*="transform"]')) {
+        if (!hasRenderedTransform(child) || !child.getScreenCTM) continue;
+
+        frames ??= new Map();
+        frames.set(child, renderedLocalMatrix(child));
+      }
+    }
+
     // `exitAngle` marks the second visit of a group, after all its children were flipped.
     const stack: Array<{ elem: SVGGraphicsElement; exitAngle?: number; exitTransform?: string }> = [{ elem }];
 
@@ -187,6 +201,18 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
         if (exitTransform) addSubCommand(batchCmd, changeAttribute(current, { transform: exitTransform }));
         else if (exitAngle !== 0) setRotationAngle(current, -exitAngle, { parentCmd: batchCmd });
 
+        continue;
+      }
+
+      const frame = frames?.get(current);
+
+      if (frame) {
+        // Mirror the complete rendered mapping in the parent's frame. The
+        // pivot is already included and cannot be applied again on the child.
+        const { x, y } = centers[centers.length - 1];
+        const mirror = `matrix(${horizon} 0 0 ${vertical} ${(1 - horizon) * x} ${(1 - vertical) * y})`;
+
+        addSubCommand(batchCmd, changeAttribute(current, placementAttributes(current, mirror, frame)));
         continue;
       }
 

@@ -36,7 +36,7 @@ import workareaManager from '@core/app/svgedit/workarea';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
 import { cssVariable } from '@core/helpers/designTokens';
-import { PLAIN_NUMBER } from '@core/helpers/evaluateExpression';
+import { evaluateExpression, PLAIN_NUMBER } from '@core/helpers/evaluateExpression';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import useCanvasPointPicker from '@core/helpers/hooks/useCanvasPointPicker';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
@@ -322,12 +322,14 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     width: null,
   });
   const [sheet, setSheet] = useState(newSheet);
+  const [invalidAngle, setInvalidAngle] = useState('');
+  const pitchPrecision = unit === 'inch' ? 4 : 3;
   const fit = fitting
     ? calculateSheetFit(
         sheet,
         units.convertUnit(selection.width / constant.dpmm, unit, 'mm'),
         units.convertUnit(selection.height / constant.dpmm, unit, 'mm'),
-        config.precision,
+        pitchPrecision,
       )
     : null;
   const [isCreating, setIsCreating] = useState(false);
@@ -366,7 +368,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
       : angles.some(isFullTurn)
         ? t.array_angle_overlap
         : undefined;
-  const isAngleRangeValid = !angleError;
+  const isAngleRangeValid = !angleError && !invalidAngle;
   const isSelectionMeasured = Number.isFinite(selection.width) && Number.isFinite(selection.height);
   const singleCell = !isCircular && data.column === 1 && data.row === 1;
   // With no per-copy rotation an orbit of radius zero simply redraws the
@@ -629,18 +631,20 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             inputMode={isCount ? 'numeric' : 'decimal'}
             max={max}
             min={min}
-            onBlur={isCenter ? () => setEditedCenter(undefined) : undefined}
+            onBlur={isCenter ? () => setEditedCenter(undefined) : isAngle ? () => setInvalidAngle('') : undefined}
             onChange={onChange}
             onInput={(text) => {
               if (isCenter) setEditedCenter(key);
 
               if (isCount && Number.isNaN(parseCount(text))) onChange(null);
 
-              if (isSpacing && !Number.isFinite(parseSpacing(text))) onChange(null);
+              if ((isSpacing || key.startsWith('sheet-')) && !Number.isFinite(parseSpacing(text))) onChange(null);
+
+              if (isAngle) setInvalidAngle(Number.isFinite(evaluateExpression(text.replaceAll(',', '.'))) ? '' : key);
             }}
             outOfRange={isCenter ? 'clamp' : undefined}
             precision={precision}
-            status={error ? 'error' : undefined}
+            status={error || invalidAngle === key ? 'error' : undefined}
             step={step ?? 1}
             theme={isCount ? countTheme : undefined}
             value={value}
@@ -666,7 +670,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
       pitch === null ? null : pitch - offset,
       (value) => updateValue(key)(value === null ? null : value + offset),
       -offset,
-      unit === 'inch' ? 4 : 3,
+      pitchPrecision,
       { addon: unit, step: config.step },
     );
   };
