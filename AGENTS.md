@@ -101,6 +101,28 @@ result out of 100 and explain deductions with observable examples. Refine and re
 both scores reach 95 or higher. For design-only requests, review the mockup and leave
 production code untouched. Report any verification gaps honestly.
 
+## Independent laser shop reviewers (雷射客製審查員)
+
+When the user requests this four-person review, the lead briefs four independent
+Astra subagents, preferably `gpt-6.3-astra`. Each runs a professional laser shop,
+personalizes orders daily and is a demanding design critic. Each reviews every
+requested item, including individual ornaments when in scope.
+
+- Japanese minimalist — judge negative space, stroke rhythm, proportion and restraint.
+- European ornate — judge scrollwork, heraldic hierarchy, symmetry and how details terminate.
+- American rustic — judge natural motifs, wood grain, legibility and handcrafted character.
+- American modern — judge typographic hierarchy, geometric precision and product consistency.
+
+Start every assessment in a new session with no inherited conversation. Give each
+reviewer the same current renders, use cases and verified functional evidence.
+Withhold earlier scores, thresholds, changes and peer feedback. Ask for separate
+utility and aesthetic scores out of 100 per item, observable deductions and concrete
+improvements. Distinguish rendered evidence from physical samples.
+
+The lead fixes reproducible problems and commissions fresh reviews of the revision.
+Keep the full score history. Check the 95 target per reviewer, item and dimension.
+Report any gaps without rounding up or replacing unfavorable reviews.
+
 ## Development Commands
 
 ```bash
