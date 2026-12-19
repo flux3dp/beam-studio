@@ -336,6 +336,31 @@
   }
 }
 
+.dialog.model:has([data-generator-project='G55']) {
+  --workspace-height: min(708px, calc(100dvh - 160px));
+
+  @media (min-width: 801px) {
+    --settings-width: clamp(340px, 40vw, 400px);
+    --dialog-width: min(980px, calc(100vw - 64px));
+  }
+
+  @media (min-width: 601px) {
+    // Keep the vehicle and construction pickers together above the dimension pairs.
+    :has(> [data-construction]) {
+      gap: 8px;
+      padding-bottom: 4px;
+    }
+
+    .sizes {
+      --control-height: 32px;
+    }
+  }
+
+  .sizes {
+    row-gap: 4px;
+  }
+}
+
 .dialog.model [data-generator-project='G56'] .sizes {
   row-gap: 4px;
 }

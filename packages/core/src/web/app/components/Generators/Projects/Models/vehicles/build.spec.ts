@@ -5,10 +5,11 @@ import { collisionInput } from '../../../../beambox/PathPreview/AssemblyLab/kine
 import { previewParts } from '../../assemblyPreview';
 
 import { build } from './build';
-import { project } from './catalog';
+import { project, vehicleCount } from './catalog';
 
 jest.mock('../../../../beambox/PathPreview/AssemblyLab/view', () => ({ createView: jest.fn() }));
 
+const roadStyles = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11];
 const defaults = Object.fromEntries(project.fields.map(({ initial, key }) => [key, initial]));
 const create = (patch: Record<string, number>) =>
   build({ lines: [], outline: jest.fn(), values: { ...defaults, ...patch } })!;
@@ -18,7 +19,7 @@ beforeAll(() => paper.setup(document.createElement('canvas')));
 beforeEach(() => jest.clearAllMocks());
 
 describe.each([0, 1])('Construction %i', (construction) => {
-  describe.each([0, 1, 2, 3])('Rolling vehicle %i', (style) => {
+  describe.each(roadStyles)('Rolling vehicle %i', (style) => {
     test('fits a compact bed and assembles each cut exactly once without interference', () => {
       const kit = create({ construction, style });
       const pieces = previewParts(kit);
@@ -28,7 +29,7 @@ describe.each([0, 1])('Construction %i', (construction) => {
 
       expect(kit.widthMm).toBeLessThanOrEqual(300);
       expect(kit.heightMm).toBeLessThanOrEqual(210);
-      expect(pieces).toHaveLength(14);
+      expect(pieces).toHaveLength(vehicleCount({ ...defaults, construction, style }));
       expect(kit.parts!.flatMap(({ cuts }) => cuts).sort((a, b) => a - b)).toEqual(kit.cut.map((_, i) => i));
       expect(detectCollisions(input)).toEqual([]);
     });
@@ -49,7 +50,7 @@ describe.each([0, 1])('Construction %i', (construction) => {
 
       for (const mark of kit.engrave.map(path)) {
         expect(mark.closed).toBe(true);
-        expect(paths.some((p) => p.intersects(mark))).toBe(false);
+        expect(paths.filter((p) => p.intersects(mark)).map((p) => [p.pathData, mark.pathData])).toEqual([]);
         expect(paths.filter((p) => p.contains(mark.bounds.center))).toHaveLength(1);
       }
 
@@ -91,7 +92,7 @@ test('rim engraving is independent of cut geometry and fractional stock yields e
   expect(project.feedback!(dimensions)![0]).toContain('66 mm');
 });
 
-test.each([0, 1, 2, 3])('all axle positions clear the side decoration on style %i', (style) => {
+test.each(roadStyles)('all axle positions clear the side decoration on style %i', (style) => {
   for (let length = 92; length <= 160; length++) {
     const kit = create({ axle: 5, construction: 1, kerf: 0, length, play: 0.8, rim: 2, style });
     const marks = kit.engrave.map(path).filter((p) => p.bounds.right < length * 10);
@@ -109,7 +110,7 @@ test.each([0, 1, 2, 3])('all axle positions clear the side decoration on style %
   }
 });
 
-describe.each([0, 1, 2, 3])('Keyed body %i', (style) => {
+describe.each(roadStyles)('Keyed body %i', (style) => {
   test.each([
     { axle: 2, fit: 0, inset: 18, kerf: 0, length: 92, play: 0.2, stock: 2, wheel: 24, width: 34 },
     { axle: 3, fit: 0, inset: 22, kerf: 0.15, length: 110, play: 0.4, stock: 3, wheel: 30, width: 38 },
@@ -147,7 +148,7 @@ describe.each([0, 1, 2, 3])('Keyed body %i', (style) => {
       }
       for (const [j, slot] of slots.entries()) {
         const cross = parts[[2, 2, 3, 3, 4, 5][j]];
-        const shape = cuts[cross.cuts[0]];
+        const shape = cuts[cross.cuts.at(-1)!];
         const horizontal = j < 4;
         const x = ((slot.center.x - outer.bounds.center.x) * (i ? -1 : 1)) / 10;
         const z = ground + (outer.bounds.bottom - slot.center.y) / 10;
@@ -171,7 +172,7 @@ describe.each([0, 1, 2, 3])('Keyed body %i', (style) => {
   });
 });
 
-test.each([0, 1, 2, 3])('construction %i changes the BOM, stock usage and mating parts', (style) => {
+test.each(roadStyles)('construction %i changes the BOM, stock usage and mating parts', (style) => {
   const stacked = { ...defaults, construction: 1, style };
   const hollow = { ...defaults, construction: 0, style };
   const alt = { ...hollow, width: 56 };
@@ -187,7 +188,7 @@ test.each([0, 1, 2, 3])('construction %i changes the BOM, stock usage and mating
   for (const v of [stacked, hollow, alt]) {
     const kit = create(v);
     const pieces = kit.parts!;
-    const panelArea = pieces.slice(0, 6).reduce((sum, p) => {
+    const panelArea = pieces.slice(0, -8).reduce((sum, p) => {
       const b = path(kit.cut[p.cuts.at(-1)!]).bounds;
 
       return sum + (b.width * b.height) / 10000;
@@ -203,7 +204,7 @@ test.each([0, 1, 2, 3])('construction %i changes the BOM, stock usage and mating
   }
 });
 
-describe.each([0, 1, 2, 3])('Laminated body %i', (style) => {
+describe.each(roadStyles)('Laminated body %i', (style) => {
   test.each(['min', 'initial', 'max'] as const)('dry-fits layers and wheel stacks at %s dimensions', (key) => {
     const dimensions = Object.fromEntries(project.fields.map((field) => [field.key, field[key]]));
     const kit = create({ ...dimensions, construction: 1, style });

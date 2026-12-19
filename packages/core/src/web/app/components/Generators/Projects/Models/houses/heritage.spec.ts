@@ -63,6 +63,7 @@ test('villa fins follow the door across both upper setbacks', () => {
       return Math.min(...staves.map(({ bounds }) => bounds.left)) - 4 - w / 2;
     });
 
+    expect(leftEdges[0]).toBeGreaterThan(0);
     expect(leftEdges[1]).toBeCloseTo(leftEdges[0]);
     expect(leftEdges[2]).toBeCloseTo(leftEdges[0]);
   }
@@ -117,6 +118,58 @@ test('the modernist living room has a picture window below a ribbon of equal bed
     const panes = input.openings.filter((p) => p.bounds.width > 3);
 
     expect(panes).toHaveLength(level ? 3 : 2);
-    expect(panes[0].bounds.width / panes[1].bounds.width).toBeCloseTo(level ? 1 : 2);
+    expect(panes[0].bounds.width / panes[1].bounds.width).toBeCloseTo(level ? 1 : 0.5);
+  }
+});
+
+function facade(style: number, level = 0, face: Elevation['face'] = 'front') {
+  const wall: Elevation = { art: [], face, h: 26, level, openings: [], peak: 0, style, w: 58, x: 0, y: 0 };
+
+  heritage(wall);
+
+  return wall;
+}
+
+test('the moon gate meets its sill with a walk-through passage and open balconies above', () => {
+  const { h, openings, w } = facade(0);
+  const gate = openings.find((path) => path.contains(new paper.Point(w / 2, h - 2.1)))!;
+
+  expect(gate.bounds.bottom).toBeCloseTo(h - 2);
+  expect(gate.contains(new paper.Point(w / 2 + 5, h - 2.1))).toBe(true);
+  for (const level of [1, 2]) {
+    const bays = facade(0, level).openings;
+
+    expect(bays).toHaveLength(3);
+    for (const bay of bays) expect(bay.bounds.height).toBeGreaterThan(h * 0.48);
+  }
+});
+
+test('the Tudor arch surrounds a solid timber door with hinges below divided lights', () => {
+  const { art, openings, w } = facade(1);
+
+  expect(openings.every((path) => Math.abs(path.position.x - w / 2) > 7)).toBe(true);
+  expect(openings.length).toBeGreaterThanOrEqual(8);
+
+  const hinges = art.filter(({ bounds: b }) => b.left < w / 2 && b.right > w / 2 && b.width < 7 && b.height < 1);
+
+  expect(hinges).toHaveLength(2);
+  expect(hinges[1].bounds.top - hinges[0].bounds.top).toBeGreaterThan(7);
+});
+
+test('the Kyoto lattice door remains solid beside the cut street screen', () => {
+  const { art, openings, w } = facade(2);
+
+  expect(openings.every((path) => path.bounds.right < w - 16)).toBe(true);
+  expect(art.filter(({ bounds: b }) => b.left > w - 16 && b.width < 0.8 && b.height > 3).length).toBeGreaterThan(24);
+});
+
+test('villa side windows occupy less than half the facade between full-height posts', () => {
+  for (const face of ['left', 'right'] as const) {
+    for (const level of [0, 1, 2]) {
+      const { art, h, openings, w } = facade(3, level, face);
+
+      expect(openings.every(({ bounds: b }) => b.left > w / 4 && b.right < w * 0.75)).toBe(true);
+      expect(art.filter((p) => p.bounds.height > h * 0.9)).toHaveLength(2);
+    }
   }
 });

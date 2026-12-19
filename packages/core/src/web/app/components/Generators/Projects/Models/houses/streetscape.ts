@@ -36,12 +36,19 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
     if (shutter) {
       const sw = Math.min(wid * 0.3, 2.8);
 
-      jamb(cx, top, wid + sw + 2.6, height, sw);
+      for (const sign of [-1, 1]) {
+        const center = cx + sign * (wid / 2 + sw / 2 + 1.35);
+        const count = Math.floor(height / 1.15);
+
+        band(center, top, sw, 0.65);
+        band(center, top + height - 0.65, sw, 0.65);
+        for (let i = 1; i < count; i++) band(center, top + (i * height) / count - 0.36, sw, 0.72);
+      }
     }
   }
   function portal(cx: number, wid: number, fan: boolean) {
     const foot = h - 2;
-    const top = h * (style === 7 ? 0.43 : 0.33);
+    const top = h * (style === 7 ? 0.34 : style === 4 ? 0.26 : 0.33);
     const radius = Math.min(wid * 0.46, top - 2.2);
     const left = cx - wid / 2;
     const high = foot - top;
@@ -73,7 +80,25 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
       const x0 = sign < 0 ? left + gap : cx + gap / 2;
       const d = wid / 2 - 1.5 * gap;
 
-      for (const dy of [0, 0.5]) line(x0, top + high * dy + 2, d, high * 0.5 - 3);
+      if (style === 4 || style === 6) {
+        const lite = high * 0.32;
+
+        line(x0, top + 1.6, d, lite - 1.6);
+        line(x0, top + lite + 1.2, d, high - lite - 2.4);
+      } else {
+        for (const dy of [0, 0.5]) {
+          const y = top + high * dy + 1.5;
+          const size = high * 0.5 - 2.3;
+
+          if (d < 2) {
+            line(x0, y, d, size);
+          } else {
+            line(x0, y, d);
+            line(x0, y + size - 0.48, d);
+            jamb(x0 + d / 2, y + 0.48, d - 0.48, size - 0.96, 0.48);
+          }
+        }
+      }
     }
   }
 
@@ -81,58 +106,47 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
     const center = mid + ridge;
 
     if (peak) {
-      for (const sign of [-1, 1]) {
-        const len = (w / 2 - sign * ridge) * 0.94;
+      const vent = Math.min(8, peak * 0.38);
+      const top = -peak * 0.49;
 
-        art.push(contour(`M${center} ${-peak * 0.78}l${sign * len} ${peak * 0.78}v1L${center} ${-peak * 0.78 + 1}`));
-      }
-      band(center, -peak * 0.78, 0.85, peak * 0.18);
-      for (let i = 0; i < 3; i++) band(center, -peak * 0.44 + i * peak * 0.11, w * 0.1, 0.55);
-      band(mid, 0, w - 0.5, 1);
+      band(center, top - 0.65, vent + 1.5, 0.6);
+      band(center, top + vent * 0.8, vent + 1.5, 0.6);
+      jamb(center, top, vent, vent * 0.8);
+      for (let i = 1; i < 4; i++) band(center, top + i * vent * 0.18, vent - 1.4, 0.45);
+      band(center, -peak * 0.65, peak * 0.72, 0.7);
     }
 
     if (door) {
-      const main = mid - 0.235 * values.width;
-      const cx = mid + 0.235 * w;
-      const size = w * 0.4;
-      const high = h * 0.7;
+      const main = mid - 0.18 * values.width;
+      const right = x + w - 2;
+      const size = Math.min(values.width * 0.29, right - values.width * 0.64);
+      const cx = right - size / 2;
+      const high = h * 0.72;
       const y = h - high - 2;
-      const doorWidth = Math.min(w * 0.143, 12);
+      const doorWidth = Math.min(values.width * 0.098, 12);
 
       portal(main, doorWidth, false);
 
-      if (w >= 52) {
-        const clear = Math.min(4, w * 0.062);
+      for (const dir of [-1, 1]) {
+        const center = Math.max(x + 3.6, main + dir * values.width * 0.17);
 
-        for (const dir of [-1, 1]) {
-          const center = main + dir * (doorWidth / 2 + clear / 2 + 2.1);
-
-          sash(center, clear, h * 0.31, h * 0.45);
-        }
+        sash(center, Math.min(12, values.width * 0.107), h * 0.27, h * 0.38);
       }
 
       garage = { bottom: h, left: cx - size / 2 - 1.2, right: cx + size / 2 + 1.2, top: y - 1.2 };
       band(cx, y - 1, size + 2.4, 1.05);
       jamb(cx, y, size + 1.4, high, 0.9);
 
-      const bays = size > 20 ? 4 : 3;
+      const bays = Math.min(4, Math.floor((size - 1) / 4));
       const pitch = (size - 1) / bays;
-      const stripe = Math.max(2.1, high * 0.19);
+      const stripe = high * 0.19;
 
       for (let i = 0; i < bays; i++) {
         const a = cx - size / 2 + 0.5 + i * pitch;
 
         openings.push(rect(a + 1, y + 1.1, pitch - 2, stripe));
-        for (let j = 0; j < 3; j++) {
-          const row = (high - stripe - 2) / 3;
-          const top = y + stripe + 2 + row * j;
-
-          line(a + 0.4, top, pitch - 0.8);
-          line(a + 0.4, top, 0.42, row - 0.6);
-          line(a + pitch - 0.82, top, 0.42, row - 0.6);
-          line(a + 0.4, top + row - 1, pitch - 0.8);
-        }
       }
+      for (let j = 0; j < 3; j++) band(cx, y + stripe + 2 + (j * (high - stripe - 2)) / 3, size, 0.58);
       band(cx, h - 2, size + 1.8, 0.65);
     } else {
       const bays = side ? 2 : 3;
@@ -143,7 +157,7 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
     }
 
     // Fine clapboard returns stop at the casings.
-    for (let v = 2.1; v < h - 1; v += 3.1) {
+    for (let v = 2.1; v < h - 1; v += 3.8) {
       let cursor = x + 0.6;
       const obstacles = [...openings.slice(firstOpening), ...art.slice(firstMark)]
         .map(({ bounds: b }) => ({ bottom: b.bottom, left: b.left, right: b.right, top: b.top }))
@@ -152,12 +166,12 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
       if (garage && garage.top < v + 1) obstacles.push(garage);
 
       for (const box of obstacles.sort((a, b) => a.left - b.left)) {
-        if (box.left - cursor > 2) line(cursor, v, box.left - cursor - 0.6, 0.32);
+        if (box.left - cursor > 3.5) line(cursor, v, box.left - cursor - 0.6, 0.32);
 
         cursor = Math.max(cursor, box.right + 0.6);
       }
 
-      if (x + w - cursor > 2) line(cursor, v, x + w - cursor - 0.6, 0.32);
+      if (x + w - cursor > 3.5) line(cursor, v, x + w - cursor - 0.6, 0.32);
     }
   } else if (style === 5) {
     const count = side ? 2 : w >= 63 ? 5 : 3;
@@ -167,7 +181,7 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
       const span = Math.min(11, (w / count) * 0.43);
 
       if (door && i === (count - 1) / 2) portal(center, Math.max(6, Math.min(13, (w / count) * 0.7)), true);
-      else sash(center, span, h * 0.22, h * 0.55, !side && w / count >= 13);
+      else sash(center, span, h * 0.22, h * 0.55, !side && w / count >= 11.5);
     }
 
     if (door) {
@@ -200,15 +214,11 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
 
     if (crown) {
       const width = values.width;
-      const high = crown * 0.37;
-      const top = -crown * 0.715;
-      // A shuttered attic vent leaves the roof slot and its crossbar intact.
-      const vent = Math.min(10, w * 0.16);
+      // Keep the attic glazing above the roof plate, between the stepped shoulders.
+      const high = crown * 0.38;
+      const top = -crown * 0.65;
 
-      band(mid, top - 1, vent + 1.8, 0.7);
-      band(mid, top + high + 0.35, vent + 2.2, 0.8);
-      jamb(mid, top, vent, 0.95 * high, 0.6);
-      for (let dy = 0.5; dy < high - 0.65; dy += 1.45) band(mid, top + dy, vent - 1.7, 0.72);
+      sash(mid, Math.min(11, width * 0.17), top, high);
       for (let i = 0; i < 9; i++) {
         const height = values.stock + 2.5 + ((crown - values.stock - 2.5) * Math.min(i, 8 - i)) / 4;
 
@@ -225,19 +235,15 @@ export function streetscape(input: Elevation, values: Values, crown: number, rid
     }
     band(mid, h - 1, w - 1, 0.8);
   } else {
-    if (door) portal(mid, Math.min(w * 0.19, 13), true);
+    if (door) portal(mid, Math.min(w * 0.19, 13), false);
 
     const spacing = front ? (values.width - 8) / 3 : w * 0.22;
 
     for (const sign of [-1, 1]) {
       const span = Math.min(11, w * (front ? 0.115 : 0.17));
       const cx = mid + sign * Math.min(spacing, w / 2 - span / 2 - 2.2);
-      const r = span / 2;
-      const y = h * 0.49;
-      const b = h * 0.76;
 
-      openings.push(contour(`M${cx - r} ${b}V${y}a${r} ${r} 0 0 1 ${span} 0V${b}`));
-      band(cx, b + 0.7, span + 2, 0.7);
+      sash(cx, span, h * 0.39, h * 0.37);
     }
 
     if (!door) for (let i = 1; i <= 5; i++) band(mid, h * 0.18 + i * 1.4, Math.min(6, w * 0.14));

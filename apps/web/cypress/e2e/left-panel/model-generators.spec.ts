@@ -85,10 +85,101 @@ describe('Model and box generators', () => {
     cy.contains('[data-style-picker] label', 'Surf camper').click();
     cy.get('#project-inset').clear().type('20');
     cy.get('[data-generator-project]').should('contain.text', '70 mm wheelbase');
-    insert(14);
+    insert(16);
     cy.get('#svgcontent g > title')
       .should('contain.text', 'Surf camper - Engrave')
       .and('contain.text', 'Surf camper - Cut');
+    undo();
+  });
+
+  it('loads both sets of vehicle thumbnails and wraps through three rows in the same column', () => {
+    open('G55');
+    const checkCards = (prefix: string) => {
+      cy.get('[data-style-picker] img').should(($images) => {
+        expect($images).to.have.length(12);
+        $images.each((index, image) => {
+          const card = image as HTMLImageElement;
+
+          expect(card.src.endsWith(`/${prefix}${index ? '-' + index : ''}.webp`)).to.equal(true);
+          expect(card.naturalWidth).to.be.greaterThan(0);
+        });
+      });
+    };
+    const move = (key: string, expected: number) => {
+      cy.get('[data-style-picker] input:checked').focus().type(key, { force: true });
+      cy.get('[data-style-picker] input:checked').should('have.value', String(expected)).and('have.focus');
+    };
+
+    checkCards('G55');
+    move('{uparrow}', 8);
+    move('{downarrow}', 0);
+    move('{downarrow}', 4);
+    move('{downarrow}', 8);
+    move('{uparrow}', 4);
+    cy.get('[data-construction] label').last().click();
+    checkCards('G55-layered');
+    cy.get('[data-style-picker] input:checked').should('have.value', '4');
+    insert(14);
+    cy.get('#svgcontent g > title').should('contain.text', 'Police car - Cut');
+    undo();
+  });
+
+  it('changes the excavator pose without recutting its parts and saves the selected joint angles', () => {
+    open('G55');
+    cy.contains('[data-style-picker] label', 'Excavator').click();
+    cy.contains('[data-generator-project] label', 'Cut paths').click();
+    const cuts = '[data-plan="G55"] [data-operation="cut"]';
+
+    cy.get(cuts).then(($path) => {
+      const drawing = $path.attr('d');
+
+      cy.get('#project-boom').clear().type('46').should('have.attr', 'aria-invalid', 'true');
+      cy.get(submit).should('be.disabled');
+      cy.get('#project-boom').clear().type('45');
+      cy.get('#project-bucket').clear().type('20');
+      cy.get(submit).should('be.enabled');
+      cy.get(cuts).should('have.attr', 'd', drawing);
+    });
+    insert(19);
+    cy.get(kit).should(($kit) => {
+      const { parts } = JSON.parse($kit.attr('data-recipe-kit')!);
+      const angle = (name: string) => {
+        const { rotation } = parts.find((piece: { name: string }) => piece.name === name);
+
+        return (360 * Math.atan2(rotation[2], rotation[3])) / Math.PI;
+      };
+
+      expect(angle('Boom left')).to.be.closeTo(45, 0.001);
+      expect(angle('Bucket left')).to.be.closeTo(20, 0.001);
+    });
+    undo();
+    cy.get('[title^="Redo ("]').click();
+    cy.get(kit).should('have.attr', 'data-recipe-kit').and('contain', 'Bucket blade');
+  });
+
+  it('replaces cargo panels with four passenger window cuts and hides unrelated controls', () => {
+    open('G55');
+    cy.contains('[data-style-picker] label', 'Excavator').click();
+    cy.get('#project-boom').should('exist');
+    cy.contains('[data-style-picker] label', 'Van').click();
+    cy.get('#project-boom, #project-bucket').should('not.exist');
+    cy.contains('[data-generator-project] label', 'Cut paths').click();
+    const cuts = '[data-plan="G55"] [data-operation="cut"]';
+
+    cy.get(cuts).then(($path) => {
+      const cargo = $path.attr('d')!.match(/M/g)!.length;
+
+      cy.get('#project-passenger').closest('.ant-select').click();
+      cy.contains('.ant-select-item-option', 'Passenger').click();
+      cy.get(cuts).should(($passenger) => {
+        expect($passenger.attr('d')!.match(/M/g)).to.have.length(cargo + 4);
+      });
+    });
+    cy.contains('[data-style-picker] label', 'SUV').click();
+    cy.get('#project-passenger').should('not.exist');
+    cy.contains('[data-style-picker] label', 'Van').click();
+    insert(15);
+    cy.get('#svgcontent g > title').should('contain.text', 'Passenger van - Cut');
     undo();
   });
 

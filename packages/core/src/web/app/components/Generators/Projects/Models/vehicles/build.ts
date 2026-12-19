@@ -3,9 +3,10 @@ import paper from 'paper';
 import { circle } from '../../../../dialogs/RecipeGenerator/builders/geometry';
 import { part } from '../../parts';
 import type { Builder, Plan } from '../../types';
-import { gap, plan, rect } from '../../Workshop/geometry';
+import { contour, gap, plan } from '../../Workshop/geometry';
 
 import { bodyWidth } from './catalog';
+import { excavatorBody } from './excavator';
 import { hollowBody } from './hollow';
 import { profiles } from './profiles';
 
@@ -33,14 +34,32 @@ export const build: Builder = ({ values }) => {
     return cuts;
   };
 
-  const color = ['#c65134', '#488a80', '#38779a', '#eeb638'][style];
+  const color = [
+    '#dd5839',
+    '#4e8b81',
+    '#4596a1',
+    '#f0b641',
+    '#cedce6',
+    '#fff0d2',
+    '#e8a032',
+    '#d0b383',
+    '#618574',
+    '#ce4939',
+    '#428aa4',
+    '#da8041',
+  ][style];
 
-  if (!values.construction) {
+  if (style === 6) {
+    excavatorBody(values, parts, marks, add, color);
+  } else if (!values.construction) {
     hollowBody(values, parts, marks, add, color);
   } else {
-    const { body, trim, windows } = profiles[style]();
+    const clearWidth = ((length - 2 * inset - wheel - 1) * 110) / length;
+    const profile = (reverse: boolean) => profiles[style](reverse, !!values.passenger, clearWidth);
+    const { body, trim, windows } = profile(false);
+    const opposite = profile(true).trim;
 
-    for (const path of [body, ...windows, ...trim]) path.scale(length / 110, origin);
+    for (const path of [body, ...windows, ...trim, ...opposite]) path.scale(length / 110, origin);
 
     const height = body.bounds.height;
 
@@ -58,7 +77,7 @@ export const build: Builder = ({ values }) => {
       const drills = stations.map((x) => circle(length / 2 + x + move.x, height - axleHeight + move.y, bearing));
       const cuts = add(place(body), [...windows.map(place), ...drills]);
 
-      if (i === 0 || i === 5) marks.push(...trim.map(place));
+      if (i === 0 || i === 5) marks.push(...(i === 5 ? opposite : trim).map(place));
 
       parts.push({
         ...part(
@@ -97,27 +116,51 @@ export const build: Builder = ({ values }) => {
           [axleX, side * offset, radius],
           [half, 0, 0, -side * half],
         ),
-        color: spacer ? '#be925a' : '#594338',
+        color: spacer ? '#b99067' : '#d6a76e',
         spread: [0, side * (spacer ? 25 : 36), 0],
       });
     }
 
     if (rim === 2) continue;
 
-    const spokes = rim === 1 ? 10 : [6, 5, 8, 7][style];
+    const spokes = rim === 1 ? 10 : [6, 5, 8, 7, 5, 6, 8, 6, 5, 8, 7, 5][style];
 
     for (let j = 0; j < spokes; j++) {
-      const slot =
-        rim === 1
-          ? circle(x, y - radius * 0.65, radius * 0.12)
-          : rect(x - radius * 0.1, y - radius * 0.8, radius * 0.2, radius * 0.4, radius * 0.1);
+      const angle = (360 * j) / spokes;
+      const sector = (inner: number, outer: number, arc: number) => {
+        const point = (r: number, dir: number) => [dir * r * Math.sin(arc), -r * Math.cos(arc)].join(' ');
+        const segment = contour(
+          `M${point(inner, -1)}L${point(outer, -1)}A${outer} ${outer} 0 0 1 ${point(outer, 1)}L${point(inner, 1)}A${inner} ${inner} 0 0 0 ${point(inner, -1)}`,
+        );
 
-      slot.rotate((360 * j) / spokes, center);
-      marks.push(slot);
+        segment.translate(center);
+
+        return segment;
+      };
+
+      if (rim === 1) {
+        const dot = circle(x, y - radius * 0.65, radius * 0.12);
+
+        dot.rotate(angle, center);
+        marks.push(dot);
+      } else {
+        // Leave the hub, spokes and outside lip in bare wood. The tyre is
+        // engraved in sectors so no filled path encloses the axle hole.
+        for (const mark of [
+          sector(radius * 0.29, radius * 0.7, (Math.PI * 0.62) / spokes),
+          sector(radius * 0.78, radius - 0.45, (Math.PI * 0.96) / spokes),
+        ]) {
+          mark.rotate(angle, center);
+          marks.push(mark);
+        }
+      }
     }
   }
 
-  parts.forEach(({ cuts }, index) => cuts.push(holes.length + index));
+  parts.forEach((piece, index) => {
+    piece.cuts.push(holes.length + index);
+    piece.interior = true;
+  });
 
-  return { ...plan(pieces, holes, marks), parts };
+  return { ...plan(pieces, holes, marks), parts, viewDirection: style === 6 ? [0.26, -1, 0.29] : [0.38, -1, 0.24] };
 };

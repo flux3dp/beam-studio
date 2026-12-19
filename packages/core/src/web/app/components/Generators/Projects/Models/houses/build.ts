@@ -7,9 +7,11 @@ import type { Builder } from '../../types';
 import { contour, gap, plan, rect } from '../../Workshop/geometry';
 
 import { check, roof, snap } from './catalog';
+import { eaves } from './eaves';
 import type { Elevation } from './elevation';
 import { heritage } from './heritage';
 import { joints } from './joints';
+import { parapet } from './parapet';
 import { portico } from './portico';
 import { streetscape } from './streetscape';
 import { tiles } from './tiles';
@@ -103,9 +105,10 @@ export const build: Builder = ({ values, workarea }) => {
   const openings: paper.Path[] = [];
   const art: paper.Path[] = [];
   const parts: RecipePart[] = [];
-  const { acrossStreet, crown, pitch, ridge, rise, step, topDepth, topWidth } = roof(values);
+  const { acrossStreet, crown, pitch, ridge, rise, slopes, step, topDepth, topWidth } = roof(values);
   const joint = joints(t, fit, h);
   const entrance = portico(values);
+  const attic = parapet(values, topWidth, topDepth);
   let startHole = 0;
   let startArt = 0;
 
@@ -214,19 +217,51 @@ export const build: Builder = ({ values, workarea }) => {
     }
   }
 
-  // Sloped roofs meet on the inside ridge. Centre every mortise on its
-  // gable key along the pitch, including the unequal Craftsman roof halves.
+  // Centre each pair of mortises on the corresponding gable keys.
   const terrace = style === 3 ? eave : 0;
   const lip = style === 3 ? 2.5 : eave;
 
-  for (const sign of rise ? [-1, 1] : [0]) {
+  for (const [i, slope] of slopes.entries()) {
+    const { angle, length: span, x, z } = slope;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const roofDepth = topDepth + 2 * eave;
+    // At the change of pitch the steep panel's outer corner projects
+    // over the garage. Leave the garage panel clear of that corner.
+    const trim = i === 2 ? t * Math.sin(slopes[1].angle - angle) + 0.02 : 0;
+    const length = snap(span - trim + (i === 1 ? 0 : eave / c));
+    const start = i === 0 ? span - length : trim;
+    const center = start + length / 2;
+    const pose: RecipePart['position'] = [
+      x + center * c + (t * s) / 2,
+      0,
+      storeys * (h + t) + z - center * s + (t * c) / 2 + 0.002,
+    ];
+
+    openings.push(...joint.sockets(span / 2 - start, roofDepth / 2, topDepth, 0.008));
+    tiles(art, style, i ? 1 : -1, length, roofDepth, eave + t + 1, 0);
+    add(
+      rect(0, 0, length, roofDepth),
+      part(['Left roof', 'Right roof', 'Garage roof'][i], [], t, pose, [
+        0,
+        Math.sin(angle / 2),
+        0,
+        Math.cos(angle / 2),
+      ]),
+      roofColor,
+    );
+  }
+
+  const trims: Array<ReturnType<typeof eaves>> = [];
+
+  for (const sign of slopes.length ? [] : rise ? [-1, 1] : [0]) {
     const angle = pitch(sign);
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     const run = sign ? topWidth / 2 - sign * ridge + eave : topWidth + 2 * lip + terrace;
     const length = snap(run / c);
     const roofDepth = topDepth + lip * (crown ? 1 : 2);
-    const offset = sign ? ridge + (sign * (length * c + t * s)) / 2 : terrace / 2;
+    const offset = sign ? ridge + (sign * (length * c + t * s)) / 2 : -terrace / 2;
     const relief = rise ? 0.002 : 0;
     const roofZ = relief + storeys * (h + t) + rise + (t * c - length * s) / 2;
     const sweep = style === 0 ? eave * 0.62 : 0;
@@ -251,18 +286,25 @@ export const build: Builder = ({ values, workarea }) => {
       }
       body = contour(edge + 'H0');
     } else {
-      openings.push(...joint.cap((length - terrace) / 2, roofDepth / 2, topWidth, topDepth));
+      openings.push(...attic.slots);
+      openings.push(...joint.cap((length + terrace) / 2, roofDepth / 2, topWidth, topDepth));
     }
 
     if (sweep) {
+      const trim = eaves(values, sign, angle, length, roofDepth, sweep, offset, roofZ);
+
+      openings.push(...trim.slots);
+      trims.push(trim);
+
       const start = sign < 0 ? length : 0;
+      const taper = eave - 1.3;
 
       body = contour(
-        `M${start} 0h${sign * length}q${-sign * sweep * 2} ${roofDepth / 2} 0 ${roofDepth}h${-sign * length}`,
+        `M${start} ${taper}l${sign * length} ${-taper}q${-sign * sweep * 2} ${roofDepth / 2} 0 ${roofDepth}l${-sign * length} ${-taper}`,
       );
     }
 
-    tiles(art, style, sign, length, roofDepth, eave + t + 1, sweep);
+    tiles(art, style, sign, length, roofDepth, eave + t + 1, sweep, sweep ? t + 2.5 : 0);
 
     const name = sign
       ? acrossStreet
@@ -289,7 +331,11 @@ export const build: Builder = ({ values, workarea }) => {
       roofColor,
     );
   }
-  for (const piece of entrance.pieces) {
+  for (const trim of trims) {
+    art.push(...trim.art);
+    add(trim.body, trim.pose, roofColor);
+  }
+  for (const piece of [...entrance.pieces, ...attic.pieces]) {
     art.push(...piece.art);
     openings.push(...piece.holes);
     add(piece.body, { ...part(piece.name, [], t, piece.position, piece.rotation), spread: piece.spread }, piece.color);
@@ -318,6 +364,6 @@ export const build: Builder = ({ values, workarea }) => {
     parts,
     viewDirection: [4, 5, 7].includes(style)
       ? [style === 5 ? 0.135 : style === 7 ? 0.105 : 0.21, -1, 0.19]
-      : [0.43, -1, style === 3 ? 0.39 : 0.29],
+      : [style === 3 ? 0.32 : 0.24, -1, style === 3 ? 0.16 : 0.19],
   };
 };

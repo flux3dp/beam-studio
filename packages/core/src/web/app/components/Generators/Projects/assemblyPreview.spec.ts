@@ -46,8 +46,8 @@ const pieces: Record<string, number> = {
   G52: 7,
   G53: 8,
   G54: 6,
-  G55: 14,
-  G56: 12,
+  G55: 15,
+  G56: 14,
 };
 const ns = 'http://www.w3.org/2000/svg';
 
@@ -232,7 +232,7 @@ test.each(['G53', 'G55', 'G56'])('%s separates pieces only in the inspection vie
   await compare(result.build, parts.length);
 });
 
-test.each([12, 12, 12, 11, 9, 14, 16, 9].map((pieces, style) => ({ pieces, style })))(
+test.each([14, 12, 12, 14, 10, 14, 11, 9].map((pieces, style) => ({ pieces, style })))(
   'house $style preserves its recommended proportions, interior shading and street view on reopen',
   async ({ pieces, style }) => {
     const project = projects.find((p) => p.id === 'G56')!;
@@ -249,3 +249,39 @@ test.each([12, 12, 12, 11, 9, 14, 16, 9].map((pieces, style) => ({ pieces, style
     await compare(result.build, pieces);
   },
 );
+
+describe.each([0, 1])('Vehicle construction %i', (construction) => {
+  const shell = [15, 15, 16, 16, 16, 17, 19, 15, 17, 18, 15, 16];
+
+  test.each(shell.map((count, style) => ({ count, style })))(
+    'style $style preserves its engraving, poses and clearances on reopen',
+    async ({ count, style }) => {
+      const project = projects.find((p) => p.id === 'G55')!;
+      const form = defaultForm(project);
+
+      Object.assign(form.dimensions, { construction: String(construction), style: String(style) });
+
+      const result = await buildProject(project, form);
+
+      if (!('build' in result)) throw new Error(JSON.stringify(result));
+
+      await compare(result.build, construction && style !== 6 ? 14 : count);
+    },
+  );
+
+  test.each([
+    { boom: '45', bucket: '-20', style: '6' },
+    { passenger: '1', style: '7' },
+  ])('reopens customized style $style', async (settings) => {
+    const project = projects.find((p) => p.id === 'G55')!;
+    const form = defaultForm(project);
+
+    Object.assign(form.dimensions, settings, { construction: String(construction) });
+
+    const result = await buildProject(project, form);
+
+    if (!('build' in result)) throw new Error(JSON.stringify(result));
+
+    await compare(result.build, settings.style === '6' ? 19 : construction ? 14 : 15);
+  });
+});

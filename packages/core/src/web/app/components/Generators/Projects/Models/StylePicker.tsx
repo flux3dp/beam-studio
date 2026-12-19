@@ -46,26 +46,27 @@ export default function StylePicker({
   const selected = useRef<HTMLInputElement>(null);
   const sides = project.fields.find((item) => item.key === 'sides');
 
+  const vehicles = project.id === 'G55';
   const architecture = project.id === 'G56';
 
-  // The carton and architecture pickers have two rows of four. Keep native left/right navigation.
+  // Each row has four choices. Keep native left/right navigation.
   const moveRow = (event: React.KeyboardEvent<HTMLInputElement>, index: number) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
 
     const radios = event.currentTarget.closest('[role="radiogroup"]')?.querySelectorAll<HTMLInputElement>('input');
 
-    if (radios?.length !== 8) return;
+    if (!radios || ![8, 12].includes(radios.length)) return;
 
     event.preventDefault();
 
-    const target = radios[(index + 4) % radios.length];
+    const target = radios[(index + (event.key === 'ArrowDown' ? 4 : -4) + radios.length) % radios.length];
 
     target.focus();
     target.click();
   };
 
   return (
-    <div className={architecture ? styles.architecture : undefined} data-style-picker="">
+    <div className={architecture ? styles.architecture : vehicles ? styles.vehicles : undefined} data-style-picker="">
       <div className={styles.heading}>
         <div id={name}>{field.label[locale]}</div>
         {onRestoreSizes ? (
@@ -118,7 +119,7 @@ export default function StylePicker({
               />
               <img
                 alt=""
-                className={project.id === 'G53' || project.id === 'G55' ? styles.wide : undefined}
+                className={project.id === 'G53' || vehicles ? styles.wide : undefined}
                 draggable={false}
                 src={`core-img/generators/samples/${project.id}${layered ? '-layered' : ''}${index ? `-${index}` : ''}.webp`}
               />

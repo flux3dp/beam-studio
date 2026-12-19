@@ -75,7 +75,7 @@ test('a light well clears every storey and stops at the roof', () => {
     expect(hole.bounds.center.x - deck.bounds.center.x + 10 * x).toBeCloseTo(0);
     expect(hole.bounds.center.y - deck.bounds.center.y - 10 * y).toBeCloseTo(0);
   }
-  expect(model.parts!.at(-1)?.cuts).toHaveLength(5);
+  expect(model.parts!.find((p) => p.name === 'Roof')?.cuts).toHaveLength(8);
 
   const oversized = { ...values, diameter: 15.4 };
 
@@ -85,8 +85,8 @@ test('a light well clears every storey and stops at the roof', () => {
 });
 
 test('measured height includes the ridge and projected roof thickness', () => {
-  expect(project.feedback!(settings('initial'))![0]).toContain('72.9 mm');
-  expect(project.feedback!({ ...settings('initial'), style: 3 })![1]).toContain('61 mm');
+  expect(project.feedback!(settings('initial'))![0]).toContain('72.6 mm');
+  expect(project.feedback!({ ...settings('initial'), style: 3 })![1]).toContain('69 mm');
 });
 
 test.each(styles)('style %i seats every tab, and detects unseated walls, roofs and decks', (style) => {
@@ -149,7 +149,7 @@ test('a tight allowance creates intentional finger and socket interference', () 
       ['1/0', '3/0'],
       ['2/0', '4/0'],
       ['0/0', '1/0'],
-      ['1/0', '5/0'],
+      ['3/0', '5/0'],
     ]),
   );
 });

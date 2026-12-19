@@ -1,6 +1,6 @@
 import { contour, rect } from '../../Workshop/geometry';
 
-import { snap } from './catalog';
+import { snap, suburbanSlopes } from './catalog';
 
 const foot = 6;
 const tenon = 5;
@@ -45,6 +45,24 @@ export function joints(stock: number, fit: number, height: number) {
         const top = y - stock - 2.5 - ((crown - stock - 2.5) * (courses - 1)) / 4;
 
         path += `V${top}H${x + (i + 1) * step}`;
+      }
+    } else if (rise && ridge) {
+      // Mirror the complete profile for the rear wall, including each
+      // tenon's outward normal, so all three panels seat on the same slope.
+      const slopes = suburbanSlopes(w, rise);
+      const front = ridge < 0;
+
+      for (const [i, { angle, length, x: start, z }] of (front ? slopes : slopes.reverse()).entries()) {
+        const c = Math.cos(angle);
+        const s = Math.sin(angle) * (front ? 1 : -1);
+        const left = front ? start : -start - length * c;
+        const top = front ? -z : -z - length * s;
+        const projection = (length - tenon) / 2;
+
+        if (i) path += `L${mid + left} ${y + top}`;
+
+        path += `l${projection * c} ${projection * s}`;
+        path += `l${stock * s} ${-stock * c}l${tenon * c} ${tenon * s}l${-stock * s} ${stock * c}`;
       }
     } else if (end) {
       // Each sloping key uses the roof's own tangent and normal. On a

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Eight styles implemented · digital review complete · physical test cut pending |
+| Status | Implemented and reviewed in paired images · physical fit pending |
 | Author | Beam Studio development team |
 | Created | 2026-12-19 |
 | Target product | Beam Studio web and desktop |
@@ -33,12 +33,12 @@ Make traditional and modern Eastern and Western buildings distinct in silhouette
 4. Preview and import. Cut apertures before perimeters. Use filled decorative engraving. Every cut belongs to exactly one assembly piece. Check the roof ridge, inside corners and deck contacts in assembled view.
 5. Set eave projection to change the roof and intermediate decks without moving walls. Enable an LED passage and set a diameter. Aligned circular cuts pass through the base and each intermediate deck, leaving the roof intact. Require 2 mm clearance inside the top walls. Explain the allowed diameter and disable import if too large. Disabling the passage removes all corresponding cuts.
 
-6. Expand the assembly. Each wall has a central foot, each eave wall has two pairs of corner fingers, and every upper deck receives two pairs of top tabs from the end walls. Both pitched halves receive inclined tabs. The modern flat roof receives four straight tabs. The Dutch roof fits onto two rear tabs and slides into two front sockets. Assemble the wall ring before inserting it into the base. Vary slot adjustment and check that female openings change while the tabs and wall poses stay fixed. Test one matching foot and slot in scrap with the same cut settings. Negative adjustment creates intentional nominal interference. Show the slot dimensions and the estimated clearances after an uncompensated cut. Never force the tabs.
-7. In the eight-card style chooser, select American suburban. Expect a low projecting porch, a legible off-centre garage door, horizontal siding and an upper row of framed windows. Select American mansion. The garage disappears. A centred full-height pediment and column screen creates a shaded entrance with symmetric flanking bays. The projecting assembly is cut separately with locating keys.
+6. Expand the assembly. Each wall has a central foot, each eave wall has two pairs of corner fingers, and every upper deck receives two pairs of top tabs from the end walls. Both pitched halves receive inclined tabs. The suburban garage has its own shallow third panel. Two double-tenon fascia boards stand perpendicular to the pavilion roof pitches. The modern flat roof receives four straight tabs below and the three parapet feet above. The Dutch roof fits onto two rear tabs and slides into two front sockets. Assemble the wall ring before inserting it into the base. Vary slot adjustment and check that female openings change while the tabs and wall poses stay fixed. Test one matching foot and slot in scrap with the same cut settings. Negative adjustment creates intentional nominal interference. Show the slot dimensions and the estimated clearances after an uncompensated cut. Never force the tabs.
+7. In the eight-card style chooser, select American suburban. Expect a four-post porch, a separate garage slope, a legible off-centre garage door, horizontal siding and an upper row of framed windows. Select American mansion. The garage disappears. A centred full-height pediment and column screen creates a shaded entrance with symmetric flanking bays. The projecting assembly is cut separately with locating keys.
 8. Select Dutch canal house. A tall narrow front ends in a stepped gable. Select Mediterranean arcade. A projecting wall of arches sits below a low roof. Both can be cut and the front treatment seats on its base.
 9. Select the moon pavilion, Tudor cottage, Kyoto townhouse and modernist villa in turn. Look for a framed round gate and lattice, a steep timber truss, a low roof above a timber shopfront, and offset horizontal glazing respectively. Rotate the model. Secondary elevations should support the entrance without duplicating it. Check that intricate detail uses engraving, and openings retain material at corners.
 10. Switch styles by mouse and keyboard. Provide recommended proportions while preserving user-edited measurements and stock calibration. Change the width to 56 mm, then switch through Tudor to Kyoto. Retain 56 mm even though this equals the Tudor default. Restore style sizes to obtain 70 mm for Kyoto, preserving material, fit and lighting. Keep the manual one-to-three-storey range. Expanded parts must stay in their normal positions when imported. Reopen a saved design and compare the entrance, roof and artwork to the generator.
-11. Give the architecture consultant the original views, new ImageGen studies, then the eight generated previews. Document the critique, accepted changes and deliberate departures from the images. Require separate fabrication and interaction checks.
+11. Present each original ImageGen study and the matching generated preview to the architecture consultant in the same frame, with the study on the left. Score the left and right independently and report resemblance separately. Document the critique, accepted changes and deliberate departures from the images. Require separate fabrication and interaction checks.
 
 ## Must not change
 
@@ -52,6 +52,7 @@ The parent model collection PRD covers the existing project import contracts. Ke
 - `form.ts` → ProjectDialog — style suggestions fill unchanged dimensions only. Ordinary parsing, range checks and defaults stay intact.
 - `../../../../helpers/generator/recipeKit.ts` → recordRecipeKit and validPart — maintain existing assembly data and validation. Accept only finite bounded interior dimensions.
 - `../../beambox/PathPreview/AssemblyLab/recipeKit.ts` and `types.ts` → collectSources and buildParts — preserve existing imports and per-part poses. Only kits that opt in receive interior shading.
+- `../../beambox/PathPreview/AssemblyLab/shadeInterior.ts` → createView — apply grain only to panels with interior shading, preserving one-sided art and hit testing.
 - `../../beambox/PathPreview/AssemblyLab/view.ts` → Assembly Lab and generator preview — preserve standard materials on other projects. Keep collision geometry, part picking, camera controls, and exported paths independent of display shading.
 - Existing assembly tests, gallery samples G56 and G56-1 through G56-3 and `apps/web/cypress/e2e/left-panel/model-generators.spec.ts` — keep current IDs, original storey range, oversized failure recovery and other generator tests.
 
@@ -117,21 +118,23 @@ For 7–10 check all eight styles at their design sizes, smallest and largest di
 
 ## Verification
 
-All 24 style and storey combinations are exercised. The recommended two-storey moon pavilion uses 12 parts and stands approximately 72.9 mm tall. The house suites check the recommended sizes, extreme dimensions, non-integral stock, shifted panels, intentional interference, deck margins and engraving containment. A separate round trip compares per-part mesh data, artwork, interior shading and camera direction against the serialized kit.
+All 24 style and storey combinations are exercised. The recommended two-storey moon pavilion uses 14 parts and stands approximately 72.6 mm tall. The house suites check the recommended sizes, extreme dimensions, non-integral stock, shifted panels, intentional interference, deck margins and engraving containment. A separate round trip compares per-part mesh data, artwork, interior shading and camera direction against the serialized kit.
 
-All eight suggested sizes fit the 300 × 210 mm work area at 3 mm stock. Layouts are recomputed for the selected bed. The largest measured height of these eight flat layouts on a 300 mm wide bed is 173.09 mm (mansion). A 400 × 375 mm editor session produced the sample files. All eight passed import, undo, redo, save, reopen, part count and nominal assembly collision checks. The related test run passed 923 Jest tests in 49 suites and 12 Cypress cases across two specifications.
+All eight suggested sizes fit the 300 × 210 mm work area at 3 mm stock. Layouts are recomputed for the selected bed. The maximum flat sheet height across these presets is 142.6 mm at 300 mm width. An additional 640 seeded combinations of dimensions and roof types were checked for collisions, actual height, part count and path containment. The recommended part counts by style are 14, 12, 12, 14, 10, 14, 11 and 9. Production source round-trips check poses, openings, engraving and collision for all eight.
 
-The architecture review of actual rendered models after revision recorded these results.
+## Side-by-side architecture review
 
-| Model | Visual score | Decisive detail |
-| --- | --- | --- |
-| Moon pavilion | 94 | Circular gateway and two tiers of swept eaves |
-| Tudor cottage | 95 | Connected king post and staggered roof courses |
-| Kyoto machiya | 93 | Rhythm of the street screens and quiet side elevations |
-| Modernist villa | 93 | Picture window and vertical fins aligned over the door |
-| American suburban | 94 | Offset ridge leads the eye to the projecting porch |
-| American mansion | 95 | A centred portico preserves the full fanlight and five bays |
-| Dutch canal house | 94 | Tonal cornice keeps the brick street front continuous |
-| Mediterranean arcade | 95 | Both windows remain visible through the arches |
+On 2026-12-20 the independent architecture AI reviewer read all eight comparisons as single images. Each contains the original ImageGen study at left and the real generated 3D model at right. This replaces the earlier unpaired 93–95 ratings. Quality and visual resemblance are separate judgments out of 100. The resemblance assessment weights massing 35, openings 25, details 25 and finish and lighting 15. Each arrow shows first paired review → final paired review.
 
-The independent digital functionality and laser workshop reviews both scored 96/100. Two UI reviews scored 96 and 97 after browser checks in English and Traditional Chinese. Architectural visual scores ranged from 93 to 95. These assessments do not certify strength, glue choice or kerf. Test tall portico columns, tight slots and ridge assembly on real stock before production.
+| Model | Concept | Model quality | Fidelity | Change and residual difference |
+| --- | ---: | ---: | ---: | --- |
+| Moon pavilion | 95 | 66 → 78 | 37 → 64 | Open gate, transverse ridge and two keyed curved fascias. The paired roof planes still lack a central peak. |
+| Tudor cottage | 94 | 72 → 79 | 53 → 70 | A timber door replaces the open arch. The chimney is absent. |
+| Kyoto machiya | 96 | 68 → 83 | 60 → 78 | Off-centre entry and screens. The intermediate deck is flat. |
+| Modernist villa | 94 | 64 → 76 | 32 → 65 | Three keyed parapets raise the right entry. The slab continues through it. |
+| American suburban | 96 | 65 → 84 | 44 → 82 | Four posts and a separate shallow garage roof. The porch lacks steps. |
+| American mansion | 96 | 76 → 83 | 58 → 74 | Revised portico, fanlight and shutters. The dual chimneys and hip roof remain absent. |
+| Dutch canal house | 95 | 70 → 78 | 44 → 72 | Two storeys and a glazed stepped attic. The roof behind the gable is flat. |
+| Mediterranean arcade | 94 | 74 → 79 | 56 → 69 | Crossbars visible through the arches. The square courses differ from barrel tiles. |
+
+The second inspection prompted the additional roof pieces in `Models/houses/eaves.ts` and `Models/houses/parapet.ts`. Use the keyed curved panels on the two opposing roof pitches. Fit the three parapets into the flat roof with the trim facing outwards. The digital workshop reviewer scored the revised instructions and nominal mechanism 95/100. Dry-fit the curved tips, single-foot parapets and porch columns before production. This assessment does not measure visual resemblance.

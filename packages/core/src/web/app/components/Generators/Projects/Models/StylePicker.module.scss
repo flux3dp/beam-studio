@@ -95,6 +95,25 @@
   }
 }
 
+.vehicles {
+  .option {
+    gap: 2px;
+    padding-inline: 2px;
+    overflow: hidden;
+  }
+
+  img.wide {
+    height: 68px;
+  }
+
+  @media (max-width: 800px) {
+    .option {
+      padding-inline: 0;
+      font-size: 11px;
+    }
+  }
+}
+
 .architecture {
   --sample-height: 52px;
 

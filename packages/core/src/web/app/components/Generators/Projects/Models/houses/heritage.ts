@@ -24,11 +24,11 @@ function elevation({ art, face, h, level, openings, peak, w, x, y }: Elevation) 
 
 type Wall = ReturnType<typeof elevation>;
 
-function pavilion({ art, entrance, face, h, level, lights, openings, timber, w, x, y }: Wall) {
+function pavilion({ art, entrance, h, level, openings, timber, w, x, y }: Wall) {
   const mid = w / 2;
   const beam = h * 0.09;
   const post = Math.min(1.8, w * 0.045);
-  const radius = Math.min(w * 0.19, h * 0.325);
+  const radius = Math.min(w * 0.19, h * 0.35);
   const hall = radius + 2.6;
   const bays = entrance
     ? [1.4, mid - hall, mid + hall, w - 1.4]
@@ -52,13 +52,26 @@ function pavilion({ art, entrance, face, h, level, lights, openings, timber, w, 
 
   if (entrance) {
     const cx = x + mid;
-    const cy = y + h - 2.25 - radius;
+    const sill = y + h - 2;
+    const cy = sill - radius;
     const outer = radius + 1.65;
     const inner = radius + 0.45;
 
-    openings.push(circle(cx, cy, radius));
+    // The lower quarter opens into a passage, leaving a continuous sill
+    // above the foot tenon. The stone jambs meet the arc at 45 degrees.
+    const offset = radius * Math.SQRT1_2;
+
+    openings.push(
+      contour(`M${cx - offset} ${sill}V${cy + offset}A${radius} ${radius} 0 1 1 ${cx + offset} ${cy + offset}V${sill}`),
+    );
+    for (const sign of [-1, 1]) {
+      const a = sign * inner * Math.SQRT1_2;
+      const b = sign * outer * Math.SQRT1_2;
+
+      art.push(contour(`M${cx + a} ${cy + Math.abs(a)}L${cx + b} ${cy + Math.abs(b)}V${sill + 1.3}H${cx + a}`));
+    }
     // Segmented stone voussoirs keep the frame outside the through-cut.
-    for (let i = 0; i < 16; i++) {
+    for (let i = 6; i < 18; i++) {
       const a = (i * Math.PI) / 8 + 0.02;
       const b = ((i + 1) * Math.PI) / 8 - 0.02;
       const point = (r: number, t: number) => `${cx + r * Math.cos(t)} ${cy + r * Math.sin(t)}`;
@@ -76,18 +89,21 @@ function pavilion({ art, entrance, face, h, level, lights, openings, timber, w, 
 
     const left = bays[i - 1] + post / 2 + 0.85;
     const width = bays[i] - post - 1.7 - bays[i - 1];
-    const top = level ? h * 0.23 : h * 0.28;
-    const bottom = h * (face === 'back' ? 0.62 : 0.72);
-    const panes = level ? 3 : 2;
+    // Swept shoulders leave solid brackets below the beam, with one
+    // uninterrupted view through each bay above the engraved balustrade.
+    const top = beam + 1.65;
+    const bottom = h * (level ? 0.66 : 0.71);
+    const reach = Math.min(width * 0.23, 3.5);
+    const start = x + left;
+    const lintel = y + top;
 
-    if (level) lights(left, top, width, Math.max(2, h * 0.105), panes);
-
-    const head = level ? top + Math.max(2, h * 0.105) + 2 : top;
-
-    lights(left, head, width, bottom - head, panes);
+    openings.push(
+      contour(
+        `M${start} ${y + bottom}V${lintel + reach}q${reach} 0 ${reach} -${reach}h${width - 2 * reach}q0 ${reach} ${reach} ${reach}V${y + bottom}`,
+      ),
+    );
     timber(left - 0.55, bottom + 0.65, width + 1.1, 0.8);
-
-    if (level) timber(left, head - 1.3, width, 0.6);
+    timber(left - 0.55, h - 1.6, width + 1.1, 0.65);
 
     // A repeated angular key pattern below the handrail can be engraved
     // at a finer scale than the load-bearing webs between openings.
@@ -110,7 +126,7 @@ function pavilion({ art, entrance, face, h, level, lights, openings, timber, w, 
   }
 }
 
-function tudor({ art, brace, entrance, face, h, level, lights, openings, peak, timber, w, x, y }: Wall) {
+function tudor({ art, brace, entrance, face, h, level, lights, peak, timber, w, x, y }: Wall) {
   const n = entrance ? 3 : 2;
   const t = Math.min(1.8, w * 0.048);
   const start = 0.45;
@@ -128,12 +144,44 @@ function tudor({ art, brace, entrance, face, h, level, lights, openings, peak, t
     const right = left + span;
 
     if (entrance && i === 1) {
-      const door = Math.min(span - 1.5, h * 0.43);
-      const jamb = y + h * 0.23 + door / 2;
+      const radius = Math.min((span - 1.5) / 2, h * 0.23);
+      const cx = x + w / 2;
+      const spring = y + lintel + 1.1 + radius;
+      const foot = y + plinth;
+      const inner = radius - 0.85;
 
-      openings.push(
-        contour(`M${x + (w - door) / 2} ${y + h - 2.2}V${jamb}a${door / 2} ${door / 2} 0 0 1 ${door} 0V${y + h - 2.2}`),
+      // Engrave the arch and individual plank seams on the solid door.
+      art.push(
+        contour(
+          `M${cx - radius} ${foot}V${spring}a${radius} ${radius} 0 0 1 ${2 * radius} 0V${foot}h-0.85V${spring}a${inner} ${inner} 0 0 0 -${2 * inner} 0V${foot}`,
+        ),
       );
+
+      const strap = 0.85;
+      const upper = spring + 0.13 * (foot - spring);
+      const lower = spring + 0.8 * (foot - spring);
+      const reach = inner * 1.1;
+
+      for (const top of [upper, lower]) art.push(rect(cx - inner, top, reach, strap));
+      art.push(circle(cx + inner * 0.62, (upper + lower) / 2, Math.min(inner * 0.25, 0.8)));
+      for (const fraction of [-0.5, 0, 0.5]) {
+        const px = cx + inner * fraction;
+        const head = spring - Math.sqrt(inner ** 2 - (Math.abs(inner * fraction) + 0.16) ** 2) + 0.18;
+        const mid = (upper + lower) / 2;
+        const breaks =
+          fraction <= 0
+            ? [
+                [upper, strap],
+                [lower, strap],
+              ]
+            : [[mid - 1, 2]];
+        let top = head;
+
+        for (const [end, gap] of [...breaks, [foot, 0]]) {
+          art.push(rect(px - 0.15, top, 0.3, end - top));
+          top = end + gap;
+        }
+      }
       continue;
     }
 
@@ -148,15 +196,14 @@ function tudor({ art, brace, entrance, face, h, level, lights, openings, peak, t
 
     timber(left, sill, span, t);
 
-    const inset = Math.max(0.9, span * 0.105);
+    const width = Math.min(span - 1.8, (sill - lintel) * 1.05);
+    const glass = sill - lintel - 1.6;
+    const columns = width >= 14 ? 4 : 2;
+    const rows = Math.min(3, Math.floor((glass + 2) / 4));
+    const step = (glass + 2) / rows;
 
-    const glass = sill - lintel - 2.2;
-
-    if (level && glass >= 8) {
-      lights(left + inset, lintel + 1.3, span - 2 * inset, (glass - 2) / 2, 2);
-      lights(left + inset, lintel + 2.3 + glass / 2, span - 2 * inset, (glass - 2) / 2, 2);
-    } else {
-      lights(left + inset, lintel + 1.3, span - 2 * inset, glass, 2);
+    for (let row = 0; row < rows; row++) {
+      lights(left + (span - width) / 2, lintel + 0.8 + row * step, width, step - 2, columns);
     }
 
     if (face === 'front' && span >= 7) {
@@ -211,10 +258,26 @@ function kyoto({ entrance, face, h, lights, peak, timber, w }: Wall) {
     const jamb = w - door - 3.2;
     const width = jamb - 6.4;
 
-    lights(jamb, lintel + 1.1, door, h - lintel - 3.3);
+    // The recessed street door is solid. Split its engraved lattice at
+    // the cross rails so each strip receives a single engraving pass.
+    const slats = Math.max(4, Math.round(door / 1.35));
+    const pitch = door / slats;
+    const bottom = h - 1.2;
+    const rail = (bottom - lintel) / 4;
+
+    for (let row = 0; row < 4; row++) {
+      const top = lintel + row * rail;
+
+      for (let i = 0; i < slats; i++) {
+        timber(jamb + i * pitch, top, i ? 0.45 : 0.75, rail - 0.55);
+      }
+      timber(jamb + door - 0.65, top, 0.65, rail - 0.55);
+      timber(jamb, top + rail - 0.55, door, 0.55);
+    }
+
     timber(jamb - 2.2, lintel, 1.3, h - lintel - 0.6);
 
-    const count = Math.min(9, Math.floor((width + 2) / 4));
+    const count = Math.floor((width + 2) / 4);
 
     lights(3.2, lintel + h * 0.1, width, h * 0.48, count);
     for (let i = 1; i < count; i++) timber(3.2 + ((width + 2) * i) / count - 1.35, lintel, 0.7, h * 0.65);
@@ -230,7 +293,7 @@ function kyoto({ entrance, face, h, lights, peak, timber, w }: Wall) {
 
     for (let i = 0; i < n; i++) {
       const left = 2 + i * step + (step - windowW) / 2;
-      const panes = street ? Math.min(6, Math.floor((windowW + 2) / 4)) : 1;
+      const panes = street ? Math.floor((windowW + 2) / 4) : 1;
 
       lights(left, top, windowW, bottom - top, panes);
       timber(left - 0.9, bottom + 0.7, windowW + 1.8, 0.8);
@@ -249,12 +312,15 @@ function kyoto({ entrance, face, h, lights, peak, timber, w }: Wall) {
 
 function villa({ entrance, face, h, level, lights, timber, w }: Wall, frontage: number) {
   if (face !== 'front') {
-    const left = face === 'left' ? w * 0.23 : 2.2;
-    const width = w * 0.77 - 2.2;
+    const width = w * (face === 'back' ? 0.52 : level ? 0.39 : 0.25);
+    const left = (w - width) / 2;
+
+    for (const post of [0.45, w - 1.25]) timber(post, 0.7, 0.8, h - 1.4);
+
     const top = h * (level ? 0.24 : 0.32);
     const pane = h * (face === 'back' ? 0.2 : 0.35);
 
-    lights(left, top, width, pane, 2);
+    lights(left, top, width, pane, level || face === 'back' ? 2 : 1);
     timber(left - 0.5, top + pane + 0.75, width + 1, 0.7);
 
     return;
@@ -262,12 +328,12 @@ function villa({ entrance, face, h, level, lights, timber, w }: Wall, frontage: 
 
   // Use the centreline of the whole building so the fins stay above
   // the door even when the upper storeys are narrower than the entry.
-  const axis = w / 2 - frontage * 0.235;
+  const axis = w / 2 + frontage * 0.235;
   const door = Math.min(frontage * 0.19, h * 0.43);
   const left = axis - door / 2;
   const right = axis + door / 2;
-  const glazing = right + 3;
-  const width = w - glazing - 2.25;
+  const glazing = 2.25;
+  const width = left - 3 - glazing;
 
   if (entrance) {
     const head = h * 0.145;
@@ -276,13 +342,13 @@ function villa({ entrance, face, h, level, lights, timber, w }: Wall, frontage: 
 
     // Three solid staves and a recessed pull picked out in negative space.
     timber(left - 0.85, head - 1.65, door + 1.7, 0.85);
-    timber(left, head, door - stile * 2 - 0.45, height);
-    timber(right - stile, head, stile, height);
-    timber(right - 2 * stile, head, stile, height * 0.44);
-    timber(right - 2 * stile, head + height * 0.7, stile, height * 0.3);
-    timber(right - 2 * stile, head + height * 0.44, stile * 0.35, height * 0.26);
+    timber(left + stile * 2 + 0.45, head, door - stile * 2 - 0.45, height);
+    timber(left, head, stile, height);
+    timber(left + stile, head, stile, height * 0.44);
+    timber(left + stile, head + height * 0.7, stile, height * 0.3);
+    timber(left + stile, head + height * 0.44, stile * 0.35, height * 0.26);
 
-    if (left >= 6) lights(left - 4, head, 2.2, height - 0.9);
+    if (w - right >= 6) lights(right + 1.8, head, 2.2, height - 0.9);
   } else {
     const fins = Math.max(3, Math.floor(door / 1.8));
     const blade = door / (fins + (fins - 1) * 0.7);
@@ -298,8 +364,8 @@ function villa({ entrance, face, h, level, lights, timber, w }: Wall, frontage: 
   if (entrance && width >= 8) {
     const narrow = (width - 2) / 3;
 
-    lights(glazing, top, 2 * narrow, pane);
-    lights(glazing + 2 * narrow + 2, top, narrow, pane);
+    lights(glazing, top, narrow, pane);
+    lights(glazing + narrow + 2, top, 2 * narrow, pane);
   } else {
     lights(glazing, top, width, pane, width >= 34 ? 3 : 2);
   }

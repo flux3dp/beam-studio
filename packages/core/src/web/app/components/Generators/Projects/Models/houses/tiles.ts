@@ -12,9 +12,10 @@ export function tiles(
   depth: number,
   margin: number,
   sweep: number,
+  fascia = 0,
 ) {
-  const minX = sign < 0 ? 1 + sweep : 1;
-  const maxX = length - 1 - (sign > 0 ? sweep : 0);
+  const minX = sign < 0 ? 1 + sweep + fascia : 1;
+  const maxX = length - 1 - (sign > 0 ? sweep + fascia : 0);
   const clear = depth - 2 * margin;
 
   if (style === 3) {

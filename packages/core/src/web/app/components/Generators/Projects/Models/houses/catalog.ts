@@ -1,6 +1,7 @@
 import { choice, count, mm, when } from '../../fields';
 import type { Check, Copy, Project, Values } from '../../types';
 
+import { parapetHeight } from './parapet';
 import { porticoHeight } from './portico';
 
 const styles: Copy[] = [
@@ -22,29 +23,54 @@ export const sizes = [
   [70, 40, 25, 2, 5],
   [84, 44, 24, 2, 5],
   [86, 42, 29, 1, 4],
-  [88, 42, 27, 2, 4],
-  [44, 42, 27, 3, 3],
+  [88, 42, 25, 2, 4],
+  [44, 42, 32, 2, 3],
   [78, 40, 30, 1, 4],
 ].map(([width, depth, height, storeys, eave]) => ({ depth, eave, height, storeys, width }));
 
 // Keep roof contacts on the contour grid before computing the assembled pose.
 export const snap = (mm: number) => Math.round(mm * 100) / 100;
 
+// Street elevation in millimetres, measured from the centre of the wall.
+// Each segment carries one key at its midpoint on both gable walls.
+export function suburbanSlopes(width: number, rise: number) {
+  const points = [
+    [-width / 2, 0],
+    [-0.18 * width, rise],
+    [0.14 * width, snap(rise * 0.26)],
+    [width / 2, 0],
+  ];
+
+  return points.slice(1).map(([end, height], i) => {
+    const [x, z] = points[i];
+    const angle = Math.atan2(z - height, end - x);
+    const length = Math.hypot(end - x, height - z);
+
+    return { angle, length, x, z };
+  });
+}
+
 export function roof({ depth, storeys, style, width }: Values) {
   const step = setbacks[style];
-  const acrossStreet = [2, 5, 7].includes(style);
+  const acrossStreet = [0, 2, 5, 7].includes(style);
   const topWidth = snap((acrossStreet ? depth : width) * (1 - step * (storeys - 1)));
   const topDepth = snap((acrossStreet ? width : depth) * (1 - step * (storeys - 1)));
-  const rise = snap(topWidth * [0.21, 0.43, 0.185, 0, 0.24, 0.35, 0, 0.24][style]);
-  const ridge = style === 4 ? -0.235 * topWidth : 0;
+  const rise = snap(topWidth * [0.29, 0.43, 0.185, 0, 0.24, 0.35, 0, 0.24][style]);
+  const ridge = style === 4 ? -0.18 * topWidth : 0;
   const crown = style === 6 ? snap(width * 0.44) : 0;
-  const pitch = (sign: number) => Math.atan2(rise, topWidth / 2 - sign * ridge);
+  const slopes = style === 4 ? suburbanSlopes(topWidth, rise) : [];
+  const pitch = (sign: number) =>
+    slopes.length ? Math.abs(slopes[sign < 0 ? 0 : 1].angle) : Math.atan2(rise, topWidth / 2 - sign * ridge);
 
-  return { acrossStreet, crown, pitch, ridge, rise, step, topDepth, topWidth };
+  return { acrossStreet, crown, pitch, ridge, rise, slopes, step, topDepth, topWidth };
 }
 
 export function pieceCount({ storeys, style }: Values) {
-  return 5 * storeys + ([3, 6].includes(style) ? 1 : 2) + ([4, 5, 7].includes(style) ? 2 : 0);
+  if (style === 0 || style === 3) return 5 * storeys + 4;
+
+  if (style === 4) return 5 * storeys + 5;
+
+  return 5 * storeys + (style === 6 ? 1 : 2) + ([5, 7].includes(style) ? 2 : 0);
 }
 
 export const check: Check = ({ depth, diameter, lighting, stock, storeys, style, width }) => {
@@ -68,14 +94,14 @@ export const check: Check = ({ depth, diameter, lighting, stock, storeys, style,
 function sequence({ lighting, storeys, style }: Values): Copy[] {
   const steps: Copy[] = [];
   const porch: Copy = [
-    'With the engraving up, slide the shade into the columns from behind. Support the lintel and both posts. Seat the two feet in the front of the base before covering the porch. Leave the joints dry.',
+    'With the engraving up, slide the shade into the columns from behind. Support the lintel and outer posts. Seat the two feet in the front of the base before covering the porch. Leave the joints dry.',
     '遮簷雕刻面朝上，從後方插入柱廊。扶住橫樑與兩側立柱，趁上方還沒封閉，把兩支底榫插進底板前緣，先別上膠。',
   ];
 
   if (style !== 6 || storeys > 1) {
     steps.push([
-      'Join the side fingers to the end notches, engraving out. Seat the four feet in the base.',
-      '將側牆指榫扣入前後牆缺口，雕刻面朝外。四面牆的底榫一起插進底板。',
+      'Join the two fingered walls to the two notched walls, engraving out. Seat the four feet in the base.',
+      '將兩片帶指榫的牆板扣入另外兩片牆板的側邊缺口，雕刻面朝外。四面牆的底榫一起插進底板。',
     ]);
   }
 
@@ -99,7 +125,19 @@ function sequence({ lighting, storeys, style }: Values): Copy[] {
 
   if (lighting) steps.push(['Check the light passage before closing the roof.', '封頂前確認照明孔上下貫通。']);
 
-  if (style === 6) {
+  if (style === 0) {
+    steps.push([
+      'Seat each curved fascia on the engraved roof face with its tips raised. Insert both feet together, perpendicular to the slope, with the fine line facing the street or rear.',
+      '將弧形簷板放在屋頂雕刻面上，兩端翹起。雙榫垂直坡面一起壓入，細飾線分別朝街道和後方。',
+    ]);
+  }
+
+  if (style === 4) {
+    steps.push([
+      'Fit each steep roof half onto the gable tabs, engraving out. The short panel without an overhang goes on the right of the ridge. Fit the shallow garage roof last, with its short end toward the joint.',
+      '兩片陡坡屋頂雕刻面朝外，裝到山牆斜榫上。沒有外伸屋簷的短板位於屋脊右側。最後裝上較平緩的車庫屋頂，榫孔距板端較短的一側朝接縫。',
+    ]);
+  } else if (style === 6) {
     steps.push(
       [
         'Build the top floor separately. Join the back and sides in a U. Lower the roof slots onto the two rear tabs.',
@@ -114,8 +152,8 @@ function sequence({ lighting, storeys, style }: Values): Copy[] {
     steps.push(
       style === 3
         ? [
-            'Fit the roof onto all four tabs with the long cantilever on the right.',
-            '將平屋頂套入四個上榫，較長的懸挑朝右。',
+            'Fit the roof onto all four tabs with the long cantilever on the left. Insert the front and rear parapets, then the right return with the cap lines facing out.',
+            '將平屋頂套入四個上榫，較長的懸挑朝左。先插上前後兩片女兒牆，再插上右側短牆，壓頂飾線朝外。',
           ]
         : [
             'Press each roof half onto its sloping tabs, engraving out. A V-shaped seam remains at the ridge.',
@@ -142,7 +180,7 @@ export const project: Project = {
     const { height, stock, storeys, style } = values;
     const { crown, pitch, rise } = roof(values);
     const assembled = +Math.max(
-      (height + stock) * storeys + Math.max(crown, rise + stock * Math.cos(pitch(1))),
+      (height + stock) * storeys + Math.max(crown, rise + stock * Math.cos(pitch(1)) + parapetHeight(values)),
       style === 5 ? porticoHeight(values) : 0,
     ).toFixed(1);
     const pieces = pieceCount(values);
