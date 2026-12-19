@@ -92,3 +92,11 @@ it('tints saved artwork without overwriting explicit or inherited fill opacity',
   expect(explicit.getAttribute('fill-opacity')).toBe('0.7');
   expect(clear.getAttribute('fill-opacity')).toBe('0');
 });
+
+it('preserves cut outlines within a nested SVG and respects a nearer fill', async () => {
+  const parent = group('<g><svg fill="none" stroke="black"><rect/><path fill="red"/></svg></g>');
+
+  await setElementsColor([parent], 'blue');
+  expect(parent.querySelector('rect')?.hasAttribute('fill')).toBe(false);
+  expect(parent.querySelector('path')?.getAttribute('fill')).toBe('blue');
+});

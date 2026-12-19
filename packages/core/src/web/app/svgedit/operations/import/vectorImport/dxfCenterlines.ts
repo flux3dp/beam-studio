@@ -9,10 +9,17 @@ interface Entity {
   type: string;
 }
 
+interface Layer {
+  colorNumber: number;
+  flags: number;
+  lineTypeName?: string;
+  name: string;
+}
+
 export interface DxfDrawing {
   entities: Entity[];
   header?: { extMax?: Point; extMin?: Point; insunits?: number };
-  tables?: { layers?: Record<string, { colorNumber: number; flags: number; name: string }> };
+  tables?: { layers?: Record<string, Layer> };
 }
 
 // Some CAD sheets contain construction lines many metres beyond both edges. Extents can
@@ -26,18 +33,17 @@ export function withoutOutlyingCenterlines(drawing: DxfDrawing): DxfDrawing | nu
 
   // Ignore hidden and frozen layers just as the converter does. Build the
   // index lazily since most drawings have no outlying CENTER lines.
-  let excluded: Set<string> | undefined;
+  let layers: Map<string, Layer> | undefined;
+  const center = /^CENTER(?:2|X2)?$/i;
   const matches = ({ end, hidden, layer, lineTypeName, start, type }: Entity) => {
-    if (
-      hidden ||
-      type !== 'LINE' ||
-      !start ||
-      !end ||
-      !/^CENTER(?:2|X2)?$/i.test(lineTypeName ?? '') ||
-      ![start.x, start.y, end.x, end.y].every(Number.isFinite)
-    ) {
-      return false;
-    }
+    if (hidden || type !== 'LINE' || !start || !end) return false;
+
+    // The default linetype is BYLAYER even when group code 6 is absent.
+    const inherits = !lineTypeName || /^BYLAYER$/i.test(lineTypeName);
+
+    if (inherits ? !drawing.tables?.layers : !center.test(lineTypeName)) return false;
+
+    if (![start.x, start.y, end.x, end.y].every(Number.isFinite)) return false;
 
     const spans = (axis: keyof Point, other: keyof Point) =>
       Math.min(start[axis], end[axis]) < min[axis] &&
@@ -47,13 +53,13 @@ export function withoutOutlyingCenterlines(drawing: DxfDrawing): DxfDrawing | nu
 
     if (!spans('x', 'y') && !spans('y', 'x')) return false;
 
-    excluded ??= new Set(
-      Object.values(drawing.tables?.layers ?? {})
-        .filter((row) => (row.colorNumber ?? 0) < 0 || ((row.flags ?? 0) & 1) !== 0)
-        .map((row) => row.name.toUpperCase()),
-    );
+    layers ??= new Map(Object.values(drawing.tables?.layers ?? {}).map((row) => [row.name.toUpperCase(), row]));
 
-    return !excluded.has((layer || '0').toUpperCase());
+    const row = layers.get((layer || '0').toUpperCase());
+
+    if (row && (row.colorNumber < 0 || row.flags & 1)) return false;
+
+    return !inherits || center.test(row?.lineTypeName ?? '');
   };
 
   if (!drawing.entities.some(matches)) return null;

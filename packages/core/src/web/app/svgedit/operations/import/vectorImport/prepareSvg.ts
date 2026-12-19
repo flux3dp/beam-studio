@@ -80,13 +80,49 @@ const readXml = async (file: Blob) => {
   return { changed: false, text };
 };
 
+// Chromium can put its XHTML error report inside a partial SVG. Other parsers
+// return an error document at the root. A foreign metadata field is neither.
+function invalidXml(doc: Document) {
+  return doc.documentElement.localName !== 'svg' || doc.getElementsByTagNameNS(NS.HTML, 'parsererror').length > 0;
+}
+
+function repairRoot(text: string): string {
+  // Avoid rewriting an example tag in a comment or processing instruction.
+  const tags = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<svg(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+
+  for (const { 0: tag, index } of text.matchAll(tags)) {
+    if (!tag.startsWith('<svg')) continue;
+
+    const declarations: string[] = [];
+    const attrs = tag.replace(/"[^"]*"|'[^']*'/g, '');
+
+    if (!/\sxmlns\s*=/.test(attrs)) declarations.push('xmlns="' + NS.SVG + '"');
+
+    for (const [prefix, uri] of Object.entries(knownPrefixes)) {
+      if (text.includes(prefix + ':') && !attrs.includes('xmlns:' + prefix)) {
+        declarations.push('xmlns:' + prefix + '="' + uri + '"');
+      }
+    }
+
+    if (!declarations.length) break;
+
+    return text.slice(0, index + 4) + ' ' + declarations.join(' ') + text.slice(index + 4);
+  }
+
+  return text;
+}
+
 export async function prepareSvg(file: Blob): Promise<{ doc: Document; normalized?: string }> {
   const input = await readXml(file);
   const text = input.text.trimStart();
 
   // Illustrator's DTD can contain literal namespace and style aliases. Never resolve external
   // entities, parameter entities or nested declarations when preparing an upload.
-  if (/<!ENTITY\s+(?:%|[^\s]+\s+(?:SYSTEM|PUBLIC|["'][^"']*(?:&[\w.-]+;|%[\w.-]+;)))/i.test(text)) {
+  // Without a document type, declaration-like text can only be data in valid XML.
+  if (
+    text.includes('<!DOCTYPE') &&
+    /<!ENTITY\s+(?:%|[^\s]+\s+(?:SYSTEM|PUBLIC|["'][^"']*(?:&[\w.-]+;|%[\w.-]+;)))/i.test(text)
+  ) {
     throw new Error('Unsupported XML entity');
   }
 
@@ -96,20 +132,8 @@ export async function prepareSvg(file: Blob): Promise<{ doc: Document; normalize
   let changed = input.changed || text !== input.text || Boolean(doc.doctype);
 
   // Only fix missing declarations. Other malformed XML must still fail the strict second parse.
-  if (!doc.documentElement.namespaceURI || doc.querySelector('parsererror')) {
-    const repaired = text.replace(/<svg(?=[\s/>])[^>]*>/, (tag) => {
-      const declarations: string[] = [];
-
-      if (!/\sxmlns\s*=/.test(tag)) declarations.push(`xmlns="${NS.SVG}"`);
-
-      for (const [prefix, uri] of Object.entries(knownPrefixes)) {
-        if (text.includes(`${prefix}:`) && !tag.includes(`xmlns:${prefix}`)) {
-          declarations.push(`xmlns:${prefix}="${uri}"`);
-        }
-      }
-
-      return tag.replace('<svg', `<svg ${declarations.join(' ')}`);
-    });
+  if (!doc.documentElement.namespaceURI || invalidXml(doc)) {
+    const repaired = repairRoot(text);
 
     doc = parse(repaired);
     changed = true;
@@ -117,7 +141,7 @@ export async function prepareSvg(file: Blob): Promise<{ doc: Document; normalize
 
   const root = doc.documentElement;
 
-  if (root.localName !== 'svg' || root.namespaceURI !== NS.SVG || doc.querySelector('parsererror')) {
+  if (root.namespaceURI !== NS.SVG || invalidXml(doc)) {
     throw new Error('Invalid SVG document');
   }
 

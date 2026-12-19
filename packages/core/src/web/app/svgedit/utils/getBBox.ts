@@ -2,6 +2,7 @@ import { SVGPathData } from 'svg-pathdata';
 import { match } from 'ts-pattern';
 
 import NS from '@core/app/constants/namespaces';
+import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 
 import { curveBounds } from '../text/curve/bounds';
 import { isFitText } from '../text/textedit';
@@ -159,9 +160,15 @@ const getStrokeOffsetForBBox = (elem: SVGElement, inherited = 0): number => {
 
   const style = elem.hasAttribute('style') ? elem.style : null;
 
-  if ((style?.stroke || elem.getAttribute('stroke')) === 'none') return 0;
-
   const width = style?.strokeWidth || elem.getAttribute('stroke-width');
+
+  if (!width && !inherited) return 0;
+
+  if (isTransparentPaint(style?.stroke || elem.getAttribute('stroke'))) return 0;
+
+  const alpha = style?.strokeOpacity || elem.getAttribute('stroke-opacity');
+
+  if (alpha && Number.parseFloat(alpha) <= 0) return 0;
 
   if (!width || width === 'inherit') return inherited;
 
@@ -187,6 +194,31 @@ export const ellipseBounds = (
 
   return { height: h * 2, width: w * 2, x: a * cx + c * cy + e - w, y: b * cx + d * cy + f - h };
 };
+
+// A rounded rectangle is a smaller rectangle swept by a corner ellipse.
+// Project both half-extents independently, then add the canvas stroke once.
+export function roundedRectBounds(
+  rect: SVGRectElement,
+  box: Pick<DOMRect, 'height' | 'width' | 'x' | 'y'>,
+  { a, b, c, d, e, f }: SVGMatrix,
+  offset = 0,
+) {
+  const halfWidth = box.width / 2 - offset;
+  const halfHeight = box.height / 2 - offset;
+  const rx = Math.min(halfWidth, (rect.hasAttribute('rx') ? rect.rx : rect.ry).baseVal.value);
+  const ry = Math.min(halfHeight, (rect.hasAttribute('ry') ? rect.ry : rect.rx).baseVal.value);
+
+  if (!(rx > 0 && ry > 0)) return null;
+
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const span = (u: number, v: number) =>
+    Math.abs(u) * (halfWidth - rx) + Math.abs(v) * (halfHeight - ry) + Math.hypot(u * rx, v * ry) + offset;
+  const w = span(a, c);
+  const h = span(b, d);
+
+  return { height: 2 * h, width: 2 * w, x: a * cx + c * cy + e - w, y: b * cx + d * cy + f - h };
+}
 
 export const lineBounds = (line: SVGLineElement, { a, b, c, d, e, f }: SVGMatrix, offset: number, cap = 'round') => {
   const x1 = line.x1.baseVal.value;
@@ -373,9 +405,9 @@ export const getBBox = (
     }
   }
 
-  if (withStroke) {
-    const offset = getStrokeOffsetForBBox(elem);
+  const offset = withStroke ? getStrokeOffsetForBBox(elem) : 0;
 
+  if (offset) {
     bbox.x -= offset;
     bbox.y -= offset;
     bbox.width += offset * 2;
@@ -421,44 +453,54 @@ export const getBBox = (
       if (
         useShapeBounds &&
         tagName === 'g' &&
-        ((!ignoreRotation && (matrix.b || matrix.c)) ||
-          (withStroke && elem.querySelector(':scope > [stroke-width], :scope > [style*="stroke-width"]')) ||
+        (matrix.b ||
+          matrix.c ||
+          (withStroke &&
+            elem.querySelector(
+              ':scope > [stroke-width], :scope > [style*="stroke-width"], :scope > ellipse[transform], :scope > circle[transform]',
+            )) ||
           (elem.getAttribute('data-tempgroup') === 'true' && elem.querySelector(':scope > line[transform]')))
       ) {
-        const bounds = groupBounds(elem as SVGGElement, matrix, withStroke);
+        const bounds = groupBounds(elem as SVGGElement, matrix, withStroke, offset);
 
         if (bounds) return bounds;
       }
 
       if (useShapeBounds && (tagName === 'ellipse' || tagName === 'circle') && tlist.numberOfItems) {
-        return ellipseBounds(bbox, matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
+        return ellipseBounds(bbox, matrix, offset);
+      }
+
+      if (
+        useShapeBounds &&
+        tagName === 'rect' &&
+        (matrix.b || matrix.c) &&
+        (elem.hasAttribute('rx') || elem.hasAttribute('ry'))
+      ) {
+        const bounds = roundedRectBounds(elem as SVGRectElement, bbox, matrix, offset);
+
+        if (bounds) return bounds;
       }
 
       if (useShapeBounds && tagName === 'line' && !ignoreRotation) {
         return lineBounds(
           elem as SVGLineElement,
           matrix,
-          withStroke ? getStrokeOffsetForBBox(elem) : 0,
+          offset,
           elem.style.strokeLinecap || elem.getAttribute('stroke-linecap') || 'butt',
         );
       }
 
       if (useShapeBounds && tagName === 'path' && (matrix.b || matrix.c)) {
-        const bounds = pathBounds(elem.getAttribute('d') ?? '', matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
+        const bounds = pathBounds(elem.getAttribute('d') ?? '', matrix, offset);
 
         if (bounds) return bounds;
       }
 
-      // Alignment uses the actual vertices rather than empty corners of a
-      // rotated polygon's local bounding rectangle.
-      if (useShapeBounds && tagName === 'polygon' && (matrix.b || matrix.c)) {
-        const { points } = elem as SVGPolygonElement;
+      // Both open and closed polylines attain their extrema at vertices.
+      if (useShapeBounds && (tagName === 'polygon' || tagName === 'polyline') && (matrix.b || matrix.c)) {
+        const { points } = elem as SVGPolygonElement | SVGPolylineElement;
 
-        if (points.numberOfItems) {
-          const offset = withStroke ? getStrokeOffsetForBBox(elem) : 0;
-
-          return polygonBounds(points, matrix, offset);
-        }
+        if (points.numberOfItems) return polygonBounds(points, matrix, offset);
       }
 
       const { maxX, maxY, minX, minY } = [

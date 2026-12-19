@@ -37,6 +37,7 @@ const retained = [
   'stroke-width',
   dashArray,
   dashOffset,
+  'pathLength',
   'stroke-miterlimit',
   'stroke-opacity',
   'stroke-linecap',

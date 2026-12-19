@@ -21,7 +21,9 @@ function groupPaint(element: Element, key: 'fill' | 'fill-opacity') {
 
     current = current.parentElement;
 
-    if (current?.localName !== 'g' || current.classList.contains('layer')) break;
+    if (!current || (current.localName !== 'g' && current.localName !== 'svg')) break;
+
+    if (current.classList.contains('layer') || current.id === 'svgcontent') break;
   }
 
   return null;

@@ -432,7 +432,7 @@ import TextOptions from './index';
 
 describe('TextOptions', () => {
   const mockElem = document.createElement('g') as unknown as SVGElement;
-  const mockTextElement = document.createElement('text') as unknown as SVGTextElement;
+  let mockTextElement: SVGTextElement;
 
   const createTextPath = () => {
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -455,6 +455,7 @@ describe('TextOptions', () => {
     mockFontHistory = ['Arial', 'Times New Roman'];
     mockUseMissingGlyphs.mockReturnValue(null);
     mockElem.setAttribute('id', 'test-elem');
+    mockTextElement = document.createElement('text') as unknown as SVGTextElement;
     mockTextElement.setAttribute('font-family', 'Arial');
 
     useScreenStore.setState({ isMobile: false });
@@ -549,6 +550,17 @@ describe('TextOptions', () => {
 
       expect(options.some((o: any) => o.options || o.label === 'Recently Used')).toBe(false);
       expect(options.map((o: any) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica']);
+    });
+
+    test('matches SVG weight and italic when only the current tool has a PostScript name', () => {
+      const imported = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+
+      imported.setAttribute('font-weight', '700');
+      imported.setAttribute('font-style', 'italic');
+      mockGetFontWeight.mockReturnValue(700);
+      mockGetItalic.mockReturnValue(true);
+      render(<TextOptions elem={mockElem} textElements={[imported]} />);
+      expect(mockRequestFontByFamilyAndStyle).toHaveBeenCalledWith({ family: 'Arial', italic: true, weight: 700 });
     });
 
     test('font family and style selects are named', () => {

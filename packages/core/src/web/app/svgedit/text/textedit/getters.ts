@@ -1,4 +1,5 @@
 import { getCurText } from './curText';
+import { hasInlineRuns, inlineRows, rowContent } from './inlineText';
 
 export const getFontFamily = (elem: SVGTextElement): string => {
   return elem.getAttribute('font-family') ?? getCurText().font_family;
@@ -21,12 +22,33 @@ export const getFontPostscriptName = (elem: SVGTextElement): string => {
   return elem.getAttribute('font-postscript') ?? getCurText().font_postscriptName;
 };
 
+// CSS absolute lengths resolve to 96 SVG user units per inch. Numeric Beam
+// values and px values need no conversion or computed style measurement.
+const units: Record<string, number> = {
+  cm: 96 / 2.54,
+  in: 96,
+  mm: 96 / 25.4,
+  pc: 16,
+  pt: 96 / 72,
+  q: 96 / 101.6,
+};
+
+const absoluteLength = (value: string): number => {
+  const amount = Number.parseFloat(value);
+
+  if (!/[a-z]$/i.test(value)) return amount;
+
+  const suffix = value.match(/[a-z]+$/i)?.[0].toLowerCase() ?? '';
+
+  return amount * (units[suffix] ?? 1);
+};
+
 export const getFontSize = (elem: SVGTextElement): number => {
   const fontSize = elem.getAttribute('font-size');
 
   if (!fontSize) return Number(getCurText().font_size);
 
-  return Number.parseFloat(fontSize);
+  return absoluteLength(fontSize.trim());
 };
 
 export const getFontWeight = (elem: SVGTextElement): number => {
@@ -42,17 +64,16 @@ export const getItalic = (elem: SVGTextElement): boolean => {
 };
 
 export const getLetterSpacing = (elem: SVGTextElement): number => {
-  const val = elem.getAttribute('letter-spacing');
+  const value = elem.getAttribute('letter-spacing')?.trim().toLowerCase();
 
-  if (val) {
-    if (val.toLowerCase().endsWith('em')) {
-      return Number.parseFloat(val.slice(0, -2));
-    }
+  if (!value || value === 'normal') return 0;
 
-    console.warn('letter-spacing should be em!');
-  }
+  if (value.endsWith('em')) return Number.parseFloat(value);
 
-  return 0;
+  const spacing = absoluteLength(value);
+  const fontSize = getFontSize(elem);
+
+  return Number.isFinite(spacing) && fontSize > 0 ? spacing / fontSize : 0;
 };
 
 export const getLineSpacing = (elem: SVGTextElement): number => {
@@ -98,6 +119,8 @@ export const getTextContent = (elem: SVGTextElement): string => {
   if (tspans.length === 0) {
     return children.map((child) => (child.nodeType === Node.TEXT_NODE ? child.nodeValue : '')).join('');
   }
+
+  if (hasInlineRuns(elem, tspans)) return inlineRows(elem).map(rowContent).join('\n');
 
   const manualLines: string[] = [];
   let currentLine = '';

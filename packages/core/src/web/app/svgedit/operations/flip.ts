@@ -32,23 +32,45 @@ interface Point {
   y: number;
 }
 
-// With a pure rotation the group's local center C maps to C' around P.
-// Negating the angle about C + C' - P maps C to the same point C'.
-function reflectedRotation(group: SVGGraphicsElement, center: Point): string | undefined {
-  const list = group.transform?.baseVal;
+// A rotation about P maps the unrotated center C to C'. Negating its
+// angle about C + C' - P keeps C' fixed. Leading translations move the
+// entire rotation frame, so remove them from C for this calculation.
+function reflectedRotation(element: SVGGraphicsElement, center: Point): string | undefined {
+  const list = element.transform?.baseVal;
 
-  if (list?.numberOfItems !== 1) return;
+  if (!list?.numberOfItems) return;
 
-  const rotation = list.getItem(0);
+  let { x, y } = center;
+  let rotation: SVGTransform | undefined;
+  const parts: string[] = [];
 
-  if (rotation.type !== 4 || !(rotation.angle % 360)) return;
+  for (let i = 0; i < list.numberOfItems; i++) {
+    const item = list.getItem(i);
 
-  const pivot = rotationPivot(rotation);
-  const { a, b, c, d, e, f } = rotation.matrix;
-  const x = center.x + a * center.x + c * center.y + e - pivot.x;
-  const y = center.y + b * center.x + d * center.y + f - pivot.y;
+    if (item.type === 2) {
+      const { e, f } = item.matrix;
 
-  return `rotate(${-rotation.angle} ${x} ${y})`;
+      if (!rotation) {
+        x -= e;
+        y -= f;
+      }
+
+      parts.push(`translate(${e} ${f})`);
+    } else if (item.type === 4 && !rotation && item.angle % 360) {
+      rotation = item;
+
+      const pivot = rotationPivot(item);
+      const { a, b, c, d, e, f } = item.matrix;
+      const px = x + a * x + c * y + e - pivot.x;
+      const py = y + b * x + d * y + f - pivot.y;
+
+      parts.push(`rotate(${-item.angle} ${px} ${py})`);
+    } else {
+      return;
+    }
+  }
+
+  return rotation ? parts.join(' ') : undefined;
 }
 
 /** Each axis is 1 (keep) or -1 (mirror). */
@@ -166,6 +188,21 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
         else if (exitAngle !== 0) setRotationAngle(current, -exitAngle, { parentCmd: batchCmd });
 
         continue;
+      }
+
+      // An ellipse is symmetric about both local axes. Reflect only its
+      // rotation when it is the entire selection, including off-center pivots.
+      if (
+        current === elem &&
+        (current.tagName === 'ellipse' || current.tagName === 'circle') &&
+        horizon * vertical < 0
+      ) {
+        const reflected = reflectedRotation(current, centers[0]);
+
+        if (reflected) {
+          addSubCommand(batchCmd, changeAttribute(current, { transform: reflected }));
+          continue;
+        }
       }
 
       // an instance keeps its transform (docs/prd/symbol.md §5.2): it is mirrored as a whole,

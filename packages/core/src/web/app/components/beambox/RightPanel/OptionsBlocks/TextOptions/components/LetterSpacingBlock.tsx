@@ -46,7 +46,7 @@ const LetterSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactN
     });
 
     for (const el of textElements) {
-      observer.observe(el, { attributeFilter: ['letter-spacing'], attributes: true });
+      observer.observe(el, { attributeFilter: ['letter-spacing', 'font-size'], attributes: true });
     }
 
     return () => observer.disconnect();

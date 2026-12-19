@@ -18,6 +18,7 @@ import {
   getTextContent,
   isFitText,
 } from './getters';
+import { editRuns, hasInlineRuns, inlineRows } from './inlineText';
 
 // SVG consumes one position per code point. All marks in one grapheme
 // must share the same baseline, including when the next glyph wraps.
@@ -55,6 +56,48 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
   const lines = typeof val === 'string' ? val.split('\u0085') : tspans.map((tspan) => tspan.textContent ?? '');
   const isVertical = getIsVertical(text);
   const columnCount = isVertical ? null : getColumnCount(text);
+
+  textActions.setIsVertical(isVertical);
+
+  if (tspans.length && !isVertical && columnCount === null) {
+    // Editing characters doesn't require rebuilding the line layout. Preserve
+    // native SVG writing modes, absolute origins and relative line shifts.
+    if (hasInlineRuns(text, tspans)) {
+      if (val === undefined) return;
+
+      const rows = inlineRows(text);
+
+      if (rows.length === lines.length) {
+        rows.forEach((row, i) => editRuns(row, lines[i]));
+
+        return;
+      }
+
+      removeDirectText(text);
+    } else if (val !== undefined && lines.length === tspans.length) {
+      tspans.forEach((span, i) => {
+        if (span.childElementCount) editRuns(Array.from(span.childNodes), lines[i]);
+        else if (span.textContent !== lines[i]) span.textContent = lines[i];
+      });
+
+      return;
+    } else if (val !== undefined && lines.length < tspans.length) {
+      // Keep the matching suffix's own formatting when whole lines vanish.
+      let suffix = 0;
+
+      while (
+        suffix < lines.length &&
+        tspans[tspans.length - 1 - suffix].textContent === lines[lines.length - 1 - suffix]
+      ) {
+        suffix++;
+      }
+
+      const deleted = tspans.splice(lines.length - suffix, tspans.length - lines.length);
+
+      for (const span of deleted) span.remove();
+    }
+  }
+
   const lineSpacing = getLineSpacing(text);
   const charHeight = getFontSize(text);
   const letterSpacing = getLetterSpacing(text);
@@ -87,8 +130,6 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
 
   let isNewElementCreated = false;
 
-  textActions.setIsVertical(isVertical);
-
   for (let i = 0; i < Math.max(lines.length, tspans.length); i += 1) {
     if (i < lines.length) {
       let tspan: SVGTextContentElement;
@@ -101,7 +142,7 @@ const renderTspan = (text: SVGTextElement, val?: string) => {
         isNewElementCreated = true;
       }
 
-      tspan.textContent = lines[i];
+      if (tspan.textContent !== lines[i]) tspan.textContent = lines[i];
 
       // Vertical layout places characters individually. Inheriting an SVG
       // letter-spacing as well would add space along the horizontal axis.
@@ -207,7 +248,9 @@ const renderFitTextTspan = (text: SVGTextElement, val?: string) => {
     const textX = Number(text.getAttribute('x'));
     const textY = Number(text.getAttribute('y'));
     const charSpacing = (1 + letterSpacing) * charHeight;
-    const charsPerColumn = charSpacing > 0 ? Math.max(1, Math.floor((fitTextSize - charHeight) / charSpacing) + 1) : 1;
+    // A mathematically exact fit can land one floating-point step below an integer.
+    const intervals = charSpacing > 0 ? (fitTextSize - charHeight) / charSpacing : 0;
+    const charsPerColumn = Math.max(1, Math.floor(intervals + Number.EPSILON * Math.abs(intervals) * 4) + 1);
 
     let columnIndex = 0;
 

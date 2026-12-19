@@ -4,10 +4,10 @@ const converter = require('../../../../../../public/js/lib/dxf2svg.js');
 
 type Records = Array<number | string>;
 
-function convert(entities: Records, definitions: Records = []) {
+function convert(entities: Records, definitions: Records = [], scale = 1) {
   const drawing = [...definitions, 0, 'SECTION', 2, 'ENTITIES', ...entities, 0, 'ENDSEC', 0, 'EOF', ''].join('\n');
 
-  return converter.toSVG(converter.parseString(drawing), 1);
+  return converter.toSVG(converter.parseString(drawing), scale);
 }
 
 const line = (layer: string, x = 0) => [0, 'LINE', 8, layer, 10, x, 20, 0, 11, x + 1, 21, 1];
@@ -123,6 +123,39 @@ describe('DXF coordinate frames and curves', () => {
 
     expect(skippedCounts.SPLINE).toBe(2);
     expect(outputLayers.Valid.paths).toHaveLength(1);
+  });
+
+  it('retains every vertex of a linear spline with short nonuniform spans', () => {
+    const knots = [0, 0, 0.0005, 0.001, 0.0015, 1, 1].flatMap((k) => [40, k]);
+    const points = [0, 0, 80, 0, 0].flatMap((y, i) => [10, i * 10, 20, y]);
+    const { geometry, outputLayers } = convert([0, 'SPLINE', 8, 'Peak', 71, 1, ...knots, ...points]);
+
+    expect(geometry).toEqual({ height: 80, width: 40 });
+    expect(outputLayers.Peak.paths[0]).toContain('M0,80 L10,80 L20,0 L30,80 L40,80 ');
+  });
+
+  it('omits move-only paths from the geometry, layer list and combined text bounds', () => {
+    const zero = [0, 'LINE', 8, 'Zero', 10, 140, 20, 120, 11, 140, 21, 120];
+    const { bbox, geometry, outputLayers } = convert([...line('Visible'), ...zero]);
+
+    expect(geometry).toEqual({ height: 1, width: 1 });
+    expect(bbox.width).toBe(1);
+    expect(bbox.height).toBe(1);
+    expect(Object.keys(outputLayers)).toEqual(['Visible']);
+  });
+
+  it('keeps the same physical gap after conversion from kilometers or millimeters', () => {
+    const lines = (unit: number) =>
+      [
+        [0, 'LINE', 8, 'Cut', 10, 0, 20, 0, 11, 100 / unit, 21, 0],
+        [0, 'LINE', 8, 'Cut', 10, 100.075 / unit, 20, 0, 11, 100 / unit, 21, 50 / unit],
+      ].flat();
+    const mm = convert(lines(1), [], 10);
+    const km = convert(lines(1e6), [], 1e7);
+
+    expect(km.outputLayers.Cut.paths).toHaveLength(2);
+    expect(km.outputLayers.Cut.paths).toEqual(mm.outputLayers.Cut.paths);
+    expect(km.geometry.width).toBeCloseTo(1000.75);
   });
 
   it('joins both ends of adjacent segments while preserving command order', () => {

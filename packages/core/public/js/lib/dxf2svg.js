@@ -380,10 +380,15 @@
 
     if (entity.type === 'SPLINE') {
       const { controlPoints, degree, knots, weights } = entity;
-      const steps = controlPoints.length === 2 ? 1 : 500;
-      polyline = [];
-      for (let t = 0; t <= steps; t++) {
-        polyline.push(bspline(t / steps, degree + 1, controlPoints, knots, weights));
+      if (degree === 1) {
+        // Every nonempty knot span is a straight segment. Uniform sampling
+        // can miss short spans entirely, even with only a few vertices.
+        polyline = controlPoints.map(point => [point.x, point.y]);
+      } else {
+        polyline = [];
+        for (let t = 0; t <= 500; t++) {
+          polyline.push(bspline(t / 500, degree + 1, controlPoints, knots, weights));
+        }
       }
     }
 
@@ -1986,8 +1991,10 @@
     return {firstPoint, lastPoint};
   };
 
-  const connectPathSegs = (pathSegs, entities) => {
-    const touches = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-7;
+  const connectPathSegs = (pathSegs, entities, scale) => {
+    // Compare in output units so changing DXF units cannot close a real gap.
+    const tolerance = 1e-7 / Math.abs(scale);
+    const touches = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < tolerance;
     for (let i = 0; i < pathSegs.length - 1; i++) {
       let { firstPoint, lastPoint } = getFirstPointAndLastPoints(pathSegs[i]);
       let before, after;
@@ -2149,8 +2156,12 @@
       return (0, _entityToPolyline2.default)(e);
     });
 
+    let pathSegs = entitiesToPathSegs(entities, polylines).map(reducePathSeg);
     var bbox = new _BoundingBox2.default();
-    polylines.forEach(function (polyline) {
+    polylines.forEach(function (polyline, i) {
+      // A coincident line reduces to a lone move. It has no painted
+      // geometry and must not change the preview or create an empty layer.
+      if (!(pathSegs[i]?.length > 1)) return;
       polyline.forEach(function (point) {
         bbox.expandByPoint(point[0] * scale, point[1] * scale);
       });
@@ -2159,8 +2170,6 @@
     if (includeText) {
       for (const label of labels) bbox.expandByBox(label.bounds);
     }
-    let pathSegs = entitiesToPathSegs(entities, polylines);
-    pathSegs = pathSegs.map(pathSeg => reducePathSeg(pathSeg));
     var outputLayers = Object.create(null);
     function getLayerColor(entity) {
       const color = entity.trueColor;
@@ -2177,12 +2186,11 @@
     }
 
     entities = entities.filter((entity, i) => {
-      if (pathSegs[i]?.length) return true;
-      skip(entity.type);
-      return false;
+      if (!pathSegs[i]?.length) skip(entity.type);
+      return pathSegs[i]?.length > 1;
     });
-    pathSegs = pathSegs.filter((ps) => (ps && ps.length > 0));
-    pathSegs = connectPathSegs(pathSegs, entities);
+    pathSegs = pathSegs.filter(ps => ps?.length > 1);
+    pathSegs = connectPathSegs(pathSegs, entities, scale);
     entities = entities.filter((_, i) => pathSegs[i].length > 0);
     pathSegs = pathSegs.filter((ps) => ps.length > 0);
 

@@ -207,3 +207,13 @@ test('uses the resolved physical width of an SVG slot', () => {
   Object.assign(slot, { width: { baseVal: { value: 30 } } });
   expect(shapePath(slot)).toBe('M0 0h30v35h-30Z');
 });
+
+test('uses an inline rectangle width when creating a guide without changing the original', () => {
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  rect.setAttribute('width', '1200');
+  rect.setAttribute('height', '700');
+  rect.style.width = '1750px';
+  expect(shapePath(rect)).toBe('M0 0h1750v700h-1750Z');
+  expect(rect.getAttribute('width')).toBe('1200');
+});

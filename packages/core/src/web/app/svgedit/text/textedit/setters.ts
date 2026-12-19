@@ -189,9 +189,8 @@ export const setLetterSpacing = (val: number, textElems: SVGTextElement[]): void
 };
 
 export const setLineSpacing = (val: number, textElems: SVGTextElement[]): void => {
-  changeElementsAttribute(textElems, { 'data-line-spacing': val.toString() });
+  changeTextMetrics(textElems, { 'data-line-spacing': val.toString() });
   initCursor(textElems);
-  updateRotation(textElems);
 };
 
 /**

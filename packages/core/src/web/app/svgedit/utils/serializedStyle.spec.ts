@@ -206,3 +206,41 @@ it('disallows external, escaped and variable paint URLs without removing local r
   expect(defs.outerHTML).not.toContain('invalid.test');
   expect(defs.outerHTML).not.toContain('var(');
 });
+
+it('preserves the transformation pivot, nested stroke, marker fill and gradient focal radius', () => {
+  const group = open(
+    '<g><switch transform="translate(75)"><svg fill="none" stroke="black" stroke-width="18">' +
+      '<rect transform="rotate(45)" transform-origin="400 400"/></svg></switch>' +
+      '<defs><radialGradient fr="45%"/><marker fill="none" stroke="red"/></defs></g>',
+  );
+
+  expect(group.querySelector('switch')?.getAttribute('transform')).toBe('translate(75)');
+  expect(group.querySelector('rect')?.getAttribute('transform-origin')).toBe('400 400');
+  expect(group.querySelector('svg')?.getAttribute('stroke-width')).toBe('18');
+  expect(group.querySelector('marker')?.getAttribute('fill')).toBe('none');
+  expect(group.querySelector('radialGradient')?.getAttribute('fr')).toBe('45%');
+});
+
+it('keeps local filter operations and their routing without admitting arbitrary filter attributes', () => {
+  const filter = open(
+    '<filter><feMorphology operator="erode" radius="25" result="a" href="external"/>' +
+      '<feComposite operator="in" in="a" in2="SourceGraphic" result="b"/>' +
+      '<feMerge><feMergeNode in="a"/><feMergeNode in="b" onclick="bad()"/></feMerge></filter>',
+  );
+
+  expect(filter.querySelector('feMorphology')?.getAttribute('radius')).toBe('25');
+  expect(filter.querySelector('feComposite')?.getAttribute('in2')).toBe('SourceGraphic');
+  expect(Array.from(filter.querySelectorAll('feMergeNode'), (node) => node.getAttribute('in'))).toEqual(['a', 'b']);
+  expect(filter.querySelector('[href],[onclick]')).toBeNull();
+});
+
+it('preserves spaces, contiguous runs and length calibration without adding whitespace to legacy spans', () => {
+  const text = open(
+    '<text>red <tspan>and</tspan> blue<tspan>!</tspan><textPath textLength="700" lengthAdjust="spacingAndGlyphs"> ABC</textPath></text>',
+  );
+
+  expect(text.textContent).toBe('red and blue! ABC');
+  expect(text.querySelector('textPath')?.getAttribute('lengthAdjust')).toBe('spacingAndGlyphs');
+  expect(text.querySelector('textPath')?.getAttribute('textLength')).toBe('700');
+  expect(open('<text>\n  <tspan>A</tspan>\n  <tspan>B</tspan>\n</text>').textContent).toBe('AB');
+});

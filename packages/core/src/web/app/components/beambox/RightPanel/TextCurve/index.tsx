@@ -18,6 +18,7 @@ import useI18n from '@core/helpers/useI18n';
 import { previewCurve } from './preview';
 import styles from './TextCurve.module.scss';
 
+const parseDecimal = (input?: string) => Number(input?.trim().replace(',', '.') || Number.NaN);
 const sliderTheme = { token: neutralSliderTokens };
 
 let nextId: () => string;
@@ -163,6 +164,7 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
 
                   if (value && value > sliderMax) setSliderMax(value);
                 }}
+                parser={parseDecimal}
                 precision={1}
                 status={invalid ? 'error' : undefined}
                 value={diameter}
@@ -235,6 +237,7 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
                   max={placement.max}
                   min={0}
                   onChange={(value) => setStart(value ?? undefined)}
+                  parser={parseDecimal}
                   precision={1}
                   step={0.1}
                   suffix="%"

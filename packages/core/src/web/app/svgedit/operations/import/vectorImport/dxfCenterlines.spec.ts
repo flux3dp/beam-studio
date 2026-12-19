@@ -17,3 +17,18 @@ it('retains already excluded centerlines with their existing warning, ignoring c
     drawing.entities,
   );
 });
+
+it('inherits a visible CENTER linetype unless an explicit entity linetype overrides it', () => {
+  const inherited = { end: { x: 11, y: 5 }, layer: 'guide', start: { x: -1, y: 5 }, type: 'LINE' };
+  const continuous = { ...inherited, lineTypeName: 'CONTINUOUS' };
+  const byBlock = { ...inherited, lineTypeName: 'BYBLOCK' };
+  const hidden = { ...inherited, layer: 'frozen' };
+  const guide = { colorNumber: 7, flags: 0, lineTypeName: 'CenterX2', name: 'Guide' };
+  const drawing = {
+    entities: [inherited, { ...inherited, lineTypeName: 'bylayer' }, continuous, byBlock, hidden],
+    header: { extMax: { x: 10, y: 10 }, extMin: { x: 0, y: 0 } },
+    tables: { layers: { frozen: { ...guide, flags: 1, name: 'Frozen' }, guide } },
+  };
+
+  expect(withoutOutlyingCenterlines(drawing)?.entities).toEqual([continuous, byBlock, hidden]);
+});

@@ -2,7 +2,7 @@ jest.mock('../text/curve/bounds', () => ({}));
 jest.mock('../text/textedit', () => ({ isFitText: () => false }));
 jest.mock('../transform/transformlist', () => ({}));
 
-import { ellipseBounds, getBBox, lineBounds, pathBounds, polygonBounds } from './getBBox';
+import { ellipseBounds, getBBox, lineBounds, pathBounds, polygonBounds, roundedRectBounds } from './getBBox';
 
 it('measures the rotated vertices of a triangular path without empty corners', () => {
   const k = Math.SQRT1_2;
@@ -49,6 +49,37 @@ it('measures blank rows for height without widening narrow text', () => {
   expect(getBBox(text, { ignoreTransform: true })).toEqual({ height: 40, width: 6, x: 10, y: 20 });
   expect(text.textContent).toBe('I');
   text.remove();
+});
+
+it.each([
+  ['stroke-opacity', '0'],
+  ['style', 'stroke-opacity:0%'],
+  ['stroke', 'rgba(255,0,0,0)'],
+])('omits an invisible outline from the painted frame for %s=%s', (attr, value) => {
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  rect.getBBox = () => ({ height: 40, width: 60, x: 20, y: 10 }) as DOMRect;
+  rect.setAttribute('stroke-width', '8');
+  rect.setAttribute(attr, value);
+  expect(getBBox(rect, { ignoreTransform: true, withStroke: true })).toEqual({ height: 40, width: 60, x: 20, y: 10 });
+});
+
+it('projects the rounded corners including a single inherited radius and unscaled stroke', () => {
+  const k = Math.SQRT1_2;
+  const matrix = { a: k, b: k, c: -k, d: k, e: 50, f: 60 } as SVGMatrix;
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  rect.setAttribute('rx', '15');
+  Object.defineProperty(rect, 'rx', { value: { baseVal: { value: 15 } } });
+
+  const box = { height: 44, width: 64, x: -32, y: -22 };
+  const bound = roundedRectBounds(rect, box, matrix, 2)!;
+
+  expect(bound.x).toBeCloseTo(50 - 20 * k - 17);
+  expect(bound.height).toBeCloseTo(40 * k + 34);
+  rect.setAttribute('ry', '0');
+  Object.defineProperty(rect, 'ry', { value: { baseVal: { value: 0 } } });
+  expect(roundedRectBounds(rect, box, matrix, 2)).toBeNull();
 });
 
 it('projects an ellipse onto the alignment axes without including the corners of its local frame', () => {

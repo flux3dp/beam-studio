@@ -443,27 +443,34 @@ const path = require('path');
   // Returns:
   // The path d attribute or undefined if the element type is unknown.
   svgedit.utilities.getPathDFromElement = function (elem) {
-    // Possibly the cubed root of 6, but 1.81 works best
-    var num = 1.81;
-    var d, a, rx, ry;
+    // A quarter ellipse's cubic controls are kappa radii from the endpoints.
+    var kappa = (4 * (Math.SQRT2 - 1)) / 3;
+    var d, num, rx, ry;
     switch (elem.tagName) {
       case 'ellipse':
       case 'circle':
-        a = $(elem).attr(['rx', 'ry', 'cx', 'cy']);
-        var cx = a.cx,
-          cy = a.cy;
-        rx = a.rx;
-        ry = a.ry;
-        if (elem.tagName == 'circle') {
-          rx = ry = $(elem).attr('r');
+        var cx = elem.cx.baseVal.value;
+        var cy = elem.cy.baseVal.value;
+        rx = elem.tagName === 'circle' ? elem.r.baseVal.value : elem.rx.baseVal.value;
+        ry = elem.tagName === 'circle' ? rx : elem.ry.baseVal.value;
+        // Avoid a layout read on plain or detached shapes. The animated length
+        // API reports the attribute rather than an inline CSS override.
+        var style = elem.style;
+        if (elem.isConnected && (style.r || style.rx || style.ry || style.cx || style.cy)) {
+          var box = elem.getBBox();
+          rx = box.width / 2;
+          ry = box.height / 2;
+          cx = box.x + rx;
+          cy = box.y + ry;
         }
 
+        // The first dash on SVG ellipses starts at three o'clock, clockwise.
         d = svgedit.utilities.getPathDFromSegments([
-          ['M', [cx - rx, cy]],
-          ['C', [cx - rx, cy - ry / num, cx - rx / num, cy - ry, cx, cy - ry]],
-          ['C', [cx + rx / num, cy - ry, cx + rx, cy - ry / num, cx + rx, cy]],
-          ['C', [cx + rx, cy + ry / num, cx + rx / num, cy + ry, cx, cy + ry]],
-          ['C', [cx - rx / num, cy + ry, cx - rx, cy + ry / num, cx - rx, cy]],
+          ['M', [cx + rx, cy]],
+          ['C', [cx + rx, cy + ry * kappa, cx + rx * kappa, cy + ry, cx, cy + ry]],
+          ['C', [cx - rx * kappa, cy + ry, cx - rx, cy + ry * kappa, cx - rx, cy]],
+          ['C', [cx - rx, cy - ry * kappa, cx - rx * kappa, cy - ry, cx, cy - ry]],
+          ['C', [cx + rx * kappa, cy - ry, cx + rx, cy - ry * kappa, cx + rx, cy]],
           ['Z', []],
         ]);
         break;
@@ -483,8 +490,13 @@ const path = require('path');
         d = 'M' + elem.getAttribute('points') + ' Z';
         break;
       case 'rect':
-        var horizontal = elem.getAttribute('rx');
-        var vertical = elem.getAttribute('ry');
+        var horizontal = elem.hasAttribute('rx') ? elem.rx?.baseVal.value ?? Number(elem.getAttribute('rx')) : null;
+        var vertical = elem.hasAttribute('ry') ? elem.ry?.baseVal.value ?? Number(elem.getAttribute('ry')) : null;
+        if (elem.isConnected && (elem.style.rx || elem.style.ry)) {
+          var computed = getComputedStyle(elem);
+          if (/px$/.test(computed.rx)) horizontal = parseFloat(computed.rx);
+          if (/px$/.test(computed.ry)) vertical = parseFloat(computed.ry);
+        }
         var b = elem.getBBox();
         var x = b.x,
           y = b.y,
@@ -493,8 +505,6 @@ const path = require('path');
         // A missing radius inherits the other value before each axis is clipped.
         rx = Math.min(w / 2, Number(horizontal ?? vertical));
         ry = Math.min(h / 2, Number(vertical ?? horizontal));
-        // A quarter ellipse's cubic controls are kappa radii from the endpoints.
-        var kappa = (4 * (Math.SQRT2 - 1)) / 3;
         num = 1 / (1 - kappa);
 
         if (!(rx > 0 && ry > 0)) {
@@ -577,6 +587,13 @@ const path = require('path');
       path.setAttribute('transform', eltrans);
     }
 
+    if (elem.hasAttribute('style')) {
+      for (const prop of ['transform', 'transform-origin', 'transform-box', 'translate', 'rotate', 'scale']) {
+        const value = elem.style.getPropertyValue(prop);
+        if (value) path.style.setProperty(prop, value, elem.style.getPropertyPriority(prop));
+      }
+    }
+
     var id = elem.id;
     var parent = elem.parentNode;
     if (elem.nextSibling) {
@@ -592,7 +609,7 @@ const path = require('path');
       // Replace the current element with the converted one
 
       // Reorient if it has a matrix
-      if (eltrans) {
+      if (eltrans && !path.style.transform && !path.style.transformOrigin && !path.hasAttribute('transform-origin')) {
         var tlist = svgedit.transformlist.getTransformList(path);
         if (svgedit.math.hasMatrixTransform(tlist)) {
           pathActions.resetOrientation(path);

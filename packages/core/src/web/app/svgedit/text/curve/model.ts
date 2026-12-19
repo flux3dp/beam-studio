@@ -11,9 +11,21 @@ export interface Curve {
   wrap?: boolean;
 }
 
+function labelText(text: Element) {
+  if (!text.firstElementChild) return text.textContent;
+
+  let label = '';
+
+  for (const child of text.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE || child.nodeName === 'tspan') label += child.textContent;
+  }
+
+  return label;
+}
+
 export const supportsCurve = (text: Element) =>
   text.localName === 'text' &&
-  !!text.textContent?.trim() &&
+  !!labelText(text)?.trim() &&
   !text.matches('[data-textpath],[data-fit-text],[data-params-label],[data-verti="true"]') &&
   text.querySelectorAll('tspan').length <= 1;
 
@@ -112,7 +124,19 @@ export function updateGuideFrame(group: SVGGElement, previous: null | string, cu
 export function pathCurve(path: SVGGeometryElement, parent: Element, data = path.getAttribute('d') ?? ''): Curve {
   const frame = parent.getAttribute(guideFrame);
   const canvas = frame ? matrixToCanvas(parent.parentElement).multiply(localTransform(frame)) : matrixToCanvas(parent);
-  const matrix = canvas.inverse().multiply(matrixToCanvas(path));
+  const { style } = path;
+  let source = matrixToCanvas(path);
+
+  // Individual CSS transforms are absent from transform.baseVal. Only ask for
+  // the rendered mapping on a styled guide, never while scanning candidates.
+  if (style.translate || style.rotate || style.scale || style.transform || path.hasAttribute('transform-origin')) {
+    const viewport = path.closest<SVGSVGElement>('#svgcontent')?.getScreenCTM();
+    const rendered = viewport && path.getScreenCTM();
+
+    if (rendered) source = viewport.inverse().multiply(rendered);
+  }
+
+  const matrix = canvas.inverse().multiply(source);
 
   if (matrix.isIdentity) return { d: data, source: path };
 
@@ -193,9 +217,16 @@ export function makeCurveGroup(text: SVGTextElement, curve: Curve, guideId: stri
 
   if (curve.source?.id) guide.setAttribute('data-text-guide', curve.source.id);
 
-  for (const key of ['x', 'y']) {
-    copy.setAttribute('data-orig' + key, text.getAttribute(key) || '0');
+  // The guide is already positioned using the first rendered glyph. Fold
+  // leading offsets into the straight-text position for later detachment.
+  for (const key of ['x', 'y'] as const) {
+    const offset = key === 'x' ? 'dx' : 'dy';
+    const delta = text.hasAttribute(offset) ? text[offset]?.baseVal[0]?.value : 0;
+    const original = delta ? String((text[key]?.baseVal[0]?.value || 0) + delta) : text.getAttribute(key) || '0';
+
+    copy.setAttribute('data-orig' + key, original);
     copy.removeAttribute(key);
+    copy.removeAttribute(offset);
   }
   copy.removeAttribute('transform');
   copy.setAttribute('data-textpath', '1');
@@ -208,7 +239,22 @@ export function makeCurveGroup(text: SVGTextElement, curve: Curve, guideId: stri
   label.setAttribute('startOffset', (curve.start ?? 50) / (curve.wrap ? 2 : 1) + '%');
   label.setAttribute('href', '#' + guideId);
   label.setAttribute('vector-effect', 'non-scaling-stroke');
-  label.textContent = text.textContent;
+
+  const content = labelText(text);
+  const span = text.querySelector('tspan');
+
+  if (span && span.textContent === content) {
+    for (const name of ['font-family', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'text-decoration']) {
+      const value = span.style.getPropertyValue(name) || span.getAttribute(name);
+
+      if (value) {
+        copy.style.removeProperty(name);
+        copy.setAttribute(name, value);
+      }
+    }
+  }
+
+  label.textContent = content;
   copy.append(label);
   group.append(guide, copy);
 

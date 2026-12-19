@@ -22,3 +22,11 @@ it('recognizes SVG pixel patterns without accepting unrelated units', () => {
   rect.setAttribute(dashArray, '18% 12%');
   expect(commonDashes([rect])).toEqual({});
 });
+
+it('prefers an inline pattern and offset to stale attributes', () => {
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+
+  line.setAttribute(dashArray, '5 11');
+  line.setAttribute('style', 'stroke-dasharray:20px 10px;stroke-dashoffset:7px');
+  expect(commonDashes([line])).toEqual({ [dashArray]: '20 10', [dashOffset]: '7' });
+});

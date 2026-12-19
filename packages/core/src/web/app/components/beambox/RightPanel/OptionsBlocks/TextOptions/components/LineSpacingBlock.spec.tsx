@@ -109,6 +109,26 @@ describe('LineSpacingBlock', () => {
     text.ownerSVGElement?.remove();
   });
 
+  test('only offers the converter while authored baselines match the stored spacing', async () => {
+    const text = multiline();
+    const [first, second] = Array.from(text.children);
+
+    first.setAttribute('y', '20');
+    second.setAttribute('y', '30');
+
+    const { container } = render(<LineSpacingBlock textElements={[text]} />);
+
+    try {
+      expect(container.querySelector('#line-spacing-convert')).toBeNull();
+      second.setAttribute('y', '25');
+      await waitFor(() => expect(container.querySelector('#line-spacing-convert')).toBeInTheDocument());
+      second.setAttribute('dy', '1em');
+      await waitFor(() => expect(container.querySelector('#line-spacing-convert')).toBeNull());
+    } finally {
+      text.ownerSVGElement?.remove();
+    }
+  });
+
   test('opening the converter and accepting the initial distance does not alter small text', async () => {
     const text = multiline();
 

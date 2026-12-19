@@ -51,6 +51,8 @@ const LineSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactNod
       observer.observe(el, {
         attributeFilter: [
           'data-line-spacing',
+          'dy',
+          'y',
           'data-vt-type',
           'data-params-label',
           'data-textpath',

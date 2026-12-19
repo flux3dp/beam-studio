@@ -1,6 +1,6 @@
 jest.mock('../history/utils/handleHistoryActionOptions', () => ({ handleHistoryActionOptions: jest.fn() }));
 
-import { changeInfill, getPaint } from './infill';
+import { canFillShape, changeInfill, getPaint } from './infill';
 
 beforeEach(() => {
   window.svgedit.transformlist = { getTransformList: jest.fn(), removeElementFromListMap: jest.fn() };
@@ -52,4 +52,32 @@ it('restores an outline hidden by width and opacity, including inline declaratio
   expect(elem.outerHTML).toBe(before);
   command.apply(null);
   expect(getPaint(elem, 'stroke-width')).toBe('1');
+});
+
+it('restores a visible outline when unfilled inside a group with a hidden stroke', () => {
+  document.body.innerHTML = '<svg><g stroke-opacity="0" fill="red"><g><rect/></g></g></svg>';
+
+  const elem = document.querySelector('rect')!;
+  const cmd = changeInfill(elem, getPaint(elem, 'fill')!, false)!;
+
+  expect(elem.getAttribute('stroke')).toBe('red');
+  expect(elem.getAttribute('stroke-opacity')).toBe('1');
+  cmd.unapply(null);
+  expect(elem.hasAttribute('stroke-opacity')).toBe(false);
+  expect(getPaint(elem, 'stroke-opacity')).toBe('0');
+});
+
+it('offers infill on a polyline only when the last vertex closes its outline', () => {
+  const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  const points = [
+    { x: 0, y: 1 },
+    { x: 5, y: 5 },
+    { x: 3, y: 1 },
+    { x: 0, y: 1 },
+  ];
+
+  Object.assign(polyline, { points: { getItem: (index: number) => points[index], numberOfItems: points.length } });
+  expect(canFillShape(polyline)).toBe(true);
+  points[3].y = 0;
+  expect(canFillShape(polyline)).toBe(false);
 });

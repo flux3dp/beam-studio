@@ -506,4 +506,83 @@ describe('object panel geometry', () => {
     redo();
     check(30);
   });
+
+  it('moves a CSS-rotated shape horizontally in canvas coordinates', () => {
+    select(
+      '<rect id="piece" x="500" y="700" width="600" height="400" style="transform:rotate(45deg);transform-origin:800px 900px"/>',
+    );
+    cy.get('#piece').then((items) => {
+      const before = items[0].getBoundingClientRect();
+
+      cy.get('#left_align').click();
+      cy.get('#piece').should((elements) => {
+        const rect = elements[0] as unknown as SVGRectElement;
+        const layer = rect.closest('g.layer') as SVGGElement;
+
+        expect(rect.getBoundingClientRect().top).to.be.closeTo(before.top, 0.05);
+        expect(rect.getBoundingClientRect().left).to.be.closeTo(layer.getScreenCTM()!.e, 0.05);
+      });
+    });
+    undo();
+    cy.get('#piece').should('have.attr', 'style').and('include', 'rotate(45deg)');
+  });
+
+  it('aligns the last vertex of a rotated open polyline', () => {
+    select('<polyline id="piece" transform="rotate(-30 800 900)" points="1100,700 1100,1100 500,1100"/>');
+    cy.get('#left_align').click();
+    cy.get('#piece').should((items) => {
+      const polyline = items[0] as unknown as SVGPolylineElement;
+      const layer = polyline.closest('g.layer') as SVGGElement;
+      const matrix = layer.getScreenCTM()!.inverse().multiply(polyline.getScreenCTM()!);
+
+      expect(polyline.points.getItem(2).matrixTransform(matrix).x).to.be.closeTo(0, 1);
+    });
+  });
+
+  const ellipseFrame = (ellipse: SVGEllipseElement) => {
+    const canvas = ellipse.ownerDocument.querySelector<SVGSVGElement>('#svgcontent')!;
+    const { a, c, e } = canvas.getScreenCTM()!.inverse().multiply(ellipse.getScreenCTM()!);
+    const radius = Math.hypot(a * ellipse.rx.baseVal.value, c * ellipse.ry.baseVal.value);
+
+    return { width: 2 * radius, x: a * ellipse.cx.baseVal.value + c * ellipse.cy.baseVal.value + e - radius };
+  };
+
+  it('aligns a group by the tangent of its rotated ellipse', () => {
+    select(
+      '<g><ellipse id="piece" transform="rotate(30 800 900)" cx="800" cy="900" rx="300" ry="200"/>' +
+        '<rect x="1300" y="1000" width="600" height="400"/></g>',
+    );
+    cy.get('#left_align').click();
+    cy.get('#piece').should((items) => {
+      expect(ellipseFrame(items[0] as unknown as SVGEllipseElement).x).to.be.closeTo(0, 1);
+    });
+  });
+
+  it('matches the projected width of a sheared ellipse to a rectangle', () => {
+    select(
+      '<ellipse id="piece" transform="skewX(20)" cx="800" cy="900" rx="300" ry="200"/>' +
+        '<rect x="100" y="1600" width="950" height="350"/>',
+    );
+    cy.get('#same-width').click();
+    cy.get('#piece').should((items) => {
+      expect(ellipseFrame(items[0] as unknown as SVGEllipseElement).width).to.be.closeTo(950, 1);
+    });
+    undo();
+    cy.get('#piece').should('have.attr', 'transform', 'skewX(20)');
+  });
+
+  it('mirrors a skewed group around the outermost painted corners', () => {
+    select(
+      '<g transform="skewX(20)"><rect id="large" x="500" y="700" width="600" height="400"/>' +
+        '<rect id="small" x="1200" y="700" width="200" height="250"/></g>',
+    );
+    cy.get('#large').then((items) => {
+      const left = items[0].getBoundingClientRect().left;
+
+      cy.get('#horizontal_flip').click();
+      cy.get('#small').should((elements) => {
+        expect(elements[0].getBoundingClientRect().left).to.be.closeTo(left, 0.05);
+      });
+    });
+  });
 });

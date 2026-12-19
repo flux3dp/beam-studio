@@ -34,6 +34,7 @@ import {
 } from './moveCaret';
 import { selectionAnchor, verticalGapIndex } from './pointerCaret';
 import { getTextContent, isFitText } from './textedit';
+import { hasInlineRuns } from './textedit/inlineText';
 import { isRightToLeft, selectedRuns } from './visualSelection';
 
 enum TextType {
@@ -156,6 +157,12 @@ class TextActions {
           child.nodeType === Node.ELEMENT_NODE && (child as Element).tagName === 'tspan',
       ) as SVGTextContentElement[];
 
+      // Single-line SVG labels may mix plain text and styled inline spans.
+      // Measure the complete line so its offsets match the editable value.
+      if (!isVertical && !this.textinput.value.includes('\u0085') && hasInlineRuns(curtext, tspans)) {
+        tspans.length = 0;
+      }
+
       if (!tspans.length && curtext.getNumberOfChars()) tspans.push(curtext);
 
       const rowNumbers = tspans.length;
@@ -220,7 +227,9 @@ class TextActions {
 
         const tspanbb = getBBox(tspans[i], { ignoreTransform: true });
 
-        for (let j = 0; j < tspans[i].textContent!.length; j += 1) {
+        const length = tspans[i] === curtext ? curtext.getNumberOfChars() : rowText.length || 1;
+
+        for (let j = 0; j < length; j += 1) {
           start = tspans[i].getStartPositionOfChar(j);
           end = tspans[i].getEndPositionOfChar(j);
 
@@ -787,16 +796,9 @@ class TextActions {
 
   setInputValueFromCurtext() {
     const curtext = this.curtext!;
-    const children = Array.from(curtext.childNodes).filter((child): child is Element =>
-      ['textPath', 'tspan'].includes(child.nodeName),
-    );
+    const path = curtext.hasAttribute('data-textpath') ? curtext.querySelector('textPath') : null;
 
-    // For fit-text with wrapped tspans, group consecutive wrapped tspans into manual lines
-    if (isFitText(curtext) || children.length === 0) {
-      this.textinput.value = getTextContent(curtext).replaceAll('\n', '\u0085');
-    } else {
-      this.textinput.value = children.map((child) => child.textContent).join('\u0085');
-    }
+    this.textinput.value = (path?.textContent ?? getTextContent(curtext)).replaceAll('\n', '\u0085');
   }
 
   mouseDown(evt: MouseEvent, mouseTarget: EventTarget, startX: number, startY: number) {

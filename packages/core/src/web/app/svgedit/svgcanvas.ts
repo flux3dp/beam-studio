@@ -65,6 +65,7 @@ import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
 import { cancelWarp, finishWarp } from '@core/app/svgedit/warp/draft';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
 import { MATERIAL_ATTRIBUTE, serializeMaterial } from '@core/helpers/addOn/innerEngravingMaterial';
+import { isTransparentPaint } from '@core/helpers/color/isTransparentPaint';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getAttributes } from '@core/helpers/element/attribute';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -111,7 +112,7 @@ import {
 } from './operations/elementUtils';
 import setSvgContent from './operations/import/setSvgContent';
 import { prepareDividedPaths } from './operations/import/vectorImport/preparePaths';
-import { changeInfill, getPaint } from './operations/infill';
+import { canFillShape, changeInfill, getPaint } from './operations/infill';
 import { makeSameSize } from './operations/makeSameSize';
 import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
@@ -558,7 +559,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
             for (let i = 0; i < textElems.length; i++) {
               const textElem = textElems[i];
-              const angle = getRotationAngle(textElem);
+              // Reflow history already restores the exact pivot. Re-centering a
+              // rotated label here would shift the first glyph on undo.
+              const angle = cmd.text === 'Change text metrics' ? 0 : getRotationAngle(textElem);
 
               if (angle !== 0) setRotationAngle(textElem, 0, { addToHistory: false });
 
@@ -1697,7 +1700,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
         const needFix = fixTopExpansion && minY < 0 && elem.nodeName === 'g' && elem.classList.contains('layer');
         let fixed = !needFix;
-        var bOneLine = false;
+        // SVG spaces between text runs are rendered. Do not indent inline children.
+        const isTextRun = nodeName === 'text' || nodeName === 'textPath' || nodeName === 'tspan';
+        let bOneLine = isTextRun;
 
         for (let i = 0; i < childs.length; i++) {
           const child = childs.item(i);
@@ -1719,12 +1724,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
                 }
               }
 
-              out.push('\n');
-              out.push(this.svgToString(childs.item(i), indent, undefined, fixTopExpansion, canvasId));
+              if (!isTextRun) out.push('\n');
+
+              out.push(this.svgToString(child, isTextRun ? 0 : indent, undefined, fixTopExpansion, canvasId));
               break;
             case 3: // text node
-              // to keep the spaces before a line
-              const str = elem.tagName === 'tspan' ? child.nodeValue : child.nodeValue.replace(/^\s+|\s+$/g, '');
+              const str = isTextRun ? child.nodeValue : child.nodeValue.replace(/^\s+|\s+$/g, '');
 
               if (str) {
                 // a job's or an export's scene is one canvas: its layers carry the names people see, not
@@ -1740,15 +1745,21 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
               break;
             case 4: // cdata node
-              out.push('\n');
-              out.push(new Array(indent + 1).join(' '));
+              if (!isTextRun) {
+                out.push('\n');
+                out.push(new Array(indent + 1).join(' '));
+              }
+
               out.push('<![CDATA[');
               out.push(child.nodeValue);
               out.push(']]>');
               break;
             case 8: // comment
-              out.push('\n');
-              out.push(new Array(indent + 1).join(' '));
+              if (!isTextRun) {
+                out.push('\n');
+                out.push(new Array(indent + 1).join(' '));
+              }
+
               out.push('<!--');
               out.push(child.data);
               out.push('-->');
@@ -2229,20 +2240,26 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     }
   };
 
+  const isDescription = (tag: string) => tag === 'title' || tag === 'desc' || tag === 'metadata';
+
   this.isElemFillable = (elem: Element) => {
     if (elem.tagName === 'g') {
       const children = elem.children;
 
+      let hasArtwork = false;
+
       for (let i = 0; i < children.length; i++) {
-        if (!this.isElemFillable(children[i])) {
-          return false;
-        }
+        if (isDescription(children[i].tagName)) continue;
+
+        if (!this.isElemFillable(children[i])) return false;
+
+        hasArtwork = true;
       }
 
-      return children.length > 0;
+      return hasArtwork;
     }
 
-    if (!CanvasElements.fillableElems.includes(elem.tagName)) {
+    if (!canFillShape(elem)) {
       return false;
     }
 
@@ -2258,6 +2275,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       let isAllFilled = children.length > 0;
 
       for (let i = 0; i < children.length; i++) {
+        if (isDescription(children[i].tagName)) continue;
+
         const childFilledInfo = this.calcElemFilledInfo(children[i]);
 
         if (childFilledInfo.isAnyFilled) {
@@ -2273,10 +2292,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         }
       }
 
-      return { isAllFilled, isAnyFilled };
+      return { isAllFilled: isAnyFilled && isAllFilled, isAnyFilled };
     }
 
-    if (!CanvasElements.fillableElems.includes(elem.tagName)) {
+    if (!canFillShape(elem)) {
       return {
         isAllFilled: false,
         isAnyFilled: false,
@@ -2286,7 +2305,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const fill = getPaint(elem, 'fill') || '#000000';
     const isFilled =
       Number.parseFloat(getPaint(elem, 'fill-opacity') ?? '1') !== 0 &&
-      !['#fff', '#ffffff', 'none'].includes(fill.toLowerCase());
+      !isTransparentPaint(fill) &&
+      !['#fff', '#ffffff'].includes(fill.toLowerCase());
 
     return {
       isAllFilled: isFilled,
@@ -2298,7 +2318,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const batchCmd = new history.BatchCommand('set elems fill');
 
     for (const elem of groupLeaves(elems)) {
-      if (CanvasElements.fillableElems.includes(elem.tagName)) {
+      if (canFillShape(elem)) {
         if (this.calcElemFilledInfo(elem).isAllFilled) {
           continue;
         }
@@ -2332,7 +2352,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const batchCmd = new history.BatchCommand('set elems unfill');
 
     for (const elem of groupLeaves(elems)) {
-      if (CanvasElements.fillableElems.includes(elem.tagName)) {
+      if (canFillShape(elem)) {
         if (!this.calcElemFilledInfo(elem).isAnyFilled) {
           continue;
         }

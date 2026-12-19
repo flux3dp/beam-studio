@@ -51,7 +51,10 @@ export function makeSameSize(axis: 'height' | 'width'): void {
         !(vector && hasSizeTransform(element)) &&
         (element.tagName !== 'use' || isBitmapUse(element)) &&
         element.tagName !== 'text';
-      const box = getBBox(element, { ignoreTransform: local });
+      const box = getBBox(element, {
+        ignoreTransform: local,
+        useShapeBounds: element.tagName === 'ellipse' || element.tagName === 'circle',
+      });
 
       return { box, element, local };
     });

@@ -1,14 +1,36 @@
+import { CanvasElements } from '@core/app/constants/canvasElements';
+
 import { dashArray, dashOffset } from '../dashes/pattern';
 import changeAttribute from '../history/changeAttribute';
 
-export function getPaint(elem: Element, key: 'fill' | 'fill-opacity' | 'stroke' | 'stroke-opacity' | 'stroke-width') {
-  if (elem.hasAttribute('style')) {
-    const inline = (elem as SVGElement).style.getPropertyValue(key);
+export function canFillShape(elem: Element): boolean {
+  if (elem.tagName !== 'polyline') return CanvasElements.fillableElems.includes(elem.tagName);
 
-    if (inline) return inline;
+  const { points } = elem as SVGPolylineElement;
+
+  if (!points || points.numberOfItems < 4) return false;
+
+  const first = points.getItem(0);
+  const last = points.getItem(points.numberOfItems - 1);
+
+  return first.x === last.x && first.y === last.y;
+}
+
+export function getPaint(elem: Element, key: 'fill' | 'fill-opacity' | 'stroke' | 'stroke-opacity' | 'stroke-width') {
+  let current: Element | null = elem;
+
+  while (current) {
+    const inline = current.hasAttribute('style') && (current as SVGElement).style.getPropertyValue(key);
+    const value = inline || current.getAttribute(key);
+
+    if (value && value !== 'inherit') return value;
+
+    current = current.parentElement;
+
+    if (current?.localName !== 'g' || current.classList.contains('layer')) break;
   }
 
-  return elem.getAttribute(key);
+  return null;
 }
 
 function inheritsDashes(elem: SVGElement) {

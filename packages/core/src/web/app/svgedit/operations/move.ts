@@ -43,11 +43,6 @@ export function moveElements(
     const selected = elems[i];
 
     if (selected) {
-      setStartTransform(selected.getAttribute('transform'));
-
-      const svgroot = document.getElementById('svgroot') as unknown as SVGSVGElement;
-      const xform = svgroot.createSVGTransform();
-      const tlist = svgedit.transformlist.getTransformList(selected);
       let x = 0;
       let y = 0;
 
@@ -59,6 +54,34 @@ export function moveElements(
         x = dx[i];
         y = dy[i];
       }
+
+      // CSS overrides the transform attribute. Translate in the parent frame
+      // ahead of that transform, leaving the authored transform-origin intact.
+      const style = selected.hasAttribute('style') && (selected as SVGElement).style;
+
+      if (style && style.transform && style.transform !== 'none') {
+        if (!x && !y) continue;
+
+        const original = selected.getAttribute('style');
+        let transform: string;
+
+        try {
+          // Keep repeated nudges constant in size. Relative lengths need CSS
+          // resolution, so leave them in the declaration if they cannot be parsed.
+          transform = new DOMMatrix().translate(x, y).multiply(new DOMMatrix(style.transform)).toString();
+        } catch {
+          transform = `translate(${x}px, ${y}px) ${style.transform}`;
+        }
+        style.setProperty('transform', transform, style.getPropertyPriority('transform'));
+        batchCmd.addSubCommand(new history.ChangeElementCommand(selected, { style: original }));
+        continue;
+      }
+
+      setStartTransform(selected.getAttribute('transform'));
+
+      const svgroot = document.getElementById('svgroot') as unknown as SVGSVGElement;
+      const xform = svgroot.createSVGTransform();
+      const tlist = svgedit.transformlist.getTransformList(selected);
 
       xform.setTranslate(x, y);
 

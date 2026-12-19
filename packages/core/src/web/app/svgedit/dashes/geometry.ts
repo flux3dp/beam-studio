@@ -4,8 +4,10 @@ import { cuttingPattern } from './pattern';
 
 /** SVG geometry's defined starting vertex matters for the phase of a closed outline. */
 export function shapePath(elem: Element): string {
+  const inline = elem.hasAttribute('style') ? (elem as SVGElement).style : undefined;
   const n = (key: string) => {
-    const raw = elem.getAttribute(key)?.trim();
+    const override = inline?.getPropertyValue(key);
+    const raw = override || elem.getAttribute(key)?.trim();
 
     if (!raw) return 0;
 
@@ -14,6 +16,14 @@ export function shapePath(elem: Element): string {
     if (Number.isFinite(value)) return value;
 
     if (raw.endsWith('px')) return Number(raw.slice(0, -2));
+
+    // A CSS override is not reflected in baseVal. Only use resolved, absolute
+    // values here; never silently substitute a different attribute geometry.
+    if (override) {
+      const resolved = elem.isConnected && getComputedStyle(elem).getPropertyValue(key);
+
+      return resolved && resolved.endsWith('px') ? Number.parseFloat(resolved) : Number.NaN;
+    }
 
     // Detached shapes have no viewport. Only resolve absolute CSS lengths.
     if (!/^(?:[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(?:mm|cm|in|pt|pc|q)$/i.test(raw)) return Number.NaN;
@@ -37,8 +47,8 @@ export function shapePath(elem: Element): string {
     const y = n('y');
     const w = n('width');
     const h = n('height');
-    const rx = Math.min(n(elem.hasAttribute('rx') ? 'rx' : 'ry'), w / 2);
-    const ry = Math.min(n(elem.hasAttribute('ry') ? 'ry' : 'rx'), h / 2);
+    const rx = Math.min(n(inline?.rx || elem.hasAttribute('rx') ? 'rx' : 'ry'), w / 2);
+    const ry = Math.min(n(inline?.ry || elem.hasAttribute('ry') ? 'ry' : 'rx'), h / 2);
 
     if (w <= 0 || h <= 0 || !Number.isFinite(x + y + w + h + rx + ry)) return '';
 

@@ -60,3 +60,33 @@ test('writes line coordinates as SVG user units instead of copying physical leng
   });
   expect(window.svgedit.utilities.getPathDFromElement(line)).toBe('M96,0L192,0');
 });
+
+test('resolves a physical corner radius to SVG drawing units before clamping', () => {
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  rect.setAttribute('rx', '1in');
+  Object.assign(rect, {
+    getBBox: () => ({ height: 220, width: 300, x: 10, y: 20 }),
+    rx: { baseVal: { value: 96 } },
+  });
+
+  const path = new SVGPathData(window.svgedit.utilities.getPathDFromElement(rect));
+
+  expect(path.commands[0]).toMatchObject({ type: SVGPathData.MOVE_TO, x: 10, y: 116 });
+  expect(path.commands[1]).toMatchObject({ type: SVGPathData.CURVE_TO, x: 106, y: 20 });
+});
+
+test('starts a dashed circle at its rightmost point and draws clockwise', () => {
+  const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+
+  Object.assign(circle, {
+    cx: { baseVal: { value: 50 } },
+    cy: { baseVal: { value: 40 } },
+    r: { baseVal: { value: 25 } },
+  });
+
+  const path = new SVGPathData(window.svgedit.utilities.getPathDFromElement(circle));
+
+  expect(path.commands[0]).toMatchObject({ type: SVGPathData.MOVE_TO, x: 75, y: 40 });
+  expect(path.commands[1]).toMatchObject({ type: SVGPathData.CURVE_TO, x: 50, y: 65 });
+});

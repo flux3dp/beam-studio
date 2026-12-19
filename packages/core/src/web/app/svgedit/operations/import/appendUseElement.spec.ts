@@ -430,6 +430,8 @@ describe('appendUseElement on a multi-canvas document', () => {
 
   test.each([
     ['Draw#P15S30', '15', '30'],
+    ['Plate#12#P35S30', '35', '30'],
+    ['Plate#section#s24p0', '0', '24'],
     ['Draw#P0S20', '0', '20'],
     ['Draw#s21.23p18.56', '18.6', '21.2'],
     ['Draw#P-4S0', '0', '0.5'],

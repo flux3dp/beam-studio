@@ -147,6 +147,12 @@
     ],
     feColorMatrix: ['id', 'color-interpolation-filters', 'values', 'type'],
     feOffset: ['dx', 'dy'],
+    feMorphology: ['operator', 'radius'],
+    feComposite: ['in2', 'operator', 'k1', 'k2', 'k3', 'k4'],
+    feMerge: [],
+    feMergeNode: ['in'],
+    feBlend: ['in2', 'mode'],
+    feFlood: ['flood-color', 'flood-opacity', 'style'],
     foreignObject: [
       'class',
       'font-size',
@@ -588,6 +594,7 @@
       'transform',
     ],
     radialGradient: [
+      'fr',
       'class',
       'cx',
       'cy',
@@ -674,7 +681,7 @@
       'xmlns:xlink',
       'y',
     ],
-    switch: ['class', 'id', 'requiredFeatures', 'systemLanguage'],
+    switch: ['class', 'id', 'requiredFeatures', 'systemLanguage', 'transform'],
     symbol: [
       'data-bitmap',
       'class',
@@ -939,8 +946,29 @@
     svgWhiteList_[tag].push('display', 'textLength', 'lengthAdjust', 'rotate');
   });
 
+  $.each(['svg', 'switch', 'marker', 'textPath'], function (_, tag) {
+    svgWhiteList_[tag].push(
+      'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-dasharray', 'stroke-dashoffset',
+      'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke-width',
+      'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor'
+    );
+  });
+  svgWhiteList_.textPath.push('textLength', 'lengthAdjust');
+  svgWhiteList_.marker.push('style');
+  svgWhiteList_.switch.push('style');
+  $.each(['text', 'textPath', 'tspan'], function (_, tag) {
+    svgWhiteList_[tag].push(
+      'font-variant', 'direction', 'unicode-bidi', 'writing-mode', 'word-spacing',
+      'alignment-baseline', 'dominant-baseline', 'white-space'
+    );
+  });
+
   // Filters route intermediate results by name, without external hrefs.
-  $.each(['feOffset', 'feGaussianBlur', 'feDropShadow'], function (_, tag) {
+  var filterPrimitives = [
+    'feOffset', 'feGaussianBlur', 'feDropShadow', 'feColorMatrix', 'feMorphology',
+    'feComposite', 'feMerge', 'feBlend', 'feFlood'
+  ];
+  $.each(filterPrimitives, function (_, tag) {
     svgWhiteList_[tag].push('id', 'in', 'result', 'x', 'y', 'width', 'height', 'color-interpolation-filters');
   });
 
@@ -950,6 +978,8 @@
     // Retain conditional rendering when a switch chooses its first
     // supported child. Dropping the condition can activate a hidden branch.
     if (atts.indexOf('requiredFeatures') >= 0) atts.push('requiredExtensions');
+
+    if (atts.indexOf('transform') >= 0) atts.push('transform-origin', 'visibility');
 
     var attNS = {};
     $.each(atts, function (i, att) {
@@ -1010,7 +1040,12 @@
     var style = node.style;
     var variables = inherited;
     var canTransform = Object.hasOwn(allowed, 'transform') && style.transform;
-    var matrix = canTransform && inlineTransform(style);
+    // Individual CSS transforms compose with (rather than replace) an SVG transform.
+    // When they share an origin, the browser needs the origin until layout.
+    var translate = style.translate;
+    var rotate = style.rotate;
+    var scale = style.scale;
+    var matrix = canTransform && !translate && !rotate && !scale && !node.hasAttribute('transform-origin') && inlineTransform(style);
     var names = [];
     for (var i = 0; i < style.length; i++) {
       var name = style.item(i);
@@ -1031,6 +1066,16 @@
         value = ((variables && variables[ref[1]]) || ref[2] || '').trim();
         if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:%|px)?$/i.test(value)) return;
       }
+      // CSS d is a path() function. The SVG attribute accepts only the path data.
+      if (name === 'd') {
+        if (value === 'none') value = '';
+        else {
+          var path = /^path\(\s*(["'])([Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.+,\s-]+)\1\s*\)$/.exec(value);
+          if (!path) return;
+          value = path[2];
+        }
+      }
+      if (name === 'transform-origin' && matrix) return;
       node.setAttribute(name, value);
     });
 
@@ -1040,6 +1085,12 @@
     var box = style.transformBox;
     var origin = style.transformOrigin;
     node.removeAttribute('style');
+    if (Object.hasOwn(allowed, 'transform')) {
+      if (translate && /^[-+.\de% px]+$/i.test(translate)) node.style.translate = translate;
+      if (rotate && /^[-+.\de]+(?:deg|grad|rad|turn)$/i.test(rotate)) node.style.rotate = rotate;
+      if (scale && /^[-+.\de% ]+$/i.test(scale)) node.style.scale = scale;
+      if (box && /^(?:fill|stroke|view)-box$/.test(box)) node.style.transformBox = box;
+    }
     if (matrix) {
       node.setAttribute('transform', matrix);
     } else if (
@@ -1049,7 +1100,6 @@
       (!origin || /^[-+.\d% px]+$/.test(origin))
     ) {
       node.style.transform = transform;
-      if (box) node.style.transformBox = box;
       if (origin) node.style.transformOrigin = origin;
     }
     return variables;
@@ -1063,7 +1113,12 @@
   // node - The DOM element to be checked (we'll also check its children)
   svgedit.sanitize.sanitizeSvg = function (node, variables) {
     // Cleanup text nodes
-    if (node.nodeType == 3 && node.parentNode && node.parentNode.tagName !== 'tspan') {
+    // Spaces between text runs separate words. Older projects used line breaks
+    // to pretty-print the children of text elements, not as editable content.
+    if (node.nodeType === 3 && node.parentNode) {
+      var tag = node.parentNode.tagName;
+      if (tag === 'tspan') return;
+      if ((tag === 'text' || tag === 'textPath') && !/^[ \t]*[\r\n]\s*$/.test(node.nodeValue)) return;
       // 3 == TEXT_NODE
       // Trim whitespace
       node.nodeValue = node.nodeValue.replace(/^\s+|\s+$/g, '');

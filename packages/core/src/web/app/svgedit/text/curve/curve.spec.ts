@@ -274,3 +274,27 @@ test('clamps an open start to the remaining advance and lets a closed one cross 
     else Reflect.deleteProperty(SVGElement.prototype, 'getTotalLength');
   }
 });
+
+test('does not offer guides hidden by their own or their parent inline style', () => {
+  path.style.display = 'none';
+  expect(canPickPath(path)).toBe(false);
+  path.style.removeProperty('display');
+  path.parentElement!.style.visibility = 'hidden';
+  expect(canPickPath(path)).toBe(false);
+});
+
+test('carries a styled run without printing metadata or applying the initial offset twice', () => {
+  text.innerHTML = '<title>Internal name</title><tspan font-weight="700" font-style="italic">AB</tspan>';
+  text.setAttribute('dx', '40');
+  Object.assign(text, { dx: { baseVal: [{ value: 40 }] }, x: { baseVal: [{ value: 20 }] } });
+
+  const group = makeCurveGroup(text, { d: 'M0 0H400' }, 'guide');
+  const result = group.querySelector('text')!;
+
+  expect(result.textContent).toBe('AB');
+  expect(result.getAttribute('font-weight')).toBe('700');
+  expect(result.getAttribute('font-style')).toBe('italic');
+  expect(result.getAttribute('data-origx')).toBe('60');
+  expect(result.hasAttribute('dx')).toBe(false);
+  expect(text.getAttribute('dx')).toBe('40');
+});

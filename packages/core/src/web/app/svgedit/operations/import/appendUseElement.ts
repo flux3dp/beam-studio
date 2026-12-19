@@ -146,7 +146,8 @@ export function selectImportLayer(
       const { maxSpeed, minSpeed } = getWorkarea(useDocumentStore.getState().workarea);
 
       if (type === 'layer' && targetLayerName) {
-        const matchPara = targetLayerName.match(/#([-SP0-9.]*\b)/i);
+        // A number sign can also be part of the source name, e.g. Plate#12#P35S30.
+        const matchPara = targetLayerName.match(/#([SP]-?(?:\d|\.\d)[-SP0-9.]*\b)/i);
 
         if (matchPara) {
           const matchPower = matchPara[1].match(/P([-0-9.]*)/i);

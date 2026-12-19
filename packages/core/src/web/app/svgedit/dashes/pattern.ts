@@ -14,10 +14,16 @@ function lengthInPixels(raw: string) {
   return value ? Number(value) : Number.NaN;
 }
 
-export const readDashOffset = (elem: Element) => lengthInPixels(elem.getAttribute(dashOffset)?.trim() || '0');
+function dashValue(elem: Element, name: string) {
+  const inline = elem.hasAttribute('style') && (elem as SVGElement).style.getPropertyValue(name);
+
+  return (inline || elem.getAttribute(name))?.trim();
+}
+
+export const readDashOffset = (elem: Element) => lengthInPixels(dashValue(elem, dashOffset) || '0');
 
 export function readPattern(element: Element): number[] {
-  const raw = element.getAttribute(dashArray)?.trim();
+  const raw = dashValue(element, dashArray);
 
   if (!raw || raw === 'none') return [];
 
