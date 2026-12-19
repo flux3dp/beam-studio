@@ -290,6 +290,22 @@ describe('CanvasesPanel', () => {
     expect(chip).toHaveFocus();
   });
 
+  test('Tab from the opening chip enters the chooser before the animation completes', async () => {
+    useScreenStore.setState({ isMobile: false });
+    useCanvasChooserStore.setState({ isOpen: true });
+    render(<ActiveCanvasChip />);
+
+    const chip = screen.getByRole('button', { name: 'Choose canvas: Back' });
+    const row = await screen.findByRole('button', { current: true });
+
+    act(() => chip.focus());
+    expect(fireEvent.keyDown(chip, { key: 'Tab', shiftKey: true })).toBe(true);
+    expect(fireEvent.keyDown(chip, { key: 'Tab' })).toBe(false);
+    expect(row).toHaveFocus();
+    fireEvent.keyDown(row, { key: 'Escape' });
+    expect(fireEvent.keyDown(chip, { key: 'Tab' })).toBe(true);
+  });
+
   test('Escape on the open chooser dismisses it without clearing the canvas selection', () => {
     useCanvasChooserStore.setState({ isOpen: true });
     render(<ActiveCanvasChip />);

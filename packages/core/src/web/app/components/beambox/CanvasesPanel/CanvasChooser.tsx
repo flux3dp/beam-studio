@@ -61,6 +61,10 @@ const ActiveCanvasChip = (): ReactNode => {
 
   if (!isEditing || !name) return null;
 
+  const focusCurrent = () => {
+    chooserRef.current?.querySelector<HTMLButtonElement>('button[aria-current="true"]')?.focus();
+  };
+
   const dismiss = (event: React.KeyboardEvent) => {
     if (!isOpen || event.key !== 'Escape' || !event.currentTarget.contains(event.target as Node)) return;
 
@@ -78,7 +82,19 @@ const ActiveCanvasChip = (): ReactNode => {
       data-canvas-obstacle
       id="active-canvas-chip"
       onClick={isMobile ? openCanvasChooser : undefined}
-      onKeyDown={dismiss}
+      onKeyDown={(event) => {
+        // Tab can arrive before the popover finishes opening. Keep focus on
+        // the trigger until the active row mounts, even on a busy frame.
+        if (!isMobile && isOpen && event.key === 'Tab' && !event.shiftKey) {
+          event.preventDefault();
+          event.stopPropagation();
+          focusCurrent();
+
+          return;
+        }
+
+        dismiss(event);
+      }}
       ref={chipRef}
       type="button"
     >
@@ -94,9 +110,7 @@ const ActiveCanvasChip = (): ReactNode => {
     <Popover
       afterOpenChange={(open) => {
         // Don't move focus if the user has already left the chip or begun a rename.
-        if (open && document.activeElement === chipRef.current) {
-          chooserRef.current?.querySelector<HTMLButtonElement>('button[aria-current="true"]')?.focus();
-        }
+        if (open && document.activeElement === chipRef.current) focusCurrent();
       }}
       arrow={false}
       classNames={{ body: styles['popover-body'] }}
