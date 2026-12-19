@@ -13,6 +13,21 @@ import imageData from './image-data';
 describe('grayscale image orientation', () => {
   afterEach(() => jest.restoreAllMocks());
 
+  it('keeps native full-color previews unfiltered for browser-only formats', async () => {
+    const image = document.createElement('img');
+    const onComplete = jest.fn();
+
+    Object.defineProperties(image, { naturalHeight: { value: 24 }, naturalWidth: { value: 34 } });
+    jest.spyOn(window, 'Image').mockImplementation(() => image);
+    await imageData('blob:webp', { onComplete, useBrowserDecoder: true });
+    image.dispatchEvent(new Event('load'));
+
+    const { canvas, naturalSize } = onComplete.mock.calls[0][0];
+
+    expect(naturalSize).toEqual({ height: 24, width: 34 });
+    expect(canvas.getContext('2d').putImageData).not.toHaveBeenCalled();
+  });
+
   it.each([
     [30, 40],
     [40, 30],
@@ -75,6 +90,8 @@ describe('long, thin display images', () => {
 
     expect(canvas.width).toBe(Math.round(1.5 * window.innerWidth));
     expect(canvas.height).toBe(1);
+
+    if (!gray) expect(onComplete.mock.calls[0][0].naturalSize).toEqual({ height, width });
   });
 });
 

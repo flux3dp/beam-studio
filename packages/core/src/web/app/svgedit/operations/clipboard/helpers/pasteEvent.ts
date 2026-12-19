@@ -7,6 +7,7 @@ import { importDxfFromText, looksLikeDxfText } from '@core/app/svgedit/operation
 import { ensureModeForImport } from '@core/app/svgedit/operations/import/innerEngravingGate';
 import { pasteFiles } from '@core/app/svgedit/operations/import/pasteFiles';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
 import imageData from '@core/helpers/image-data';
 import type { IImageDataResult } from '@core/interfaces/IImage';
@@ -16,20 +17,21 @@ import { pasteWithDefaultPosition } from '../actions/paste';
 
 import { captureDestination, capturePasteCanvas } from './destination';
 
-type PasteCanvas = Pick<ISVGCanvas, 'addSvgElementFromJson' | 'call' | 'getNextId' | 'updateElementColor'>;
+type PasteCanvas = Pick<ISVGCanvas, 'addSvgElementFromJson' | 'call' | 'getNextId'>;
 type HandleFile = (file: File) => Promise<void>;
 
-const decodeImage = (src: string) =>
+const decodeImage = (src: string, fullColor: boolean, useBrowserDecoder = false) =>
   new Promise<IImageDataResult>((resolve, reject) => {
     // Grayscale decoding completes in an image load callback, after imageData itself returns.
     imageData(src, {
-      grayscale: { is_rgba: true, is_shading: true, is_svg: false, threshold: 254 },
+      grayscale: fullColor ? undefined : { is_rgba: true, is_shading: true, is_svg: false, threshold: 254 },
       onComplete: resolve,
       onError: reject,
+      useBrowserDecoder,
     }).catch(reject);
   });
 
-const prepareHtmlImage = async (src: string, handleFile: HandleFile, isCurrent: () => boolean) => {
+const prepareHtmlImage = async (src: string, handleFile: HandleFile, isCurrent: () => boolean, fullColor: boolean) => {
   const group = layerManager.getCurrentLayerElement();
 
   if (!isCurrent() || group?.getAttribute('data-lock') === 'true' || group?.getAttribute('display') === 'none') return;
@@ -54,11 +56,24 @@ const prepareHtmlImage = async (src: string, handleFile: HandleFile, isCurrent: 
 
     temporaryUrl = URL.createObjectURL(blob);
 
-    const result = await decodeImage(temporaryUrl);
+    // The print decoder handles ICC profiles but does not support WebP or AVIF.
+    const useBrowser = /^image\/(?:webp|avif|svg\+xml)$/i.test(blob.type);
+    const result = await decodeImage(temporaryUrl, fullColor, useBrowser);
+
+    // ICC-preserving CMYK previews return the original JPEG without a canvas.
+    let frame = result.naturalSize ?? result.canvas;
+
+    if (!frame) {
+      const source = new Image();
+
+      source.src = temporaryUrl;
+      await source.decode();
+      frame = { height: source.naturalHeight, width: source.naturalWidth };
+    }
 
     if (!isCurrent()) return;
 
-    const { height, width } = result.naturalSize ?? result.canvas;
+    const { height, width } = frame;
     const prepared = { height, origImage: temporaryUrl, preview: result.pngBase64, width };
 
     temporaryUrl = undefined;
@@ -122,7 +137,10 @@ export const pasteClipboardData = async (
         .filter((src, index) => index === 0 || /^data:image\//i.test(src));
 
       if (sources.length) {
-        const isCurrent = captureDestination();
+        const sameDestination = captureDestination();
+        const group = layerManager.getCurrentLayerElement();
+        const fullColor = group?.getAttribute('data-fullcolor') === '1';
+        const isCurrent = () => sameDestination() && (group?.getAttribute('data-fullcolor') === '1') === fullColor;
         const prepared: Array<{ height: number; origImage: string; preview: string; width: number }> = [];
 
         // Keep one decoder live at a time. Only attach the images once the
@@ -130,7 +148,7 @@ export const pasteClipboardData = async (
         for (const src of sources) {
           if (!isCurrent()) break;
 
-          const image = await prepareHtmlImage(src, handleFile, isCurrent);
+          const image = await prepareHtmlImage(src, handleFile, isCurrent, fullColor);
 
           if (image) prepared.push(image);
         }
@@ -166,9 +184,17 @@ export const pasteClipboardData = async (
             element: 'image',
           });
 
+          // The preview already matches the destination. Starting a second
+          // color pass here would launch one concurrent decoder per image.
+          if (fullColor) {
+            image.setAttribute('data-fullcolor', '1');
+            image.setAttribute('display-fullcolor', '1');
+          } else {
+            updateElementColor(image, { grayscalePrepared: true });
+          }
+
           inserted.push(image);
           batch.addSubCommand(new InsertElementCommand(image));
-          svgCanvas.updateElementColor(image);
           offset += width;
         }
 
