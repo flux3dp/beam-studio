@@ -166,6 +166,34 @@ describe('importRecipeBuild', () => {
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 
+  test.each([true, false])('imports editable folds on a separate layer, dashed %s', async (dashed) => {
+    const score: RecipeBuild['score'] = { dash: dashed ? [15, 8] : undefined, paths: ['M10 50H80', 'M85 10V90'] };
+
+    await importRecipeBuild({ title: 'Carton' }, { ...coaster, engrave: [], score });
+    expect(mockCreateLayer.mock.calls.map(([name]) => name)).toEqual(['Carton - Score', 'Carton - Cut']);
+
+    const inserted = mockPlaceNewContent.mock.calls[0][0] as SVGElement[];
+
+    expect(inserted.map((elem) => elem.getAttribute('stroke-dasharray'))).toEqual(
+      dashed ? ['15 8', '15 8', null] : [null, null, null],
+    );
+    expect(inserted.every((elem) => elem.getAttribute('fill') === 'none')).toBe(true);
+    expect(mockSelection.selectOnly).toHaveBeenCalledWith(inserted, true);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
+  test('rolls back the score layer when the following cut fails', async () => {
+    mockExportPaths.mockResolvedValueOnce([document.createElementNS('http://www.w3.org/2000/svg', 'path')]);
+    mockExportPaths.mockRejectedValueOnce(new Error('Cut failed'));
+
+    const build = { ...coaster, engrave: [], score: { paths: ['M10 50H80'] } };
+
+    await expect(importRecipeBuild({ title: 'Carton' }, build)).rejects.toThrow('Cut failed');
+    expect(mockUnapply).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(mockSelection.selectOnly).toHaveBeenCalledWith(previous, true);
+  });
+
   const layers: RecipeBuild = {
     ...coaster,
     cut: ['M0 0L900 0L900 900Z', 'M0 0H100V100H0Z'],

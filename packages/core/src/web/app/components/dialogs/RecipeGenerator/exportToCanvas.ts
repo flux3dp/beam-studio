@@ -2,6 +2,7 @@ import type { CutLayer } from '@core/app/components/Generators/cutSettingsNotice
 import { showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
 import NS from '@core/app/constants/namespaces';
 import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
+import { dashArray } from '@core/app/svgedit/dashes/pattern';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -163,6 +164,26 @@ const importRecipeBuildUnlocked = async (
       // Preserve the original stacking of a frame caption beneath all its cut sheets.
       if (!build.engravePages) await addEngraving(0);
 
+      if (build.score) {
+        const { dash, paths } = build.score;
+
+        if (sheets.length !== 1 || !paths.length || (dash && !dash.every((n) => Number.isFinite(n) && n > 0))) {
+          throw new Error('Invalid score geometry');
+        }
+
+        const folds = await addLayer(
+          `${title} - ${i18n.lang.project_templates.operations.score}`,
+          '#1677ff',
+          paths.map((d) => toPathElement(d, false)),
+          batchCmd,
+        );
+
+        // The path importer creates fresh nodes. Style the inserted paths in the same undo batch.
+        if (dash) for (const fold of folds.created) fold.setAttribute(dashArray, dash.join(' '));
+
+        created.push(...folds.created);
+      }
+
       // Keep page 1 current, with the same stacking order as Box Generator.
       for (let i = sheets.length - 1; i >= 0; i--) {
         if (build.engravePages) await addEngraving(i);
@@ -188,7 +209,10 @@ const importRecipeBuildUnlocked = async (
 
       placeNewContent([...created, ...hidden.flatMap((sheet) => sheet.created)], batchCmd);
 
-      if (build.parts) recordRecipeKit(title, build.parts, cuts);
+      if (build.parts) {
+        // Folded kits use the canvas-bound template representation to preserve their face poses.
+        recordRecipeKit(title, build.parts, cuts, { template: build.parts.some((part) => !!part.panels) });
+      }
 
       for (const { layer } of hidden) {
         const page = layerManager.getLayerByName(layer.name);

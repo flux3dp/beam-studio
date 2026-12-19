@@ -112,6 +112,8 @@ export interface RecipePart {
   position: [number, number, number];
   /** Unit quaternion XYZW. */
   rotation: [number, number, number, number];
+  /** Preview-only displacement in mm. Never applied to the inserted assembly. */
+  spread?: [number, number, number];
   stitchMm?: number;
   thickness: number;
 }
@@ -138,6 +140,8 @@ export interface RecipeBuild {
   pages?: number[][];
   /** Optional partition of the cuts into pieces for Assembly Lab. */
   parts?: RecipePart[];
+  /** Single-sheet fold paths. Lengths are native SVG scene units like cut geometry. */
+  score?: { dash?: [number, number]; paths: string[] };
   widthMm: number;
 }
 
