@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented locally on simon. Canvas navigation and acrylic checked in Chrome and Cypress Electron on 2026-12-13. Zero-power layer filtering, welded glyph cuts and web textPath playback verified in Chrome and Cypress Electron on 2026-12-14. Physical validation pending |
+| Status | Implemented locally on simon. Canvas navigation and acrylic checked in Chrome and Cypress Electron on 2026-12-13. Zero-power layer filtering, welded glyph cuts and web textPath playback verified in Chrome and Cypress Electron on 2026-12-14. Imported SVG cuts and UV artwork verified in macOS Electron and Chrome on 2026-12-19. Physical validation pending |
 | Author | Codex for Simon |
 | Created | 2026-12-12 |
 | Target product | Beam Studio desktop and web, non-phone editor |
@@ -38,6 +38,8 @@ Make the edit/inspect boundary visible. Reuse artwork coordinates and provide a 
 11. Inside a cut rectangle place unfilled straight and curved O labels with a visible stroke. Enter 3D. Both labels with accessible fonts cut through the stock and retain counter islands. A filled label, a dedicated score layer, an engraving preset, a dashed stroke or print must not add letter cuts. A missing font must not block preview or introduce a guessed cut.
 
 12. Open a saved design containing a scaled Raustila textPath with negative em spacing. Preview Paths on web with the font available and no device. Show a nonzero cutting distance. Compare the joined strokes in Paths and 3D against Weld Text. Text must stay editable when returning to Design. Preserve holes and leave single-line fonts open.
+
+13. Open a Print and Cut design whose laser layer references a cached image of an imported SVG. Enter 3D. Resolve the original vector paths at the placed scale and position, including through holes. A visible UV Print layer can carry color even though this module uses zero repeats. Keep hidden artwork, ordinary zero-repeat layers, scores and engraving out of the cut geometry. Return to Design with the original references and layer settings intact.
 
 - Pause Paths in the first segment or exactly at a boundary. Send the remainder from the interpolated point, skipping zero-duration records. Reject unresolved targets. During a delayed GCode conversion, repeated presses and canvas switches stay blocked through completion or failure.
 
@@ -92,6 +94,7 @@ Paths below are relative to `packages/core/src/web/app/components/beambox/` unle
 
 - `PathPreview/index.tsx` — the editor keeps Paths eligibility, inner engraving and canvas navigation independent of the 3D power filter.
 - `PathPreview/ObjectPreview/snapshot.ts` — ObjectPreview still respects image restrictions, hidden elements, duplication through local references and the active canvas. Neither text layout nor layer visibility in Design may change.
+- `PathPreview/outlineReader.ts` — ObjectPreview and Assembly Lab read local SVG references with bounded traversal, independent placement transforms and no editor mutations.
 - `PathPreview/AssemblyLab/sources.ts` — catalogFor keeps source identity, canvas scope and existing rules for hidden kit sheets.
 - `PathPreview/AssemblyLab/recipeKit.ts` — collectSources still validates complete recipes and their geometry before using assembly poses.
 - `PathPreview/{index.spec.tsx,AssemblyLab/recipeKit.spec.ts}` and `apps/web/cypress/e2e/top-bar/design-preview.spec.ts` — preserve playback, recipe integrity and material coverage.
@@ -153,6 +156,8 @@ On 2026-12-14 in Chrome 159 the saved script label produced the same welded SVG 
 Scenario 12 uses the original Helloworld.beam locally and a self-contained equivalent for automated coverage. Check negative letter spacing, font resolution, a hidden local baseline, transformed placement, contact between adjacent glyphs, returning to Design, and the same text after save and reopen. Do not commit user files or downloaded font data.
 
 For scenario 11 run `ObjectPreview/snapshot.spec.ts` and `apps/web/cypress/e2e/top-bar/design-preview.spec.ts`. The stock and two outlined Montserrat O labels produced three pieces in Electron. Filling the curved label left two pieces and a relief mask. Chrome 159 produced five pieces for four unfilled O labels inside one rectangle, with no engraving mask. A baseline-aligned label, a missing font and plain SVG text were checked separately. Missing font data retains the visible mark without guessing a contour.
+
+For scenario 13 run `ObjectPreview/snapshot.spec.ts` and `AssemblyLab/sources.spec.ts`. The Print and Cut sample produced eight paths, four pieces and four through holes across 162.98 × 194.42 mm in Electron and Chrome. Enabling UV Print before loading allowed the original color overlay. Disabling it retained the four cut solids. In Chrome, placing two copies at half scale produced eight pieces. Returning to Design preserved the original SVG references, image and layer settings.
 
 For scenario 10 exercise decimal zero, missing power, ink modules, a mixed canvas, a partial kit, hidden text guides and restoration at positive power in unit tests and the editor.
 

@@ -1,3 +1,4 @@
+import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { type PresetName, presetNames } from '@core/app/constants/presetNames';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
@@ -6,7 +7,9 @@ import { getLayerGroupDisplayName } from '@core/app/svgedit/layer/layerNames';
 import { includeBounds, isHidden } from '@core/app/svgedit/rotary/bounds';
 import { previewGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
 import { buildWebFontFaceCssForNames } from '@core/helpers/image/webFontFaceCss';
+import getRealSymbol from '@core/helpers/symbol-helper/getRealSymbol';
 
+import { createOutlineReader, type SurfaceMark } from '../outlineReader';
 import { hasPreviewPower, isPrintLayer } from '../previewLayer';
 
 import { defaultTint, getFinish } from './materials';
@@ -56,6 +59,7 @@ function textureElement(
   filled: boolean,
   style: CSSStyleDeclaration,
   guides: Map<string, SVGPathElement>,
+  reference?: string,
 ) {
   const copy = source.cloneNode(true) as SVGGraphicsElement;
 
@@ -67,6 +71,11 @@ function textureElement(
   copy.removeAttribute('class');
   for (const key of copy.getAttributeNames()) {
     if (key.startsWith('data-')) copy.removeAttribute(key);
+  }
+
+  if (reference) {
+    copy.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
+    copy.setAttribute('href', reference);
   }
 
   if (source.localName === 'text') {
@@ -85,6 +94,20 @@ function textureElement(
 
     if (!filled) copy.setAttribute('stroke-width', '2');
   }
+
+  return serializer.serializeToString(copy);
+}
+
+// When a symbol mixes cut lines and engravings, keep only its non-cut leaves
+// in the relief mask, with the placement and paint inherited from their groups.
+function surfaceElement({ fill, matrix, node, stroke }: SurfaceMark) {
+  const copy = node.cloneNode(true) as Element;
+
+  copy.setAttribute('transform', matrix.toString());
+
+  if (fill) copy.setAttribute('fill', fill);
+
+  if (stroke) copy.setAttribute('stroke', stroke);
 
   return serializer.serializeToString(copy);
 }
@@ -114,14 +137,29 @@ export async function snapshot(signal: AbortSignal, mode: 'flat' | 'ring' | 'rot
   let start = performance.now();
   let bytes = 0;
 
-  for (const layer of root.querySelectorAll(
-    `g.layer${getCanvasLayerSelector()}:not([display="none"]):not([data-repeat="0"])`,
-  )) {
+  const { readPlacement } = createOutlineReader(signal);
+  const countBytes = (xml: string) => {
+    bytes += xml.length;
+
+    if (bytes > 64000000) throw new RangeError('Large artwork');
+
+    return xml;
+  };
+
+  for (const layer of root.querySelectorAll(`g.layer${getCanvasLayerSelector()}:not([display="none"])`)) {
+    // Print and Cut uses zero passes for the separate UV artwork. It supplies color only.
+    const uvPrint = Number(layer.getAttribute('data-module')) === LayerModule.UV_PRINT;
+
+    if (layer.getAttribute('data-repeat') === '0' && (rotary || !uvPrint)) continue;
+
+    if (layer.hasAttribute('data-pnc-hidden')) continue;
+
     if (!hasPreviewPower(layer) || (rotary && layer.matches('[data-ref="1"],[data-ref="true"]'))) continue;
 
     const config = presetNames[layer.getAttribute('data-configName') ?? ''];
     const print = isPrintLayer(layer);
     const scoreLayer = layer.getAttribute('data-template-score') === '1';
+    const cutLayer = !rotary && !scoreLayer && !print && config?.preset !== 'engraving';
     const name = getLayerGroupDisplayName(layer, layer.getAttribute('data-canvas-id') || 'c0');
     const color = layer.getAttribute('data-color') || '#333333';
     const elements = layer.querySelectorAll<SVGGraphicsElement>(`${dashShapes},image,text,use`);
@@ -158,18 +196,38 @@ export async function snapshot(signal: AbortSignal, mode: 'flat' | 'ring' | 'rot
 
       if (item.localName === 'image' && !href?.startsWith('data:image/')) continue;
 
-      if (item.localName === 'use') {
-        if (!href?.startsWith('#')) continue;
+      const addOutline = ({ d, matrix }: Outline) => {
+        const mm = matrix.map((value) => value / dpmm) as Matrix;
 
-        const ref = document.getElementById(href.slice(1));
+        outlines.push({ d, layer: name, matrix: mm, sourceId: item.id || undefined });
+      };
+      let reference: string | undefined;
+      let surface: SurfaceMark[] | undefined;
+
+      if (item.localName === 'use') {
+        const ref = getRealSymbol(item);
 
         if (!ref) continue;
 
-        if (!defs.has(href)) {
+        reference = '#' + ref.id;
+
+        if (!defs.has(reference)) {
           if (ref.localName === 'text') collectFont(ref);
 
           ref.querySelectorAll('text').forEach(collectFont);
-          defs.set(href, serializer.serializeToString(ref));
+
+          defs.set(reference, countBytes(serializer.serializeToString(ref)));
+        }
+
+        // A cached SVG image is only a canvas optimization. Resolve its source for
+        // both the surface and the mesh, without changing the editor's reference.
+        if (cutLayer && !item.matches('[data-bitmap="1"]')) {
+          const placement = await readPlacement(item, ref, transform, style);
+
+          if (placement.outlines.length) {
+            placement.outlines.forEach(addOutline);
+            surface = placement.marks;
+          }
         }
       }
 
@@ -178,17 +236,11 @@ export async function snapshot(signal: AbortSignal, mode: 'flat' | 'ring' | 'rot
         presetName = layer.getAttribute('data-configName') ?? '';
       }
 
-      const cutCandidate =
-        !rotary &&
-        !scoreLayer &&
-        vector &&
-        !filled &&
-        style.strokeDasharray === 'none' &&
-        config?.preset !== 'engraving';
+      const cutCandidate = cutLayer && vector && !filled && style.strokeDasharray === 'none';
       let path = '';
       let textureSource = item;
 
-      if (cutCandidate && isText && !print) {
+      if (cutCandidate && isText) {
         try {
           path = await previewGlyphs(item, signal);
         } catch {
@@ -207,29 +259,31 @@ export async function snapshot(signal: AbortSignal, mode: 'flat' | 'ring' | 'rot
 
       if (path) {
         const { a, b, c, d, e, f } = transform;
-        const toMm = [a, b, c, d, e, f].map((value) => value / dpmm) as Matrix;
 
-        outlines.push({ d: path, layer: name, matrix: toMm, sourceId: item.id || undefined });
+        addOutline({ d: path, matrix: [a, b, c, d, e, f] });
       }
 
       if (textureSource.localName === 'text') collectFont(textureSource);
 
       includeBounds(item, transform, bounds);
 
-      const xml = textureElement(textureSource, transform, color, filled, style, guides);
+      if (art.length >= 15000) throw new RangeError('Large artwork');
 
-      bytes += xml.length;
-
-      if (art.length >= 15000 || bytes > 64000000) throw new RangeError('Large artwork');
+      const xml = countBytes(textureElement(textureSource, transform, color, filled, style, guides, reference));
 
       // Share large embedded data URLs between the two SVG blobs rather than encoding them twice.
       const part = xml.length > 65536 ? new Blob([xml]) : xml;
 
       art.push(part);
 
-      if (print) printing = true;
-      // Open scores stay visible on polished stock. Closed glyphs only cut.
-      else if (!/[zZ]/.test(path)) marks.push(part);
+      if (print) {
+        printing = true;
+      } else if (surface) {
+        for (const mark of surface) marks.push(countBytes(surfaceElement(mark)));
+      } else if (!/[zZ]/.test(path)) {
+        // Open scores stay visible on polished stock. Closed glyphs only cut.
+        marks.push(part);
+      }
     }
   }
 

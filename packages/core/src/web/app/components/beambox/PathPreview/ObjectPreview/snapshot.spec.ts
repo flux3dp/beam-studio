@@ -364,3 +364,100 @@ it.each([
     expect(await size(ordinary.engraving!)).toEqual([37, 400]);
   }
 });
+
+function placeSymbol(content: string, placements = '<use id="tag" x="-20" y="30" xlink:href="#display"/>') {
+  const label = document.querySelector('text')!;
+  const layer = label.parentElement!;
+
+  layer.insertAdjacentHTML(
+    'beforebegin',
+    `<defs>
+      <symbol id="display" data-origin-symbol="original"><image href="blob:screen-only"/></symbol>
+      <symbol id="original" data-image-symbol="display"><g fill="none" stroke="red">${content}</g></symbol>
+    </defs>`,
+  );
+  label.insertAdjacentHTML('afterend', placements);
+  for (const use of layer.querySelectorAll('use')) {
+    Object.assign(use, { getBBox: label.getBBox, getCTM: label.getCTM });
+  }
+  label.remove();
+
+  return layer;
+}
+
+const tagPaths = '<path d="M20 0h60v60h-60Z"/><circle cx="50" cy="10" r="3"/>';
+
+it('builds each placed SVG from its original contours without engraving the cached bitmap', async () => {
+  placeSymbol(
+    tagPaths + '<g display="none"><rect width="500" height="500"/></g>',
+    '<use id="left" x="-20" y="30" xlink:href="#display"/><use id="right" x="80" y="30" href="#display"/>',
+  );
+
+  const before = document.body.innerHTML;
+  const result = await read();
+
+  expect(result.outlines).toHaveLength(4);
+  expect(result.outlines[0]).toMatchObject({ matrix: [0.1, 0, 0, 0.1, -2, 3], sourceId: 'left' });
+  expect(result.outlines[2]).toMatchObject({ matrix: [0.1, 0, 0, 0.1, 8, 3], sourceId: 'right' });
+  expect(makeShapes(closedContours(result.outlines)).map((piece) => piece.holes.length)).toEqual([1, 1]);
+  expect(result.engraving).toBeUndefined();
+
+  const texture = await markup(result.texture);
+
+  expect(texture.match(/href="#original"/g)).toHaveLength(2);
+  expect(texture).not.toContain('blob:screen-only');
+  expect(document.body.innerHTML).toBe(before);
+});
+
+it('keeps surface artwork in a mixed symbol without copying its cut lines into relief', async () => {
+  placeSymbol(tagPaths + '<rect width="10" height="5" fill="#333"/><path d="M30 15h22" stroke-dasharray="4 2"/>');
+
+  const result = await read();
+  const mask = new DOMParser().parseFromString(await markup(result.engraving!), 'image/svg+xml');
+
+  expect(result.outlines).toHaveLength(2);
+  expect(mask.querySelector('svg > rect')).not.toBeNull();
+  expect(mask.querySelector('svg > path')?.getAttribute('d')).toBe('M30 15h22');
+  expect(mask.querySelector('svg > use, svg > circle')).toBeNull();
+});
+
+it.each(['score', 'engraving', 'print', 'bitmap', 'rotary'])('does not cut a %s symbol', async (kind) => {
+  const layer = placeSymbol(tagPaths);
+
+  if (kind === 'score') layer.setAttribute('data-template-score', '1');
+
+  if (kind === 'engraving') layer.setAttribute('data-configName', 'wood_engraving');
+
+  if (kind === 'print') layer.setAttribute('data-module', '5');
+
+  if (kind === 'bitmap') layer.querySelector('use')!.setAttribute('data-bitmap', '1');
+
+  const result = await snapshot(new AbortController().signal, kind === 'rotary' ? 'rotary' : 'flat');
+
+  expect(result.outlines).toEqual([]);
+  expect(!!result.engraving).toBe(kind !== 'print');
+});
+
+it('shows visible zero-pass UV artwork only as ink, leaving other inactive layers out', async () => {
+  const layer = placeSymbol(tagPaths);
+
+  layer.setAttribute('data-module', '-1');
+  layer.setAttribute('data-repeat', '0');
+
+  const result = await read();
+
+  expect(result.outlines).toEqual([]);
+  expect(result.engraving).toBeUndefined();
+  expect(result.printing).toBe(true);
+  expect(await markup(result.texture)).toContain('href="#original"');
+  await expect(snapshot(new AbortController().signal, 'rotary')).rejects.toThrow('Missing artwork');
+
+  layer.setAttribute('data-pnc-hidden', '1');
+  await expect(read()).rejects.toThrow('Missing artwork');
+  layer.removeAttribute('data-pnc-hidden');
+  layer.setAttribute('data-module', '15');
+  await expect(read()).rejects.toThrow('Missing artwork');
+  layer.setAttribute('data-repeat', '1');
+  layer.setAttribute('data-strength', '0');
+  await expect(read()).rejects.toThrow('Missing artwork');
+});
