@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import { AppstoreOutlined, WarningOutlined, ZoomInOutlined } from '@ant-design/icons';
 import { Button, Flex, Radio } from 'antd';
 import classNames from 'classnames';
 
@@ -10,6 +11,8 @@ import useBoxgenWorkarea from '@core/app/components/boxgen/useBoxgenWorkarea';
 import { CraftEntry } from '@core/app/components/CraftTools/entry';
 import { hasLaserModule } from '@core/app/components/CraftTools/sampleLimits';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
+import GeneratorTitle from '@core/app/components/Generators/GeneratorTitle';
+import layoutConstants from '@core/app/constants/layout-constants';
 import { LaserType } from '@core/app/constants/promark-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
@@ -37,6 +40,7 @@ import CanvasPreviewToggle from './CanvasPreviewToggle';
 import { captureEditorState } from './editorState';
 import type { SvgInfo } from './generateSvgInfo';
 import generateSvgInfo from './generateSvgInfo';
+import GridProof from './GridProof';
 import styles from './index.module.scss';
 import { paramString } from './paramString';
 import type { Block, Preview } from './samples/session';
@@ -111,6 +115,8 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
   } = useBoxgenWorkarea();
   const frameWidth = frameLength(blockSetting.row);
   const frameHeight = frameLength(blockSetting.column);
+  const length = (mm: number) => (isInch ? (mm / 25.4).toFixed(2) : Number(mm.toFixed(2)));
+  const dimensions = `${length(frameWidth)} × ${length(frameHeight)}\u00A0${isInch ? 'in' : 'mm'}`;
   const outside = frameWidth > canvasWidth + 1e-6 || frameHeight > canvasHeight + 1e-6;
   const svgInfos = useMemo(
     () => generateSvgInfo({ blockSetting, tableSetting, withStaticParams: isPromarkUV }),
@@ -138,6 +144,12 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
   );
   const preview = useRef<null | Preview>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const [inspect, setInspect] = useState(false);
+  const setCounts = (count: number) => {
+    const updated = (axis: BlockInfo) => ({ ...axis, count: { ...axis.count, value: count } });
+
+    setBlockSetting((current) => ({ column: updated(current.column), row: updated(current.row) }));
+  };
   const hintId = useId();
 
   const generateText = (svgInfos: SvgInfo[], blockSetting: BlockSetting, batchCmd: IBatchCommand) => {
@@ -181,21 +193,24 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
     if (isPromarkUV) writeDataLayer(infoLayer, 'frequency', uvPowerToFrequency(textSetting.power));
 
     // Leave the top-left corner clear where the two titles would otherwise overlap.
-    drawLabel(paramString[rowParam[0]], 130, (frameWidth + 20) / 2, 10, frameWidth - 28, 16, 0);
-    drawLabel(paramString[colParam[0]], 130, 10, (frameHeight + 20) / 2, frameHeight - 28, 16, -90);
+    drawLabel(paramString[rowParam[0]], 94, (frameWidth + 20) / 2, 10, frameWidth - 28, 16, 0);
+    drawLabel(paramString[colParam[0]], 94, 10, (frameHeight + 20) / 2, frameHeight - 28, 16, -90);
 
     for (let i = 0; i < row.count.value; i++) {
       const value = svgInfos[i][rowParam[0]];
       const x = 40 + row.size.value / 2 + pitch(row) * i;
 
-      drawLabel(String(value), 48, x, 30, 17, pitch(row) * 0.85, 90);
+      const room = pitch(row) * 0.85;
+      const horizontal = room >= Math.max(8, String(value).length * 3.5);
+
+      drawLabel(String(value), 54, x, 30, horizontal ? room : 17, horizontal ? 17 : room, horizontal ? 0 : 90);
     }
 
     for (let i = 0; i < column.count.value; i++) {
       const value = svgInfos[i * row.count.value][colParam[0]];
       const y = 40 + column.size.value / 2 + pitch(column) * i;
 
-      drawLabel(String(value), 48, 30, y, 17, pitch(column) * 0.85, 0);
+      drawLabel(String(value), 54, 30, y, 17, pitch(column) * 0.85, 0);
     }
 
     return { frame, info: infoLayer };
@@ -361,21 +376,48 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       onCancel={handleCancel}
       open
       scrollableContent
-      // one line even when the dialog shrinks to its content, see width below
-      title={<span className={styles['modal-title']}>{t.material_test_generator.title}</span>}
+      // Leave 16px above and below the panel, including on desktop with a taller window bar.
+      styles={{
+        content: { maxHeight: `calc(100dvh - ${layoutConstants.topBarHeight + 32}px)` },
+        mask: { backgroundColor: collapsed ? 'rgba(20,28,40,.04)' : 'rgba(20,28,40,.16)' },
+      }}
+      title={
+        collapsed ? (
+          <span className={styles['modal-title']}>{t.material_test_generator.title}</span>
+        ) : (
+          <GeneratorTitle id="material-test" />
+        )
+      }
       // reduced to its title and Back to settings while the canvas is inspected
       width={collapsed ? 0 : 520}
       wrapClassName={classNames(styles['modal-wrap'], { [styles.expanded]: !collapsed })}
       xRef="right"
       yRef="top"
     >
-      <CanvasPreviewToggle collapsed={collapsed} hintId={hintId} onToggle={() => setCollapsed((value) => !value)} />
+      <CanvasPreviewToggle collapsed={collapsed} hintId={hintId} onToggle={() => setCollapsed((value) => !value)}>
+        {hasLaserModule(workarea) && (
+          <span className={styles.sample}>
+            <CraftEntry beforeOpen={handleCancel} disabled={!hasArtwork} tool="sample" />
+            {!hasArtwork && <span className={styles['preview-subtext']}>{t.topbar.alerts.add_content_first}</span>}
+          </span>
+        )}
+      </CanvasPreviewToggle>
       {/* hidden, not unmounted, so the settings survive the toggle */}
       <div hidden={collapsed}>
-        {hasLaserModule(workarea) && <CraftEntry beforeOpen={handleCancel} disabled={!hasArtwork} tool="sample" />}
         {origin?.previous && <p>{t.test_grid_reuse.replace}</p>}
         <Flex className={styles.workareaRow}>
-          <WorkAreaInfo isInch={isInch} />
+          <div className={styles.summary}>
+            <div className={classNames(styles.footprint, { [styles.outside]: outside })} role="status">
+              <AppstoreOutlined aria-hidden />
+              <span>
+                {t.generators.general.size} {dimensions}
+              </span>
+              <span>
+                {t.material_test_generator.count} {svgInfos.length}
+              </span>
+            </div>
+            <WorkAreaInfo isInch={isInch} />
+          </div>
           <Radio.Group
             onChange={({ target: { value } }) => {
               setBlockOption(value);
@@ -386,12 +428,52 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
           />
         </Flex>
 
-        {outside && <div role="alert">{t.topbar.alerts.outside_work_area_message}</div>}
-        {repeated && <div role="alert">{t.material_test_generator.repeated_values}</div>}
+        <Flex align="center" gap={8} style={{ marginBottom: 16 }} wrap>
+          {[3, 5, 10].map((n) => {
+            const active = blockSetting.column.count.value === n && blockSetting.row.count.value === n;
+
+            return (
+              <Button
+                aria-pressed={active}
+                ghost={active}
+                key={n}
+                onClick={() => setCounts(n)}
+                type={active ? 'primary' : 'default'}
+              >
+                {n} × {n}
+              </Button>
+            );
+          })}
+          <Button icon={<ZoomInOutlined />} onClick={() => setInspect(true)} style={{ marginInlineStart: 'auto' }}>
+            {t.global.preview}
+          </Button>
+        </Flex>
+        {inspect && (
+          <GridProof
+            cells={svgInfos}
+            columns={blockSetting.row.count.value}
+            dimensions={dimensions}
+            engrave={blockOption === 'engrave'}
+            onClose={() => setInspect(false)}
+            settings={tableSetting}
+          />
+        )}
+        {outside && (
+          <div className={styles.warning} role="alert">
+            <WarningOutlined aria-hidden />
+            {t.topbar.alerts.outside_work_area_message}
+          </div>
+        )}
+        {repeated && (
+          <div className={styles.warning} role="alert">
+            <WarningOutlined aria-hidden />
+            {t.material_test_generator.repeated_values}
+          </div>
+        )}
         <TableSettingForm
           axisHeadings
           blockOption={blockOption}
-          className={styles['mb-28']}
+          className={styles.section}
           handleChange={setTableSetting}
           isInch={isInch}
           laserType={laserType}
@@ -402,7 +484,7 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
         <BlockSettingForm
           axisHeadings
           blockSetting={blockSetting}
-          className={styles['mb-28']}
+          className={styles.section}
           handleChange={setBlockSetting}
           isInch={isInch}
         />

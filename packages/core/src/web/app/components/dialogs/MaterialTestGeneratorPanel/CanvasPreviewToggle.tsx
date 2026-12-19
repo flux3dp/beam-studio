@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
+import { EyeOutlined, SettingOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import classNames from 'classnames';
 
@@ -8,6 +9,7 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './index.module.scss';
 
 interface CanvasPreviewToggleProps {
+  children?: React.ReactNode;
   /** true while the dialog is reduced so the canvas can be inspected */
   collapsed: boolean;
   /** id of the hint, which also describes the dialog */
@@ -19,7 +21,12 @@ interface CanvasPreviewToggleProps {
  * The hint that the test grid is previewed on the canvas, and the View canvas / Back to settings
  * button. The button stays one element across the toggle, so focus stays on it.
  */
-const CanvasPreviewToggle = ({ collapsed, hintId, onToggle }: CanvasPreviewToggleProps): React.JSX.Element => {
+const CanvasPreviewToggle = ({
+  children,
+  collapsed,
+  hintId,
+  onToggle,
+}: CanvasPreviewToggleProps): React.JSX.Element => {
   const { material_test_generator: t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const bodyScrollTop = useRef(0);
@@ -47,9 +54,14 @@ const CanvasPreviewToggle = ({ collapsed, hintId, onToggle }: CanvasPreviewToggl
       <div className={styles['preview-subtext']} hidden={collapsed} id={hintId}>
         {t.canvas_preview_hint}
       </div>
-      <Button aria-expanded={!collapsed} className={styles['view-canvas']} onClick={handleClick} type="text">
+      <Button
+        aria-expanded={!collapsed}
+        icon={collapsed ? <SettingOutlined aria-hidden /> : <EyeOutlined aria-hidden />}
+        onClick={handleClick}
+      >
         {collapsed ? t.back_to_settings : t.view_canvas}
       </Button>
+      {!collapsed && children}
     </div>
   );
 };

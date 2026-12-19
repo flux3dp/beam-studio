@@ -8,6 +8,7 @@ import UnitInput from '@core/app/widgets/UnitInput';
 import useI18n from '@core/helpers/useI18n';
 
 import AxisGrid from './AxisGrid';
+import { axisLabels, axisUnits } from './axisLabels';
 import styles from './Form.module.scss';
 import type { Detail, tableParams, TableSetting } from './TableSetting';
 
@@ -55,19 +56,7 @@ export default function TableSettingForm({
   };
   const { options, settingEntries } = useMemo(() => {
     // Only the table parameters are valid axes, independent of other laser panel fields.
-    const labels: Record<TableParams, string> = {
-      dottingTime: tLaserPanel.dottingTime,
-      fillDwellTime: tLaserPanel.fill_dwell,
-      fillInterleave: tLaserPanel.fill_interleave,
-      fillInterval: tLaserPanel.fill_interval,
-      frequency: tLaserPanel.frequency,
-      pointSpacing: tInnerEngraving.point_spacing,
-      pulseWidth: tLaserPanel.pulse_width,
-      qPulseWidth: tLaserPanel.q_pulse_width,
-      repeat: tLaserPanel.repeat,
-      speed: tLaserPanel.speed,
-      strength: tLaserPanel.strength,
-    };
+    const labels = axisLabels(tLaserPanel, tInnerEngraving);
     const settingEntries = Object.entries(tableSetting) as Array<[TableParams, Detail]>;
 
     return {
@@ -145,17 +134,7 @@ export default function TableSettingForm({
   };
 
   const axes = [0, 1].map((index) => ({ id: `${idPrefix}-heading-${index}`, label: getHeading(index) }));
-  const units: Partial<Record<TableParams, string>> = {
-    dottingTime: 'us',
-    fillDwellTime: 'us',
-    fillInterval: 'mm',
-    frequency: 'kHz',
-    pointSpacing: 'mm',
-    pulseWidth: 'ns',
-    qPulseWidth: 'us',
-    speed: `${lengthUnit}/s`,
-    strength: '%',
-  };
+  const units = axisUnits(lengthUnit);
   const rows = (['parameter', 'min', 'max'] as const).map((prefix) => ({
     cells: axes.map(({ id: headingId }, index) => {
       const [key, detail] = settingEntries.find(([, entry]) => entry.selected === index)!;

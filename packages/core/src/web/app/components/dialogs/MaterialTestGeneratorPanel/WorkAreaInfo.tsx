@@ -33,11 +33,8 @@ export default function WorkAreaInfo({ isInch }: Props): React.JSX.Element {
         <QuestionCircleOutlined className={styles.icon} />
       </Tooltip>
       <span>
-        {tBoxGen.workarea} : {workareaInfo.label}{' '}
-        <span className={styles.dimensions}>
-          {`(${width} × ${height}\u00A0${unit}`}
-          <sup>2</sup>)
-        </span>
+        {tBoxGen.workarea} · {workareaInfo.label}{' '}
+        <span className={styles.dimensions}>{`(${width} × ${height}\u00A0${unit})`}</span>
       </span>
     </div>
   );

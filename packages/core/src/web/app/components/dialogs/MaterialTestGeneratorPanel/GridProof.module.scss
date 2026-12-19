@@ -1,0 +1,121 @@
+@use '@core/styles/variables' as variables;
+
+.meta,
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-variant-numeric: tabular-nums;
+}
+.meta {
+  justify-content: space-between;
+  color: variables.$secondary-gray;
+  margin: 16px 0 8px;
+}
+.readout {
+  padding: 12px 16px;
+  background: #f1f6fc;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  strong {
+    color: variables.$primary-blue;
+    margin-inline-start: 4px;
+    font-size: 17px;
+  }
+  code {
+    margin-inline-start: auto;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}
+.scroll {
+  overflow: auto;
+  max-height: min(55dvh, 560px);
+  border-radius: 10px;
+  border: 1px solid variables.$panelBorderColor;
+  scroll-padding: 40px 10px 10px 84px;
+}
+.keys {
+  font-size: 12px;
+  color: variables.$secondary-gray;
+  letter-spacing: 0.06em;
+}
+.grid {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  th {
+    position: sticky;
+    background: #f5f6f8;
+    white-space: nowrap;
+    min-width: 50px;
+    padding: 8px;
+    font-weight: 500;
+    z-index: 1;
+  }
+  thead th {
+    top: 0;
+  }
+  th:first-child {
+    left: 0;
+    min-width: 72px;
+  }
+  thead th:first-child {
+    z-index: 2;
+    font-size: 12px;
+  }
+  th.active {
+    background: variables.$primary-blue;
+    color: white;
+  }
+  .axis {
+    background: #eff6fd;
+  }
+  td {
+    padding: 0;
+  }
+  button {
+    border: none;
+    background: transparent;
+    color: #526882;
+    display: grid;
+    place-items: center;
+    height: 44px;
+    width: 100%;
+    cursor: pointer;
+    span {
+      width: 24px;
+      height: 24px;
+      border: 1.5px solid currentColor;
+      border-radius: 0;
+      box-shadow: 1px 2px 0 #53657521;
+      background: #fff;
+    }
+    .solid {
+      background: currentColor;
+    }
+    &:hover {
+      background: #e4effb;
+    }
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: -2px;
+    }
+    &[aria-pressed='true'] {
+      color: variables.$primary-blue;
+      background: #dcecff;
+      span {
+        border: 2px solid currentColor;
+        box-shadow: none;
+      }
+    }
+  }
+}
+@media (max-height: 600px) {
+  .scroll {
+    max-height: 36dvh;
+  }
+}

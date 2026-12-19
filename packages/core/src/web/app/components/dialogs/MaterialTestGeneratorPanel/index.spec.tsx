@@ -152,6 +152,7 @@ describe('test MaterialTestGeneratorPanel', () => {
       render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);
       expect(document.getElementById('craft-sample')).toBeVisible();
       expect(document.getElementById('craft-sample')).toBeEnabled();
+      expect(screen.queryByText('Please add objects first')).not.toBeInTheDocument();
     },
   );
 
@@ -166,6 +167,7 @@ describe('test MaterialTestGeneratorPanel', () => {
     const button = document.getElementById('craft-sample')!;
 
     expect(button).toBeDisabled();
+    expect(screen.getByText('Please add objects first')).toBeVisible();
     fireEvent.click(button);
     expect(close).not.toHaveBeenCalled();
   });
@@ -175,11 +177,16 @@ describe('test MaterialTestGeneratorPanel', () => {
 
     const button = screen.getByText('Import to Canvas').closest('button');
 
+    expect(screen.getByRole('status')).toHaveTextContent('195 × 195 mm');
+    expect(screen.getByRole('status')).toHaveTextContent('Count 100');
     fireEvent.click(screen.getByText('widen'));
+    expect(screen.getByRole('status')).toHaveTextContent('395 × 195 mm');
     expect(button).toBeDisabled();
     expect(screen.getByRole('alert')).toHaveTextContent(/outside the work area/);
     fireEvent.click(screen.getByText('row-count-10'));
     expect(button).toBeEnabled();
+    expect(screen.getByRole('status')).toHaveTextContent('150 × 195 mm');
+    expect(screen.getByRole('status')).toHaveTextContent('Count 30');
   });
 
   it('warns about repeated integer test values without blocking import', () => {
@@ -195,7 +202,7 @@ describe('test MaterialTestGeneratorPanel', () => {
 
     expect(mockLabels).toHaveLength(22);
     expect(mockLabels[0].getAttribute('transform')).toContain('scale(0.8)');
-    expect(mockLabels[2].getAttribute('transform')).toContain('rotate(90) scale(0.085)');
+    expect(mockLabels[2].getAttribute('transform')).toContain('rotate(0) scale(0.06375)');
   });
 
   it('opens at the top right and fits the view once, not on every change', () => {
@@ -260,7 +267,9 @@ describe('test MaterialTestGeneratorPanel', () => {
     const toggle = screen.getByRole('button', { name: 'View canvas' });
 
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    toggle.focus();
     fireEvent.click(toggle);
+    expect(toggle).toHaveFocus();
 
     expect(screen.queryByTestId('footer')).not.toBeInTheDocument();
     expect(screen.getByTestId('modal')).toHaveAttribute('data-width', '0');
@@ -270,6 +279,7 @@ describe('test MaterialTestGeneratorPanel', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
     fireEvent.click(toggle);
+    expect(toggle).toHaveFocus();
     expect(screen.getByTestId('footer')).toBeInTheDocument();
     expect(screen.getByText('row-count-3')).toBeVisible();
     expect(screen.getByTestId('modal')).toHaveAttribute('data-width', '520');
