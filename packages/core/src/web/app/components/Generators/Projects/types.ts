@@ -2,7 +2,15 @@ import type { RecipeBuild, TextInk } from '../../dialogs/RecipeGenerator/types';
 
 type Digit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
-export type ProjectId = 'G50' | 'G51' | 'G52' | Exclude<`G${0 | 1 | 2 | 3 | 4}${Digit}`, 'G00'>;
+export type ProjectId =
+  | 'G50'
+  | 'G51'
+  | 'G52'
+  | 'G53'
+  | 'G54'
+  | 'G55'
+  | 'G56'
+  | Exclude<`G${0 | 1 | 2 | 3 | 4}${Digit}`, 'G00'>;
 
 export type Copy = readonly [en: string, zhTW: string];
 
@@ -32,10 +40,13 @@ export interface Project {
   feedback?: (values: Values) => Copy | undefined;
   fields: NumberField[];
   id: ProjectId;
+  /** Assembly steps, evaluated only with validated measurements. */
+  instructions?: (values: Values) => Copy[];
   keywords: string;
   name: Copy;
   /** Numerals on technical tools use a fixed bundled face even without text input. */
   numbered?: boolean;
+  presets?: Array<{ label: Copy; values: Values }>;
   text?: { initial: string; label: Copy; maxChars?: number; maxLines?: number; optional?: boolean };
   /** Construction or use tip in the editor. */
   tip: Copy;

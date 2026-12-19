@@ -4,8 +4,8 @@ import type { ProjectId } from './types';
 
 const get = (id: ProjectId) => projects.find((p) => p.id === id)!;
 
-test('all 52 projects appear once in compact families and have valid default forms', () => {
-  expect(families).toHaveLength(10);
+test('all 56 projects appear once in compact families and have valid default forms', () => {
+  expect(families).toHaveLength(11);
 
   const ids = families.flatMap((group) => {
     const rows = inFamily(group);
@@ -16,7 +16,7 @@ test('all 52 projects appear once in compact families and have valid default for
     return rows.map((row) => row.id);
   });
 
-  expect(ids.sort()).toEqual(Array.from({ length: 52 }, (_, i) => 'G' + String(i + 1).padStart(2, '0')));
+  expect(ids.sort()).toEqual(Array.from({ length: 56 }, (_, i) => 'G' + String(i + 1).padStart(2, '0')));
   expect(projects).toHaveLength(ids.length);
   for (const project of projects) {
     expect(parse(project, defaultForm(project)).invalid.size).toBe(0);

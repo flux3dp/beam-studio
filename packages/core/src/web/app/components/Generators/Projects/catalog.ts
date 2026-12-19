@@ -3,6 +3,10 @@ import { projects as keepsakes } from './Keepsakes/catalog';
 import { projects as learningDesk } from './LearningDesk/catalog';
 import { projects as lettering } from './Lettering/catalog';
 import { projects as market } from './Market/catalog';
+import { project as cartons } from './Models/cartons/catalog';
+import { project as houses } from './Models/houses/catalog';
+import { project as organizer } from './Models/organizer/catalog';
+import { project as vehicles } from './Models/vehicles/catalog';
 import type { Copy, Project, ProjectId } from './types';
 import { projects as workshop } from './Workshop/catalog';
 
@@ -14,6 +18,12 @@ export interface Family {
 }
 
 export const families: Family[] = [
+  {
+    id: 'models',
+    ids: ['G53', 'G54', 'G55', 'G56'],
+    summary: ['Organizers, cartons, cars, houses', '分格盒、紙盒、車子與房子'],
+    title: ['Models & boxes', '模型與盒子'],
+  },
   {
     id: 'names',
     ids: ['G01', 'G02', 'G05', 'G11'],
@@ -76,7 +86,18 @@ export const families: Family[] = [
   },
 ];
 
-export const projects = [...lettering, ...keepsakes, ...workshop, ...decorCraft, ...market, ...learningDesk];
+export const projects = [
+  ...lettering,
+  ...keepsakes,
+  ...workshop,
+  ...decorCraft,
+  ...market,
+  ...learningDesk,
+  organizer,
+  cartons,
+  vehicles,
+  houses,
+];
 
 const byId = new Map(projects.map((project) => [project.id, project]));
 

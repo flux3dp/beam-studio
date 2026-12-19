@@ -9,7 +9,7 @@ describe('Generator projects', () => {
 
     cy.contains('.ant-segmented-item', 'By project').click();
     cy.get('[data-family]')
-      .should('have.length', 10)
+      .should('have.length', 11)
       .then(($buttons) => {
         const categories = $buttons.toArray().map((button) => button.dataset.family);
 
@@ -30,7 +30,7 @@ describe('Generator projects', () => {
           cy.get('button[aria-label="All categories"]').click();
         }
       });
-    cy.then(() => expect(seen.size).to.equal(52));
+    cy.then(() => expect(seen.size).to.equal(56));
   });
 
   it('narrows broad searches inside a category and keeps the query on return', () => {

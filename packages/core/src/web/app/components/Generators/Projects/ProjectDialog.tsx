@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { BulbOutlined } from '@ant-design/icons';
+import { BulbOutlined, DownOutlined, ReadOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider, Input, Segmented, Select, Spin } from 'antd';
+import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
@@ -27,6 +28,8 @@ import type { Form } from './form';
 import { defaultForm, parse, sourceLines, stepOf } from './form';
 import PrintPreview from './Keepsakes/PrintPreview';
 import { printSize } from './Keepsakes/printSize';
+import StylePicker from './Models/StylePicker';
+import ConstructionPicker from './Models/vehicles/ConstructionPicker';
 import styles from './ProjectDialog.module.scss';
 import type { NumberField, Project } from './types';
 import useProjectLabels from './useProjectLabels';
@@ -86,6 +89,10 @@ const mm = (value: number) => Number(value.toFixed(2));
 function focusFirstSetting(settings: HTMLDivElement | null) {
   if (!settings || window.innerWidth <= 600 || settings.contains(document.activeElement)) return;
 
+  const selected = settings.querySelector<HTMLInputElement>('[data-style-picker] input:checked');
+
+  if (selected) return selected.focus({ preventScroll: true });
+
   settings
     .querySelector<HTMLElement>('textarea, input:not([type="hidden"]):not([type="file"])')
     ?.focus({ preventScroll: true });
@@ -104,7 +111,7 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
   const [form, setForm] = useState(initial);
   const settings = useRef<HTMLDivElement>(null);
   const [frame] = useState(() => (project.id === 'G17' ? frameStand(getRememberedSettings<Form>('G15')) : undefined));
-  const [view, setView] = useState('auto');
+  const [view, setView] = useState(project.id === 'G54' ? 'paths' : 'auto');
   const [photo, setPhoto] = useState('');
   const [sheet, setSheet] = useState(0);
   const paths = view === 'paths';
@@ -116,7 +123,15 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
   const title = (project.variantName?.(values) ?? project.name)[locale];
   const isPrint = project.id === 'G15' && !!values.layout;
   const feedback = !invalid.size && project.feedback?.(values);
-  const visible = project.fields.filter((field) => !field.visible || field.visible(values));
+  const instructions = !invalid.size ? project.instructions?.(values) : undefined;
+  const styleField = project.instructions && project.fields[0];
+  const construction = project.id === 'G55' && project.fields.find((field) => field.key === 'construction');
+  const visible = project.fields.filter(
+    (field) => field !== styleField && field !== construction && (!field.visible || field.visible(values)),
+  );
+  // Group the fold controls when the box dimensions fill complete rows.
+  const creaseIndex = project.id === 'G54' ? visible.findIndex(({ key }) => key === 'crease') : -1;
+  const splitAt = creaseIndex > 0 && creaseIndex % 2 === 0 ? creaseIndex : visible.length;
   const fieldError = (field: NumberField) =>
     issue?.key === field.key ? issue.message[locale] : sprintf(t.range, field.min, field.max, stepOf(field));
   const { hasAssembly, result } = useBuild(project, form, area);
@@ -188,6 +203,8 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
     }
   };
   const size = build ? `${mm(build.widthMm)} × ${mm(build.heightMm)} mm` : '';
+  const pieces = build?.parts?.length;
+  const countLabel = locale ? `${pieces} 片` : `${pieces} ${pieces === 1 ? 'pc' : 'pcs'}`;
   const fitMessage = project.id === 'G01' ? t.join : t.fit;
   const missingLine =
     fontIssue?.code === 'missing_glyphs' && maxLines > 1
@@ -260,7 +277,7 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
       afterOpenChange={(open) => {
         if (open) focusFirstSetting(settings.current);
       }}
-      className={styles.dialog}
+      className={classNames(styles.dialog, styleField && styles.model)}
       closable={!busy}
       footer={
         <GeneratorFooter
@@ -292,7 +309,16 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
       maskClosable={false}
       onCancel={requestClose}
       open
-      title={title}
+      title={
+        styleField && title !== project.name[locale] ? (
+          <span className={styles.heading}>
+            {project.name[locale]}
+            <span className={styles.variant}>{title}</span>
+          </span>
+        ) : (
+          title
+        )
+      }
     >
       <GeneratorWorkspace
         data-generator-project={project.id}
@@ -311,13 +337,11 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
                   value={assembled ? 'assembly' : paths ? 'paths' : 'material'}
                 />
               </ConfigProvider>
-              <span>
-                {assembled && build?.parts ? (locale ? `${build.parts.length} 片` : `${build.parts.length} pcs`) : size}
-              </span>
+              <span>{assembled && pieces ? countLabel : size}</span>
             </div>
             <div className={styles.artwork} data-plan={project.id}>
               {assembled ? (
-                <Assembly label={title} plan={build} />
+                <Assembly label={title} plan={build} projectId={project.id} />
               ) : display ? (
                 <Drawing
                   label={`${title} · ${size}`}
@@ -334,6 +358,11 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
                 <Spin delay={250} />
               ) : (
                 previewMessage()
+              )}
+              {styleField && assembled && build && (
+                <div className={styles.gesture}>
+                  {locale ? '拖曳旋轉 · 捲動縮放' : 'Drag to rotate · Scroll to zoom'}
+                </div>
               )}
             </div>
             {sheetOptions && !assembled && (
@@ -353,21 +382,47 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
             {display && paths && (
               <div className={styles.legend}>
                 {display.engrave.length > 0 && <span>{r.engrave}</span>}
+                {display.score && <span className={styles.score}>{lang.project_templates.operations.score}</span>}
                 <span className={styles.cut}>{r.cut}</span>
               </div>
             )}
             <div className={styles.tip}>
               <BulbOutlined aria-hidden />
               <span>
-                {assembled
-                  ? locale
-                    ? '拖曳旋轉，捲動縮放。匯入後可在「預覽」中的「組裝實驗室」調整零件。'
-                    : 'Drag to rotate and scroll to zoom. After import, open Preview → Assembly Lab to adjust the parts.'
-                  : feedback
-                    ? feedback[locale]
-                    : project.tip[locale]}
+                {project.instructions && feedback
+                  ? feedback[locale]
+                  : assembled
+                    ? locale
+                      ? '拖曳旋轉，捲動縮放。匯入後可在「預覽」中的「組裝實驗室」調整零件。'
+                      : 'Drag to rotate and scroll to zoom. After import, open Preview → Assembly Lab to adjust the parts.'
+                    : feedback
+                      ? feedback[locale]
+                      : project.tip[locale]}
               </span>
             </div>
+            {instructions && (
+              <details className={styles.guide}>
+                <summary>
+                  <ReadOutlined aria-hidden />
+                  {locale ? '組裝步驟' : 'Assembly steps'}
+                  <span className={styles.count}>{instructions.length}</span>
+                  <DownOutlined aria-hidden />
+                </summary>
+                <div
+                  aria-label={locale ? '組裝步驟' : 'Assembly steps'}
+                  key={construction ? `${title}-${values.construction}` : title}
+                  role="region"
+                  tabIndex={0}
+                >
+                  <ol>
+                    {instructions.map((step) => (
+                      <li key={step[0]}>{step[locale]}</li>
+                    ))}
+                  </ol>
+                  {project.id !== 'G54' && <p>{project.tip[locale]}</p>}
+                </div>
+              </details>
+            )}
           </div>
         }
         settingsRef={settings}
@@ -421,7 +476,57 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
             </small>
           </div>
         )}
-        <div className={styles.sizes}>{visible.map(renderField)}</div>
+        {project.presets && (
+          <div aria-label={locale ? '快速設定' : 'Quick settings'} className={styles.presets} role="group">
+            <span>{locale ? '快速設定' : 'Quick settings'}</span>
+            {project.presets.map((preset) => {
+              const entries = Object.entries(preset.values);
+              const active = entries.every(([key, value]) => values[key] === value);
+
+              return (
+                <Button
+                  aria-pressed={active}
+                  disabled={busy}
+                  key={preset.label[0]}
+                  onClick={() =>
+                    update({
+                      dimensions: {
+                        ...form.dimensions,
+                        ...Object.fromEntries(entries.map(([key, v]) => [key, String(v)])),
+                      },
+                    })
+                  }
+                >
+                  {preset.label[locale]}
+                </Button>
+              );
+            })}
+          </div>
+        )}
+        {styleField && (
+          <StylePicker
+            disabled={busy}
+            field={styleField}
+            layered={project.id === 'G55' && !!values.construction}
+            locale={locale}
+            onChange={(value) => update({ dimensions: { ...form.dimensions, [styleField.key]: value } })}
+            project={project}
+            value={form.dimensions[styleField.key]}
+          />
+        )}
+        {construction && (
+          <ConstructionPicker
+            disabled={busy}
+            field={construction}
+            locale={locale}
+            onChange={(value) => update({ dimensions: { ...form.dimensions, construction: value } })}
+            value={form.dimensions.construction}
+          />
+        )}
+        <div className={styles.sizes}>{visible.slice(0, splitAt).map(renderField)}</div>
+        {splitAt < visible.length && (
+          <div className={classNames(styles.sizes, styles.folds)}>{visible.slice(splitAt).map(renderField)}</div>
+        )}
         {project.id === 'G51' && build && Math.abs(build.heightMm - values.width) > 1e-6 && !tooBig && (
           <span className={styles.notice} role="status">
             {locale ? '已旋轉 90° 以放入工作區，實際尺寸不變。' : 'Rotated 90° to fit the work area at full size.'}

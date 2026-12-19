@@ -61,6 +61,16 @@ export default function Drawing({ label, paths, photo, plan, sweepMm }: DrawingP
       {plan.engrave.map((d, i) => (
         <path d={d} data-operation="engrave" fill={paths ? '#222' : '#633717'} key={i} />
       ))}
+      {plan.score && (
+        <path
+          d={plan.score.paths.join(' ')}
+          data-operation="score"
+          fill="none"
+          stroke="#1677ff"
+          strokeDasharray={plan.score.dash?.join(' ')}
+          strokeWidth={Math.max(1, Math.max(width, height) / 320)}
+        />
+      )}
       {!paths && sweepMm !== undefined && (
         <g data-clock-sweep="" fill="none" stroke="#176fad" transform={`translate(${width / 2} ${height / 2})`}>
           <circle r={sweepMm * 10} strokeDasharray="18 10" strokeWidth={3} />

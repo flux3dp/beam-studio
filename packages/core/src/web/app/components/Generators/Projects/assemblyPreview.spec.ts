@@ -44,6 +44,10 @@ const pieces: Record<string, number> = {
   G45: 2,
   G46: 3,
   G52: 7,
+  G53: 8,
+  G54: 6,
+  G55: 14,
+  G56: 12,
 };
 const ns = 'http://www.w3.org/2000/svg';
 
@@ -87,7 +91,7 @@ async function compare(build: RecipeBuild, count: number) {
     return { created, indices, layer: { element }, marks };
   });
 
-  recordRecipeKit('Project', build.parts!, sheets);
+  recordRecipeKit('Project', build.parts!, sheets, { template: build.parts!.some((p) => !!p.panels) });
 
   const root = new DOMParser().parseFromString(
     new XMLSerializer().serializeToString(svg),
@@ -153,4 +157,72 @@ test('the print frame includes a caption on the right sheet when the backing is 
   if (!('build' in result)) throw new Error(JSON.stringify(result));
 
   await compare(result.build, 3);
+});
+
+test.each([
+  [0, 6],
+  [1, 5],
+  [2, 6],
+  [3, 9],
+  [4, 14],
+  [5, 7],
+  [6, 10],
+  [7, 6],
+])('paper style %i reopens as a folded shell with its display window', async (style, faces) => {
+  const project = projects.find((p) => p.id === 'G54')!;
+  const form = defaultForm(project);
+
+  Object.assign(form.dimensions, { style: String(style), window: '1' });
+
+  const result = await buildProject(project, form);
+
+  if (!('build' in result)) throw new Error(JSON.stringify(result));
+
+  await compare(result.build, faces);
+  expect(previewParts(result.build).filter((piece) => piece.sheets[0].contours.length > 1)).toHaveLength(
+    style === 5 ? 6 : 1,
+  );
+});
+
+test.each([4, 5].flatMap((style) => Array.from({ length: 10 }, (_, i) => [style, i + 3])))(
+  'folds carton %i with %i sides without interference',
+  async (style, sides) => {
+    const project = projects.find((p) => p.id === 'G54')!;
+    const form = defaultForm(project);
+
+    Object.assign(form.dimensions, {
+      height: '38.5',
+      sides: String(sides),
+      stock: '0.8',
+      style: String(style),
+      window: '2',
+    });
+
+    const result = await buildProject(project, form);
+
+    if (!('build' in result)) throw new Error(JSON.stringify(result));
+
+    await compare(result.build, (sides + 1) * (style === 4 ? 2 : 1));
+  },
+);
+
+test.each(['G53', 'G55', 'G56'])('%s separates pieces only in the inspection view', async (id) => {
+  const project = projects.find((p) => p.id === id)!;
+  const form = defaultForm(project);
+
+  if (id === 'G53') form.dimensions.lid = '1';
+
+  const result = await buildProject(project, form);
+
+  if (!('build' in result)) throw new Error(JSON.stringify(result));
+
+  const original = structuredClone(result.build);
+  const parts = previewParts(result.build, true);
+  const library = new Map(parts.map((piece) => [piece.id, piece]));
+  const instances = parts.map((piece) => ({ ...piece.kit!.pose, anchors: [], id: piece.id, partId: piece.id }));
+
+  expect(instances.some((item, i) => item.position.some((v, j) => v !== original.parts![i].position[j]))).toBe(true);
+  expect(detectCollisions(collisionInput({ id, instances, joints: [], name: id }, library))).toEqual([]);
+  expect(result.build).toEqual(original);
+  await compare(result.build, parts.length);
 });

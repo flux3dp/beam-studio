@@ -36,7 +36,7 @@ test('inner engraving has no project or search surface', () => {
 test('shows the project totals, uses matching layered artwork and keeps keyboard navigation local', async () => {
   renderList();
   fireEvent.click(screen.getByText('By project'));
-  expect(screen.getByRole('heading', { name: /Project library.*52/ })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /Project library.*56/ })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /Layered projects.*2/ })).toBeInTheDocument();
 
   const cutting = screen.getByRole('button', { name: /Layered Cutting/ });
@@ -59,7 +59,7 @@ test('shows the project totals, uses matching layered artwork and keeps keyboard
   expect(screen.getByRole('heading', { name: /Project library.*10/ })).toBeInTheDocument();
 });
 
-test('all 52 thumbnails follow their project ID without building geometry until an image fails', async () => {
+test('all 56 thumbnails follow their project ID without building geometry until an image fails', async () => {
   const { container } = renderList();
 
   fireEvent.click(screen.getByText('By project'));
@@ -79,7 +79,7 @@ test('all 52 thumbnails follow their project ID without building geometry until 
     fireEvent.click(screen.getByLabelText('All categories'));
   }
 
-  expect(urls.size).toBe(52);
+  expect(urls.size).toBe(56);
   expect(loadSamples).not.toHaveBeenCalled();
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'G51' } });
 

@@ -1,0 +1,63 @@
+@use '@core/styles/variables' as v;
+@use '../../../generator';
+
+.heading {
+  @include generator.label;
+  margin-bottom: 4px;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.option {
+  display: flex;
+  position: relative;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: 4px 6px;
+  border: 1px solid v.$panelBorderColor;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 16px;
+  color: v.$primary-gray;
+  cursor: pointer;
+
+  svg {
+    width: 20px;
+    flex-shrink: 0;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    cursor: inherit;
+    opacity: 0;
+  }
+  &:has(:checked) {
+    border-color: v.$primary-blue;
+    font-weight: 500;
+
+    svg {
+      color: v.$primary-blue;
+    }
+    box-shadow: inset 0 0 0 1px v.$primary-blue;
+    background: rgba(v.$primary-blue, 0.06);
+  }
+  &:has(:focus-visible) {
+    outline: 2px solid v.$primary-gray;
+    outline-offset: -2px;
+  }
+  &:has(:disabled) {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  &:has(:enabled):hover {
+    border-color: v.$primary-blue-hover;
+  }
+}

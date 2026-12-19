@@ -1,0 +1,13 @@
+@use '@core/styles/variables' as v;
+
+button.toggle {
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--bs-surface-panel, white);
+
+  &[aria-pressed='true'] {
+    border-color: v.$primary-blue;
+    color: v.$primary-blue;
+  }
+}

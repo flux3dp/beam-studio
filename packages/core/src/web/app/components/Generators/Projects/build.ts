@@ -13,10 +13,25 @@ import { builders as keepsakes } from './Keepsakes/builders';
 import { builders as learningDesk } from './LearningDesk/builders';
 import { builders as lettering } from './Lettering/builders';
 import { builders as market } from './Market/builders';
+import { build as cartons } from './Models/cartons/build';
+import { build as houses } from './Models/houses/build';
+import { build as organizer } from './Models/organizer/build';
+import { build as vehicles } from './Models/vehicles/build';
 import type { Project, ProjectId, WorkareaMm } from './types';
 import { builders as workshop } from './Workshop/builders';
 
-const builders = { ...lettering, ...keepsakes, ...workshop, ...decorCraft, ...market, ...learningDesk };
+const builders = {
+  ...lettering,
+  ...keepsakes,
+  ...workshop,
+  ...decorCraft,
+  ...market,
+  ...learningDesk,
+  G53: organizer,
+  G54: cartons,
+  G55: vehicles,
+  G56: houses,
+};
 
 export type Outcome = { build: RecipeBuild } | { error: 'failed' | 'fit' | 'invalid' } | { fontIssue: FieldIssue };
 
@@ -63,7 +78,7 @@ export async function buildProject(project: Project, form: Form, workarea?: Work
   if (
     ![plan.widthMm, plan.heightMm].every((v) => Number.isFinite(v) && v > 0) ||
     !plan.cut.length ||
-    [...plan.cut, ...plan.engrave].some((d) => !d || /NaN|Infinity/.test(d))
+    [...plan.cut, ...plan.engrave, ...(plan.score?.paths ?? [])].some((d) => !d || /NaN|Infinity/.test(d))
   ) {
     return { error: 'failed' };
   }

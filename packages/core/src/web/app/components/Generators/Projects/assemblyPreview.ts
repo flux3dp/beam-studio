@@ -1,3 +1,5 @@
+import { SVGPathData as SVG } from 'svg-pathdata';
+
 import { recipeSheets } from '@core/helpers/generator/recipeKit';
 
 import { buildParts } from '../../beambox/PathPreview/AssemblyLab/buildParts';
@@ -5,6 +7,7 @@ import type { Source, SurfaceArt } from '../../beambox/PathPreview/AssemblyLab/t
 import { createView } from '../../beambox/PathPreview/AssemblyLab/view';
 import { finishes } from '../../beambox/PathPreview/ObjectPreview/materials';
 import { SCENE_PER_MM } from '../../dialogs/RecipeGenerator/constants';
+import type { RecipePart } from '../../dialogs/RecipeGenerator/types';
 
 import type { Plan } from './types';
 
@@ -13,7 +16,7 @@ const scale = 1 / SCENE_PER_MM;
 const noop = () => {};
 
 /** Use exactly the same contours, board thicknesses and poses as Assembly Lab, with no editor side effects. */
-export function previewParts(plan: Plan) {
+export function previewParts(plan: Plan, spread = false) {
   const art = new Map<number, SurfaceArt>();
 
   recipeSheets(plan).forEach((indices, page) => {
@@ -30,19 +33,41 @@ export function previewParts(plan: Plan) {
     for (const index of indices) art.set(index, sheet);
   });
 
-  const sources: Source[] = (plan.parts ?? []).map(
-    ({ color, cuts, name, opacity, position, rotation, thickness }, i) => ({
+  // Use the same packed origin as Assembly Lab. Even sub-micron shifts can change
+  // how opposing edges round in integer contour space during triangulation.
+  const faces: Array<RecipePart & { d?: string }> = (plan.parts ?? []).flatMap((piece) => {
+    if (!piece.panels) return [piece];
+
+    const start = new SVG(plan.cut[piece.cuts[0]]).toAbs().commands[0];
+
+    if (start.type !== SVG.MOVE_TO) throw new Error('Invalid blank');
+
+    return piece.panels.map((panel) => ({
+      ...piece,
+      ...panel,
+      d: new SVG(panel.d).toAbs().translate(start.x, start.y).encode(),
+    }));
+  });
+  const sources: Source[] = faces.map(
+    ({ color, cuts, d: face, name, opacity, position: [x, y, z], rotation, spread: delta, thickness }, i) => ({
       canvasId: id,
       group: false,
       id: String(i),
-      kit: { id, name, pose: { position, rotation } },
+      kit: {
+        id,
+        name,
+        pose: { position: spread && delta ? [x + delta[0], y + delta[1], z + delta[2]] : [x, y, z], rotation },
+      },
       layers: [
         {
           art: art.get(cuts[0]),
           color: color ?? finishes.wood.color,
           material: opacity === undefined ? 'wood' : 'acrylic',
           opacity,
-          outlines: cuts.map((index) => ({ d: plan.cut[index], matrix: [scale, 0, 0, scale, 0, 0] })),
+          outlines: (face ? [face] : cuts.map((index) => plan.cut[index])).map((d) => ({
+            d,
+            matrix: [scale, 0, 0, scale, 0, 0],
+          })),
           thickness,
         },
       ],
@@ -61,8 +86,8 @@ export function createPreview(canvas: HTMLCanvasElement) {
 
   return {
     dispose: view.dispose,
-    update(plan: Plan) {
-      const parts = previewParts(plan);
+    update(plan: Plan, spread = false) {
+      const parts = previewParts(plan, spread);
       const instances = parts.map((part) => ({
         ...part.kit!.pose,
         anchors: [],
