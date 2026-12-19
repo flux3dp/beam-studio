@@ -9,6 +9,7 @@ export interface Form {
   file: File | null;
   height: string;
   holes: 'none' | 'pair' | 'pin';
+  scale?: number;
   spacing: string;
   thickness: string;
   unit: 'in' | 'mm' | null;
@@ -78,8 +79,12 @@ export function parse(form: Form, bed: [number, number]) {
   return { invalid, ranges, request: invalid.size || !unit ? null : { file, settings } };
 }
 
-export function nextHeight(value: string, current: number, next: number) {
-  if (!value.trim() || !Number.isFinite(read(value))) return value;
+export function nextHeight({ height, scale }: Form, current: number, next: number) {
+  if (!height.trim()) return { height, scale: undefined };
 
-  return String(mm((read(value) * next) / current));
+  // Reuse the scale of the last typed height. Converting from a rounded field
+  // on every switch can cross the half-layer threshold on the return trip.
+  const ratio = scale ?? read(height) / current;
+
+  return { height: String(mm(ratio * next)), scale: ratio };
 }

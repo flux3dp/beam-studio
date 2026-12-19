@@ -311,10 +311,9 @@ export const getBBox = (
         }
       }
 
-      for (let i = tlist.numberOfItems - 1; i > lastRotationIdx; i--) {
-        if (ignoreRotation && i === lastRotationIdx) {
-          break;
-        }
+      // Ignore only the editor rotation. A leading translation still places the frame.
+      for (let i = tlist.numberOfItems - 1; i >= 0; i--) {
+        if (i === lastRotationIdx) continue;
 
         matrix = tlist.getItem(i).matrix.multiply(matrix);
       }

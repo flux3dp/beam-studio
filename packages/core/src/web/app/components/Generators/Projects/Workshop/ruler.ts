@@ -42,18 +42,16 @@ export const ruler: Builder = ({ outline, values, workarea }) => {
       marks.push(rect(margin + position - 0.08, Math.min(y(1), y(1 + height)), 0.16, height));
     };
 
-    // A non-integral last interval ends at the chosen length. Avoid overlapping a neighbouring graduation.
+    // Add an endpoint only if it clears the exact graduations.
     const start = Math.ceil(-zero / step - 1e-8);
     const end = Math.floor((length - zero) / step + 1e-8);
 
-    if (zero + start * step > 1e-7) tick(0, 5);
+    if (zero + start * step >= 0.25) tick(0, 5);
 
-    if (length - (zero + end * step) > 1e-7) tick(length, 5);
+    if (length - (zero + end * step) >= 0.25) tick(length, 5);
 
     for (let i = start; i <= end; i++) {
       const pos = zero + i * step;
-
-      if ((pos > 1e-7 && pos < 0.25) || (length - pos > 1e-7 && length - pos < 0.25)) continue;
 
       const whole = i % divisions === 0;
       const half = i % (divisions / 2) === 0;

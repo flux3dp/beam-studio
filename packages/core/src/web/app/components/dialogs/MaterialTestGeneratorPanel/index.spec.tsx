@@ -89,8 +89,11 @@ jest.mock('@core/app/svgedit/history/history', () => ({
 }));
 
 const mockSetSelectedLayers = jest.fn();
+const mockLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  getActiveCanvasId: () => 'canvas',
+  getCanvasLayers: () => [{ getGroup: () => mockLayer, isVisible: () => true }],
   getCurrentLayerName: () => 'Layer 2',
   getLayerByName: (name: string) => (['Layer 1', 'Layer 2'].includes(name) ? {} : null),
   getSelectedLayers: () => ['Layer 2'],
@@ -137,7 +140,8 @@ describe('test MaterialTestGeneratorPanel', () => {
     workarea.scrollLeft = 120;
     workarea.scrollTop = 80;
     selectedElem = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    document.body.appendChild(selectedElem);
+    mockLayer.replaceChildren(selectedElem);
+    document.body.appendChild(mockLayer);
     mockSelected.splice(0, mockSelected.length, selectedElem);
   });
 
@@ -147,8 +151,24 @@ describe('test MaterialTestGeneratorPanel', () => {
       useDocumentStore.setState({ workarea: model });
       render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);
       expect(document.getElementById('craft-sample')).toBeVisible();
+      expect(document.getElementById('craft-sample')).toBeEnabled();
     },
   );
+
+  it('keeps grid edits when the preview is the only artwork', () => {
+    const close = jest.fn();
+
+    mockLayer.replaceChildren();
+    render(<MaterialTestGeneratorPanel onClose={close} />);
+    mockLayer.append(selectedElem);
+    fireEvent.click(screen.getByText('widen'));
+
+    const button = document.getElementById('craft-sample')!;
+
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(close).not.toHaveBeenCalled();
+  });
 
   it('counts the frame and spacing when checking the work area and recovers on resize', () => {
     render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);

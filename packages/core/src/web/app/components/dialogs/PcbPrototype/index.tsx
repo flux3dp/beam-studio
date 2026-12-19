@@ -64,7 +64,10 @@ export default function PcbPrototype({ initialFiles, onClose }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const fields = useRef<HTMLDivElement>(null);
   const operation = useRef(0);
-  const editingNotes = useRef(false);
+  const editingField = useRef<'lot' | 'material' | 'notes' | null>(null);
+  const endTextEdit = () => {
+    editingField.current = null;
+  };
   const { busy, error, result } = useCompilation(project);
   const current = result?.sides.includes(side) ? side : (result?.sides[0] ?? 'top');
   const other = current === 'top' ? 'bottom' : 'top';
@@ -167,9 +170,10 @@ export default function PcbPrototype({ initialFiles, onClose }: Props) {
   function update(patch: Partial<Project>) {
     if (!project) return;
 
-    const continuing = patch.notes !== undefined && editingNotes.current;
+    const field = (['notes', 'material', 'lot'] as const).find((key) => patch[key] !== undefined);
+    const continuing = field && editingField.current === field;
 
-    editingNotes.current = patch.notes !== undefined;
+    editingField.current = field ?? null;
 
     if (!continuing) setHistory([...history.slice(-29), project]);
 
@@ -178,7 +182,7 @@ export default function PcbPrototype({ initialFiles, onClose }: Props) {
 
     const revised = revise(project, patch);
 
-    // One undo step per notes edit, but every change still invalidates the reviewed snapshot.
+    // One undo step per text edit, but every change still invalidates the reviewed snapshot.
     if (continuing) revised.revision = project.revision;
 
     setProject(revised);
@@ -192,7 +196,7 @@ export default function PcbPrototype({ initialFiles, onClose }: Props) {
 
     if (!project || !previous) return;
 
-    editingNotes.current = false;
+    endTextEdit();
     setHistory(back ? history.slice(0, -1) : [...history, project]);
     setFuture(back ? [...future, project] : future.slice(0, -1));
 
@@ -220,7 +224,7 @@ export default function PcbPrototype({ initialFiles, onClose }: Props) {
     );
   }
   function replace(p: Project, restored = false) {
-    editingNotes.current = false;
+    endTextEdit();
     setReopened(restored);
     setProject(p);
     setMessage('');
@@ -444,7 +448,10 @@ export default function PcbPrototype({ initialFiles, onClose }: Props) {
                     setSide(l.role);
                     go('copper');
                   } else if (l.role === 'drill') {
+                    const row = rows.find(({ source }) => source === l.name);
+
                     go('holes');
+                    setInitialGroup(row?.index);
                   } else {
                     go('files');
                     jump(l.name);
@@ -545,7 +552,7 @@ export default function PcbPrototype({ initialFiles, onClose }: Props) {
                       ))}
                   {step === 'files' && (
                     <>
-                      <BoardPanel {...base} />
+                      <BoardPanel {...base} onTextBlur={endTextEdit} />
                       <div className={styles.card}>
                         <StockPanel
                           faces={result.faces}
@@ -559,7 +566,13 @@ export default function PcbPrototype({ initialFiles, onClose }: Props) {
                     </>
                   )}
                   {step === 'holes' && (
-                    <HolesPanel {...base} initialGroup={initialGroup} onSelect={selectHole} selected={selected} />
+                    <HolesPanel
+                      {...base}
+                      initialGroup={initialGroup}
+                      key={initialGroup}
+                      onSelect={selectHole}
+                      selected={selected}
+                    />
                   )}
                   {step === 'alignment' && (
                     <AlignmentPanel
@@ -743,9 +756,7 @@ export default function PcbPrototype({ initialFiles, onClose }: Props) {
                         {t('Handoff notes', '交接備註')}
                         <Input.TextArea
                           maxLength={2000}
-                          onBlur={() => {
-                            editingNotes.current = false;
-                          }}
+                          onBlur={endTextEdit}
                           onChange={(e) => {
                             if (project.notes !== e.target.value) update({ notes: e.target.value });
                           }}

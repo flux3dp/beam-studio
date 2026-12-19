@@ -57,7 +57,7 @@ export interface Summary {
 export interface ModelPlan extends Summary {
   actual: number;
   build: RecipeBuild & { pages: number[][]; parts: RecipePart[] };
-  labels: Array<{ layer: number; name: string; page: number; x: number; y: number }>;
+  labels: Array<{ height: number; layer: number; name: string; page: number; width: number; x: number; y: number }>;
   layers: Array<{ face: string; size: [number, number]; wall: string }>;
   offsets: [number, number] | null;
   size: [number, number];

@@ -67,6 +67,14 @@ export default function useArtwork(t: Labels) {
     setSource(value);
   };
 
+  const reset = () => {
+    select('example');
+    setExample('alpine');
+    setArt({});
+    setFilename('');
+    setSeconds(0);
+  };
+
   const load = async (file?: File, description?: string) => {
     if (job.current) return;
 
@@ -161,9 +169,11 @@ export default function useArtwork(t: Labels) {
     error,
     example,
     filename,
+    hasArtwork: !!(art.image || art.ai),
     load,
     pending,
     raster: error || pending ? undefined : source === 'example' ? starter : art[source],
+    reset,
     seconds,
     select,
     setExample,

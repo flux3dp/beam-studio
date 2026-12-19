@@ -111,6 +111,7 @@ import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
 import { scaleFromPoint } from './operations/scaleFromPoint';
 import { stackSelection } from './operations/stackSelection';
+import { hasClosedContours } from './path/closedContours';
 import selectionManager from './selection';
 import { copyForBackgroundSave } from './selection/tempGroupFreeScene';
 import selector from './selector';
@@ -120,11 +121,13 @@ import textActions from './text/textactions';
 import textEdit from './text/textedit';
 import { getStartTransform, recalculateDimensions, setStartTransform } from './transform/recalculate';
 import { getRotationAngle, setRotationAngle } from './transform/rotation';
+import { hasSizeTransform } from './transform/transformlist';
 import findDefs from './utils/findDef';
 import { getBBox, getBBoxFromElements } from './utils/getBBox';
 import getMouseTargetSearchRegion from './utils/getMouseTargetSearchRegion';
 import { copyPreparedPath } from './utils/preparedPath';
-import { cornerAttribute, readCorners } from './vertexCorners/model';
+import { attributesFor, cornerAttribute, readCorners } from './vertexCorners/model';
+import { fitCornerBounds } from './vertexCorners/resize';
 import workareaManager from './workarea';
 
 let svgCanvas: ISVGCanvas;
@@ -2245,15 +2248,15 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   this.isElemFillable = (elem: Element) => {
     if (elem.tagName === 'g') {
-      const childNodes = elem.childNodes;
+      const children = elem.children;
 
-      for (let i = 0; i < childNodes.length; i++) {
-        if (!this.isElemFillable(childNodes[i])) {
+      for (let i = 0; i < children.length; i++) {
+        if (!this.isElemFillable(children[i])) {
           return false;
         }
       }
 
-      return true;
+      return children.length > 0;
     }
 
     if (!CanvasElements.fillableElems.includes(elem.tagName)) {
@@ -2263,57 +2266,16 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     return elem.tagName === 'path' ? this.calcPathClosed(elem) : true;
   };
 
-  this.calcPathClosed = (pathElem: SVGPathElement) => {
-    const segList = pathElem.pathSegList._list || pathElem.pathSegList;
-    let [startX, startY, currentX, currentY, isDrawing, isClosed] = [0, 0, 0, 0, false, true];
-
-    for (let i = 0; i < segList.length; i++) {
-      const seg = segList[i];
-
-      switch (seg.pathSegType) {
-        case 1:
-          [currentX, currentY] = [startX, startY];
-          isDrawing = false;
-          break;
-        case 2:
-        case 3:
-          if (isDrawing) {
-            if (seg.x !== currentX || seg.y !== currentY) {
-              isClosed = false;
-            } else {
-              [startX, startY, currentX, currentY] = [seg.x, seg.y, seg.x, seg.y];
-            }
-          } else {
-            [startX, startY, currentX, currentY] = [seg.x, seg.y, seg.x, seg.y];
-          }
-
-          break;
-        default:
-          isDrawing = true;
-          [currentX, currentY] = [seg.x, seg.y];
-          break;
-      }
-
-      if (!isClosed) {
-        break;
-      }
-    }
-
-    if (isDrawing && (startX !== currentX || startY !== currentY)) {
-      isClosed = false;
-    }
-
-    return isClosed;
-  };
+  this.calcPathClosed = (pathElem: SVGPathElement) => hasClosedContours(pathElem.getAttribute('d') ?? '');
 
   this.calcElemFilledInfo = (elem: Element) => {
     if (elem.tagName === 'g') {
-      const childNodes = elem.childNodes;
-      let isAnyFilled;
-      let isAllFilled = true;
+      const children = elem.children;
+      let isAnyFilled = false;
+      let isAllFilled = children.length > 0;
 
-      for (let i = 0; i < childNodes.length; i++) {
-        const childFilledInfo = this.calcElemFilledInfo(childNodes[i]);
+      for (let i = 0; i < children.length; i++) {
+        const childFilledInfo = this.calcElemFilledInfo(children[i]);
 
         if (childFilledInfo.isAnyFilled) {
           isAnyFilled = true;
@@ -2458,7 +2420,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     // TODO: If convertToPath is called with one elem, cur_shape and elem are probably the same; but calling with multiple is a bug or cool feature.
     const attrs = {
       ...getAttributes(elem, ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'vector-effect']),
-      opacity: cur_shape.opacity,
+      opacity: elem.getAttribute('opacity') ?? 1,
       'stroke-dasharray': cur_shape.stroke_dasharray,
       'stroke-linecap': cur_shape.stroke_linecap,
       ...(readPattern(elem).length > 0 &&
@@ -2714,8 +2676,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       if (subPaths.length < 2 || !elem.parentNode) return;
 
-      const angle = getRotationAngle(elem);
-      const newPaths: SVGPathElement[] = [];
       const attrs = subpathAttributes(elem);
 
       subPaths.forEach((d) => {
@@ -2730,7 +2690,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         });
 
         placeSubpath(elem, path);
-        newPaths.push(path);
+        allNewPaths.push(path);
         batchCmd.addSubCommand(new history.InsertElementCommand(path));
       });
 
@@ -2739,16 +2699,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       parent?.removeChild(elem);
       batchCmd.addSubCommand(new history.RemoveElementCommand(elem, nextSibling, parent));
-
-      if (newPaths.length > 0) {
-        selectionManager.multiSelect(newPaths);
-
-        const g = selectionManager.getSelectedElements()[0];
-
-        if (angle) setRotationAngle(g, angle, { parentCmd: batchCmd });
-
-        allNewPaths.push(...newPaths);
-      }
     });
 
     if (!batchCmd.isEmpty()) {
@@ -3414,14 +3364,17 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       else sx = sy;
     }
 
-    const cmd = scaleFromPoint(selected, bbox, sx, sy);
+    const corners = selected.tagName === 'path' && readCorners(selected);
+    const fitted =
+      corners && !hasSizeTransform(selected) && fitCornerBounds(corners, bbox, bbox.width * sx, bbox.height * sy);
+    const cmd = fitted ? changeAttribute(selected, attributesFor(fitted)) : scaleFromPoint(selected, bbox, sx, sy);
 
     selectorManager.requestSelector(selected)?.resize();
     selectorManager.requestSelector(selected)?.show(true);
 
     svgEditor.updateContextPanel();
 
-    if (cmd && !cmd.isEmpty()) {
+    if (cmd && (!('isEmpty' in cmd) || !cmd.isEmpty())) {
       batchCmd.addSubCommand(cmd);
     }
 

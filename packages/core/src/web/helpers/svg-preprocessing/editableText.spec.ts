@@ -85,3 +85,23 @@ it('leaves positioned lines with a first-character shift for individual run meas
   expect(prepareEditableText(text)).toBe(false);
   expect(text.childElementCount).toBe(2);
 });
+
+it.each([
+  ['120%', 'start', 'M0 0H50', false],
+  ['120%', 'end', 'M0 0H50', true],
+  ['120%', 'start', 'M0 0H50Z', true],
+  ['99%', 'start', 'M0 0H50', true],
+] as const)('checks label visibility at %s with %s anchor on %s', (offset, anchor, d, visible) => {
+  const text = label(`<textPath href="#guide" startOffset="${offset}">ART</textPath>`);
+  const guide = text.ownerDocument.createElementNS(text.namespaceURI, 'path');
+
+  guide.id = 'guide';
+  guide.setAttribute('d', d);
+  text.before(guide);
+  text.removeAttribute('x');
+  text.removeAttribute('y');
+  text.setAttribute('text-anchor', anchor);
+  expect(prepareEditableText(text)).toBe(true);
+  expect(text.isConnected).toBe(visible);
+  expect(guide.isConnected).toBe(true);
+});

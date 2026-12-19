@@ -138,3 +138,15 @@ describe('file notes Markdown', () => {
     (url) => expect(safeLink(url)).toBe(false),
   );
 });
+
+it.each([2, 3, 4, 5])('retains %i consecutive soft breaks in a single editable paragraph', (count) => {
+  const editor = document.createElement('div');
+
+  editor.innerHTML = '<p>A' + '<br>'.repeat(count) + 'B</p>';
+
+  const notes = readEditor(editor, {});
+  const reopened = render(notes.markdown);
+
+  expect(reopened.innerHTML).toBe(editor.innerHTML);
+  expect(readEditor(reopened, {})).toEqual(notes);
+});

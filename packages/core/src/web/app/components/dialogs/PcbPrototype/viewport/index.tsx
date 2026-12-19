@@ -105,6 +105,8 @@ export default function Viewport({
 
     const resize = () => setSize({ height: svg.clientHeight, width: svg.clientWidth });
     const wheel = (event: WheelEvent) => {
+      if (!event.deltaY) return;
+
       event.preventDefault();
 
       const box = svg.getBoundingClientRect();
@@ -142,6 +144,23 @@ export default function Viewport({
     setView(initialView);
     choose('pan');
   }, [bounds.x, bounds.y, bounds.width, bounds.height]);
+
+  // A changed drill offset can leave a snapped endpoint over empty space.
+  // Preserve free measurements and points that are still on the same slot.
+  useLayoutEffect(() => {
+    if (tool !== 'measure') return;
+
+    for (const point of [start, end]) {
+      if (point?.hole === undefined) continue;
+
+      const hole = holes[point.hole];
+
+      if (!hole || pick(point, [hole], [], 1e-6).feature !== 'hole') {
+        choose('measure');
+        break;
+      }
+    }
+  }, [holes, start, end, tool]);
 
   const position = (e: PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();

@@ -2,6 +2,7 @@ import paper from 'paper';
 import { SVGPathData as SVG } from 'svg-pathdata';
 
 import { elementMatrix, shapePath } from '@core/app/svgedit/dashes/geometry';
+import { importViewport } from '@core/helpers/svg-preprocessing/importViewport';
 
 import { makeOutline } from './outline';
 
@@ -14,6 +15,7 @@ function visible(el: Element) {
   const style = (el as SVGElement).style;
 
   return (
+    !(Number.parseFloat(style?.opacity || el.getAttribute('opacity') || '1') <= 0) &&
     el.getAttribute('display') !== 'none' &&
     el.getAttribute('visibility') !== 'hidden' &&
     style?.display !== 'none' &&
@@ -43,7 +45,9 @@ function outlinePath(node: Element) {
 export function outlineFromElement(root: Element, parent = new paper.Matrix()) {
   let paths = '';
   let nodes = 0;
-  // Never attach foreign markup, resolve references or copy attributes to a preview.
+  // Only follow fragment references within a standalone parsed SVG. Never
+  // attach foreign markup, fetch external files or traverse the live editor.
+  const source = root.localName === 'svg' && root.ownerDocument.documentElement === root ? root.ownerDocument : null;
   const visit = (node: Element, matrix: paper.Matrix, depth: number) => {
     if (++nodes > 4096 || depth > 64) throw new Error('complex');
 
@@ -51,7 +55,29 @@ export function outlineFromElement(root: Element, parent = new paper.Matrix()) {
 
     const transform = elementMatrix(node, matrix);
 
-    if (containers.has(node.localName)) {
+    if (source && node.localName === 'use') {
+      const href = node.getAttribute('href') ?? node.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+      const target = href?.startsWith('#') && source.getElementById(href.slice(1));
+
+      if (!target) return;
+
+      const x = Number.parseFloat(node.getAttribute('x') || '0');
+      const y = Number.parseFloat(node.getAttribute('y') || '0');
+
+      transform.translate(new paper.Point(x, y));
+      visit(target, transform, depth + 1);
+    } else if (containers.has(node.localName)) {
+      if (node.localName === 'svg' && node.getAttribute('preserveAspectRatio')?.trim().startsWith('none')) {
+        const { height, view, width } = importViewport(node);
+
+        if (view) {
+          if (!(width > 0 && height > 0)) throw new Error('viewport');
+
+          transform.scale(width / view[2], height / view[3]);
+          transform.translate(new paper.Point(-view[0], -view[1]));
+        }
+      }
+
       for (const child of Array.from(node.children)) visit(child, transform, depth + 1);
     } else if (supported.has(node.localName)) {
       const d = outlinePath(node);
@@ -110,7 +136,12 @@ export function canvasObjects(layers: CanvasLayer[], selection: Element[]) {
 
       for (const child of Array.from(node.children)) visit(child, matrix, selected, label);
     } else if (supported.has(node.localName)) {
-      const name = node.getAttribute('data-name') || node.getAttribute('aria-label') || node.id || node.localName;
+      const name =
+        node.getAttribute('data-object-name') ||
+        node.getAttribute('data-name') ||
+        node.getAttribute('aria-label') ||
+        node.id ||
+        node.localName;
 
       rows.push({ layer: label, name, read: () => outlineFromElement(node, parent), selected });
     }

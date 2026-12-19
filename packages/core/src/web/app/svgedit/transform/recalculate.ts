@@ -870,6 +870,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
   } else {
     // NON-GROUP ELEMENT HANDLING
     let m = svgroot.createSVGMatrix();
+    const movingRotation = tlist.numberOfItems === 2 && tlist.getItem(0).type === 2 && tlist.getItem(1).type === 4;
     const rotation = extractRotation(selected as SVGElement, tlist);
 
     // Operation classification: 2=translate, 3=scale, 4=rotate, 1=matrix absorption
@@ -1016,6 +1017,15 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       }
 
       return null;
+    }
+
+    // When moving a shape with a noncentral pivot, recentering the
+    // rotation must also absorb its displacement into the geometry.
+    if (operation === 2 && movingRotation && rotation && selected.tagName !== 'text') {
+      const { newCenter, newCenterWithRotate } = rotation;
+
+      m.e += newCenterWithRotate.x - newCenter.x;
+      m.f += newCenterWithRotate.y - newCenter.y;
     }
 
     // Remap element attributes through the matrix

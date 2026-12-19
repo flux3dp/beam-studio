@@ -136,7 +136,10 @@ describe('editable text curves', () => {
         const before = bounds(text);
         const group = text.parentElement as unknown as SVGGElement;
         const path = group.querySelector('path')!;
-        const length = path.getTotalLength();
+        // The hidden guide has two laps to lay out text across the seam.
+        // Edit Path must still expose a single complete circle.
+        expect(path.getAttribute('data-text-guide-wrap')).to.equal('1');
+        const length = path.getTotalLength() / 2;
         const pts = [0, 0.25, 0.5, 0.75, 1].map((t) =>
           path.getPointAtLength(t * length).matrixTransform(group.getScreenCTM()!),
         );

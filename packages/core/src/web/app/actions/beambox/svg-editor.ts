@@ -77,6 +77,7 @@ import {
   setMouseMode,
 } from '@core/app/stores/canvas/utils/mouseMode';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { lineEndpoints } from '@core/app/svgedit/transform/line';
 import { hasSizeTransform } from '@core/app/svgedit/transform/transformlist';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { showPanel } from '@core/app/widgets/dockable/utils';
@@ -314,7 +315,6 @@ const svgEditor = (window['svgEditor'] = (function () {
           circle: ['cx', 'cy', 'r'],
           ellipse: ['cx', 'cy', 'rx', 'ry'],
           image: ['width', 'height'],
-          line: ['x1', 'y1', 'x2', 'y2'],
           rect: tagName === 'rect' && hasSizeTransform(elem) ? ['rx'] : ['rx', 'width', 'height'],
         };
 
@@ -328,7 +328,16 @@ const svgEditor = (window['svgEditor'] = (function () {
 
             newDimensionValue[item] = Number(elem.getAttribute(item) ?? fallback ?? 0);
           });
+          if (tagName === 'ellipse' && hasSizeTransform(elem)) {
+            const box = getBBox(elem);
+
+            newDimensionValue.rx = box.width / 2;
+            newDimensionValue.ry = box.height / 2;
+          }
+
           ObjectPanelController.updateDimensionValues(newDimensionValue);
+        } else if (tagName === 'line') {
+          ObjectPanelController.updateDimensionValues(lineEndpoints(elem));
         }
 
         if (tagName === 'text') {

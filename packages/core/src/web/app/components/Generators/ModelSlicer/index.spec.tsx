@@ -11,6 +11,10 @@ import { compare } from './slice';
 import type { Request, Response } from './types';
 
 const close = jest.fn();
+const mockPopup = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockPopup(...args) }));
+
 const mockImport = jest.fn();
 const mockSpawn = jest.fn();
 const t = labels[0];
@@ -150,4 +154,61 @@ it('waits for an explicit source unit, rejects invalid work areas and reports wo
   expect(mockSpawn).toHaveBeenCalledTimes(1);
   expect(submit()).toBeDisabled();
   expect(mockImport).not.toHaveBeenCalled();
+});
+
+it('protects an invalid draft from discarding or changing direction without dimensions', () => {
+  render(<ModelSlicer onClose={close} />);
+
+  const first = spawn();
+
+  first.respond(compare(sampleMesh(), first.request.settings, jest.fn()));
+  fireEvent.change(screen.getByRole('textbox', { name: t.width }), { target: { value: '301' } });
+  expect(screen.getByText('X').closest('button')).toBeDisabled();
+  fireEvent.click(screen.getByText('Cancel'));
+  expect(close).not.toHaveBeenCalled();
+  expect(mockPopup).toHaveBeenCalledWith(expect.objectContaining({ id: 'model-slicer-discard' }));
+});
+
+it('keeps the same layer count across axis switches and fits every number to its own piece', () => {
+  const { container } = render(<ModelSlicer onClose={close} />);
+  const slice = () => {
+    const { request, respond } = spawn();
+    const result = compare(sampleMesh(), request.settings, jest.fn());
+
+    respond(result);
+
+    if (!('build' in result.selected)) throw new Error('No plan');
+
+    return result.selected;
+  };
+  const input = screen.getByRole('textbox', { name: t.height });
+
+  fireEvent.change(input, { target: { value: '76.5' } });
+  expect(slice().count).toBe(26);
+  fireEvent.click(screen.getByText('X'));
+
+  const horizontal = slice();
+
+  fireEvent.click(screen.getByText(t.sheet));
+
+  const pieces = horizontal.labels.filter((l) => l.page === 0);
+  const labels = container.querySelectorAll('svg text');
+
+  expect(labels).toHaveLength(pieces.length);
+  labels.forEach((el, i) => {
+    const { height, name, width } = pieces[i];
+    const size = Number(el.getAttribute('font-size'));
+
+    expect(el.textContent).toBe(name);
+    expect(size).toBeGreaterThan(0);
+    expect(size * 1.3).toBeLessThan(height);
+    expect(size * name.length * 0.7).toBeLessThan(width);
+  });
+  fireEvent.click(screen.getByText('Z'));
+  expect(input).toHaveValue('76.5');
+  expect(slice().count).toBe(26);
+  fireEvent.change(input, { target: { value: '60' } });
+  slice();
+  fireEvent.click(screen.getByText('X'));
+  expect(input).toHaveValue('51.121');
 });

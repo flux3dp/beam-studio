@@ -51,7 +51,7 @@ export function Field({
   );
 }
 
-export function BoardPanel({ project: p, result, t, update }: PanelProps) {
+export function BoardPanel({ onTextBlur, project: p, result, t, update }: PanelProps & { onTextBlur: () => void }) {
   const names = roleLabels(t);
   const [details, setDetails] = useState(false);
   const roles = Object.entries(names).map(([value, label]) => ({ label, value }));
@@ -95,6 +95,7 @@ export function BoardPanel({ project: p, result, t, update }: PanelProps) {
             {t('Material', '材料')}
             <Input
               maxLength={128}
+              onBlur={onTextBlur}
               onChange={(e) => update({ material: e.target.value })}
               placeholder={t('Unspecified', '未指定')}
               value={p.material}
@@ -104,6 +105,7 @@ export function BoardPanel({ project: p, result, t, update }: PanelProps) {
             {t('Stock lot', '板材料號')}
             <Input
               maxLength={128}
+              onBlur={onTextBlur}
               onChange={(e) => update({ lot: e.target.value })}
               placeholder={t('Unspecified', '未指定')}
               value={p.lot}

@@ -271,3 +271,26 @@ test('a polygon center on an axis travels with its vertices', () => {
   command.unapply();
   expect(polygon).toHaveAttribute('cx', '0');
 });
+
+test('a translation keeps the displacement of an off-center rotation when moving into a symbol', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<rect x="5" y="15" width="10" height="10" transform="rotate(90)"/>';
+
+  const rect = svg.querySelector('rect')!;
+
+  // Around the origin (10,20) becomes (-20,10). Move this visible center to (0,0).
+  attachList(rect, { angle: 90, matrix: matrix([0, 1, -1, 0, 0, 0]), type: 4 });
+
+  const command = moveElements([20], [-10], [rect], false, true)!;
+
+  expect(setRotate).toHaveBeenCalledWith(90, 0, 0);
+  expect(rect.getAttribute('x')).toBe('-5');
+  expect(rect.getAttribute('y')).toBe('-5');
+  command.unapply();
+  expect(rect.getAttribute('x')).toBe('5');
+  expect(rect.getAttribute('y')).toBe('15');
+  command.apply();
+  expect(rect.getAttribute('x')).toBe('-5');
+  expect(rect.getAttribute('y')).toBe('-5');
+});

@@ -114,10 +114,31 @@ function copyStyle(source: SVGElement, copy: SVGElement, scale: number) {
   return { cap, join, miter, width };
 }
 
-// Only painted subpaths contribute to a fill-only page. Keep the original
-// geometry in the exported SVG, and work on absolute coordinates for bounds.
-function fillContours(data: SVG, evenOdd: boolean) {
-  const paths = new Map<number | string, typeof data.commands>();
+// Identify the same polygon even if one contour starts at another
+// vertex or follows its edges backwards. Curves keep their original encoding.
+function contourKey(commands: SVG['commands']) {
+  const vertices: string[] = [];
+
+  for (const cmd of commands) {
+    if (cmd.type !== SVG.MOVE_TO && cmd.type !== SVG.LINE_TO) return { key: SVG.encode(commands), sign: 1 };
+
+    vertices.push(cmd.x + ',' + cmd.y);
+  }
+
+  if (vertices.at(-1) === vertices[0]) vertices.pop();
+
+  const first = vertices.reduce((best, vertex, i) => (vertex < vertices[best] ? i : best), 0);
+  const rotated = vertices.slice(first).concat(vertices.slice(0, first));
+  const forward = rotated.join(' ');
+  const reverse = [rotated[0], ...rotated.slice(1).reverse()].join(' ');
+
+  return forward <= reverse ? { key: forward, sign: 1 } : { key: reverse, sign: -1 };
+}
+
+// Measure only painted contours. Keep every original command in the exported SVG.
+function paintedContours(data: SVG, stroked: boolean, evenOdd: boolean) {
+  const strokes: SVG['commands'] = [];
+  const fills = new Map<string, { commands: SVG['commands']; winding: number }>();
   let start = 0;
 
   for (let i = 1; i <= data.commands.length; i++) {
@@ -129,23 +150,52 @@ function fillContours(data: SVG, evenOdd: boolean) {
 
     const length = commands.length - Number(commands.at(-1)?.type === SVG.CLOSE_PATH);
 
-    if (length < 2 || (length === 2 && commands[1].type === SVG.LINE_TO)) continue;
+    if (length < 2) continue;
 
-    // Two identical subpaths toggle even-odd fill twice.
-    const key = evenOdd ? SVG.encode(commands) : i;
+    // Moves without segments have neither caps nor joins.
+    if (stroked) {
+      strokes.push(...commands);
+      continue;
+    }
 
-    if (paths.has(key)) paths.delete(key);
-    else paths.set(key, commands);
+    if (length === 2 && commands[1].type === SVG.LINE_TO) continue;
+
+    const { key, sign } = contourKey(commands.slice(0, length));
+    const previous = fills.get(key);
+    const winding = (previous?.winding ?? 0) + sign;
+
+    if (!winding || (evenOdd && previous)) fills.delete(key);
+    else fills.set(key, { commands, winding });
   }
 
-  check(paths.size);
+  const contours = stroked ? strokes : Array.from(fills.values(), (entry) => entry.commands).flat();
 
-  return new SVG(Array.from(paths.values()).flat());
+  check(contours.length);
+
+  return new SVG(contours);
+}
+
+export function selectionMatrix(source: SVGElement, parent: paper.Matrix) {
+  const css = getComputedStyle(source);
+  const individual = [css.scale, css.rotate, css.translate].some((value) => value && value !== 'none');
+
+  if (!individual && (!css.transformBox || css.transformBox === 'view-box')) return elementMatrix(source, parent);
+
+  // SVG transform lists omit CSS individual transforms and the reference
+  // box. Cancel the ancestor CTM to retain just this element's local mapping.
+  const outer = (source.parentElement as unknown as SVGGraphicsElement).getScreenCTM();
+  const inner = (source as SVGGraphicsElement).getScreenCTM();
+
+  check(outer && inner && outer.is2D !== false && inner.is2D !== false);
+
+  const { a, b, c, d, e, f } = outer.inverse().multiply(inner);
+
+  return parent.clone().append(new paper.Matrix(a, b, c, d, e, f));
 }
 
 export function prepareShape(source: SVGElement, parent: paper.Matrix) {
   const copy = copyGeometry(source);
-  const matrix = elementMatrix(source, parent);
+  const matrix = selectionMatrix(source, parent);
   const { a, b, c, d, tx, ty } = matrix;
 
   check(matrix.isInvertible());
@@ -160,8 +210,9 @@ export function prepareShape(source: SVGElement, parent: paper.Matrix) {
 
   check(data.commands[0]?.type === SVG.MOVE_TO && data.commands.length <= 10_000);
 
-  if (!width && copy.localName === 'path') data = fillContours(data, copy.getAttribute('fill-rule') === 'evenodd');
+  if (copy.localName === 'path') data = paintedContours(data, width > 0, copy.getAttribute('fill-rule') === 'evenodd');
 
+  const measured = data.encode();
   const bounds = data.matrix(a, b, c, d, tx, ty).getBounds();
   let { maxX, maxY, minX, minY } = bounds;
 
@@ -169,7 +220,7 @@ export function prepareShape(source: SVGElement, parent: paper.Matrix) {
 
   if (!width && copy.matches('path,polygon,polyline')) {
     // A diagonal segment can have a nonempty bounding box but no painted area.
-    const outline = readPaths(path);
+    const outline = readPaths(measured);
 
     if (!outline.area) {
       // Equal contours of opposite winding can cancel in the signed sum even
@@ -201,7 +252,7 @@ export function prepareShape(source: SVGElement, parent: paper.Matrix) {
       // Do not let it approximate SVG arcs with cubics or distort a non-uniform pen.
       check(scale > 0 && !/a/i.test(path));
 
-      const outline = readPaths(path);
+      const outline = readPaths(measured);
 
       outline.transform(matrix);
       outline.strokeColor = new paper.Color('black');

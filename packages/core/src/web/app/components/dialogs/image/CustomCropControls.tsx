@@ -9,7 +9,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './CropPanel.module.scss';
 import type { CustomCrop } from './customCrop';
-import { centerCrop, cropLimits, moveCrop, resizeCrop, simpleRatio, validLength } from './customCrop';
+import { centerCrop, cropLimits, moveCrop, resizeCrop, setCropLocked, simpleRatio, validLength } from './customCrop';
 
 interface CustomCropProps {
   crop: CustomCrop;
@@ -159,9 +159,7 @@ export const CustomCropControls = ({ crop, disabled, onChange, unit }: CustomCro
         <Checkbox
           checked={Boolean(ratio)}
           disabled={disabled || (invalid && !ratio)}
-          onChange={(event) =>
-            onChange({ ...crop, ratio: event.target.checked ? requested.width / requested.height : null })
-          }
+          onChange={(event) => onChange(setCropLocked(crop, event.target.checked))}
         >
           {object_panel.lock_aspect}
           {ratio && (step ? ` ${step.width} : ${step.height}` : ` ${Number(ratio.toFixed(4))} : 1`)}

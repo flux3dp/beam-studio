@@ -33,8 +33,8 @@ interface CircularArrayOptions {
 }
 
 /** The point the element turns about: the centre of its box before its own rotation */
-const getPivot = (elem: SVGElement): Point => {
-  const { height, width, x, y } = getBBox(elem);
+const getPivot = (elem: SVGElement, ignoreRotation = true): Point => {
+  const { height, width, x, y } = getBBox(elem, { ignoreRotation });
 
   return { x: x + width / 2, y: y + height / 2 };
 };
@@ -82,7 +82,9 @@ export const generateSelectedElementCircularArray = async (
         let dy: number[];
 
         if (rotateCopies) {
-          const pivots = elems.map((elem) => getPivot(elem as SVGElement));
+          // An imported rotation can pivot outside the object's box. Orbit the
+          // visible center, then account for setRotationAngle recentering it.
+          const targets = elems.map((elem) => rotatePoint(getPivot(elem as SVGElement, false), center, angle));
 
           elems.forEach((elem) => {
             const value = normalizeAngle(getRotationAngle(elem as SVGElement) + angle);
@@ -98,7 +100,7 @@ export const generateSelectedElementCircularArray = async (
             );
           });
 
-          const targets = pivots.map((pivot) => rotatePoint(pivot, center, angle));
+          const pivots = elems.map((elem) => getPivot(elem as SVGElement));
 
           dx = targets.map((target, j) => target.x - pivots[j].x);
           dy = targets.map((target, j) => target.y - pivots[j].y);

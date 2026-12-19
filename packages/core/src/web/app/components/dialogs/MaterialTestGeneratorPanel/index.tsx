@@ -126,6 +126,16 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
   // what Cancel puts back: the selection, the layer selection and the view from before the dialog opened
   const [editorState] = useState(() => captureEditorState({ withView: true }));
   const [origin] = useState(captureOrigin);
+  // Capture this before the preview adds its own temporary artwork to the active canvas.
+  const [hasArtwork] = useState(() =>
+    layerManager
+      .getCanvasLayers(layerManager.getActiveCanvasId())
+      .some(
+        (layer) =>
+          layer.isVisible() &&
+          layer.getGroup().querySelector('path,polygon,polyline,rect,ellipse,circle,line,text,use[data-svg="true"]'),
+      ),
+  );
   const preview = useRef<null | Preview>(null);
   const [collapsed, setCollapsed] = useState(false);
   const hintId = useId();
@@ -362,7 +372,7 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       <CanvasPreviewToggle collapsed={collapsed} hintId={hintId} onToggle={() => setCollapsed((value) => !value)} />
       {/* hidden, not unmounted, so the settings survive the toggle */}
       <div hidden={collapsed}>
-        {hasLaserModule(workarea) && <CraftEntry beforeOpen={handleCancel} tool="sample" />}
+        {hasLaserModule(workarea) && <CraftEntry beforeOpen={handleCancel} disabled={!hasArtwork} tool="sample" />}
         {origin?.previous && <p>{t.test_grid_reuse.replace}</p>}
         <Flex className={styles.workareaRow}>
           <WorkAreaInfo isInch={isInch} />

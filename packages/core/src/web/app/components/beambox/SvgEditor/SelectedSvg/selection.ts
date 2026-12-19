@@ -1,13 +1,12 @@
 import paper from 'paper';
 
 import NS from '@core/app/constants/namespaces';
-import { elementMatrix } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { ORIGINAL_LAYER_ATTR } from '@core/app/svgedit/layer/layerNames';
 import { isNounProjectElement, NOUN_PROJECT_SELECTOR } from '@core/app/svgedit/utils/nounProject';
 import type { WorkareaBoundary } from '@core/app/svgedit/workarea';
 
-import { check, prepareShape } from './geometry';
+import { check, prepareShape, selectionMatrix } from './geometry';
 
 const blocked = [
   '.lock',
@@ -129,7 +128,7 @@ function build({ boundary, layers, selected, temp }: SelectionInput) {
   validate(layer, true);
 
   const sources = ordered(layer, members, temp);
-  const parent = elementMatrix(layer, new paper.Matrix());
+  const parent = selectionMatrix(layer, new paper.Matrix());
   let budget = 1_000_000;
   const shapes = sources.map((source) => {
     validate(source, false);

@@ -137,7 +137,15 @@ export function layout(layers: Shape[][], { bed, thickness }: Settings) {
       build.pages[row.page].push(cut);
     }
 
-    labels.push({ layer: level + 1, name: piece.name, page: row.page, x: x / UM, y: y / UM });
+    labels.push({
+      height: placement.height / UM,
+      layer: level + 1,
+      name: piece.name,
+      page: row.page,
+      width: placement.width / UM,
+      x: x / UM,
+      y: y / UM,
+    });
     build.parts.push({
       color: level % 2 ? '#C99763' : '#E9C493',
       cuts,

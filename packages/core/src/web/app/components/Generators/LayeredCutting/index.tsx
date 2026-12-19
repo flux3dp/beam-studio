@@ -160,6 +160,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
     : '';
   const dirty =
     form !== initial ||
+    art.hasArtwork ||
     art.source !== 'example' ||
     art.example !== 'alpine' ||
     brief !== startBrief ||
@@ -233,8 +234,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
               iconOnly={mobile}
               onReset={() => {
                 setForm(initial);
-                art.select('example');
-                art.setExample('alpine');
+                art.reset();
                 setFailed(false);
                 setBrief(startBrief);
                 setFinish(original);

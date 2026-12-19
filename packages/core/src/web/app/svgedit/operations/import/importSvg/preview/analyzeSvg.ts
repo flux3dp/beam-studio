@@ -23,6 +23,7 @@ const defaults = {
   fill: 'black',
   'fill-opacity': '1',
   stroke: 'none',
+  'stroke-linecap': 'butt',
   'stroke-opacity': '1',
   'stroke-width': '1',
   visibility: 'visible',
@@ -34,8 +35,9 @@ function namedGroup(node: Element) {
     node.id.trim() ||
     (node.getAttributeNS(NS.INKSCAPE, 'groupmode') === 'layer' && node.getAttributeNS(NS.INKSCAPE, 'label')?.trim()) ||
     (node.getAttribute('class') === 'layer' &&
-      node.firstElementChild?.localName === 'title' &&
-      node.firstElementChild.textContent?.trim())
+      Array.from(node.children)
+        .find((child) => child.localName === 'title')
+        ?.textContent?.trim())
   );
 }
 
@@ -81,7 +83,8 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
 
     if (cached) return cached;
 
-    const d = node.getAttribute('d') ?? '';
+    // A points list has the same implicit line segments as a path's first move.
+    const d = node.localName === 'path' ? (node.getAttribute('d') ?? '') : 'M' + node.getAttribute('points');
 
     pathCharacters += d.length;
 
@@ -165,7 +168,12 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
       return;
     }
 
-    if (style.visibility === 'hidden' || style.visibility === 'collapse') return;
+    if (style.visibility === 'hidden' || style.visibility === 'collapse') {
+      // A visible child can restore part of the label during run layout.
+      if (tag === 'text' && node.querySelector('[visibility="visible"]')) mixed = true;
+
+      return;
+    }
 
     if (tag === 'image') mixed = true;
 
@@ -190,11 +198,22 @@ function estimate(doc: Document, printing: boolean, result: SvgAnalysis, seriali
       if (!positive(rx === 'auto' ? ry : rx) || !positive(ry === 'auto' ? rx : ry)) return;
     }
 
-    const path = tag === 'path' && classifyPath(node);
+    if (
+      tag === 'line' &&
+      style['stroke-linecap'] === 'butt' &&
+      (node.getAttribute('x1') ?? '0') === (node.getAttribute('x2') ?? '0') &&
+      (node.getAttribute('y1') ?? '0') === (node.getAttribute('y2') ?? '0')
+    ) {
+      return;
+    }
+
+    const points = tag === 'polygon' || tag === 'polyline';
+
+    if (points && !node.getAttribute('points')?.trim()) return;
+
+    const path = (tag === 'path' || points) && classifyPath(node);
 
     if (path === 'empty') return;
-
-    if ((tag === 'polygon' || tag === 'polyline') && !node.getAttribute('points')?.trim()) return;
 
     const paint = (value: string) => {
       const resolved = value === 'currentcolor' ? style.color : value;

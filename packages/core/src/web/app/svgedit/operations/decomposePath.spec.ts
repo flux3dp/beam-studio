@@ -2,11 +2,11 @@ import { placeSubpath, subpathAttributes } from './decomposePath';
 
 const path = () => document.createElementNS('http://www.w3.org/2000/svg', 'path');
 
-it('leaves the original transform intact for undo, and transfers only the remaining matrix to each part', () => {
+it('leaves the original transform intact for undo, and transfers the complete placement to each part', () => {
   const source = path();
 
   source.setAttribute('transform', 'rotate(30 50 10) scale(2)');
-  expect(subpathAttributes(source).transform).toBe('scale(2)');
+  expect(subpathAttributes(source).transform).toBe('rotate(30 50 10) scale(2)');
   expect(source.getAttribute('transform')).toBe('rotate(30 50 10) scale(2)');
 });
 

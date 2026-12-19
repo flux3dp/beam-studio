@@ -1,17 +1,23 @@
 // The original stays intact for undo and for paths that cannot be split.
-// The selection inherits the rotation as a whole after its children are created.
+// Each contour retains the source coordinate system, including its exact pivot.
 export const subpathAttributes = (source: SVGElement) => {
-  const transform = source.getAttribute('transform') ?? '';
   const attrs: Record<string, string> = {
     fill: source.getAttribute('fill') || 'none',
     'fill-opacity': source.getAttribute('fill-opacity') || '0',
     stroke: source.getAttribute('stroke') || '#333333',
     'stroke-opacity': source.getAttribute('stroke-opacity') || '1',
-    transform: transform.replace(/^\s*rotate\([^)]*\)\s*/, ''),
+    transform: source.getAttribute('transform') ?? '',
     'vector-effect': 'non-scaling-stroke',
   };
 
-  for (const key of ['stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap', 'stroke-linejoin', 'stroke-width']) {
+  for (const key of [
+    'opacity',
+    'stroke-dasharray',
+    'stroke-dashoffset',
+    'stroke-linecap',
+    'stroke-linejoin',
+    'stroke-width',
+  ]) {
     const value = source.getAttribute(key);
 
     if (value !== null) attrs[key] = value;

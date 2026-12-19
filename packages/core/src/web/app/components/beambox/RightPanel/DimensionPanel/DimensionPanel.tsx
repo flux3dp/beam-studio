@@ -8,14 +8,17 @@ import { iconButtonTheme } from '@core/app/constants/antd-config';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { getSelectedGroupAngle } from '@core/app/svgedit/group/crossLayerGroup';
+import changeAttribute from '@core/app/svgedit/history/changeAttribute';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { resizeSelector } from '@core/app/svgedit/selector';
 import { setFitTextBBox } from '@core/app/svgedit/text/fitText';
 import { isFitText } from '@core/app/svgedit/text/textedit';
 import { getIsVertical } from '@core/app/svgedit/text/textedit/getters';
+import { lineAttributes, lineEndpoints } from '@core/app/svgedit/transform/line';
 import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { hasSizeTransform } from '@core/app/svgedit/transform/transformlist';
+import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { getSVGAsync, getSVGEditor } from '@core/helpers/svg-editor-helper';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import useForceUpdate from '@core/helpers/use-force-update';
@@ -128,23 +131,26 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const posVal = val * Constant.dpmm;
 
-      if (elem.tagName === 'line' && elem.getAttribute('data-ratiofixed') === 'true') {
-        const positions = lockedLinePosition(elem, type, posVal);
-        const batch = HistoryCommandFactory.createBatchCommand('Move line endpoint');
+      if (
+        elem.tagName === 'line' &&
+        (elem.getAttribute('transform') || elem.getAttribute('data-ratiofixed') === 'true')
+      ) {
+        const changes =
+          elem.getAttribute('data-ratiofixed') === 'true' ? lockedLinePosition(elem, type, posVal) : { [type]: posVal };
+        const points = lineEndpoints(elem);
 
-        for (const [key, value] of Object.entries(positions)) {
-          if (Number(elem.getAttribute(key)) === value) continue;
+        if (points[type as keyof typeof points] === changes[type]) return;
 
-          undoManager.beginUndoableChange(key, [elem]);
-          svgCanvas.changeSelectedAttributeNoUndo(key, value, [elem]);
+        const positions = { ...points, ...changes };
+        const attributes = lineAttributes(elem as SVGLineElement, positions);
 
-          const command = undoManager.finishUndoableChange();
+        if (!attributes) return;
 
-          if (!command.isEmpty()) batch.addSubCommand(command);
-        }
+        const command = changeAttribute(elem, attributes);
 
-        if (!batch.isEmpty()) undoManager.addCommandToHistory(batch);
+        if (command) undoManager.addCommandToHistory(command);
 
+        resizeSelector(elem);
         updateDimensionValues(positions);
         forceUpdate();
 
@@ -235,6 +241,21 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       };
 
       match(isBitmapUse(elem) ? 'image' : elem?.tagName)
+        .with(
+          'ellipse',
+          () => hasSizeTransform(elem!),
+          () => {
+            const box = getBBox(elem!);
+            const diameter = type === 'rx' ? box.width : box.height;
+
+            if (!diameter) return;
+
+            const radius = (Number(elem!.getAttribute(type)) * 2 * elemSize) / diameter;
+
+            cmd = changeAttribute(elem!, { [type]: String(radius) });
+            resizeSelector(elem!);
+          },
+        )
         .with('ellipse', 'image', setSizeAttribute)
         .with('rect', () => !hasSizeTransform(elem!), setSizeAttribute)
         .with('circle', 'g', 'polygon', 'polyline', 'path', 'rect', 'text', 'use', (tag) => {
@@ -266,10 +287,15 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       const isRatioFixed = dimensionValues.isRatioFixed || false;
       // Use the applied SVG size for both the panel and aspect-ratio calculations.
       const minimum = type === 'rx' || type === 'ry' ? 0.05 : 0.1;
-      const sizeVal = Math.max(minimum, val * Constant.dpmm);
       const counterPart = fixedSizeMapping[type];
+      const current = dimensionValues[type];
+      const other = dimensionValues[counterPart];
 
-      if (dimensionValues[type] === 0) return;
+      if (current === 0) return;
+
+      // Both dimensions must be feasible at the same scale when locked.
+      const lockedMinimum = isRatioFixed && current && other ? (minimum * current) / other : minimum;
+      const sizeVal = Math.max(minimum, lockedMinimum, val * Constant.dpmm);
 
       let cmd = changeSize(type, sizeVal);
 

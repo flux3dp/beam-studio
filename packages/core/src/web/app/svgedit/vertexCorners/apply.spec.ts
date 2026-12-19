@@ -166,3 +166,23 @@ test('the first corner edit retains the imported polygon name and description th
   command!.apply();
   expect(root.firstElementChild!.querySelector('title')?.textContent).toBe('Door');
 });
+
+test('constructs a physical fillet after absorbing a scale and restores the source on undo', () => {
+  const path = scene('<path d="M500 700H1100V1100H500Z" transform="scale(1.5)"/>').firstElementChild!;
+  const matrix = { a: 1.5, b: 0, c: 0, d: 1.5, e: 0, f: 0 };
+
+  Object.assign(path, { transform: { baseVal: { getItem: () => ({ matrix, type: 3 }), numberOfItems: 1 } } });
+  Object.assign(window.svgedit, { math: { transformListToTransform: () => ({ matrix }) } });
+
+  const result = apply(path, { size: 50 });
+  const after = path.getAttribute('d');
+
+  expect(after).toMatch(/^M800 1050/);
+  expect(path.hasAttribute('transform')).toBe(false);
+  result.command!.unapply();
+  expect(path.getAttribute('transform')).toBe('scale(1.5)');
+  expect(path.getAttribute('d')).toBe('M500 700H1100V1100H500Z');
+  result.command!.apply();
+  expect(path.getAttribute('d')).toBe(after);
+  expect(path.hasAttribute('transform')).toBe(false);
+});

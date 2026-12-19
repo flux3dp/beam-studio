@@ -1,0 +1,54 @@
+import { getTransformList } from './transformlist';
+
+type Line = { x1: number; x2: number; y1: number; y2: number };
+
+function mapEndpoints({ x1, x2, y1, y2 }: Line, { a, b, c, d, e, f }: SVGMatrix): Line {
+  return {
+    x1: a * x1 + c * y1 + e,
+    x2: a * x2 + c * y2 + e,
+    y1: b * x1 + d * y1 + f,
+    y2: b * x2 + d * y2 + f,
+  };
+}
+
+export function lineEndpoints(line: Element): Line {
+  const local = {
+    x1: Number(line.getAttribute('x1')),
+    x2: Number(line.getAttribute('x2')),
+    y1: Number(line.getAttribute('y1')),
+    y2: Number(line.getAttribute('y2')),
+  };
+  const list = getTransformList(line as SVGLineElement);
+
+  return list?.numberOfItems ? mapEndpoints(local, window.svgedit.math.transformListToTransform(list).matrix) : local;
+}
+
+// Write both endpoints in one history command. For a pure rotation the editor
+// expects the pivot at the midpoint, which changes when one endpoint moves.
+export function lineAttributes(line: SVGLineElement, positions: Line): null | Record<string, string> {
+  const list = getTransformList(line);
+  const attributes: Record<string, string> = {};
+
+  if (list?.numberOfItems) {
+    let matrix = window.svgedit.math.transformListToTransform(list).matrix;
+
+    if (list.numberOfItems === 1 && list.getItem(0).type === SVGTransform.SVG_TRANSFORM_ROTATE) {
+      const rotation = line.ownerSVGElement!.createSVGTransform();
+      const angle = list.getItem(0).angle;
+      const cx = (positions.x1 + positions.x2) / 2;
+      const cy = (positions.y1 + positions.y2) / 2;
+
+      rotation.setRotate(angle, cx, cy);
+      matrix = rotation.matrix;
+      attributes.transform = `rotate(${angle} ${cx} ${cy})`;
+    }
+
+    if (!(matrix.a * matrix.d - matrix.b * matrix.c)) return null;
+
+    positions = mapEndpoints(positions, matrix.inverse());
+  }
+
+  for (const [key, value] of Object.entries(positions)) attributes[key] = String(value);
+
+  return attributes;
+}

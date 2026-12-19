@@ -253,7 +253,12 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
 
       // Applying an affine map to the points alone misses the axis rotation and
       // sweep of arcs. H/V commands also need their other coordinate under shear.
-      if (d && (m.b || m.c || ((m.a !== 1 || m.d !== 1) && /[aA]/.test(d)))) {
+      // Relative vectors also mix both axes under rotation. Keep the established
+      // serialization of absolute point paths in sync with remapPreparedPath.
+      const mixesAxes = m.b !== 0 || m.c !== 0;
+      const changesAxes = mixesAxes || m.a !== 1 || m.d !== 1;
+
+      if (d && ((mixesAxes && /[mlhvcsqtHV]/.test(d)) || (changesAxes && /[aA]/.test(d)))) {
         const path = new SVGPathData(d).normalizeHVZ(false).matrix(m.a, m.b, m.c, m.d, m.e, m.f);
 
         selected.setAttribute('d', path.encode());

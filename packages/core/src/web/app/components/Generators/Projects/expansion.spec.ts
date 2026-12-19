@@ -245,3 +245,17 @@ test.each(examples)(
     expect(detectCollisions(input)).toEqual([]);
   },
 );
+
+test.each([
+  [0, 150],
+  [1, 0.1],
+])('preserves a major graduation close to a fractional endpoint from origin %i', (origin, position) => {
+  const marks = build('G51', { length: 150.1, origin, system: 0 }).engrave.map((d) => compound(d).bounds);
+  const adjacent = marks.filter(
+    (b) => Math.abs(b.width - 1.6) < 1e-6 && Math.abs(b.center.x - 10 * (5 + position)) < 2,
+  );
+
+  expect(adjacent).toHaveLength(1);
+  expect(adjacent[0].center.x).toBeCloseTo(10 * (5 + position));
+  expect(adjacent[0].height).toBeCloseTo(50);
+});

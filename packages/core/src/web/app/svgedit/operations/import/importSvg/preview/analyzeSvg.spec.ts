@@ -229,3 +229,36 @@ it('does not advertise a color removed by a transparent filter', async () => {
 
   expect(result.colors).toBeUndefined();
 });
+
+it('recognizes direct layer titles after metadata without taking a nested title', async () => {
+  const body = '<g class="layer"><desc>meta</desc><title>Cut</title>' + rect + '</g>' + rect;
+
+  expect(await analyzeSvg(drawing(body), false)).toMatchObject({ layers: 2 });
+});
+
+it('omits uncertain estimates when hidden text has visible descendants', async () => {
+  const body = '<text fill="red" visibility="hidden"><tspan visibility="visible">A</tspan></text>' + rect;
+  const result = await analyzeSvg(drawing(body), false);
+
+  expect(result.colors).toBeUndefined();
+  expect(result.layers).toBeUndefined();
+});
+
+it('ignores empty polygon fills and butt caps while retaining line strokes and round dots', async () => {
+  const line = '<line x1="5" x2="5" stroke="red"/>';
+  const polygon = '<polygon points="0,0 10,10" fill="blue"/>';
+
+  expect(await analyzeSvg(drawing(rect + line + polygon), false)).toMatchObject({ colors: 1 });
+  expect(
+    await analyzeSvg(
+      drawing(
+        rect +
+          '<g stroke-linecap="round">' +
+          line +
+          '</g>' +
+          polygon.replace('fill="blue"', 'fill="none" stroke="blue"'),
+      ),
+      false,
+    ),
+  ).toMatchObject({ colors: 3 });
+});

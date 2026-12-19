@@ -179,6 +179,25 @@ describe('generateSelectedElementCircularArray', () => {
     expect(first[3]).toBe(false);
   });
 
+  test('orbits the visible center even when replacing an off-center rotation', async () => {
+    mockGetRotationAngle.mockReturnValue(30);
+    // The rotated center is (90,20), the local center is (110,0).
+    mockGetBBox.mockImplementation((_, options) =>
+      options?.ignoreRotation === false
+        ? { height: 10, width: 20, x: 80, y: 15 }
+        : { height: 10, width: 20, x: 100, y: -5 },
+    );
+    await generateSelectedElementCircularArray(
+      { ...params, angles: [180], rotateCopies: true },
+      { addToHistory: false },
+    );
+
+    const [dx, dy] = mockMoveElements.mock.calls[0];
+
+    expect(round(dx)).toEqual([-200]);
+    expect(round(dy)).toEqual([-20]);
+  });
+
   test('rotate copies off: keeps the angle and moves the selection centre around', async () => {
     mockPasteElements.mockImplementation(async () => ({
       cmd: { isEmpty: () => false },

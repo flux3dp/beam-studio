@@ -80,6 +80,7 @@ const unsupported = [
   '[filter]:not([filter="none"])',
   '[writing-mode]:not([writing-mode="horizontal-tb"])',
   '[direction]:not([direction="ltr"])',
+  '[unicode-bidi]:not([unicode-bidi="normal"])',
   '[baseline-shift]',
   '[dominant-baseline]:not([dominant-baseline="auto"])',
   '[alignment-baseline]:not([alignment-baseline="auto"])',
@@ -132,6 +133,24 @@ export function prepareEditableText(text: Element): boolean {
       ['x', 'y', 'dx', 'dy'].some((key) => Number(text.getAttribute(key)))
     ) {
       return false;
+    }
+
+    // A forward, start-anchored label beyond an open guide has no
+    // visible glyphs. An empty textPath would still affect editor bounds.
+    const offset = path.getAttribute('startOffset')?.trim();
+    const anchor = text.closest('[text-anchor]')?.getAttribute('text-anchor') ?? 'start';
+    const spacing = text.closest('[letter-spacing]')?.getAttribute('letter-spacing') ?? 'normal';
+
+    if (
+      offset?.endsWith('%') &&
+      Number(offset.slice(0, -1)) >= 100 &&
+      anchor === 'start' &&
+      (spacing === 'normal' || Number.parseFloat(spacing) >= 0) &&
+      !/[zZ]/.test(guide.getAttribute('d') ?? '')
+    ) {
+      text.remove();
+
+      return true;
     }
 
     path.textContent = normalize(path.textContent ?? '');

@@ -1,6 +1,6 @@
 const basicPaths = ['ellipse', 'line', 'path', 'polygon', 'rect'] as const;
 const containers = ['g', 'use'] as const;
-const fillableElems = ['ellipse', 'path', 'polygon', 'rect', 'text'] as const;
+const fillableElems = ['circle', 'ellipse', 'path', 'polygon', 'rect', 'text'] as const;
 
 export const CanvasElements = {
   basicPaths,

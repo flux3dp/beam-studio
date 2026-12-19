@@ -1,5 +1,6 @@
+import { SVGPathData as SVG } from 'svg-pathdata';
+
 import NS from '@core/app/constants/namespaces';
-import getClipperLib from '@core/helpers/clipper/getClipperLib';
 import round from '@core/helpers/math/round';
 import * as BezierFitCurve from '@core/helpers/path/bezier-fit-curve';
 
@@ -13,8 +14,6 @@ interface Rotation {
   cx: number;
   cy: number;
 }
-
-type SegmentedPath = Array<{ points: Point[]; type: string }>;
 
 /**
  * Bezier-fit a ring of points into a single `M…Z` SVG subpath. Output
@@ -61,53 +60,63 @@ export const simplifyPathPoints = (points: Point[], roundFactor: number): string
  */
 export const simplifyPathD = (d: string, rotation: Rotation, strength = 1): string => {
   const _round = (val: number) => round(val, 2);
-  const ClipperLib = getClipperLib();
   const measurer = document.createElementNS(NS.SVG, 'path');
-  const dPaths = d.split(/(?=M)/);
-  const result = Array.of<string>();
-  let lastPoint: Point | undefined = undefined;
+  const path = new SVG(d).toAbs().normalizeHVZ(false).normalizeST();
 
-  dPaths.forEach((dPath) => {
-    lastPoint = undefined;
-    measurer.setAttribute('d', dPath);
+  if (rotation.angle) path.rotate((rotation.angle * Math.PI) / 180, rotation.cx, rotation.cy);
 
-    const dLength = measurer.getTotalLength();
-    const path: SegmentedPath = ClipperLib.dPathToLineSegments(dPath, rotation);
+  // Normalize the whole path before splitting so relative subpaths still
+  // refer to the correct point. Keep existing curves (including arcs) exact.
+  const result: string[] = [];
 
-    path.forEach(({ points, type }) => {
-      if (type === 'Z') {
-        result.push(type);
-        lastPoint = undefined;
-      } else if (type !== 'L') {
-        result.push(`${type}${points.map((p) => `${_round(p.x)},${_round(p.y)}`).join(' ')}`);
-        lastPoint = points.at(-1);
-      } else {
-        const segs = BezierFitCurve.fitPath(points, dLength, strength);
+  for (const contour of path.encode().split(/(?=M)/)) {
+    if (!contour) continue;
 
-        for (let j = 0; j < segs.length; j += 1) {
-          // Note: points[0] is included in the last segment
-          const { points, type } = segs[j];
+    measurer.setAttribute('d', contour);
 
-          if (
-            lastPoint &&
-            type === 'L' &&
-            _round(points[1].x - lastPoint.x) === 0 &&
-            _round(points[1].y - lastPoint.y) === 0
-          ) {
-            continue;
-          }
+    const length = measurer.getTotalLength();
+    let start: Point;
+    let points: Point[] = [];
+    const flush = () => {
+      if (points.length < 2) return;
 
-          const pointsString = points
-            .slice(1)
-            .map((p) => `${_round(p.x)},${_round(p.y)}`)
-            .join(' ');
+      let last = points[0];
 
-          lastPoint = points.at(-1);
-          result.push(`${type}${pointsString}`);
-        }
+      for (const segment of BezierFitCurve.fitPath(points, length, strength)) {
+        const end = segment.points.at(-1)!;
+
+        if (segment.type === 'L' && _round(end.x - last.x) === 0 && _round(end.y - last.y) === 0) continue;
+
+        const coords = segment.points.slice(1).map(({ x, y }) => `${_round(x)},${_round(y)}`);
+
+        result.push(segment.type + coords.join(' '));
+        last = end;
       }
-    });
-  });
+    };
+
+    for (const command of SVG.parse(contour)) {
+      if (command.type === SVG.LINE_TO) {
+        points.push({ x: command.x, y: command.y });
+        continue;
+      }
+
+      if (command.type === SVG.CLOSE_PATH) {
+        if (points.length > 1) points.push(start!);
+
+        flush();
+        result.push('Z');
+        points = [start!];
+      } else if ('x' in command && 'y' in command) {
+        flush();
+        result.push(SVG.encode([command]));
+        points = [{ x: command.x, y: command.y }];
+
+        if (command.type === SVG.MOVE_TO) start = points[0];
+      }
+    }
+
+    flush();
+  }
 
   return result.join('');
 };

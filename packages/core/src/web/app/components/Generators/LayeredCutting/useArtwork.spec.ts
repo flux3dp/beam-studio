@@ -107,3 +107,23 @@ test('the history path is free and insufficient credit cannot submit', async () 
   expect(result.current.error).toBe(labels[0].noHistory);
   expect(createAiImageTask).not.toHaveBeenCalled();
 });
+
+test('reset clears local and generated artwork and forgets the original filename', async () => {
+  const { result } = renderHook(() => useArtwork(labels[0]));
+  const initial = result.current.raster;
+
+  act(() => result.current.select('image'));
+  await act(async () => result.current.load(new File(['local'], 'test.png')));
+  expect(result.current.filename).toBe('test.png');
+  act(() => result.current.select('ai'));
+  await act(async () => result.current.load(undefined, 'Coast'));
+  expect(result.current.raster).toBe(generated);
+  act(() => result.current.reset());
+  expect(result.current.raster).toBe(initial);
+  expect(result.current.hasArtwork).toBe(false);
+  expect(result.current.filename).toBe('');
+  for (const source of ['image', 'ai'] as const) {
+    act(() => result.current.select(source));
+    expect(result.current.raster).toBeUndefined();
+  }
+});

@@ -8,7 +8,15 @@ import { craftLabel, openCraft, useRequest } from './store';
 
 const Workshop = lazy(() => import('./Workshop'));
 
-export function CraftEntry({ beforeOpen, tool }: { beforeOpen?: () => void; tool: Tool }) {
+export function CraftEntry({
+  beforeOpen,
+  disabled,
+  tool,
+}: {
+  beforeOpen?: () => void;
+  disabled?: boolean;
+  tool: Tool;
+}) {
   const Icon = { inspect: AuditOutlined, sample: ExperimentOutlined, slots: PartitionOutlined }[tool];
   const props = {
     id: 'craft-' + tool,
@@ -23,7 +31,7 @@ export function CraftEntry({ beforeOpen, tool }: { beforeOpen?: () => void; tool
   };
 
   return (
-    <Button {...props} icon={<Icon />} style={{ pointerEvents: 'auto' }}>
+    <Button {...props} disabled={disabled} icon={<Icon />} style={{ pointerEvents: 'auto' }}>
       {craftLabel(tool)}
     </Button>
   );

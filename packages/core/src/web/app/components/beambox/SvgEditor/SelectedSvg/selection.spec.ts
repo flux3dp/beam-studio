@@ -254,3 +254,52 @@ test('allows a named vector without including its private description in the dow
   expect(item).toMatchObject({ height: 7, width: 5 });
   expect(item.content).not.toMatch(/Customer|Private|<title|<desc/);
 });
+
+test('an empty move has no cap or join but remains in the exported path', () => {
+  const input = setup(
+    '<path id="piece" d="M500 500L700 500L700 700Z M1100 1100" fill="none" stroke="red" stroke-width="20"/>',
+  );
+  const item = preview(input);
+
+  expect(item.width).toBeCloseTo(23.4142);
+  expect(item.height).toBeCloseTo(23.4142);
+  expect(svg(input).firstElementChild?.getAttribute('d')).toContain('1100');
+});
+
+test('uses net winding to measure coincident polygons with different starting vertices', () => {
+  const path = 'M0 0 L200 0L200 200Z';
+  const square = 'M900 900H1000V1000H900Z';
+  const reverse = 'M1000 1000V900H900V1000Z';
+  const input = (suffix: string) => setup('<path id="piece" d="' + path + square + suffix + '"/>');
+
+  expect(preview(input(reverse))).toMatchObject({ height: 20, width: 20 });
+  expect(preview(input(square + reverse))).toMatchObject({ height: 100, width: 100 });
+});
+
+test.each([
+  ['scale:1.25', 1.25, 0, 0, 25, 37.5],
+  ['transform-box:fill-box', 2, -2075, -500, 40, 60],
+] as const)('uses the local browser transform for %s', (style, scale, e, f, width, height) => {
+  const input = setup(`<rect id="piece" style="${style}" x="2075" y="500" width="200" height="300"/>`);
+  const matrix = { a: scale, b: 0, c: 0, d: scale, e, f };
+  const inverse = { multiply: () => matrix };
+  const readStyle = window.getComputedStyle;
+  // jsdom omits individual transform properties and SVG screen matrices.
+  const mock = jest.spyOn(window, 'getComputedStyle').mockImplementation((node) => {
+    const css = readStyle(node);
+
+    if (node === input.selected[0]) {
+      Object.defineProperty(css, style.startsWith('scale') ? 'scale' : 'transformBox', { value: style.split(':')[1] });
+    }
+
+    return css;
+  });
+
+  try {
+    Object.defineProperty(input.layers[0], 'getScreenCTM', { value: () => ({ inverse: () => inverse }) });
+    Object.defineProperty(input.selected[0], 'getScreenCTM', { value: () => matrix });
+    expect(preview(input)).toMatchObject({ height, outside: false, width });
+  } finally {
+    mock.mockRestore();
+  }
+});

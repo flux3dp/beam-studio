@@ -64,6 +64,19 @@ describe('Image manipulation functions', () => {
       assertExteriorContours();
     });
 
+    it('commits an integer threshold and rejects an incomplete exponent', () => {
+      helpers.uploadTestImage();
+      cy.showPanel('objects');
+      cy.get('[role="switch"][aria-label="Gradient"]').click();
+      const field = () => cy.get('input[aria-label="Threshold brightness"]');
+
+      field().should('have.value', '128').clear().type('55.7').blur();
+      helpers.assertElementAttribute('#svg_1', 'data-threshold', '56');
+      field().should('have.value', '56').clear().type('1e').blur();
+      field().should('have.value', '56');
+      helpers.assertElementAttribute('#svg_1', 'data-threshold', '56');
+    });
+
     it('should change image when gradient is toggled', () => {
       helpers.uploadTestImage();
       cy.showPanel('objects');

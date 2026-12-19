@@ -1,6 +1,7 @@
 import { layoutRuns } from './layoutRuns';
 
 type Metrics = {
+  angle?: number;
   extent?: [number, number, number, number];
   from: [number, number];
   to: [number, number];
@@ -8,21 +9,24 @@ type Metrics = {
 
 // jsdom has no native SVG text layout. Supply browser-style character
 // metrics and verify the editable runs emitted in the detached input.
-function layout(value: string, metrics: Metrics[], style: Partial<CSSStyleDeclaration> = {}) {
+function layout(value: string, metrics: Metrics[], style: Partial<CSSStyleDeclaration> = {}, attributes = '') {
   const doc = new DOMParser().parseFromString(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text>${value}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text ${attributes}>${value}</text></svg>`,
     'image/svg+xml',
   );
 
-  jest.spyOn(window, 'getComputedStyle').mockReturnValue({
-    dominantBaseline: 'auto',
-    fontSize: '10px',
-    fontVariantCaps: 'normal',
-    getPropertyValue: (key: string) => (key === 'font-size' ? '10px' : 'normal'),
-    wordSpacing: '0px',
-    writingMode: 'horizontal-tb',
-    ...style,
-  } as CSSStyleDeclaration);
+  jest.spyOn(window, 'getComputedStyle').mockImplementation(
+    (node) =>
+      ({
+        dominantBaseline: 'auto',
+        fontSize: '10px',
+        fontVariantCaps: node.closest('[font-variant]')?.getAttribute('font-variant') ?? 'normal',
+        getPropertyValue: (key: string) => (key === 'font-size' ? '10px' : 'normal'),
+        wordSpacing: '0px',
+        writingMode: 'horizontal-tb',
+        ...style,
+      }) as CSSStyleDeclaration,
+  );
 
   const point = ([x, y]: [number, number]) => ({ x, y });
   const methods = {
@@ -33,7 +37,7 @@ function layout(value: string, metrics: Metrics[], style: Partial<CSSStyleDeclar
       return { height, width, x, y };
     },
     getNumberOfChars: () => value.length,
-    getRotationOfChar: () => 0,
+    getRotationOfChar: (index: number) => metrics[index].angle ?? 0,
     getStartPositionOfChar: (index: number) => point(metrics[index].from),
   };
   const restore = (object: object, key: string, value: unknown) => {
@@ -49,7 +53,7 @@ function layout(value: string, metrics: Metrics[], style: Partial<CSSStyleDeclar
   ];
 
   try {
-    expect(layoutRuns(doc.querySelector('text')!)).toBe(true);
+    if (!layoutRuns(doc.querySelector('text')!)) return null;
 
     return Array.from(doc.querySelectorAll('text'), (node) => ({
       anchor: node.getAttribute('text-anchor'),
@@ -111,4 +115,31 @@ it('keeps a right-to-left run joined and anchored at its right edge', () => {
   ]);
 
   expect(runs).toEqual([{ anchor: 'end', value: 'لا', x: 20, y: 40 }]);
+});
+
+it('keeps forced bidi glyph positions separate from naturally joined scripts', () => {
+  const runs = layout(
+    'AB',
+    [
+      { from: [20, 40], to: [16, 40] },
+      { from: [16, 40], to: [12, 40] },
+    ],
+    {},
+    'direction="rtl" unicode-bidi="bidi-override"',
+  );
+
+  expect(runs).toEqual([
+    { anchor: 'end', value: 'A', x: 20, y: 40 },
+    { anchor: 'end', value: 'B', x: 16, y: 40 },
+  ]);
+});
+
+it('anchors a glyph on a reversed guide at the start of its rotated advance', () => {
+  const runs = layout('A', [{ angle: 180, from: [60, 50], to: [53, 50] }]);
+
+  expect(runs).toEqual([{ anchor: 'start', value: 'A', x: 60, y: 50 }]);
+});
+
+it('keeps unsupported small capitals on the compatibility path', () => {
+  expect(layout('a', [{ from: [10, 10], to: [16, 10] }], {}, 'font-variant="small-caps"')).toBeNull();
 });

@@ -11,6 +11,7 @@ const typography = [
   'font-weight',
   'font-size',
   'font-style',
+  'font-variant',
   'letter-spacing',
   'word-spacing',
   'writing-mode',
@@ -117,7 +118,7 @@ export function layoutRuns(text: Element) {
         copy(path, guide, ['d', 'transform']);
         svg.appendChild(guide);
         child.setAttribute('href', '#' + guide.id);
-        copy(el, child, ['startOffset']);
+        copy(el, child, ['startOffset', 'side']);
       }
 
       copy(el, child, [...typography, ...positions]);
@@ -187,6 +188,9 @@ export function layoutRuns(text: Element) {
       }
 
       const font = ['font-size', 'font-family', 'font-style', 'font-weight', 'letter-spacing'];
+      // Beam text does not retain Unicode overrides. Keep measured glyph
+      // positions separate so the editor cannot reorder the run a second time.
+      const override = node.closest('[unicode-bidi="bidi-override"],[unicode-bidi="isolate-override"]');
       const vertical = style.writingMode.startsWith('vertical');
       const spaced = Boolean(Number.parseFloat(style.wordSpacing));
       let neutral: DOMRect | undefined;
@@ -218,7 +222,15 @@ export function layoutRuns(text: Element) {
 
         // One editable horizontal run can contain adjacent glyphs, including
         // a joined RTL word. Split at measured gaps and vertical advances.
-        if (!run || !end || vertical || angle || previousAngle || Math.hypot(end.x - point.x, end.y - point.y) > 0.02) {
+        if (
+          !run ||
+          !end ||
+          override ||
+          vertical ||
+          angle ||
+          previousAngle ||
+          Math.hypot(end.x - point.x, end.y - point.y) > 0.02
+        ) {
           run = doc.createElementNS(NS.SVG, 'text');
           copy(node, run, paints, true);
 
@@ -227,7 +239,11 @@ export function layoutRuns(text: Element) {
           for (const key of font) run.setAttribute(key, style.getPropertyValue(key));
 
           let { x, y } = point;
-          let anchor = next.x < x ? 'end' : 'start';
+          // On a reversed guide a leftward advance is still forward in
+          // the rotated glyph's own coordinate system.
+          const radians = (angle * Math.PI) / 180;
+          const advance = (next.x - x) * Math.cos(radians) + (next.y - y) * Math.sin(radians);
+          let anchor = advance < 0 ? 'end' : 'start';
 
           if (neutral && !angle) {
             const extent = span.getExtentOfChar(index);

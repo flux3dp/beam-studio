@@ -1,0 +1,61 @@
+diff --git a/src/svg_preprocessor/VERSION b/src/svg_preprocessor/VERSION
+index 1817afea..9f8d8a91 100644
+--- a/src/svg_preprocessor/VERSION
++++ b/src/svg_preprocessor/VERSION
+@@ -1 +1 @@
+-2.8.2
++2.8.3
+diff --git a/src/svg_preprocessor/divider.cpp b/src/svg_preprocessor/divider.cpp
+index d34e5d47..c30cbcf4 100644
+--- a/src/svg_preprocessor/divider.cpp
++++ b/src/svg_preprocessor/divider.cpp
+@@ -354,8 +354,13 @@ void Divider::visit(int index, State state, int depth, const Node* instance) {
+       QString name;
+       if (a.value("inkscape:groupmode") == "layer") name = a.value("inkscape:label");
+       if (name.isEmpty()) name = a.value("id");
+-      if (name.isEmpty() && a.value("class") == "layer" && !node.children.empty())
+-        name = nodes.at(node.children[0]).title.trimmed();
++      if (name.isEmpty() && a.value("class") == "layer") {
++        for (int child : node.children) {
++          if (nodes.at(child).tag != "title") continue;
++          name = nodes.at(child).title.trimmed();
++          break;
++        }
++      }
+       state.layer = layer(name);
+     }
+     for (int child : node.children) visit(child, state, depth + 1);
+@@ -547,6 +552,10 @@ void Divider::shape(int index, const State& state) {
+     }
+     return;
+   }
++  // A zero-length line paints only its caps. Keep round and square dots.
++  if (node.tag == "line" && style.value("stroke-linecap", "butt") == "butt" &&
++      length(a.value("x1"), state.user.width()) == length(a.value("x2"), state.user.width()) &&
++      length(a.value("y1"), state.user.height()) == length(a.value("y2"), state.user.height())) return;
+   auto fill = select(style.value("fill", "black"), style);
+   auto stroke = select(style.value("stroke", "none"), style);
+   if (node.tag == "line" || fill.toLower() == "#fff" || fill.toLower() == "#ffffff" ||
+diff --git a/src/svg_preprocessor/test.mjs b/src/svg_preprocessor/test.mjs
+index 592ed278..99a67aff 100644
+--- a/src/svg_preprocessor/test.mjs
++++ b/src/svg_preprocessor/test.mjs
+@@ -109,6 +109,18 @@ test('reference expansion, inherited color and independent symbol sizes', () =>
+   assert.doesNotMatch(part, /<use/);
+ });
+
++test('direct layer titles can follow descriptions or other metadata', () => {
++  const body = '<g class="layer"><desc>Metadata</desc><title>Cut</title>' + shape + '</g>';
++  assert.ok(names(run(body, 3)).includes('Cut'));
++});
++
++test('coincident line endpoints paint only when the cap has area', () => {
++  const dot = '<line x1="25%" x2="10" stroke="red"/>';
++  assert.equal(run(shape + dot, 2).shapeCount, 1);
++  for (const cap of ['round', 'square'])
++    assert.equal(run(shape + '<g stroke-linecap="' + cap + '">' + dot + '</g>', 2).shapeCount, 2);
++});
++
+ test('editable text shares geometry placement, style inheritance and source layer allocation', () => {
+   const xml = document('<defs><text id="s" x="20%" y="2em">A &amp; B</text></defs>' +
+     '<g id="Label" font-size="3" fill="red" font-weight="bold" transform="translate(1 2)">' +

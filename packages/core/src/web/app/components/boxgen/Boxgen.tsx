@@ -75,7 +75,7 @@ const Boxgen = ({ onClose }: Props): React.JSX.Element => {
         }
       >
         <BoxSelector />
-        <Controller key={`${controllerKey}-${boxData.sides !== undefined}`} />
+        <Controller key={controllerKey} />
       </GeneratorWorkspace>
     </GeneratorDialog>
   );

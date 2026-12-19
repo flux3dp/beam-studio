@@ -55,8 +55,7 @@ export const unlinkInstanceGroup = (group: SVGGElement): IBatchCommand => {
 
     if (!svgedit.math.isIdentity(rest)) {
       // M has to end up in front of the child's own transform, as M·chm. recalculateDimensions does
-      // not read [R][X] as R·X everywhere: a trailing translate is taken as a move in the parent
-      // frame (T·R), so a pure translation goes in as it is; and a rotated group keeps [R][X] but
+      // not read [R][X] as R·X everywhere: a rotated group keeps [R][X] but
       // re-centers R on the mapped content center. So anything else is written as [R'][R'^-1 M chm]
       // with R' around that center, which every branch leaves as it is.
       const isTranslation = rest.a === 1 && rest.b === 0 && rest.c === 0 && rest.d === 1;
@@ -74,7 +73,10 @@ export const unlinkInstanceGroup = (group: SVGGElement): IBatchCommand => {
           const pushed = svgroot.createSVGTransform();
 
           pushed.setTranslate(rest.e, rest.f);
-          childTlist.appendItem(pushed);
+
+          // Placement is in the parent frame, before any child scale or rotation.
+          if (childTlist.numberOfItems) childTlist.insertItemBefore(pushed, 0);
+          else childTlist.appendItem(pushed);
         } else {
           const total = svgedit.math.matrixMultiply(rest, svgedit.math.transformListToTransform(childTlist).matrix);
           const childAngle = getRotationAngle(child as SVGElement);
