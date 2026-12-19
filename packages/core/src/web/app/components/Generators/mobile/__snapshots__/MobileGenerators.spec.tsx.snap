@@ -184,7 +184,7 @@ exports[`MobileGenerators describes each generator under its title, wired for as
               class="description"
               id="mobile-generator-stamp-description"
             >
-              Customize the text and border of a stamp template.
+              Edit a template and preview the impression.
             </span>
           </span>
         </div>

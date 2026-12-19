@@ -4,10 +4,12 @@ import React, { memo, useEffect, useMemo, useState } from 'react';
 import { EllipsisOutlined } from '@ant-design/icons';
 import classNames from 'classnames';
 
+import { getBuiltinKeyName } from '@core/app/components/dialogs/ElementPanel/Element/elementName';
 import type { IconSelectorItem } from '@core/app/widgets/IconSelectorGrid';
 import IconSelectorGrid from '@core/app/widgets/IconSelectorGrid';
 import iconSelectorStyles from '@core/app/widgets/IconSelectorGrid.module.scss';
 import { loadShape, svgCache } from '@core/helpers/generator/loadShape';
+import useI18n from '@core/helpers/useI18n';
 
 import styles from './PresetSelector.module.scss';
 import SelectedItemSlot from './SelectedItemSlot';
@@ -56,20 +58,26 @@ interface PresetSelectorProps {
 }
 
 const PresetSelector = ({ onClear, onMore, onSelect, options, selectedKey }: PresetSelectorProps): ReactNode => {
+  const lang = useI18n();
   const items: IconSelectorItem[] = useMemo(
-    () => options.map((key) => ({ icon: <ShapeIcon shapeKey={key} />, key })),
-    [options],
+    () => options.map((key) => ({ icon: <ShapeIcon shapeKey={key} />, key, label: getBuiltinKeyName(key, lang) })),
+    [lang, options],
   );
 
   const moreButton = onMore ? (
-    <button className={classNames(iconSelectorStyles.item, styles.more)} onClick={onMore} type="button">
+    <button
+      aria-label={lang.noun_project_panel.elements}
+      className={classNames(iconSelectorStyles.item, styles.more)}
+      onClick={onMore}
+      type="button"
+    >
       <EllipsisOutlined />
     </button>
   ) : undefined;
 
   const prefix = (
     <SelectedItemSlot onClear={selectedKey ? onClear : undefined}>
-      {selectedKey && <ShapeIcon shapeKey={selectedKey} />}
+      {selectedKey && !options.includes(selectedKey) && <ShapeIcon shapeKey={selectedKey} />}
     </SelectedItemSlot>
   );
 

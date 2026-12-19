@@ -9,6 +9,7 @@ import styles from './IconSelectorGrid.module.scss';
 
 export type IconSelectorItem = OneOf<{ innerHTML: string }, { icon: ReactNode }> & {
   key: string;
+  label: string;
 };
 
 interface IconSelectorGridProps {
@@ -39,6 +40,8 @@ const IconSelectorGrid = ({
     {prefix}
     {items.map((item) => (
       <button
+        aria-label={item.label}
+        aria-pressed={item.key === selectedKey}
         className={classNames(styles.item, itemClassName, { [styles.selected]: item.key === selectedKey })}
         key={item.key}
         onClick={() => onSelect(item.key)}

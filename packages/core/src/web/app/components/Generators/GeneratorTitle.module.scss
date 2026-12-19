@@ -1,0 +1,45 @@
+@use '@core/styles/variables' as variables;
+@use './drawer-header' as drawer;
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.artwork {
+  @include drawer.artwork;
+  width: 40px;
+  height: 40px;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: variables.$primary-gray;
+}
+
+.hint {
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+}
+
+@media (max-width: 600px), (max-height: 560px) {
+  .artwork {
+    width: 32px;
+    height: 32px;
+  }
+
+  .hint {
+    display: none;
+  }
+}

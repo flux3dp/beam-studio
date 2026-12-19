@@ -97,21 +97,27 @@ describe('Generators', () => {
     expect(mockOnClick).toHaveBeenCalledTimes(closed ? 1 : 0);
   });
 
-  it('should handle keyboard Enter key on generator items', () => {
-    const { getByText } = render(<Generators />);
+  it('moves through tools with arrow keys and Home/End without opening them', () => {
+    const { getByRole } = render(<Generators />);
+    const box = getByRole('button', { name: 'Box Generator' });
+    const code = getByRole('button', { name: 'QR & Barcode Generator' });
+    const grid = getByRole('button', { name: 'Material Test Generator' });
 
-    fireEvent.keyDown(getByText('Box Generator'), { key: 'Enter' });
-
-    expect(mockSetDrawerMode).toHaveBeenCalledWith('none');
-    expect(mockOnClick).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    expect(code).toHaveFocus();
+    fireEvent.keyDown(code, { key: 'End' });
+    expect(grid).toHaveFocus();
+    fireEvent.keyDown(grid, { key: 'Home' });
+    expect(box).toHaveFocus();
+    expect(mockOnClick).not.toHaveBeenCalled();
   });
 
-  it('should handle keyboard Space key on generator items', () => {
-    const { getByText } = render(<Generators />);
+  it('opens a single matching tool from search with Enter', () => {
+    const { getByRole } = render(<Generators />);
+    const search = getByRole('textbox');
 
-    fireEvent.keyDown(getByText('QR & Barcode Generator'), { key: ' ' });
-
-    expect(mockSetDrawerMode).toHaveBeenCalledWith('none');
+    fireEvent.change(search, { target: { value: 'barcode' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
     expect(mockOnClick).toHaveBeenCalledTimes(1);
   });
 
@@ -123,8 +129,8 @@ describe('Generators', () => {
     expect(getByRole('button', { name: 'QR & Barcode Generator' })).toHaveAccessibleDescription(
       'Turn text or numbers into a QR code or barcode.',
     );
-    expect(getByText('Compare settings in a test grid.')).toBeInTheDocument();
-    expect(box).toHaveAttribute('tabindex', '0');
+    expect(getByText('Compare power, speed and other settings in a test grid.')).toBeInTheDocument();
+    expect(box).toHaveAttribute('type', 'button');
     expect(box.querySelector('[aria-hidden="true"]')).toContainElement(box.querySelector('[data-testid="box-icon"]'));
   });
 

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 const mockDraggable = jest.fn();
 const mockUseIsMobile = jest.fn();
@@ -48,6 +48,25 @@ describe('DraggableModal', () => {
     );
     expect(screen.getByText('Modal title').closest('[data-draggable-modal-handle]')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Action' }).closest('[data-draggable-modal-handle]')).toBeNull();
+  });
+
+  test.each([true, false])('resizing restores the center only when requested (%s)', (recenterOnResize) => {
+    const width = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    const height = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(280);
+
+    try {
+      render(<DraggableModal open recenterOnResize={recenterOnResize} title="Modal title" />);
+
+      const offset = { x: 30, y: 50 };
+
+      act(() => mockDraggable.mock.lastCall[0].onStop(null, offset));
+      expect(mockDraggable.mock.lastCall[0].position).toEqual(offset);
+      fireEvent(window, new Event('resize'));
+      expect(mockDraggable.mock.lastCall[0].position).toEqual(recenterOnResize ? { x: 0, y: 0 } : offset);
+    } finally {
+      width.mockRestore();
+      height.mockRestore();
+    }
   });
 
   test('disables dragging on mobile when requested', () => {

@@ -16,6 +16,8 @@ interface Props extends Omit<ModalProps, 'centered'> {
   centered?: boolean;
   defaultPosition?: ControlPosition;
   disableMobileDrag?: boolean;
+  /** For centered dialogs that can grow into the top-bar area on small screens. */
+  recenterOnResize?: boolean;
   scrollableContent?: boolean;
   width?: number | string;
   xRef?: 'center' | 'left' | 'right';
@@ -28,6 +30,7 @@ const DraggableModal = (props: Props): React.JSX.Element => {
     defaultPosition = { x: 0, y: 0 },
     disableMobileDrag,
     modalRender = (modal) => modal,
+    recenterOnResize,
     scrollableContent,
     title,
     width = 520,
@@ -67,27 +70,34 @@ const DraggableModal = (props: Props): React.JSX.Element => {
     return () => observer.disconnect();
   }, []);
 
-  const setBoundsAccordingToPosition = useCallback((data: ControlPosition) => {
-    const { clientHeight, clientWidth } = window.document.documentElement;
-    const targetRect = draggableRef.current?.getBoundingClientRect();
+  const setBoundsAccordingToPosition = useCallback(
+    (data: ControlPosition) => {
+      const { clientHeight, clientWidth } = window.document.documentElement;
+      const targetRect = draggableRef.current?.getBoundingClientRect();
 
-    if (!targetRect) return;
+      if (!targetRect) return;
 
-    setBounds({
-      bottom: clientHeight - (targetRect.bottom - data.y),
-      left: -targetRect.left + data.x,
-      right: clientWidth - (targetRect.right - data.x),
-      top: -targetRect.top + data.y + layoutConstants.topBarHeight,
-    });
-  }, []);
+      setBounds({
+        bottom: clientHeight - (targetRect.bottom - data.y),
+        left: -targetRect.left + data.x,
+        right: clientWidth - (targetRect.right - data.x),
+        top: -targetRect.top + data.y + (recenterOnResize ? 0 : layoutConstants.topBarHeight),
+      });
+    },
+    [recenterOnResize],
+  );
 
   useEffect(() => {
-    const handleResize = () => setViewport({ height: window.innerHeight, width: window.innerWidth });
+    const handleResize = () => {
+      setViewport({ height: window.innerHeight, width: window.innerWidth });
+
+      if (recenterOnResize) setPosition({ x: 0, y: 0 });
+    };
 
     window.addEventListener('resize', handleResize);
 
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [recenterOnResize]);
 
   const onStart = (_event: DraggableEvent, uiData: DraggableData) => {
     setBoundsAccordingToPosition(uiData);
@@ -127,7 +137,7 @@ const DraggableModal = (props: Props): React.JSX.Element => {
   // Clamp after the responsive anchor and modal size have both changed.
   // React Draggable's bounds only affect the next pointer movement.
   useLayoutEffect(() => {
-    if (!viewport || !draggableHeight || !draggableWidth) return;
+    if (recenterOnResize || !viewport || !draggableHeight || !draggableWidth) return;
 
     const left = -viewport.width / 2 - Number(positionOffset.x);
     const top = -viewport.height / 2 - Number(positionOffset.y);
@@ -138,7 +148,7 @@ const DraggableModal = (props: Props): React.JSX.Element => {
 
       return old.x === x && old.y === y ? old : { x, y };
     });
-  }, [viewport, draggableWidth, draggableHeight, positionOffset]);
+  }, [viewport, draggableWidth, draggableHeight, positionOffset, recenterOnResize]);
 
   return (
     <Modal

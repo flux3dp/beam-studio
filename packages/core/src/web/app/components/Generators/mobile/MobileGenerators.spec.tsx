@@ -49,7 +49,7 @@ describe('MobileGenerators', () => {
     const { container, getByRole } = render(<MobileGenerators />);
     const stamp = getByRole('button', { name: 'Stamp Generator' });
 
-    expect(stamp).toHaveAccessibleDescription('Customize the text and border of a stamp template.');
+    expect(stamp).toHaveAccessibleDescription('Edit a template and preview the impression.');
     expect(getByRole('button', { name: 'Box Generator' })).toHaveAccessibleDescription(
       'Set dimensions and joints for a box.',
     );

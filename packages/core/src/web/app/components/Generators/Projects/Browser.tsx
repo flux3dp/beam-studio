@@ -94,11 +94,13 @@ function moveFocus(event: React.KeyboardEvent<HTMLDivElement>) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
 
   const target = event.target as HTMLElement;
-  const group = target.closest<HTMLElement>('[data-project-list]');
+  const toolSelector = 'button[aria-labelledby^="generator-"]';
+  const tool = target.matches(toolSelector);
+  const group = tool ? event.currentTarget : target.closest<HTMLElement>('[data-project-list]');
 
   if (!group) return;
 
-  const items = Array.from(group.querySelectorAll('button'));
+  const items = Array.from(group.querySelectorAll<HTMLButtonElement>(tool ? toolSelector : 'button'));
   const index = items.findIndex((item) => item === target);
 
   if (index < 0) return;
@@ -276,7 +278,9 @@ export default function Browser({ generators, listClass, onClose, onNavigate, re
             ) {
               event.preventDefault();
               list.current
-                ?.querySelector<HTMLElement>('[data-project], [data-special], [aria-labelledby][role="button"]')
+                ?.querySelector<HTMLElement>(
+                  '[data-project], [data-special], [aria-labelledby]:is(button, [role="button"])',
+                )
                 ?.click();
             }
           }}

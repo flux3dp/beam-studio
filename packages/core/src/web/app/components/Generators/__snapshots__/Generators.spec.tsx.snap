@@ -163,12 +163,11 @@ exports[`Generators should render correctly 1`] = `
     <div
       class="list"
     >
-      <div
+      <button
         aria-describedby="generator-box-description"
         aria-labelledby="generator-box-title"
         class="item"
-        role="button"
-        tabindex="0"
+        type="button"
       >
         <span
           aria-hidden="true"
@@ -196,13 +195,12 @@ exports[`Generators should render correctly 1`] = `
             Set dimensions and joints for a box.
           </span>
         </span>
-      </div>
-      <div
+      </button>
+      <button
         aria-describedby="generator-code-description"
         aria-labelledby="generator-code-title"
         class="item"
-        role="button"
-        tabindex="0"
+        type="button"
       >
         <span
           aria-hidden="true"
@@ -230,13 +228,12 @@ exports[`Generators should render correctly 1`] = `
             Turn text or numbers into a QR code or barcode.
           </span>
         </span>
-      </div>
-      <div
+      </button>
+      <button
         aria-describedby="generator-material-test-description"
         aria-labelledby="generator-material-test-title"
         class="item"
-        role="button"
-        tabindex="0"
+        type="button"
       >
         <span
           aria-hidden="true"
@@ -261,10 +258,10 @@ exports[`Generators should render correctly 1`] = `
             class="description"
             id="generator-material-test-description"
           >
-            Compare settings in a test grid.
+            Compare power, speed and other settings in a test grid.
           </span>
         </span>
-      </div>
+      </button>
     </div>
   </div>
 </div>

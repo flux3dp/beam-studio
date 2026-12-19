@@ -1,0 +1,68 @@
+@use '@core/styles/variables' as variables;
+
+.modes {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 4px 12px 12px;
+}
+
+.track {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 12px;
+  border: 1px solid variables.$panelBorderColor;
+  background: white;
+  box-shadow: 0 4px 12px rgba(variables.$primary-gray, 0.08);
+  min-width: 0;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 12px;
+    min-height: 32px;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 16px;
+    color: variables.$tertiary-gray;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      background: variables.$backgroundColor;
+    }
+
+    &[aria-pressed='true'] {
+      color: white;
+      background: variables.$primary-gray;
+    }
+
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: 2px;
+    }
+
+    .icon {
+      display: flex;
+      font-size: 16px;
+    }
+
+    @media (width <= 600px) {
+      min-height: 40px;
+      padding-inline: 8px;
+    }
+    @media (width <= 720px) {
+      gap: 4px;
+      font-size: 12px;
+      padding-inline: 6px;
+    }
+  }
+}

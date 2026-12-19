@@ -3270,6 +3270,7 @@ export interface ILang {
     decoration: string;
     element: string;
     emboss: string;
+    emboss_guide: string;
     export_failed: string;
     hole: string;
     hole_fit_warning: string;
@@ -4540,6 +4541,7 @@ export interface ILang {
     orientation_type_2: string;
     orientation_type_3: string;
     orientation_type_4: string;
+    piece_count: string;
     piece_size: string;
     preview_placeholder: string;
     puzzle_board: string;
@@ -4558,6 +4560,7 @@ export interface ILang {
     unsupported_file_type: string;
     upload_hint: string;
     upload_image: string;
+    use_sample: string;
     zoom: string;
   };
   qr_code_generator: {
@@ -4655,7 +4658,10 @@ export interface ILang {
   recipe_generator: {
     coaster: {
       circle: string;
+      coffee: string;
       diameter: string;
+      flower: string;
+      heart: string;
       layers: {
         cut: string;
         engrave: string;
@@ -4669,6 +4675,58 @@ export interface ILang {
       text: string;
     };
     cut: string;
+    details: {
+      art_library: string;
+      bead: string;
+      black: string;
+      blue: string;
+      corner: string;
+      double: string;
+      finish: string;
+      frame: string;
+      green: string;
+      left: string;
+      line: string;
+      model_hint: string;
+      pair: string;
+      right: string;
+      scallop: string;
+      shield: string;
+      sprig: string;
+      trim: {
+        accent: string;
+        adjust: string;
+        alpine: string;
+        auto: string;
+        border: string;
+        both: string;
+        bottom: string;
+        clear: string;
+        cup: string;
+        deco: string;
+        depth: string;
+        diameter: string;
+        fleur: string;
+        forest: string;
+        full: string;
+        gap: string;
+        inset: string;
+        laurel: string;
+        lines: string;
+        pattern: string;
+        peaks: string;
+        pitch: string;
+        position: string;
+        reset: string;
+        spark: string;
+        sparse: string;
+        top: string;
+        wave: string;
+        weight: string;
+        width: string;
+      };
+      wood: string;
+    };
     discard_confirm: string;
     engrave: string;
     errors: {
@@ -4704,6 +4762,7 @@ export interface ILang {
     previous_preview: string;
     retry: string;
     updating_preview: string;
+    wood_preview: string;
   };
   resolution: {
     title: string;
@@ -5016,8 +5075,13 @@ export interface ILang {
   };
   stamp_generator: {
     basic: {
+      flip_hint: string;
       flip_horizontal: string;
       invert_color: string;
+      invert_hint: string;
+      kraft: string;
+      reverse_hint: string;
+      white_paper: string;
     };
     border: {
       dashed: string;

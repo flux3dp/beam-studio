@@ -53,20 +53,13 @@ const Generators = memo(() => {
         listClass={styles.list}
         onClose={() => setDrawerMode('none')}
         renderTool={(generator) => (
-          <div
+          <button
             aria-describedby={`generator-${generator.id}-description`}
             aria-labelledby={`generator-${generator.id}-title`}
             className={styles.item}
             key={generator.id}
             onClick={() => handleItemClick(generator.onClick)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleItemClick(generator.onClick);
-              }
-            }}
-            role="button"
-            tabIndex={0}
+            type="button"
           >
             <span aria-hidden className={styles.icon}>
               {generator.icon}
@@ -79,7 +72,7 @@ const Generators = memo(() => {
                 {t.descriptions[generator.descriptionKey]}
               </span>
             </span>
-          </div>
+          </button>
         )}
         restricted={isInnerEngraving}
       />
