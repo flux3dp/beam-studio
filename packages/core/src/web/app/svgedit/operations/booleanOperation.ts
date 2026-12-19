@@ -53,6 +53,18 @@ function paperResult(elements: SVGElement[], mode: BooleanOperationMode) {
   return d;
 }
 
+export function commonStroke(elements: SVGElement[]) {
+  const attributes: Record<string, string> = {};
+
+  for (const key of ['stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-miterlimit', 'stroke-opacity']) {
+    const value = elements[0]?.getAttribute(key);
+
+    if (value && elements.every((elem) => elem.getAttribute(key) === value)) attributes[key] = value;
+  }
+
+  return attributes;
+}
+
 export const doBooleanOperation = (
   elements: SVGElement[],
   mode: BooleanOperationMode,
@@ -96,6 +108,7 @@ export const doBooleanOperation = (
   const element = svgCanvas.addSvgElementFromJson({
     attr: {
       ...commonDashes(elements),
+      ...commonStroke(elements),
       d,
       fill: base.getAttribute('fill'),
       'fill-opacity': base.getAttribute('fill-opacity'),
@@ -109,7 +122,7 @@ export const doBooleanOperation = (
 
   if (workerD == null) fixEnd(element);
 
-  updateElementColor(element);
+  updateElementColor(element, { preserveStrokeWidth: true });
   batchCmd.addSubCommand(new history.InsertElementCommand(element));
 
   const cmd = deleteElements(elements, true);

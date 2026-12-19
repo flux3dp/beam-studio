@@ -303,3 +303,47 @@ test.each([
     mock.mockRestore();
   }
 });
+
+test('ignores a straight filled subpath with repeated and collinear vertices but keeps its original commands', () => {
+  const input = setup('<path id="piece" d="M500 500H700V700Z M1000 1000L1000 1000L1200 1200L1400 1400Z"/>');
+
+  expect(preview(input)).toMatchObject({ height: 20, width: 20 });
+  expect(svg(input).firstElementChild?.getAttribute('d')).toContain('1400');
+});
+
+test('a point with butt caps contributes no bounds, but lines and round dots remain', () => {
+  const stroked = (d: string, cap: string) =>
+    setup(
+      `<path id="piece" fill="none" stroke="red" stroke-width="20" stroke-linecap="${cap}" stroke-linejoin="round" d="M500 500H700V700Z ${d}"/>`,
+    );
+  const dot = 'M1200 1200L1200 1200';
+  const control = preview(stroked('', 'butt'));
+
+  expect(preview(stroked(dot, 'butt'))).toMatchObject({ height: control.height, width: control.width });
+  expect(preview(stroked(dot, 'round')).width).toBeGreaterThan(70);
+  expect(preview(stroked('M1100 1100L1200 1200', 'butt')).width).toBeGreaterThan(70);
+});
+
+test('includes the motion-path rotation in selection dimensions', () => {
+  const input = setup('<rect id="piece" width="200" height="300"/>');
+  const matrix = { a: 0, b: 1, c: -1, d: 0, e: 700, f: 500 };
+  const read = window.getComputedStyle;
+  const css = jest.spyOn(window, 'getComputedStyle').mockImplementation((node) => {
+    const style = read(node);
+
+    if (node === input.selected[0]) Object.defineProperty(style, 'offsetPath', { value: 'path("M0 0L900 900")' });
+
+    return style;
+  });
+
+  try {
+    Object.defineProperty(input.layers[0], 'getScreenCTM', {
+      value: () => ({ inverse: () => ({ multiply: () => matrix }) }),
+    });
+    Object.defineProperty(input.selected[0], 'getScreenCTM', { value: () => matrix });
+    expect(preview(input)).toMatchObject({ height: 20, width: 30 });
+    expect(css).toHaveBeenCalledTimes(2);
+  } finally {
+    css.mockRestore();
+  }
+});

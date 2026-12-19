@@ -70,6 +70,7 @@ const BoxCanvas = (): React.JSX.Element => {
         position: [150, 150, 150],
       }}
       dockController
+      frameloop="demand"
     >
       <color args={['#fafafa']} attach="background" />
       <Stage adjustCamera={panels ? 1.5 : 1.9} environment={null} shadows={false}>

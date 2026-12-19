@@ -217,32 +217,42 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
     setBusy(true);
     setError('');
     try {
+      const images = readEditor(editor.current!, assets.current).images;
+      let used = Object.values(images).reduce((total, src) => total + imageBytes(src), 0);
+      let sequence = Object.keys(assets.current).length;
+      const markup: string[] = [];
+
       for (const file of files) {
-        const data = await importImage(file);
+        const data = await importImage(file).catch(() => null);
 
         if (!editor.current) return;
 
-        const used = Object.values(readEditor(editor.current, assets.current).images).reduce(
-          (total, src) => total + imageBytes(src),
-          0,
-        );
-
-        if (used + imageBytes(data) > MAX_TOTAL_BYTES) {
-          setError(t.images_full);
-          break;
+        if (!data) {
+          setError(t.image_error);
+          continue;
         }
 
-        let sequence = Object.keys(assets.current).length + 1;
+        const bytes = imageBytes(data);
 
-        while (Object.hasOwn(assets.current, `img-${sequence}`)) sequence++;
+        if (used + bytes > MAX_TOTAL_BYTES) {
+          setError(t.images_full);
+          continue;
+        }
+
+        used += bytes;
+
+        do {
+          sequence++;
+        } while (Object.hasOwn(assets.current, `img-${sequence}`));
 
         const id = `img-${sequence}`;
 
         assets.current[id] = data;
-        command('insertHTML', makeImage(id, data, file.name).outerHTML);
+        markup.push(makeImage(id, data, file.name).outerHTML);
       }
-    } catch {
-      if (editor.current) setError(t.image_error);
+
+      // A single picker selection is one native undo step.
+      if (markup.length) command('insertHTML', markup.join(''));
     } finally {
       importing.current = false;
 
@@ -250,6 +260,39 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
         setBusy(false);
       }
     }
+  };
+
+  const pasteLocalImages = (html: string) => {
+    if (!html.includes('data-note-id') || html.length > MAX_TOTAL_BYTES * 2 + MAX_MARKDOWN) return false;
+
+    // Parse inertly. Rebuild only images already owned by this note, never clipboard markup.
+    const template = document.createElement('template');
+
+    template.innerHTML = html;
+
+    if (template.content.textContent?.trim()) return false;
+
+    const markup: string[] = [];
+    const images = readEditor(editor.current!, assets.current).images;
+
+    for (const image of template.content.querySelectorAll('img')) {
+      const id = image.dataset.noteId;
+
+      if (!id || !Object.hasOwn(assets.current, id) || assets.current[id] !== image.getAttribute('src')) return false;
+
+      images[id] = assets.current[id];
+      markup.push(makeImage(id, images[id], image.alt).outerHTML);
+    }
+
+    if (!markup.length) return false;
+
+    if (Object.values(images).reduce((sum, src) => sum + imageBytes(src), 0) > MAX_TOTAL_BYTES) {
+      setError(t.images_full);
+    } else {
+      command('insertHTML', markup.join(''));
+    }
+
+    return true;
   };
 
   const tools = [
@@ -278,6 +321,7 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
     { icon: <LinkOutlined />, label: t.link, run: beginLink, shortcut: 'Control+k Meta+k' },
     { icon: <PictureOutlined />, label: t.image, run: () => picker.current?.click() },
   ];
+  const tabStop = tools[activeTool]?.mark === 'b,strong' && formats.includes('h2') ? 0 : activeTool;
 
   return (
     <section
@@ -333,7 +377,7 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
               onClick={run}
               onFocus={() => setActiveTool(i)}
               onMouseDown={(event) => event.preventDefault()}
-              tabIndex={(url === null ? i === activeTool : run === beginLink) ? 0 : -1}
+              tabIndex={(url === null ? i === tabStop : run === beginLink) ? 0 : -1}
               title={label}
               type="text"
             />
@@ -488,8 +532,11 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
                   .map((item) => item.getAsFile())
                   .filter((file) => file !== null);
 
-            if (files.length) void insertImages(files);
-            else command('insertText', event.clipboardData.getData('text/plain'));
+            if (files.length) {
+              void insertImages(files);
+            } else if (!pasteLocalImages(event.clipboardData.getData('text/html') || '')) {
+              command('insertText', event.clipboardData.getData('text/plain'));
+            }
           }}
           ref={editor}
           role="textbox"

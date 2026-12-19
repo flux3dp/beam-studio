@@ -208,4 +208,99 @@ describe('object panel geometry', () => {
     undo();
     cy.get('#piece').should('have.attr', 'transform', 'matrix(1 0 0.25 1 200 80)');
   });
+
+  it('preserves an external ellipse pivot while changing a diameter and replaying history', () => {
+    select('<ellipse id="piece" transform="rotate(30 600 700)" cx="800" cy="900" rx="300" ry="200"/>');
+    edit('rx_size', '85');
+    const check = () => cy.get('#piece').should('have.attr', 'transform', 'rotate(30 600 700)');
+
+    check();
+    undo();
+    check();
+    cy.get('#piece').should('have.attr', 'rx', '300');
+    redo();
+    check();
+    cy.get('#piece').should('have.attr', 'rx', '425');
+  });
+
+  it('leaves an imported rotation pivot alone after a full turn', () => {
+    select(`<path id="piece" transform="rotate(30 600 700)" d="${rectangle}"/>`);
+    edit('rotate', '390');
+    cy.get('#piece').should('have.attr', 'transform', 'rotate(30 600 700)');
+    cy.inputValueCloseTo('#rotate', 30, 0.01);
+  });
+
+  it('uses the endpoints of a rotated line when sizing a selection', () => {
+    select(
+      `<line ${line} transform="rotate(45 800 900)"/><rect id="other" x="100" y="1600" width="950" height="350"/>`,
+    );
+    cy.inputValueCloseTo('#w_size', 95, 0.01);
+    cy.get('#lock').click();
+    edit('w_size', '120');
+    select();
+    cy.inputValueCloseTo('#w_size', 120, 0.01);
+    cy.get('#other').should((items) => expect(Number(items.attr('width'))).to.be.closeTo(1200, 0.01));
+  });
+
+  it('toggles a line constraint without moving its endpoints', () => {
+    select(`<line ${line} transform="rotate(30 600 700)"/>`);
+    cy.get('#lock').click();
+    cy.get('#piece').should('have.attr', 'data-ratiofixed', 'true');
+    cy.get('#piece').should('have.attr', 'transform', 'rotate(30 600 700)');
+    undo();
+    cy.get('#piece').should('have.attr', 'transform', 'rotate(30 600 700)');
+  });
+
+  it('aligns the leftmost painted member of a rotated group', () => {
+    select(
+      '<g id="piece" transform="rotate(30 800 900)">' +
+        '<rect id="large" x="500" y="700" width="600" height="400"/>' +
+        '<rect id="small" x="1100" y="1100" width="300" height="100"/></g>',
+    );
+    cy.get('#left_align').click();
+    cy.get('#large').should((items) => {
+      const rect = items[0] as unknown as SVGRectElement;
+      const layer = rect.closest('g.layer') as SVGGElement;
+      const matrix = layer.getScreenCTM()!.inverse().multiply(rect.getScreenCTM()!);
+      const corner = new DOMPoint(rect.x.baseVal.value, rect.y.baseVal.value + rect.height.baseVal.value);
+
+      expect(corner.matrixTransform(matrix).x).to.be.closeTo(0, 1);
+    });
+  });
+
+  it('positions the edge of a sheared circle', () => {
+    select('<circle id="piece" transform="matrix(1 0.25 0.5 1 100 200)" cx="800" cy="900" r="200"/>');
+    edit('x_position', '100');
+    select();
+    cy.inputValueCloseTo('#x_position', 100, 0.01);
+    cy.get('#piece').should((items) => {
+      const cx = Number(items.attr('cx'));
+      const cy = Number(items.attr('cy'));
+
+      expect(cx + 0.5 * cy + 100 - 200 * Math.hypot(1, 0.5)).to.be.closeTo(1000, 0.01);
+    });
+  });
+
+  it('restores a group with an external pivot after two flips', () => {
+    select(
+      '<g id="piece" transform="rotate(30 600 700)">' +
+        '<rect id="large" x="500" y="700" width="600" height="400"/>' +
+        '<rect id="small" x="1100" y="1100" width="300" height="100"/></g>',
+    );
+    cy.get('#large').then((items) => {
+      const initial = items[0].getBoundingClientRect();
+
+      cy.get('#horizontal_flip').click();
+      cy.get('#piece')
+        .should('have.attr', 'transform')
+        .and('match', /^rotate\(-30/);
+      cy.get('#horizontal_flip').click();
+      cy.get('#large').should((elements) => {
+        const current = elements[0].getBoundingClientRect();
+
+        expect(current.left).to.be.closeTo(initial.left, 0.05);
+        expect(current.top).to.be.closeTo(initial.top, 0.05);
+      });
+    });
+  });
 });

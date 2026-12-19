@@ -34,6 +34,7 @@ export interface Project {
 export interface Issue {
   group?: boolean;
   hole?: number;
+  holeIndices?: number[];
   instruction?: string;
   layer?: string;
   message: string;

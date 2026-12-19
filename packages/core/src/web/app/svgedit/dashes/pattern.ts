@@ -7,12 +7,21 @@ export const dashedShapeSelector = `:is(${dashShapes})[${dashArray}]:not([stroke
 export const dashed = [20, 10];
 export const dotted = [1, 10];
 
+// SVG user units and px are equivalent. Reject other units rather than dropping them.
+function lengthInPixels(raw: string) {
+  const value = /px$/i.test(raw) ? raw.slice(0, -2) : raw;
+
+  return value ? Number(value) : Number.NaN;
+}
+
+export const readDashOffset = (elem: Element) => lengthInPixels(elem.getAttribute(dashOffset)?.trim() || '0');
+
 export function readPattern(element: Element): number[] {
   const raw = element.getAttribute(dashArray)?.trim();
 
   if (!raw || raw === 'none') return [];
 
-  const values = raw.split(/[\s,]+/).map(Number);
+  const values = raw.split(/[\s,]+/).map(lengthInPixels);
 
   if (values.some((n) => !Number.isFinite(n) || n < 0) || !values.some(Boolean)) return [];
 
@@ -54,12 +63,12 @@ export function commonDashes(elements: Element[]): Record<string, string> {
   if (!elements.length) return {};
 
   const pattern = readPattern(elements[0]).join(' ');
-  const phase = Number(elements[0].getAttribute(dashOffset));
+  const phase = readDashOffset(elements[0]);
 
   if (!pattern || !Number.isFinite(phase)) return {};
 
   for (const element of elements.slice(1)) {
-    if (readPattern(element).join(' ') !== pattern || Number(element.getAttribute(dashOffset)) !== phase) return {};
+    if (readPattern(element).join(' ') !== pattern || readDashOffset(element) !== phase) return {};
   }
 
   return phase ? { [dashArray]: pattern, [dashOffset]: String(phase) } : { [dashArray]: pattern };

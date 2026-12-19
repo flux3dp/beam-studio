@@ -86,6 +86,40 @@ describe('note editor interactions', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  test('keeps valid images on both sides of a corrupt file in one undoable edit', async () => {
+    const { container, getAllByRole, getByRole } = render(
+      <NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />,
+    );
+    const files = ['first.png', 'broken.png', 'last.png'].map(
+      (name) => new File(['pixels'], name, { type: 'image/png' }),
+    );
+
+    mockImportImage.mockResolvedValueOnce(png).mockRejectedValueOnce(new Error('unreadable'));
+    fireEvent.change(container.querySelector('input[type=file]')!, { target: { files } });
+    await waitFor(() =>
+      expect(getAllByRole('img', { name: /\.png$/ }).map((el) => el.getAttribute('alt'))).toEqual([
+        'first.png',
+        'last.png',
+      ]),
+    );
+    expect(getByRole('alert')).toBeVisible();
+    expect(exec.mock.calls.filter(([name]) => name === 'insertHTML')).toHaveLength(1);
+  });
+
+  test('reuses local note pixels and strips foreign markup when pasting an image', () => {
+    const initial = { images: { 'img-1': png }, markdown: '' };
+    const { getByRole } = render(<NotesEditor initial={initial} onChange={jest.fn()} onPending={jest.fn()} />);
+    const editor = getByRole('textbox', { name: 'Notes' });
+    const html = `<img src="${png}" alt="Inside" data-note-id="img-1" style="position:fixed">`;
+
+    fireEvent.paste(editor, { clipboardData: { files: [], getData: () => html } });
+
+    const image = getByRole('img', { name: 'Inside' });
+
+    expect(image).toHaveAttribute('src', png);
+    expect(image).not.toHaveAttribute('style');
+  });
+
   test('moves between tools without sending editing keys to the canvas', () => {
     const outerKey = jest.fn();
     const { getByRole } = render(

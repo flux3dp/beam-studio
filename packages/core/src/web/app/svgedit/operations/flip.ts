@@ -12,6 +12,7 @@ import undoManager from '../history/undoManager';
 import { isSymbolInstance } from '../symbolDef/getters';
 import { recalculateDimensions, setStartTransform } from '../transform/recalculate';
 import { getRotationAngle, setRotationAngle } from '../transform/rotation';
+import { rotationPivot } from '../transform/shapeFrame';
 import { getTransformList } from '../transform/transformlist';
 import { getBBox } from '../utils/getBBox';
 
@@ -29,6 +30,25 @@ getSVGAsync(({ Canvas }) => {
 interface Point {
   x: number;
   y: number;
+}
+
+// With a pure rotation the group's local center C maps to C' around P.
+// Negating the angle about C + C' - P maps C to the same point C'.
+function reflectedRotation(group: SVGGraphicsElement, center: Point): string | undefined {
+  const list = group.transform?.baseVal;
+
+  if (list?.numberOfItems !== 1) return;
+
+  const rotation = list.getItem(0);
+
+  if (rotation.type !== 4 || !(rotation.angle % 360)) return;
+
+  const pivot = rotationPivot(rotation);
+  const { a, b, c, d, e, f } = rotation.matrix;
+  const x = center.x + a * center.x + c * center.y + e - pivot.x;
+  const y = center.y + b * center.x + d * center.y + f - pivot.y;
+
+  return `rotate(${-rotation.angle} ${x} ${y})`;
 }
 
 /** Each axis is 1 (keep) or -1 (mirror). */
@@ -134,15 +154,16 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
     const bbox = getBBox(elem, { useShapeBounds: true });
     const centers: Point[] = [{ x: bbox.x + bbox.width / 2, y: bbox.y + bbox.height / 2 }];
     // `exitAngle` marks the second visit of a group, after all its children were flipped.
-    const stack: Array<{ elem: SVGGraphicsElement; exitAngle?: number }> = [{ elem }];
+    const stack: Array<{ elem: SVGGraphicsElement; exitAngle?: number; exitTransform?: string }> = [{ elem }];
 
     while (stack.length > 0) {
-      const { elem: current, exitAngle } = stack.pop()!;
+      const { elem: current, exitAngle, exitTransform } = stack.pop()!;
 
       if (exitAngle !== undefined) {
         centers.pop();
 
-        if (exitAngle !== 0) setRotationAngle(current, -exitAngle, { parentCmd: batchCmd });
+        if (exitTransform) addSubCommand(batchCmd, changeAttribute(current, { transform: exitTransform }));
+        else if (exitAngle !== 0) setRotationAngle(current, -exitAngle, { parentCmd: batchCmd });
 
         continue;
       }
@@ -155,6 +176,8 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
       }
 
       const angle = getRotationAngle(current);
+      const reflected =
+        current === elem && angle && horizon * vertical < 0 ? reflectedRotation(current, centers[0]) : undefined;
 
       if (angle !== 0) setRotationAngle(current, 0, { parentCmd: batchCmd });
 
@@ -182,7 +205,7 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
         continue;
       }
 
-      stack.push({ elem: current, exitAngle: angle });
+      stack.push({ elem: current, exitAngle: angle, exitTransform: reflected });
       centers.push(matrix ? svgedit.math.transformPoint(center.x, center.y, matrix.inverse()) : center);
       Array.from(current.children).forEach((child) => stack.push({ elem: child as SVGGraphicsElement }));
     }

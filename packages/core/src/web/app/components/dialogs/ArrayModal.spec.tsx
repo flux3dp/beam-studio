@@ -849,6 +849,15 @@ describe('ArrayModal', () => {
       unmount();
     });
 
+    test('commits the whole expression in the end angle field', () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      setValue(container, 'end-angle', '90+90');
+      fireEvent.blur(within(container).getByTestId('end-angle'));
+      expect(Number(getValue(container, 'end-angle'))).toBe(180);
+    });
+
     test('blocks repeated angles but allows distinct multi-turn placements', () => {
       const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
 

@@ -1,45 +1,11 @@
 import { SVGPathData as SVG } from 'svg-pathdata';
 
+import { emitArcCubics } from '../path/arcCubics';
+
 import type { DashOutline, DashResult, Engine } from './engine';
 
-type Arc = Extract<SVG['commands'][number], { type: typeof SVG.ARC }>;
-
 const stride = 7;
-const degrees = Math.PI / 180;
 const coordinate = (value: number) => Math.round(value * 1e6) / 1e6;
-
-// Quarter-circle cubics accumulate visible phase error around large circles.
-// Limit the sweep to 30 degrees and preserve the exact SVG endpoint.
-function appendArc(records: number[], arc: Arc) {
-  const sweep = arc.phi2! - arc.phi1!;
-  const pieces = Math.ceil(Math.abs(sweep) / 30);
-
-  if (!Number.isFinite(pieces) || pieces < 1 || pieces > 12) throw new Error('Invalid dash arc');
-
-  const rotation = arc.xRot * degrees;
-  const cos = Math.cos(rotation);
-  const sin = Math.sin(rotation);
-  const step = (sweep * degrees) / pieces;
-  const handle = (4 / 3) * Math.tan(step / 4);
-  const point = (angle: number, tangent: number) => {
-    const x = arc.rX * (Math.cos(angle) - tangent * Math.sin(angle));
-    const y = arc.rY * (Math.sin(angle) + tangent * Math.cos(angle));
-
-    records.push(arc.cX! + cos * x - sin * y, arc.cY! + sin * x + cos * y);
-  };
-
-  for (let i = 0; i < pieces; i++) {
-    const angle = arc.phi1! * degrees + i * step;
-
-    point(angle, handle);
-    point(angle + step, -handle);
-
-    if (i + 1 === pieces) records.push(arc.x, arc.y);
-    else point(angle + step, 0);
-
-    records.push(1);
-  }
-}
 
 function segment(engine: Engine, { matrix, offset, pattern, source }: DashOutline): null | string {
   if (source.length > 16 * 1024 * 1024) throw new Error('Large dash input');
@@ -108,7 +74,9 @@ function segment(engine: Engine, { matrix, offset, pattern, source }: DashOutlin
     } else if (command.type === SVG.CURVE_TO) {
       records.push(command.x1, command.y1, command.x2, command.y2, command.x, command.y, 1);
     } else if (command.type === SVG.ARC) {
-      if (command.x !== x || command.y !== y) appendArc(records, command);
+      if (command.x !== x || command.y !== y) {
+        emitArcCubics(command, (x1, y1, x2, y2, endX, endY) => records.push(x1, y1, x2, y2, endX, endY, 1));
+      }
     } else {
       throw new Error('Unnormalized dash command');
     }

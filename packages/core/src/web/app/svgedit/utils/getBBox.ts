@@ -152,7 +152,6 @@ export const getUseBBoxByDataXform = (elem: SVGUseElement): { height: number; wi
   return bbox as { height: number; width: number; x: number; y: number };
 };
 
-// TODO: This is problematic with large stroke-width and, for example, a single horizontal line. The calculated BBox extends way beyond left and right sides.
 const getStrokeOffsetForBBox = (elem: Element): number => {
   if (elem.nodeType !== 1) return 0;
 
@@ -187,7 +186,7 @@ export const ellipseBounds = (
   return { height: h * 2, width: w * 2, x: a * cx + c * cy + e - w, y: b * cx + d * cy + f - h };
 };
 
-export const lineBounds = (line: SVGLineElement, { a, b, c, d, e, f }: SVGMatrix, offset: number) => {
+export const lineBounds = (line: SVGLineElement, { a, b, c, d, e, f }: SVGMatrix, offset: number, cap = 'round') => {
   const x1 = line.x1.baseVal.value;
   const x2 = line.x2.baseVal.value;
   const y1 = line.y1.baseVal.value;
@@ -197,11 +196,24 @@ export const lineBounds = (line: SVGLineElement, { a, b, c, d, e, f }: SVGMatrix
   const endX = a * x2 + c * y2 + e;
   const endY = b * x2 + d * y2 + f;
 
+  const dx = Math.abs(endX - startX);
+  const dy = Math.abs(endY - startY);
+  let padX = offset;
+  let padY = offset;
+
+  // A butt cap ends at the endpoint. A square cap extends along the tangent too.
+  if (offset && cap !== 'round' && (dx || dy)) {
+    const unit = offset / Math.hypot(dx, dy);
+
+    padX = unit * (dy + (cap === 'square' ? dx : 0));
+    padY = unit * (dx + (cap === 'square' ? dy : 0));
+  }
+
   return {
-    height: Math.abs(endY - startY) + 2 * offset,
-    width: Math.abs(endX - startX) + 2 * offset,
-    x: Math.min(startX, endX) - offset,
-    y: Math.min(startY, endY) - offset,
+    height: dy + 2 * padY,
+    width: dx + 2 * padX,
+    x: Math.min(startX, endX) - padX,
+    y: Math.min(startY, endY) - padY,
   };
 };
 
@@ -237,6 +249,62 @@ export const pathBounds = (d: string, { a, b, c, d: sy, e, f }: SVGMatrix, offse
     return null;
   }
 };
+
+// A rotated group's empty corners (or those of a rotated line inside
+// a selection) are not part of the artwork. Project the immediate members
+// once, using their native local frames without parsing paths or editing text.
+export function groupBounds(group: SVGGElement, parent: SVGMatrix) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const child of group.children) {
+    if (
+      !(child instanceof SVGGraphicsElement) ||
+      child.getAttribute('display') === 'none' ||
+      child.style.display === 'none'
+    ) {
+      continue;
+    }
+
+    const list = child.transform.baseVal;
+    let matrix = parent;
+
+    for (let i = 0; i < list.numberOfItems; i++) {
+      matrix = matrix.multiply(list.getItem(i).matrix);
+    }
+
+    let bounds;
+
+    if (child.tagName === 'line') {
+      bounds = lineBounds(child as SVGLineElement, matrix, 0);
+    } else {
+      const box = child.getBBox();
+
+      if (!box.width && !box.height) continue;
+
+      if (child.tagName === 'ellipse' || child.tagName === 'circle') {
+        bounds = ellipseBounds(box, matrix, 0);
+      } else {
+        const { a, b, c, d, e, f } = matrix;
+        const width = Math.abs(a * box.width) + Math.abs(c * box.height);
+        const height = Math.abs(b * box.width) + Math.abs(d * box.height);
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
+
+        bounds = { height, width, x: a * cx + c * cy + e - width / 2, y: b * cx + d * cy + f - height / 2 };
+      }
+    }
+
+    minX = Math.min(minX, bounds.x);
+    minY = Math.min(minY, bounds.y);
+    maxX = Math.max(maxX, bounds.x + bounds.width);
+    maxY = Math.max(maxY, bounds.y + bounds.height);
+  }
+
+  return minX === Infinity ? null : { height: maxY - minY, width: maxX - minX, x: minX, y: minY };
+}
 
 interface GetBBoxOptions {
   ignoreRotation?: boolean;
@@ -318,12 +386,28 @@ export const getBBox = (
         matrix = tlist.getItem(i).matrix.multiply(matrix);
       }
 
-      if (useShapeBounds && (tagName === 'ellipse' || tagName === 'circle') && !ignoreRotation && tlist.numberOfItems) {
+      if (
+        useShapeBounds &&
+        tagName === 'g' &&
+        ((!ignoreRotation && (matrix.b || matrix.c)) ||
+          (elem.getAttribute('data-tempgroup') === 'true' && elem.querySelector(':scope > line[transform]')))
+      ) {
+        const bounds = groupBounds(elem as SVGGElement, matrix);
+
+        if (bounds) return bounds;
+      }
+
+      if (useShapeBounds && (tagName === 'ellipse' || tagName === 'circle') && tlist.numberOfItems) {
         return ellipseBounds(bbox, matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
       }
 
-      if (useShapeBounds && tagName === 'line' && !ignoreRotation && tlist.numberOfItems) {
-        return lineBounds(elem as SVGLineElement, matrix, withStroke ? getStrokeOffsetForBBox(elem) : 0);
+      if (useShapeBounds && tagName === 'line' && !ignoreRotation) {
+        return lineBounds(
+          elem as SVGLineElement,
+          matrix,
+          withStroke ? getStrokeOffsetForBBox(elem) : 0,
+          elem.style.strokeLinecap || elem.getAttribute('stroke-linecap') || 'butt',
+        );
       }
 
       if (useShapeBounds && tagName === 'path' && (matrix.b || matrix.c)) {

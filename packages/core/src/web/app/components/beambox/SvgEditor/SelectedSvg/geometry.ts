@@ -3,6 +3,7 @@ import { SVGPathData as SVG } from 'svg-pathdata';
 
 import NS from '@core/app/constants/namespaces';
 import { elementMatrix, readPaths, shapePath } from '@core/app/svgedit/dashes/geometry';
+import { renderedLocalMatrix } from '@core/app/svgedit/utils/renderedLocalMatrix';
 
 const geometry: Record<string, string[]> = {
   circle: ['cx', 'cy', 'r'],
@@ -58,8 +59,7 @@ const paint = (color: string) => {
   return value === 'transparent' ? 'none' : value;
 };
 
-function copyStyle(source: SVGElement, copy: SVGElement, scale: number) {
-  const css = getComputedStyle(source);
+function copyStyle(source: SVGElement, copy: SVGElement, scale: number, css: CSSStyleDeclaration) {
   const value = (key: string, fallback: string) => css.getPropertyValue(key) || source.getAttribute(key) || fallback;
   const fill = source.localName === 'line' ? 'none' : paint(value('fill', 'black'));
   // The workarea stylesheet paints all temporary group members blue with
@@ -135,8 +135,39 @@ function contourKey(commands: SVG['commands']) {
   return forward <= reverse ? { key: forward, sign: 1 } : { key: reverse, sign: -1 };
 }
 
+// Test collinearity rather than signed area, which also vanishes for
+// some self-intersecting but painted rings. A nonzero line can be stroked.
+function hasExtent(commands: SVG['commands'], length: number, stroked: boolean) {
+  const origin = commands[0];
+
+  if (origin.type !== SVG.MOVE_TO) return true;
+
+  let dx = 0;
+  let dy = 0;
+
+  for (let i = 1; i < length; i++) {
+    const point = commands[i];
+
+    if (point.type !== SVG.LINE_TO) return true;
+
+    const x = point.x - origin.x;
+    const y = point.y - origin.y;
+
+    if (x === 0 && y === 0) continue;
+
+    if (stroked || x * dy !== y * dx) return true;
+
+    if (!dx && !dy) {
+      dx = x;
+      dy = y;
+    }
+  }
+
+  return false;
+}
+
 // Measure only painted contours. Keep every original command in the exported SVG.
-function paintedContours(data: SVG, stroked: boolean, evenOdd: boolean) {
+function paintedContours(data: SVG, cap: null | string, evenOdd: boolean) {
   const strokes: SVG['commands'] = [];
   const fills = new Map<string, { commands: SVG['commands']; winding: number }>();
   let start = 0;
@@ -153,12 +184,14 @@ function paintedContours(data: SVG, stroked: boolean, evenOdd: boolean) {
     if (length < 2) continue;
 
     // Moves without segments have neither caps nor joins.
-    if (stroked) {
+    if (cap) {
+      if (cap === 'butt' && !hasExtent(commands, length, true)) continue;
+
       strokes.push(...commands);
       continue;
     }
 
-    if (length === 2 && commands[1].type === SVG.LINE_TO) continue;
+    if (!hasExtent(commands, length, false)) continue;
 
     const { key, sign } = contourKey(commands.slice(0, length));
     const previous = fills.get(key);
@@ -168,40 +201,32 @@ function paintedContours(data: SVG, stroked: boolean, evenOdd: boolean) {
     else fills.set(key, { commands, winding });
   }
 
-  const contours = stroked ? strokes : Array.from(fills.values(), (entry) => entry.commands).flat();
+  const contours = cap ? strokes : Array.from(fills.values(), (entry) => entry.commands).flat();
 
   check(contours.length);
 
   return new SVG(contours);
 }
 
-export function selectionMatrix(source: SVGElement, parent: paper.Matrix) {
-  const css = getComputedStyle(source);
-  const individual = [css.scale, css.rotate, css.translate].some((value) => value && value !== 'none');
+export function selectionMatrix(source: SVGElement, parent: paper.Matrix, css: CSSStyleDeclaration) {
+  const individual = [css.scale, css.rotate, css.translate, css.offsetPath].some((value) => value && value !== 'none');
 
   if (!individual && (!css.transformBox || css.transformBox === 'view-box')) return elementMatrix(source, parent);
 
-  // SVG transform lists omit CSS individual transforms and the reference
-  // box. Cancel the ancestor CTM to retain just this element's local mapping.
-  const outer = (source.parentElement as unknown as SVGGraphicsElement).getScreenCTM();
-  const inner = (source as SVGGraphicsElement).getScreenCTM();
-
-  check(outer && inner && outer.is2D !== false && inner.is2D !== false);
-
-  const { a, b, c, d, e, f } = outer.inverse().multiply(inner);
+  const { a, b, c, d, e, f } = renderedLocalMatrix(source);
 
   return parent.clone().append(new paper.Matrix(a, b, c, d, e, f));
 }
 
-export function prepareShape(source: SVGElement, parent: paper.Matrix) {
+export function prepareShape(source: SVGElement, parent: paper.Matrix, css: CSSStyleDeclaration) {
   const copy = copyGeometry(source);
-  const matrix = selectionMatrix(source, parent);
+  const matrix = selectionMatrix(source, parent, css);
   const { a, b, c, d, tx, ty } = matrix;
 
   check(matrix.isInvertible());
 
   const scale = Math.abs(a * c + b * d) < 1e-8 && Math.abs(a * a + b * b - c * c - d * d) < 1e-8 ? Math.hypot(a, b) : 0;
-  const { cap, join, miter, width } = copyStyle(source, copy, scale);
+  const { cap, join, miter, width } = copyStyle(source, copy, scale, css);
   const path = shapePath(copy);
 
   check(path);
@@ -210,7 +235,9 @@ export function prepareShape(source: SVGElement, parent: paper.Matrix) {
 
   check(data.commands[0]?.type === SVG.MOVE_TO && data.commands.length <= 10_000);
 
-  if (copy.localName === 'path') data = paintedContours(data, width > 0, copy.getAttribute('fill-rule') === 'evenodd');
+  if (copy.localName === 'path') {
+    data = paintedContours(data, width > 0 ? cap : null, copy.getAttribute('fill-rule') === 'evenodd');
+  }
 
   const measured = data.encode();
   const bounds = data.matrix(a, b, c, d, tx, ty).getBounds();

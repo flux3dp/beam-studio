@@ -505,3 +505,39 @@ test('locking the image layer invalidates the visible preview before Apply', asy
   expect(getByText(t.changed)).toBeInTheDocument();
   expect(dispose).toHaveBeenCalledTimes(1);
 });
+
+test('places pixel-valued coordinates and inline geometry without reading a layout matrix', () => {
+  const read = jest.fn();
+
+  image.removeAttribute('transform');
+  image.setAttribute('x', '100px');
+  image.setAttribute('y', '120px');
+  image.style.width = '150px';
+  Object.defineProperty(image, 'getScreenCTM', { value: read });
+  expect(placement(image, bitmap)).toBe('matrix(0.5 0 0 3 100 120)');
+  expect(read).not.toHaveBeenCalled();
+
+  const target = captureBitmap(image);
+
+  image.style.width = '120px';
+  expect(target.isCurrent()).toBe(false);
+});
+
+test('uses an origin-aware transform relative to the parent and invalidates stale trace results', () => {
+  image.setAttribute('transform', 'rotate(90)');
+  image.setAttribute('transform-origin', '150 100');
+
+  const local = { a: 0, b: 1, c: -1, d: 0, e: 250, f: -50 };
+  const multiply = jest.fn(() => local);
+  const inner = { ...local };
+
+  Object.defineProperty(image.parentElement!, 'getScreenCTM', { value: () => ({ inverse: () => ({ multiply }) }) });
+  Object.defineProperty(image, 'getScreenCTM', { value: () => inner });
+  expect(placement(image, bitmap)).toBe('matrix(0 1 -1 0 250 -50) matrix(2 0 0 3 90 30)');
+  expect(multiply).toHaveBeenCalledWith(inner);
+
+  const target = captureBitmap(image);
+
+  image.setAttribute('transform-origin', '0 0');
+  expect(target.isCurrent()).toBe(false);
+});

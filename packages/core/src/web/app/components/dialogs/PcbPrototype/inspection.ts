@@ -68,11 +68,20 @@ export function groupChecks(r: Result): Issue[] {
     let first = pending.get(key);
 
     if (!first) {
-      first = { group: true, hole: row.index, instruction: issue.instruction, message: '', points: [], step: 'holes' };
+      first = {
+        group: true,
+        hole: row.index,
+        holeIndices: [],
+        instruction: issue.instruction,
+        message: '',
+        points: [],
+        step: 'holes',
+      };
       checkList.push(first);
       pending.set(key, first);
     }
 
+    first.holeIndices!.push(row.index);
     first.points!.push(row.hole);
     first.message =
       source + ' · ' + h.tool + ' · Ø' + h.diameter + ' × ' + first.points!.length + ' · ' + issue.instruction;

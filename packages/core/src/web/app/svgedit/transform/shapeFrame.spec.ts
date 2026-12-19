@@ -1,4 +1,10 @@
-import { ellipseCenter, moveEllipseCenter, rectangleScale, rotatedRectAttributes } from './shapeFrame';
+import {
+  ellipseCenter,
+  ellipseSizeAttributes,
+  moveEllipseCenter,
+  rectangleScale,
+  rotatedRectAttributes,
+} from './shapeFrame';
 
 const shape = (tag: 'ellipse' | 'rect', transform: Partial<SVGTransform>) => {
   const elem = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -32,4 +38,14 @@ it('moves an external pivot along with the rectangle center on position and size
   rect.setAttribute('width', '600');
   expect(rotatedRectAttributes(rect, 'x', 1000)).toEqual({ transform: 'rotate(180 1100 700)', x: '1000' });
   expect(rotatedRectAttributes(rect, 'width', 950)).toEqual({ transform: 'rotate(180 775 700)', width: '950' });
+});
+
+it('changes either projected diameter independently while fixing the center of a sheared ellipse', () => {
+  const matrix = { a: 1, b: 0.25, c: 0.5, d: 1, e: 100, f: 200 } as SVGMatrix;
+  const ellipse = shape('ellipse', { matrix, type: 1 });
+
+  ellipse.setAttribute('cx', '800');
+  ellipse.setAttribute('cy', '900');
+  expect(ellipseSizeAttributes(ellipse, 'rx', 2)).toEqual({ transform: 'matrix(2 0.25 1 1 -1150 200)' });
+  expect(ellipseSizeAttributes(ellipse, 'ry', 2)).toEqual({ transform: 'matrix(1 0.5 0.5 2 100 -900)' });
 });

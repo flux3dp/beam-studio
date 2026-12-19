@@ -28,3 +28,31 @@ export function simplifyForHistory(element: SVGElement, simplify: (elem: SVGElem
 
   return after && after !== before ? before : null;
 }
+
+const paintAttributes = [
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'stroke',
+  'stroke-width',
+  'stroke-linejoin',
+  'stroke-linecap',
+  'stroke-opacity',
+  'stroke-miterlimit',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+];
+
+// Resolve declarations on the source once. Do not force a style or layout flush per child.
+export function declaredPaint(source: SVGElement): Record<string, string> {
+  const result: Record<string, string> = {};
+  const style = source.hasAttribute('style') ? source.style : undefined;
+
+  for (const key of paintAttributes) {
+    const value = style?.getPropertyValue(key) || source.getAttribute(key);
+
+    if (value && value !== 'inherit') result[key] = value;
+  }
+
+  return result;
+}

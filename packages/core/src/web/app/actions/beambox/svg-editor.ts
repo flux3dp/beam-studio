@@ -269,14 +269,15 @@ const svgEditor = (window['svgEditor'] = (function () {
 
             // Get BBox vals for g, polyline and path
             if (['g', 'path', 'polygon', 'polyline'].includes(tagName)) {
-              const bb = getBBox(elem, { withStroke: true, ignoreRotation: false });
+              const selection = elem.getAttribute('data-tempgroup') === 'true' && !elem.hasAttribute('transform');
+              const bb = getBBox(elem, { withStroke: true, ignoreRotation: false, useShapeBounds: selection });
 
               if (bb) {
                 x = bb.x;
                 y = bb.y;
 
                 // Match setSvgElemSize, including any scale or shear kept on the element.
-                const bbox = getBBox(elem);
+                const bbox = selection ? bb : getBBox(elem);
 
                 ObjectPanelController.updateDimensionValues({
                   height: bbox.height,
@@ -284,7 +285,7 @@ const svgEditor = (window['svgEditor'] = (function () {
                 });
               }
             } else if (['circle', 'text'].includes(tagName)) {
-              const bb = getBBox(elem);
+              const bb = getBBox(elem, { useShapeBounds: tagName === 'circle' });
 
               x = bb.x;
               y = bb.y;
@@ -338,7 +339,7 @@ const svgEditor = (window['svgEditor'] = (function () {
           }
 
           if (tagName === 'ellipse' && hasSizeTransform(elem)) {
-            const box = getBBox(elem);
+            const box = getBBox(elem, { useShapeBounds: true });
 
             newDimensionValue.rx = box.width / 2;
             newDimensionValue.ry = box.height / 2;

@@ -121,8 +121,9 @@ export default function Inspector({
   };
   const create = () => {
     let index = project.assemblies.length + 1;
+    const existing = new Set(project.assemblies.map((a) => a.name));
 
-    while (project.assemblies.some((a) => a.name === lang.assembly + ' ' + index)) index++;
+    while (existing.has(lang.assembly + ' ' + index)) index++;
 
     const next = emptyAssembly(lang.assembly + ' ' + index);
 
@@ -130,6 +131,30 @@ export default function Inspector({
     onSelect('');
     setEditing(true);
   };
+  // Imported kits and user-created assemblies can share a name. Reserve
+  // explicit names before assigning suffixes to the repeated entries.
+  const labels = useMemo(() => {
+    const taken = new Set(project.assemblies.map((a) => a.name));
+    const copies = new Map<string, number>();
+
+    return project.assemblies.map(({ name }) => {
+      let index = copies.get(name) ?? 0;
+      let label = name;
+
+      if (index) {
+        do {
+          label = name + ' (' + ++index + ')';
+        } while (taken.has(label));
+        taken.add(label);
+      } else {
+        index = 1;
+      }
+
+      copies.set(name, index);
+
+      return label;
+    });
+  }, [project.assemblies]);
   const canvases = useCanvasesStore((state) => state.canvases);
   const titles = useMemo(() => {
     const byCanvas = new Map(canvases.map(({ id, name }) => [id, name]));
@@ -157,6 +182,11 @@ export default function Inspector({
     onPreview(null);
 
     if (link && angle !== link.angle) update(setAngle(assembly, link, angle));
+  };
+  // A keyup (for example Tab) can arrive on the slider without a change.
+  // Commit only a preview produced by its own input event.
+  const commitPreview = () => {
+    if (draftAngle !== undefined) commitAngle(draftAngle);
   };
   const changeItem = (next: Assembly) => {
     update(next);
@@ -200,9 +230,9 @@ export default function Inspector({
               onChange={(e) => choose(e.target.value)}
               value={assembly.id}
             >
-              {project.assemblies.map((a) => (
+              {project.assemblies.map((a, i) => (
                 <option key={a.id} value={a.id}>
-                  {a.name}
+                  {labels[i]}
                 </option>
               ))}
             </select>
@@ -417,13 +447,13 @@ export default function Inspector({
                 max={180}
                 min={-180}
                 onChange={(e) => onPreview(setAngle(assembly, link, e.currentTarget.valueAsNumber))}
-                onKeyUp={(e) => commitAngle(e.currentTarget.valueAsNumber)}
+                onKeyUp={commitPreview}
                 onPointerCancel={(e) => {
                   e.currentTarget.value = String(link.angle);
                   onPreview(null);
                 }}
                 onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-                onPointerUp={(e) => commitAngle(e.currentTarget.valueAsNumber)}
+                onPointerUp={commitPreview}
                 step={1}
                 type="range"
                 value={draftAngle ?? link.angle}

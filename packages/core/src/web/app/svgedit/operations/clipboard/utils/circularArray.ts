@@ -121,25 +121,41 @@ export const getCircularArrayBounds = ({
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  const include = ({ x, y }: Point) => {
+  const include = (x: number, y: number) => {
     minX = Math.min(minX, x);
     minY = Math.min(minY, y);
     maxX = Math.max(maxX, x);
     maxY = Math.max(maxY, y);
   };
 
-  originals.forEach(include);
-  angles.forEach((angle) => {
+  for (const point of originals) include(point.x, point.y);
+
+  const left = minX,
+    right = maxX,
+    top = minY,
+    bottom = maxY;
+
+  for (const angle of angles) {
     if (rotateCopies) {
-      originals.forEach((point) => include(rotatePoint(point, center, angle)));
+      const radians = (angle * Math.PI) / 180;
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+
+      for (const point of originals) {
+        const dx = point.x - center.x;
+        const dy = point.y - center.y;
+
+        include(center.x + dx * cos - dy * sin, center.y + dx * sin + dy * cos);
+      }
     } else {
       const moved = rotatePoint(selectionCenter, center, angle);
       const dx = moved.x - selectionCenter.x;
       const dy = moved.y - selectionCenter.y;
 
-      originals.forEach(({ x, y }) => include({ x: x + dx, y: y + dy }));
+      include(left + dx, top + dy);
+      include(right + dx, bottom + dy);
     }
-  });
+  }
 
   return { height: maxY - minY, width: maxX - minX, x: minX, y: minY };
 };

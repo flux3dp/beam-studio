@@ -74,9 +74,13 @@ export function rowMarginIndex(rows: CaretRow[], x: number, y: number, vertical:
     const inside = vertical ? x >= first.x && x <= first.x + first.width : y >= first.y && y <= first.y + first.height;
 
     if (inside) {
-      if (vertical ? y <= first.y : x <= first.x) return offset;
+      const rtl = !vertical && last.x < first.x;
 
-      if (bboxes.length === 1 || (vertical ? y >= last.y : x >= last.x)) return offset + bboxes.length - 1;
+      if (vertical ? y <= first.y : rtl ? x >= first.x : x <= first.x) return offset;
+
+      if (bboxes.length === 1 || (vertical ? y >= last.y : rtl ? x <= last.x : x >= last.x)) {
+        return offset + bboxes.length - 1;
+      }
     }
 
     offset += bboxes.length - (isWrapped ? 1 : 0);

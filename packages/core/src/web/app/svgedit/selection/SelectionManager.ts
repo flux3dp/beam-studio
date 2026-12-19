@@ -20,13 +20,8 @@ import { rememberLayerPosition, returnToLayer } from './originalLayer';
 const { svgedit } = window;
 
 function restoreSelectedElement(elem: Element) {
-  // Reapply the layer tint without normalizing explicit path widths as on import.
-  const width = elem.localName === 'path' ? elem.getAttribute('stroke-width') : null;
-
   returnToLayer(elem);
-  updateElementColor(elem);
-
-  if (width !== null) elem.setAttribute('stroke-width', width);
+  updateElementColor(elem, { preserveStrokeWidth: true });
 }
 
 export class SelectionManager {

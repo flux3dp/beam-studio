@@ -85,3 +85,40 @@ it('converts an absolute CSS transform and its origin to a local SVG matrix', ()
     globalThis.DOMMatrix = original;
   }
 });
+
+it('keeps nested viewport overflow, opacity and orientation when reopening a project', () => {
+  const node = open(
+    '<svg overflow="visible" transform="rotate(30 100 100)" opacity=".15" onclick="bad()"><rect width="10" height="20"/></svg>',
+  );
+
+  expect(node.getAttribute('overflow')).toBe('visible');
+  expect(node.getAttribute('opacity')).toBe('.15');
+  expect(node.getAttribute('transform')).toBe('rotate(30 100 100)');
+  expect(node.hasAttribute('onclick')).toBe(false);
+});
+
+it('retains switch conditions and inherited and per-span text layout', () => {
+  const node = open(
+    '<switch><g requiredExtensions="urn:missing"><rect/></g><g letter-spacing="110"><text>X<tspan baseline-shift="sub">2</tspan></text></g></switch>',
+  );
+
+  expect(node.firstElementChild?.getAttribute('requiredExtensions')).toBe('urn:missing');
+  expect(node.lastElementChild?.getAttribute('letter-spacing')).toBe('110');
+  expect(node.querySelector('tspan')?.getAttribute('baseline-shift')).toBe('sub');
+});
+
+it('retains alpha masks, local offsets and marker overflow, without authorizing external offset references', () => {
+  const defs = open(
+    '<defs><mask mask-type="alpha"/><marker overflow="visible"/><filter><feOffset dx="20" dy="10" in="SourceGraphic" result="shifted" href="external" onload="bad()"/></filter></defs>',
+  );
+  const offset = defs.querySelector('feOffset')!;
+
+  expect(defs.querySelector('marker')?.getAttribute('overflow')).toBe('visible');
+  expect(defs.querySelector('mask')?.getAttribute('mask-type')).toBe('alpha');
+  expect(offset.getAttribute('dx')).toBe('20');
+  expect(offset.getAttribute('dy')).toBe('10');
+  expect(offset.getAttribute('in')).toBe('SourceGraphic');
+  expect(offset.getAttribute('result')).toBe('shifted');
+  expect(offset.hasAttribute('href')).toBe(false);
+  expect(offset.hasAttribute('onload')).toBe(false);
+});

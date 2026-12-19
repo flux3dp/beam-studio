@@ -33,7 +33,12 @@ export const applyBitmapFilter = (elem: Element, color: string, isFullColor: boo
   else elem.setAttribute('filter', `url(#filter${color})`);
 };
 
-const setElementsColor = (elements: Element[], color: string, isFullColor = false): Promise<void> => {
+const setElementsColor = (
+  elements: Element[],
+  color: string,
+  isFullColor = false,
+  { preserveStrokeWidth = false } = {},
+): Promise<void> => {
   const descendants: Array<Element | typeof endByColorSymbol | typeof endByLayerSymbol> = [...elements];
   let svgByColor = 0;
   let isWireFrame = false;
@@ -57,11 +62,12 @@ const setElementsColor = (elements: Element[], color: string, isFullColor = fals
 
           // remove stroke for self drawn elements, set stroke color for imported elements
           if (elem.tagName === 'text') {
-            elem.setAttribute('stroke-width', '2');
+            if (!preserveStrokeWidth) elem.setAttribute('stroke-width', '2');
+
             elem
               .querySelectorAll('tspan, textpath')
               .forEach((child) => child.setAttribute('vector-effect', 'non-scaling-stroke'));
-          } else {
+          } else if (!preserveStrokeWidth) {
             elem.removeAttribute('stroke-width');
           }
 

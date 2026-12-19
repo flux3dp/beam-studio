@@ -145,6 +145,7 @@
       'y',
     ],
     feColorMatrix: ['id', 'color-interpolation-filters', 'values', 'type'],
+    feOffset: ['id', 'in', 'result', 'dx', 'dy', 'x', 'y', 'width', 'height', 'color-interpolation-filters'],
     foreignObject: [
       'class',
       'font-size',
@@ -196,6 +197,7 @@
       'font-size',
       'font-style',
       'font-weight',
+      'letter-spacing',
       'text-anchor',
       'data-color',
       'data-fullcolor',
@@ -421,13 +423,14 @@
       'markerUnits',
       'markerWidth',
       'orient',
+      'overflow',
       'preserveAspectRatio',
       'refX',
       'refY',
       'systemLanguage',
       'viewBox',
     ],
-    mask: ['class', 'height', 'id', 'maskContentUnits', 'maskUnits', 'width', 'x', 'y'],
+    mask: ['class', 'height', 'id', 'mask-type', 'maskContentUnits', 'maskUnits', 'width', 'x', 'y'],
     metadata: ['class', 'id'],
     path: [
       'data-text-guide',
@@ -637,10 +640,13 @@
       'id',
       'height',
       'mask',
+      'opacity',
+      'overflow',
       'preserveAspectRatio',
       'requiredFeatures',
       'style',
       'systemLanguage',
+      'transform',
       'viewBox',
       'width',
       'x',
@@ -764,6 +770,7 @@
       'data-original-layer',
       'data-group-angles',
       'data-group-ids',
+      'baseline-shift',
       'class',
       'clip-path',
       'clip-rule',
@@ -913,6 +920,10 @@
   // Produce a Namespace-aware version of svgWhitelist
   var svgWhiteListNS_ = {};
   $.each(svgWhiteList_, function (elt, atts) {
+    // Retain conditional rendering when a switch chooses its first
+    // supported child. Dropping the condition can activate a hidden branch.
+    if (atts.indexOf('requiredFeatures') >= 0) atts.push('requiredExtensions');
+
     var attNS = {};
     $.each(atts, function (i, att) {
       if (att.indexOf(':') >= 0) {

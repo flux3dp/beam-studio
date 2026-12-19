@@ -56,7 +56,6 @@ import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import { isEditableRootChild, isOutsideCanvasScene } from '@core/app/svgedit/canvases/scope';
 import { isCommonLineJobPath } from '@core/app/svgedit/commonLine/jobScene';
 import { isSegmentedJobPath } from '@core/app/svgedit/dashes/jobScene';
-import { dashArray, readPattern } from '@core/app/svgedit/dashes/pattern';
 import { detachFileNotes, emptyNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import { isKerfJobPath } from '@core/app/svgedit/kerf/jobScene';
 import { prepareCutScene } from '@core/app/svgedit/prepareCutScene';
@@ -102,7 +101,7 @@ import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
 import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, toDisplayLayerName } from './layer/layerNames';
 import { placeSubpath, subpathAttributes } from './operations/decomposePath';
-import { copyPathMetadata, groupLeaves, simplifyForHistory } from './operations/elementUtils';
+import { copyPathMetadata, declaredPaint, groupLeaves, simplifyForHistory } from './operations/elementUtils';
 import setSvgContent from './operations/import/setSvgContent';
 import { prepareDividedPaths } from './operations/import/vectorImport/preparePaths';
 import { changeInfill, getPaint } from './operations/infill';
@@ -980,7 +979,13 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       pathActions.fixEnd(path);
     }
 
-    recalculateDimensions(path);
+    // Reducing a mixed list around a detached path's bounding box can move it
+    // outside the bed. The SVG already records the exact pivot and transform order.
+    const transform = path.getAttribute('transform');
+
+    if (transform?.includes('rotate(') && path.transform.baseVal.numberOfItems > 1) return;
+
+    if (transform || path.hasAttribute('data-textpath')) recalculateDimensions(path);
   };
 
   this.prepareSvg = function (newDoc) {
@@ -2385,20 +2390,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
    * cmd - history command
    */
   this.convertToPath = (elem: Element, isSubCmd = false) => {
-    // TODO: Why is this applying attributes from cur_shape, then inside utilities.convertToPath it's pulling addition attributes from elem?
-    // TODO: If convertToPath is called with one elem, cur_shape and elem are probably the same; but calling with multiple is a bug or cool feature.
     const attrs = {
-      ...getAttributes(elem, ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'vector-effect']),
+      ...getAttributes(elem, ['vector-effect']),
+      ...declaredPaint(elem as SVGElement),
       opacity: elem.getAttribute('opacity') ?? 1,
-      'stroke-dasharray': cur_shape.stroke_dasharray,
-      'stroke-linecap': cur_shape.stroke_linecap,
-      ...(readPattern(elem).length > 0 &&
-        getAttributes(
-          elem,
-          [dashArray, 'stroke-dashoffset', 'stroke-linecap'].filter((key) => elem.hasAttribute(key)),
-        )),
-      'stroke-linejoin': cur_shape.stroke_linejoin,
-      'stroke-opacity': cur_shape.stroke_opacity,
     };
     const { cmd, path } = svgedit.utilities.convertToPath(
       elem,
@@ -2697,12 +2692,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const m = svgedit.math.transformListToTransform(glist).matrix;
     const batchCmd = new history.BatchCommand('Push group properties');
 
-    // TODO: get remaining fill/stroke properties from the group that we are about to destroy
-    // "fill", "fill-opacity", "fill-rule", "stroke",
-    // "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity",
-    // "stroke-width"
-    // and then for each child, if they do not have the attribute (or the value is 'inherit')
-    // then set the child's attribute
+    const groupPaint = Object.entries(declaredPaint(g));
 
     var i = 0;
     var gangle = svgedit.utilities.getRotationAngle(g);
@@ -2742,12 +2732,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         if (Number.isFinite(opacity)) presentation.opacity = String(opacity);
       }
 
-      for (const key of ['stroke-dasharray', 'stroke-dashoffset']) {
-        const inherited = g.getAttribute(key);
+      for (const [key, inherited] of groupPaint) {
+        const local = elem.getAttribute(key);
 
-        if (inherited && (!elem.hasAttribute(key) || elem.getAttribute(key) === 'inherit')) {
-          presentation[key] = inherited;
-        }
+        if (!local || local === 'inherit') presentation[key] = inherited;
       }
 
       const presentationCmd = changeAttribute(elem, presentation);
@@ -3276,7 +3264,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   this.setSvgElemPosition = function (para: 'x' | 'y', val: number, elem?: SVGElement, addToHistory = true) {
     const selected = elem || selectionManager.getSelectedElements()[0];
-    const bbox = getBBox(selected);
+    const bbox = getBBox(selected, {
+      useShapeBounds: selected.tagName === 'circle' || selected.getAttribute('data-tempgroup') === 'true',
+    });
     let dx = 0;
     let dy = 0;
 
@@ -3315,7 +3305,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
     if (!selected) return;
 
-    const bbox = getBBox(selected);
+    const bbox = getBBox(selected, {
+      useShapeBounds: selected.tagName === 'circle' || selected.getAttribute('data-tempgroup') === 'true',
+    });
     let sx = 1;
     let sy = 1;
 

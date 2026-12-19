@@ -14,6 +14,7 @@ import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import { convexHull } from '@core/app/svgedit/autoAlign/utils/getMinAreaRect';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { generateSelectedElementArray } from '@core/app/svgedit/operations/clipboard';
@@ -106,9 +107,24 @@ const getDefaultSpacing = (sizeInPx: number, unit: DisplayUnit, fallback: number
   return Math.ceil(value * 100 - 1e-9) / 100;
 };
 
-/** Corners of the element's own box after its whole transform (rotation included), in canvas px */
+// A polygon's bounding rectangle can have unoccupied corners. Only its exterior
+// vertices can contribute to extrema after a rotation. Collect these once on open.
+const getOutlinePoints = (elem: SVGGraphicsElement): Point[] => {
+  if (elem.localName === 'polygon' || elem.localName === 'polyline') {
+    const points = (elem as SVGPolygonElement).points;
+
+    if (points?.numberOfItems) {
+      const vertices = Array.from(points, ({ x, y }): [number, number] => [x, y]);
+
+      return (vertices.length > 4 ? convexHull(vertices) : vertices).map(([x, y]) => ({ x, y }));
+    }
+  }
+
+  return getRectCorners(getBBox(elem, { ignoreTransform: true }));
+};
+
 const getTransformedCorners = (elem: SVGGraphicsElement): Point[] => {
-  const corners = getRectCorners(getBBox(elem, { ignoreTransform: true }));
+  const corners = getOutlinePoints(elem);
   const items = elem.transform?.baseVal;
 
   if (!items?.numberOfItems) return corners;
@@ -563,6 +579,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     const isCount = precision === 0;
     const isCenter = key === 'center-x' || key === 'center-y';
     const isSpacing = key === 'dx' || key === 'dy';
+    const isAngle = key === 'start-angle' || key === 'end-angle';
     // Validate the raw count before UnitInput clamps to a bound or rounds
     // on blur. A partial count (e.g. the first digit of 12) stays editable.
     const parseCount = (text: string) => {
@@ -581,7 +598,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
           </label>
           <UnitInput
             addonAfter={addon}
-            allowExpression={isCount ? parseCount : isSpacing ? parseSpacing : undefined}
+            allowExpression={isCount ? parseCount : isSpacing ? parseSpacing : isAngle || undefined}
             aria-describedby={error ? errorId : undefined}
             aria-invalid={error ? true : undefined}
             autoFocus={autoFocus}

@@ -2,7 +2,7 @@ import { SVGPathData as SVG } from 'svg-pathdata';
 
 import type { Piece } from '../types';
 
-import { resize, scan, type Settings } from './geometry';
+import { resize, scan, type Settings, stationaryEdges } from './geometry';
 
 const slot = 'M10 10H20V13H23V10H40V40H10Z';
 const tab = 'M10 10H20V7H30V10H40V40H10Z';
@@ -86,4 +86,41 @@ it('extends both tabs instead of deepening the long space between them', () => {
 
   expect(highlights.map((item) => item.feature.kind)).toEqual(['tab', 'tab']);
   expect(changes.part).toContain('L15 6L20 6L20 10L45 10L45 6L50 6');
+});
+
+it('checks unselected neighbors without editing them or decoding distant drawings', () => {
+  const neighbor = {
+    d: 'M23.25 25h10v10h-10Z',
+    height: 10,
+    id: 'obstacle',
+    selected: false,
+    width: 10,
+    x: 23.25,
+    y: 25,
+  };
+  const distant = { ...neighbor, id: 'far', x: 90 };
+  const read = jest.fn(() => neighbor.d);
+
+  Object.defineProperty(distant, 'd', { get: read });
+
+  const obstacles = stationaryEdges([neighbor, distant] as Piece[]);
+  const result = resize(inspect(hole), defaults, new Set(), bed, obstacles);
+
+  expect(result.issue).toBe('cross');
+  expect(Object.keys(result.changes)).toEqual(['part']);
+  expect(read).not.toHaveBeenCalled();
+});
+
+it('adjusts the width across shared shoulders without moving their depth twice', () => {
+  const part = 'M10 10H20V7H30V10H33V7H43V10H53V30H10Z';
+
+  expect(adjust(part, { slot: 4 }).changes.part).toContain('L29.5 6L29.5 10L33.5 10L33.5 6');
+  expect(adjust(part, { depth: false, slot: 4 }).changes.part).toEqual(adjust(part, { slot: 4 }).changes.part);
+});
+
+it('keeps collinear anchors on the wall of a resized mortise', () => {
+  const { changes, highlights } = adjust('M20 20H23V25V30H20Z', { slot: 4 });
+
+  expect(highlights.map((h) => h.feature.kind)).toEqual(['hole']);
+  expect(changes.part).toBe('M19.5 20L23.5 20L23.5 25L23.5 30L19.5 30z');
 });

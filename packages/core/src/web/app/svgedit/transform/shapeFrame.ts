@@ -30,12 +30,16 @@ function shiftPivot(elem: SVGElement, dx: number, dy: number): null | string {
 
   if (rotation.type !== 4 || !(rotation.angle % 360)) return null;
 
+  const { x, y } = rotationPivot(rotation);
+
+  return `rotate(${rotation.angle} ${x + dx} ${y + dy})`;
+}
+
+export function rotationPivot(rotation: SVGTransform) {
   const { e, f } = rotation.matrix;
   const cot = 1 / Math.tan((rotation.angle * Math.PI) / 360);
-  const cx = (e - cot * f) / 2 + dx;
-  const cy = (f + cot * e) / 2 + dy;
 
-  return `rotate(${rotation.angle} ${cx} ${cy})`;
+  return { x: (e - cot * f) / 2, y: (f + cot * e) / 2 };
 }
 
 export function rotatedRectAttributes(elem: SVGElement, key: string, value: number) {
@@ -65,6 +69,33 @@ export function moveEllipseCenter(elem: SVGElement, key: string, value: number):
     cx: String(Number(elem.getAttribute('cx')) + a * dx + c * dy),
     cy: String(Number(elem.getAttribute('cy')) + b * dx + d * dy),
   };
+}
+
+// A shear couples both SVG radii to each displayed dimension. Scale one
+// row of the unrotated frame about its center so the opposite size stays put.
+export function ellipseSizeAttributes(elem: SVGElement, key: string, factor: number) {
+  const list = getTransformList(elem as SVGGraphicsElement);
+  const rotation = elem.getAttribute('transform')?.match(/^\s*rotate\([^)]*\)/)?.[0];
+  const skip = rotation ? 1 : 0;
+
+  if (list && list.numberOfItems > skip) {
+    const matrix =
+      list.numberOfItems === skip + 1
+        ? list.getItem(skip).matrix
+        : window.svgedit.math.transformListToTransform(list, skip).matrix;
+
+    if (matrix.b || matrix.c) {
+      const { a, b, c, d, e, f } = matrix;
+      const { cx, cy } = ellipseCenter(elem, matrix);
+      const sx = key === 'rx' ? factor : 1;
+      const sy = key === 'ry' ? factor : 1;
+      const values = [a * sx, b * sy, c * sx, d * sy, cx + sx * (e - cx), cy + sy * (f - cy)];
+
+      return { transform: (rotation ? rotation + ' ' : '') + 'matrix(' + values.join(' ') + ')' };
+    }
+  }
+
+  return { [key]: String(Number(elem.getAttribute(key)) * factor) };
 }
 
 export function rectangleScale(elem: SVGElement) {

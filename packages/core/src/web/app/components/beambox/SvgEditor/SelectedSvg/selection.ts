@@ -63,6 +63,8 @@ function validate(node: SVGElement, layer: boolean) {
     check(node.matches(dashShapes) && Array.from(node.children).every((child) => child.matches('title,desc')));
     check(!['d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r'].some((p) => node.style.getPropertyValue(p)));
   }
+
+  return css;
 }
 
 // Reconstruct the original stack using only references. Mirrors the reverse insertion
@@ -125,17 +127,17 @@ function build({ boundary, layers, selected, temp }: SelectionInput) {
 
   if (isNounProjectElement(layer)) return 'restricted' as const;
 
-  validate(layer, true);
-
+  const layerStyle = validate(layer, true);
   const sources = ordered(layer, members, temp);
-  const parent = selectionMatrix(layer, new paper.Matrix());
+  const parent = selectionMatrix(layer, new paper.Matrix(), layerStyle);
   let budget = 1_000_000;
   const shapes = sources.map((source) => {
-    validate(source, false);
+    const css = validate(source, false);
+
     budget -= source.getAttribute('d')?.length ?? source.getAttribute('points')?.length ?? 0;
     check(budget >= 0);
 
-    return prepareShape(source, parent);
+    return prepareShape(source, parent, css);
   });
   const x = Math.min(...shapes.map((s) => s.minX));
   const y = Math.min(...shapes.map((s) => s.minY));

@@ -27,7 +27,7 @@ interface ViewportProps {
   geometry: Geometry;
   highlight: Point[];
   holes: Hole[];
-  markers?: Point[];
+  markers?: Array<Point & { label?: number }>;
   onAddZone: (zone: Polygon) => void;
   onSelectHole?: (index: number) => void;
   onSide: (side: Side) => void;
@@ -367,7 +367,7 @@ export default function Viewport({
                   <circle fill="#14262c" r={14} />
                   <circle fill="none" r={12} stroke="#6fffd8" strokeWidth={2} />
                   <text fill="white" fontSize={11} fontWeight={600} textAnchor="middle" y={4}>
-                    F{i + 1}
+                    F{p.label ?? i + 1}
                   </text>
                 </g>
               ))}

@@ -28,3 +28,21 @@ test.each(['rx', 'ry'])('inherits %s and preserves a large circular corner at th
 test('an explicit zero radius disables rounding', () => {
   expect(toPath({ rx: '1000', ry: '0' }).commands.some(({ type }) => type === SVGPathData.CURVE_TO)).toBe(false);
 });
+
+test.each(['500 700 1100 800 600 1100', '500,700 1100,800 600,1100', '500,700\n1100 800\t600,1100'])(
+  'keeps coordinate pairs intact in polygons with points %s',
+  (points) => {
+    const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+
+    polygon.setAttribute('points', points);
+
+    const path = new SVGPathData(window.svgedit.utilities.getPathDFromElement(polygon));
+
+    expect(path.commands).toMatchObject([
+      { type: SVGPathData.MOVE_TO, x: 500, y: 700 },
+      { type: SVGPathData.LINE_TO, x: 1100, y: 800 },
+      { type: SVGPathData.LINE_TO, x: 600, y: 1100 },
+      { type: SVGPathData.CLOSE_PATH },
+    ]);
+  },
+);

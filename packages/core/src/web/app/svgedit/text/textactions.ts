@@ -185,7 +185,7 @@ class TextActions {
           const start = tspans[0].getStartPositionOfChar(i);
           const end = tspans[0].getEndPositionOfChar(i);
 
-          firstRowMaxWidth = Math.max(firstRowMaxWidth, end.x - start.x);
+          firstRowMaxWidth = Math.max(firstRowMaxWidth, Math.abs(end.x - start.x));
         }
       }
 
@@ -226,7 +226,7 @@ class TextActions {
           let width = end.x - start.x;
 
           if (isVertical) {
-            width = i === 0 ? firstRowMaxWidth : lastRowX! - start!.x;
+            width = i === 0 ? firstRowMaxWidth || charHeight : lastRowX! - start!.x;
           }
 
           let y: number;
@@ -249,7 +249,7 @@ class TextActions {
           let width = 0;
 
           if (isVertical) {
-            width = i === 0 ? firstRowMaxWidth : lastRowX! - start!.x;
+            width = i === 0 ? firstRowMaxWidth || charHeight : lastRowX! - start!.x;
           }
 
           let y: number;
@@ -595,9 +595,16 @@ class TextActions {
     let charpos = this.curtext!.getCharNumAtPosition(pt);
     let rowIndex = 0;
 
-    this.textbb = getBBox(this.curtext!, { ignoreTransform: true });
-
     if (charpos < 0) {
+      // A horizontal drag can extend well beyond the text without leaving its row.
+      if (this.getCurtextType() === TextType.MULTI_LINE) {
+        const edge = rowMarginIndex(this.chardata, mouseX, mouseY, this.isVertical);
+
+        if (edge >= 0) return edge;
+      }
+
+      this.textbb = getBBox(this.curtext!, { ignoreTransform: true });
+
       // Out of text range, look at mouse coords
       const totalLength = this.chardata.reduce((acc, cur) => acc + cur.bboxes.length, 0);
 
@@ -613,14 +620,15 @@ class TextActions {
         this.textbb.y < mouseY &&
         mouseY < this.textbb.y + this.textbb.height
       ) {
-        return this.getCurtextType() === TextType.MULTI_LINE
-          ? rowMarginIndex(this.chardata, mouseX, mouseY, this.isVertical)
-          : -1;
+        return -1;
       }
     } else {
       let index = charpos;
+      let manualBreaks = 0;
 
       while (index >= this.chardata[rowIndex].bboxes.length - 1) {
+        if (!this.chardata[rowIndex].isWrapped) manualBreaks++;
+
         index -= this.chardata[rowIndex].bboxes.length - 1;
         rowIndex += 1;
       }
@@ -628,10 +636,16 @@ class TextActions {
       const { angle = 0, height, width, x, y } = this.chardata[rowIndex].bboxes[index];
       const direction = this.isVertical ? angle + 0.5 * Math.PI : angle;
       const distance = (mouseX - x) * Math.cos(direction) + (mouseY - y) * Math.sin(direction);
-      const after = distance > (this.isVertical ? height : width) / 2;
-      const manualBreaks = this.chardata.slice(0, rowIndex).filter((row) => !row.isWrapped).length;
+      const advance = this.isVertical ? height : width;
+      const after = advance < 0 ? distance < advance / 2 : distance > advance / 2;
+      const cursor = caretAtGlyph(this.textinput.value, charpos + manualBreaks, after);
+      const row = this.chardata[rowIndex];
 
-      return caretAtGlyph(this.textinput.value, charpos + manualBreaks, after);
+      if (row.isWrapped && cursor === charpos + manualBreaks - index + row.bboxes.length - 1) {
+        this.wrappedEnd = cursor;
+      }
+
+      return cursor;
     }
 
     return Math.min(charpos, this.textinput.value.length);

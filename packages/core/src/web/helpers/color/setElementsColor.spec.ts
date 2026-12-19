@@ -70,3 +70,11 @@ it('preserves transparent cuts instead of applying the opaque layer color', asyn
   expect(parent.querySelector('path')?.getAttribute('fill-opacity')).toBe('0');
   expect(parent.querySelector('circle')?.getAttribute('fill')).toBe('green');
 });
+
+it('preserves explicit widths on every child when returning the selection to its layer', async () => {
+  document.body.innerHTML = '<svg><g><rect stroke-width="10"/><line stroke-width="5"/></g></svg>';
+
+  await setElementsColor([document.querySelector('g')!], 'red', false, { preserveStrokeWidth: true });
+  expect(document.querySelector('rect')!.getAttribute('stroke-width')).toBe('10');
+  expect(document.querySelector('line')!.getAttribute('stroke-width')).toBe('5');
+});

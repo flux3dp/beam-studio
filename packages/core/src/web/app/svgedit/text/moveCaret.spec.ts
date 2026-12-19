@@ -111,3 +111,12 @@ it('keeps the previous-row affinity at the end of a wrapped line', () => {
   expect(next).toMatchObject({ focus: 5, wrappedEnd: true });
   expect(rowTarget(rows, 0, { column: 2, focus: 5, value }, next)).toMatchObject({ focus: 3, wrappedEnd: true });
 });
+
+it('preserves the logical ends when dragging past a right-to-left row', () => {
+  const rtl = row(0, 4);
+
+  rtl.bboxes.reverse();
+  expect(rowMarginIndex([rtl], 240, 5, false)).toBe(0);
+  expect(rowMarginIndex([rtl], -240, 5, false)).toBe(4);
+  expect(rowMarginIndex([rtl], 15, 5, false)).toBe(-1);
+});

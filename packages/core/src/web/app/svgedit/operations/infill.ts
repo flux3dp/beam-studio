@@ -22,7 +22,7 @@ function inheritsDashes(elem: SVGElement) {
 }
 
 // Keep history atomic per leaf. Reading declarations avoids a computed-style flush during bulk edits.
-export function changeInfill(elem: SVGElement, color: string, filled: boolean) {
+export function infillAttributes(elem: SVGElement, color: string, filled: boolean) {
   const attrs: Record<string, null | string> = filled
     ? { fill: color, 'fill-opacity': '1' }
     : { fill: 'none', 'fill-opacity': '0', stroke: color };
@@ -45,5 +45,9 @@ export function changeInfill(elem: SVGElement, color: string, filled: boolean) {
     }
   }
 
-  return changeAttribute(elem, attrs);
+  return attrs;
+}
+
+export function changeInfill(elem: SVGElement, color: string, filled: boolean) {
+  return changeAttribute(elem, infillAttributes(elem, color, filled));
 }

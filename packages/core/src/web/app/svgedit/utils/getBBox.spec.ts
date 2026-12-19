@@ -74,3 +74,14 @@ it('uses both endpoints instead of empty corners for a diagonal rotated onto the
     y: 6,
   });
 });
+
+it('projects flat caps along the normal and square caps along both axes', () => {
+  const length = (value: number) => ({ baseVal: { value } });
+  const line = { x1: length(10), x2: length(13), y1: length(5), y2: length(9) } as SVGLineElement;
+  const matrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 } as SVGMatrix;
+
+  expect(lineBounds(line, matrix, 5, 'butt')).toEqual({ height: 10, width: 11, x: 6, y: 2 });
+  expect(lineBounds(line, matrix, 5, 'square')).toEqual({ height: 18, width: 17, x: 3, y: -2 });
+  line.y2.baseVal.value = 5;
+  expect(lineBounds(line, matrix, 5, 'butt')).toEqual({ height: 10, width: 3, x: 10, y: 0 });
+});

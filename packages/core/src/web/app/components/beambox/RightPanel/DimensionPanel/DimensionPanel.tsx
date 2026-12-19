@@ -17,8 +17,13 @@ import { setFitTextBBox } from '@core/app/svgedit/text/fitText';
 import { isFitText } from '@core/app/svgedit/text/textedit';
 import { getIsVertical } from '@core/app/svgedit/text/textedit/getters';
 import { lineAttributes, lineEndpoints } from '@core/app/svgedit/transform/line';
-import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
-import { ellipseCenter, moveEllipseCenter, rotatedRectAttributes } from '@core/app/svgedit/transform/shapeFrame';
+import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
+import {
+  ellipseCenter,
+  ellipseSizeAttributes,
+  moveEllipseCenter,
+  rotatedRectAttributes,
+} from '@core/app/svgedit/transform/shapeFrame';
 import { hasSizeTransform } from '@core/app/svgedit/transform/transformlist';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { getSVGAsync, getSVGEditor } from '@core/helpers/svg-editor-helper';
@@ -228,7 +233,10 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       const groupAngle = isTempGroup ? getSelectedGroupAngle(elem) : 0;
       let finalRotation = rotationDeg;
 
-      setRotationAngle(elem, rotationDeg - groupAngle, { addToHistory });
+      // Rebuilding an unchanged rotation would replace an imported pivot.
+      if (isTempGroup || !elem.getAttribute('transform') || normalizeAngle(getRotationAngle(elem)) !== rotationDeg) {
+        setRotationAngle(elem, rotationDeg - groupAngle, { addToHistory });
+      }
 
       if (isTempGroup && addToHistory) {
         // Committing distributes the transform to the children, changing the selection frame.
@@ -275,16 +283,14 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       match(isBitmapUse(elem) ? 'image' : elem?.tagName)
         .with(
           'ellipse',
-          () => hasSizeTransform(elem!),
+          () => !!elem!.getAttribute('transform'),
           () => {
-            const box = getBBox(elem!);
+            const box = getBBox(elem!, { useShapeBounds: true });
             const diameter = type === 'rx' ? box.width : box.height;
 
             if (!diameter) return;
 
-            const radius = (Number(elem!.getAttribute(type)) * 2 * elemSize) / diameter;
-
-            cmd = changeAttribute(elem!, { [type]: String(radius) });
+            cmd = changeAttribute(elem!, ellipseSizeAttributes(elem!, type, (2 * elemSize) / diameter));
             resizeSelector(elem!);
           },
         )
@@ -370,6 +376,11 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
     if (elem?.getAttribute('data-tempgroup') === 'true') {
       // This wrapper exists only until deselection and has no persistent history.
       elem.setAttribute('data-ratiofixed', String(!isRatioFixed));
+    } else if (elem?.getAttribute('transform')) {
+      // Constraint metadata does not change geometry or the rotation pivot.
+      const cmd = changeAttribute(elem, { 'data-ratiofixed': String(!isRatioFixed) });
+
+      if (cmd) undoManager.addCommandToHistory(cmd);
     } else if (elem) {
       svgCanvas.changeSelectedAttribute('data-ratiofixed', String(!isRatioFixed), [elem]);
     }

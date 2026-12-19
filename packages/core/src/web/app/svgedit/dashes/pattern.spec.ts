@@ -12,3 +12,13 @@ it('keeps a shared dash period and phase on a merged outline but does not guess 
   a.setAttribute(dashOffset, '3');
   expect(commonDashes([a, b])).toEqual({ [dashArray]: '20 10', [dashOffset]: '3' });
 });
+
+it('recognizes SVG pixel patterns without accepting unrelated units', () => {
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  rect.setAttribute(dashArray, '18px 12px');
+  rect.setAttribute(dashOffset, '-5px');
+  expect(commonDashes([rect])).toEqual({ [dashArray]: '18 12', [dashOffset]: '-5' });
+  rect.setAttribute(dashArray, '18% 12%');
+  expect(commonDashes([rect])).toEqual({});
+});

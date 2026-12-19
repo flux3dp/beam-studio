@@ -100,7 +100,9 @@ export function reposition(assembly: Assembly, id: string, position: Vec3) {
 }
 
 export function turn(assembly: Assembly, item: Instance, axis: Vec3, angle: number) {
-  if (assembly.joints.some((joint) => joint.child === item.id)) return assembly;
+  if (!Number.isFinite(angle) || angle % 360 === 0 || assembly.joints.some((joint) => joint.child === item.id)) {
+    return assembly;
+  }
 
   const rotation = new Quaternion().setFromAxisAngle(new Vector3(...axis), (angle * Math.PI) / 180);
 

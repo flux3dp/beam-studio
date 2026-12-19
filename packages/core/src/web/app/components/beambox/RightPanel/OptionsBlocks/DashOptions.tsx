@@ -9,8 +9,17 @@ import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
-import { dashArray, dashed, dashOffset, dotted, hasComplexPath, readPattern } from '@core/app/svgedit/dashes/pattern';
+import {
+  dashArray,
+  dashed,
+  dashOffset,
+  dotted,
+  hasComplexPath,
+  readDashOffset,
+  readPattern,
+} from '@core/app/svgedit/dashes/pattern';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { getPaint, infillAttributes } from '@core/app/svgedit/operations/infill';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -54,7 +63,7 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
     const observer = new MutationObserver(refresh);
 
     elems.forEach((elem) =>
-      observer.observe(elem, { attributeFilter: ['fill', 'fill-opacity', dashArray, dashOffset] }),
+      observer.observe(elem, { attributeFilter: ['style', 'fill', 'fill-opacity', dashArray, dashOffset] }),
     );
 
     return () => observer.disconnect();
@@ -91,11 +100,8 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
     const filled = new Set(elems.filter((elem) => svgCanvas.calcElemFilledInfo(elem).isAnyFilled));
 
     apply((elem) => ({
-      ...(filled.has(elem) && {
-        fill: 'none',
-        'fill-opacity': '0',
-        stroke: elem.getAttribute('fill') || DEFAULT_VECTOR_COLOR,
-      }),
+      ...(filled.has(elem) &&
+        infillAttributes(elem as SVGElement, getPaint(elem, 'fill') || DEFAULT_VECTOR_COLOR, false)),
       [dashArray]: dashed.join(' '),
     }));
 
@@ -184,7 +190,7 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
           })}
           {field(
             lang.offset,
-            elems.map((elem) => Number(elem.getAttribute(dashOffset))),
+            elems.map((elem) => readDashOffset(elem)),
             (value) => apply(() => ({ [dashOffset]: value ? String(value) : null })),
             'offset',
           )}

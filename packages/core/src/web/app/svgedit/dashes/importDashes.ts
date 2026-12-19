@@ -1,7 +1,7 @@
 import paper from 'paper';
 
 import { elementMatrix, initialDash, readPaths, shapePath, walkIntervals } from './geometry';
-import { cuttingPattern, dashArray, dashOffset, dashShapes, readPattern } from './pattern';
+import { cuttingPattern, dashArray, dashOffset, dashShapes, readDashOffset, readPattern } from './pattern';
 
 // FluxSVG's divide and divide_by_layer render with a 72 dpi user space, and additionally
 // multiply every dash and its offset by 254/72. The returned path still carries its CTM.
@@ -52,7 +52,7 @@ export function normalizeDividedDashes(root: Element): void {
     const matrix = ancestors.reduce((m, node) => elementMatrix(node, m), new paper.Matrix());
     const sx = Math.hypot(matrix.a, matrix.b);
     const sy = Math.hypot(matrix.c, matrix.d);
-    const phase = Number(elem.getAttribute(dashOffset)) / dividerScale;
+    const phase = readDashOffset(elem) / dividerScale;
 
     if (Math.abs(sx - sy) < 1e-7 && Math.abs(matrix.a * matrix.c + matrix.b * matrix.d) < 1e-7) {
       const start = initialDash(cuttingPattern(pattern), phase);

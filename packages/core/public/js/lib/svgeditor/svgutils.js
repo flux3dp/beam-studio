@@ -478,7 +478,8 @@ const path = require('path');
         d = 'M' + elem.getAttribute('points');
         break;
       case 'polygon':
-        d = 'M' + elem.getAttribute('points').trim().replace(/ /g, ' L') + ' Z';
+        // Additional coordinate pairs following moveto are implicit lineto commands.
+        d = 'M' + elem.getAttribute('points') + ' Z';
         break;
       case 'rect':
         var horizontal = elem.getAttribute('rx');
