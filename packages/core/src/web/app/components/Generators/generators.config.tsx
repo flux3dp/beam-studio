@@ -98,6 +98,16 @@ export const getGenerators = ({
       titleKey: 'material_test_generator',
       visible: !isMobile,
     },
+    {
+      descriptionKey: 'gradient_calibration',
+      ...artwork('gradient-calibration'),
+      onClick: () =>
+        void import('./GradientCalibration').then(({ showGradientCalibrationGenerator }) =>
+          showGradientCalibrationGenerator(),
+        ),
+      titleKey: 'gradient_calibration_generator',
+      visible: !isMobile,
+    },
   ];
 
   return generators.filter((generator) => generator.visible !== false);

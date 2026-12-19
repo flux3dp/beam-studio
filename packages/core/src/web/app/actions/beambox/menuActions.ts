@@ -216,6 +216,7 @@ export default {
   GENERATOR_BOX: (): void => openGenerator('box'),
   GENERATOR_COASTER: (): void => openGenerator('coaster'),
   GENERATOR_CODE: (): void => openGenerator('code'),
+  GENERATOR_GRADIENT_CALIBRATION: (): void => openGenerator('gradient-calibration'),
   GENERATOR_KEYCHAIN: (): void => openGenerator('keychain'),
   GENERATOR_MATERIAL_TEST: (): void => openGenerator('material-test'),
   GENERATOR_NAMEPLATE: (): void => openGenerator('nameplate'),

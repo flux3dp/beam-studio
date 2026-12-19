@@ -73,6 +73,9 @@ const canSharePlacement = (image: SVGImageElement): boolean => {
 };
 
 const eligible = (image: SVGImageElement): boolean =>
+  // Shared previews can be resized independently. A calibrated bitmap needs
+  // the original pixel grid for its pass to remain registered after reopening.
+  image.getAttribute('data-gradient-calibration') !== '1' &&
   !is3dProjection(image) &&
   canSharePlacement(image) &&
   !image.closest('symbol,defs,clipPath,mask,pattern') &&

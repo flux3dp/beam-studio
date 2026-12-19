@@ -1,0 +1,302 @@
+@use '@core/styles/variables' as v;
+@use '../generator' as generator;
+
+.nav,
+.buttons,
+.line,
+.stats,
+.caption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.line,
+.stats,
+.caption {
+  justify-content: space-between;
+}
+.nav {
+  border-bottom: 1px solid v.$panelBorderColor;
+  margin-bottom: 8px;
+  button {
+    border: none;
+    background: transparent;
+    border-bottom: 2px solid transparent;
+    padding: 8px 12px 10px;
+    color: v.$tertiary-gray;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    &[aria-pressed='true'],
+    &:hover:not(:disabled) {
+      color: v.$primary-blue;
+      border-bottom-color: currentColor;
+    }
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+}
+.preview {
+  @include generator.preview;
+}
+.artwork {
+  @include generator.artwork(16px);
+  canvas {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+    box-shadow:
+      0 0 0 1px #0001,
+      0 4px 16px #0001;
+  }
+}
+.legend {
+  @include generator.legend;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 10px;
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  span:last-child i {
+    border-top-style: dashed;
+  }
+  i {
+    border-top: 2px solid;
+    width: 16px;
+    border-radius: 1px;
+  }
+}
+.ramp {
+  width: 88px;
+  height: 10px;
+  background: linear-gradient(to right, #fff, #000);
+  border: 1px solid #ddd;
+}
+.fields,
+.settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  input,
+  select {
+    height: 32px;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    padding-inline: 8px;
+    background: white;
+    font-size: 14px;
+    &:hover {
+      border-color: v.$primary-blue;
+    }
+    &:invalid {
+      border-color: v.$status-critical;
+    }
+  }
+}
+.settings {
+  grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 32px;
+  align-items: center;
+  span {
+    font-size: 12px;
+    color: v.$tertiary-gray;
+  }
+  strong {
+    text-align: center;
+  }
+}
+.section {
+  @include generator.label;
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid v.$panelBorderColor;
+  padding-top: 12px;
+}
+.hint,
+.error,
+.center small,
+.list span {
+  font-size: 12px;
+  line-height: 20px;
+  color: v.$tertiary-gray;
+}
+.error {
+  color: #b42318;
+}
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin: auto;
+  max-width: 440px;
+  text-align: center;
+  padding: 24px;
+  overflow: auto;
+  color: v.$tertiary-gray;
+  strong {
+    font-size: 17px;
+    color: v.$primary-gray;
+  }
+  .buttons {
+    justify-content: center;
+  }
+}
+.icon {
+  font-size: 42px;
+  color: v.$primary-blue;
+}
+.summary,
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  > button {
+    border: 1px solid v.$panelBorderColor;
+    padding: 8px 12px;
+    border-radius: 8px;
+    text-align: left;
+    background: white;
+    color: v.$primary-gray;
+    font: inherit;
+    cursor: pointer;
+    &:hover,
+    &[aria-pressed='true'] {
+      border-color: v.$primary-blue;
+      background: v.$light-blue;
+    }
+  }
+}
+.list button {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.summary {
+  > button,
+  > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  > div {
+    padding: 4px 12px;
+  }
+}
+.detail {
+  overflow: auto;
+  padding: 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    strong,
+    > span {
+      grid-column: 1/-1;
+    }
+    > button {
+      padding: 8px 10px;
+    }
+  }
+  .curves {
+    justify-content: center;
+    border: 1px solid v.$panelBorderColor;
+    border-radius: 8px;
+    flex: 1;
+    min-height: 200px;
+  }
+}
+.caption {
+  padding: 10px 16px 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.curves {
+  padding: 10px 16px 0;
+  border-top: 1px solid v.$panelBorderColor;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 46%;
+  min-height: 0;
+  svg {
+    display: block;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    max-height: 260px;
+    margin: 4px auto;
+    fill: v.$tertiary-gray;
+    font-size: 13px;
+    @media (max-width: 980px) {
+      font-size: 16px;
+    }
+  }
+}
+.stats {
+  font-size: 13px;
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.badge {
+  flex: none;
+  width: 20px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  background: v.$backgroundColor;
+  border-radius: 50%;
+  [aria-pressed='true'] & {
+    color: #12579b;
+    background: rgba(v.$primary-blue, 0.16);
+  }
+}
+.profileName {
+  display: block;
+  max-width: 280px;
+  overflow-wrap: anywhere;
+}
+.preview :focus-visible,
+.list button:focus-visible,
+.nav button:focus-visible,
+.summary button:focus-visible {
+  outline: 2px solid v.$primary-blue;
+  outline-offset: -2px;
+}
+@media (max-height: 700px) {
+  .summary,
+  .settings {
+    row-gap: 4px;
+  }
+  .detail {
+    padding: 12px;
+    gap: 4px;
+  }
+  .detail .summary > button,
+  .summary > button {
+    padding-block: 4px;
+  }
+  .section {
+    padding-top: 4px;
+  }
+  .curves {
+    flex-basis: 52%;
+  }
+}
